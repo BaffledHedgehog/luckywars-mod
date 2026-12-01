@@ -174,6 +174,20 @@ public final class ReactiveTrinketChecks {
             }
         }
         Vec3 flightStart,lastFlight;double flightDistance;UUID expiryHorse;int expiryPackets;Vec3 coastStart;int coastTick;
+        void twilightThreshold(){
+            var defense=game.items().reactiveTrinkets().defense();owner.setOnGround(false);
+            for(double distance:new double[]{0,3,10,19.999}){
+                owner.fallDistance=distance;defense.fall(owner,49,-1000);
+                require(defense.snapshot().stream().noneMatch(LbcReactiveDefense.BodyView::horse),"no Twilight below20 fallen blocks, including a short starting-cage fall at high speed: "+distance);
+            }
+            owner.fallDistance=20;owner.setOnGround(true);defense.fall(owner,49,-150);
+            require(defense.snapshot().stream().noneMatch(LbcReactiveDefense.BodyView::horse),"landed player never activates Twilight even with a stale20-block counter");
+            owner.setOnGround(false);defense.fall(owner,49,-149);
+            require(defense.snapshot().stream().noneMatch(LbcReactiveDefense.BodyView::horse),"twenty blocks does not bypass the existing downward-speed condition");
+            owner.fallDistance=30;owner.resetFallDistance();defense.fall(owner,49,-1000);
+            require(owner.fallDistance==0&&defense.snapshot().stream().noneMatch(LbcReactiveDefense.BodyView::horse),"native fall reset starts a fresh fall; earlier descent cannot trigger Twilight");
+            owner.fallDistance=20;
+        }
         void flatten(Packet<?> packet,List<Packet<?>> out){if(packet instanceof ClientboundBundlePacket bundle)for(var child:bundle.subPackets())flatten(child,out);else out.add(packet);}
         void beginDefense(){
             target.discard();empty();move(origin);platform();equip(LbcTrinkets.BANANGAY,99);health(owner);
@@ -182,7 +196,7 @@ public final class ReactiveTrinketChecks {
             empty();move(origin);equip(LbcTrinkets.HEDGEHOG_GAUNTLET,99);health(owner);var feet=owner.position();
             require(owner.hurtServer(level,owner.damageSources().generic(),1),"actual pre-hit incoming spike damage accepted");
             var spike=game.items().reactiveTrinkets().defense().snapshot().stream().filter(v->!v.horse()).findFirst().orElseThrow();require(spike.owner().equals(owner.getUUID())&&spike.body().position().distanceTo(feet)<1e-6,"native spike uses captured pre-hit feet and actual owner");
-            empty();owner.setOnGround(false);game.items().reactiveTrinkets().defense().fall(owner,49,-150);
+            empty();twilightThreshold();owner.setOnGround(false);game.items().reactiveTrinkets().defense().fall(owner,49,-150);
             var horse=game.items().reactiveTrinkets().defense().snapshot().stream().filter(LbcReactiveDefense.BodyView::horse).findFirst().orElseThrow();
             require(horse.body() instanceof Horse h&&!h.isBaby()&&Math.abs(h.getScale()-.5)<1e-6&&h.getHealth()==8&&h.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING)&&owner.getRootVehicle()==h&&horse.remaining()==100,"small old-style armored horse/rider/effect/100 source counter");
             var mount=(Horse)horse.body();
@@ -193,7 +207,7 @@ public final class ReactiveTrinketChecks {
         }
         void beginRewind(){
             target=cow(origin.add(0,-2,0),false);offenseInventory();require(target.hurtServer(level,owner.damageSources().playerAttack(owner),1),"native soul queued before whole replay");empty();
-            owner.setOnGround(false);game.items().reactiveTrinkets().defense().fall(owner,49,-150);game.items().reactiveTrinkets().defense().received(owner,0,99);
+            owner.setOnGround(false);owner.fallDistance=20;game.items().reactiveTrinkets().defense().fall(owner,49,-150);game.items().reactiveTrinkets().defense().received(owner,0,99);
             game.items().mana().score(owner,"h").set(0);
             for(int n=0;n<128;n++)require(game.items().prism().trinket(owner),"accepted real queued Prism source "+n);
             require(game.items().prism().pendingRays()>0,"actual fair-budget Prism queue is nonempty");
@@ -243,7 +257,7 @@ public final class ReactiveTrinketChecks {
                     require(!game.items().polymorph().active(gemOriginal)&&!gemOriginal.isRemoved()&&!gemOriginal.isInvisible()&&level.getEntity(sheep)==null,"gem restores original identity after ten active seconds: "+gemDiagnostic());
                     var horse=game.items().reactiveTrinkets().defense().snapshot().stream().filter(LbcReactiveDefense.BodyView::horse).findFirst().orElseThrow();
                     require(horse.remaining()==0&&!horse.body().isRemoved()&&horse.body().getPassengers().isEmpty(),"unridden horse boost expires after ten seconds and removes control seat while horse remains");
-                    move(origin);owner.setOnGround(false);game.items().reactiveTrinkets().defense().fall(owner,49,-150);
+                    move(origin);owner.setOnGround(false);owner.fallDistance=20;game.items().reactiveTrinkets().defense().fall(owner,49,-150);
                     var occupied=game.items().reactiveTrinkets().defense().snapshot().stream().filter(v->v.horse()&&v.remaining()>0).findFirst().orElseThrow();
                     expiryHorse=occupied.body().getUUID();require(owner.getRootVehicle()==occupied.body(),"second native flight begins with the real rider");
                     owner.setXRot(-90);owner.setYRot(0);expiryPackets=client.packets().size();phase=5;when=game.server().getTickCount();return false;

@@ -85,9 +85,9 @@ public final class LbcReactiveDefense {
         if(roll(p,spikeCount,.10,.02))accept(p,Kind.SPIKE,feet);
         drain();
     }
-    /** Once per existing source1second phase; deltaY is floor(PosY*100)-previous floor(PosY*100). */
+    /** Once per source second, after at least20 blocks of the current native fall; deltaY is hundredths/tick. */
     public void fall(ServerPlayer p,int copies,int deltaY){
-        if(restoring||!eligible(p)||game.items().magic().suppressed(p)||p.onGround()||deltaY>-150)return;
+        if(restoring||!eligible(p)||game.items().magic().suppressed(p)||p.onGround()||deltaY>-150||p.fallDistance<20)return;
         if(roll(p,copies,.05,.02))accept(p,Kind.HORSE,p.getEyePosition());drain();
     }
     private void accept(ServerPlayer p,Kind kind,Vec3 at){pending.addLast(new Proc(kind,p.getUUID(),game.items().epoch(),p.level(),at,UUID.randomUUID(),team(p),game.items().indirectKills().coldCause(p,kind==Kind.SPIKE)));}
