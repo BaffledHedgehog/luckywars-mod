@@ -95,7 +95,8 @@ final class MediaDownload {
             throw new IllegalArgumentException("Invalid media path");
         if (direct) {
             if (uri.getPort() != -1 || !path.startsWith("/video/tos/") || path.length() == "/video/tos/".length()
-                    || CDN_ROOTS.stream().noneMatch(root -> host.equals(root) || host.endsWith("." + root)))
+                    || !host.matches("v[0-9]{1,3}-webapp(?:-prime)?\\.tiktok\\.com")
+                    && CDN_ROOTS.stream().noneMatch(root -> host.equals(root) || host.endsWith("." + root)))
                 throw new IllegalArgumentException("Media URL is outside the TikTok CDN");
         } else if (relayOrigin == null || !host.equals(validateRelayOrigin(relayOrigin)) || port(uri) != port(relayOrigin)
                 || !path.startsWith(RELAY_PREFIX) || path.length() == RELAY_PREFIX.length()) {

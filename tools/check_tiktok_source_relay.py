@@ -18,6 +18,10 @@ spec.loader.exec_module(relay)
 
 
 def main():
+    assert relay.valid_source("https://v16-webapp-prime.tiktok.com/video/tos/test/clip/?expire=1999999999&eid=1")
+    assert relay.valid_source("https://v19-webapp.tiktok.com/video/tos/test/clip/?expire=1999999999")
+    for host in ("www.tiktok.com", "v16-webapp-prime.tiktok.com.evil.test", "evil.v16-webapp-prime.tiktok.com"):
+        assert not relay.valid_source("https://" + host + "/video/tos/test/clip/?expire=1999999999")
     key = b"fixture-only-key"
     url = "https://v16-webapp.tiktokcdn-us.com/video/tos/test/clip/?expire=1999999999"
     identity = hashlib.sha256(url.encode()).hexdigest()
@@ -75,6 +79,28 @@ def main():
                 assert call("PUT", relay.PREFIX + digest, old_body, True)[0] == 201
                 old_signed = relay.PREFIX + f"{digest}/{lease}/{relay.signature(key, digest, lease)}"
                 assert call("GET", old_signed) == (200, old_body)
+                # Only the video cookie is kept on the relay; account session
+                # cookies and backend authorization never reach viewers.
+                auth_url = "https://v16-webapp-prime.tiktok.com/video/tos/test/authorized/?expire=1999999999&"
+                auth_id = hashlib.sha256(auth_url.encode()).hexdigest()
+                auth_path = relay.PREFIX + "source/" + auth_id
+                token = "fixture-only-video-token"
+                body = json.dumps({"url": auth_url, "expiresAt": lease, "chainToken": token})
+                assert call("POST", auth_path, body, True)[0] == 201
+                auth_signed = relay.PREFIX + f"{auth_id}/{lease}/{relay.signature(key, auth_id, lease)}"
+                requests.clear()
+                with patch.object(relay.urllib.request, "build_opener", return_value=Origin()):
+                    status, payload = call("GET", auth_signed)
+                    assert status == 200 and payload == content and token.encode() not in payload
+                assert requests[0].get_header("Cookie") == "tt_chain_token=" + token
+                assert requests[0].get_header("Authorization") is None
+                invalid = json.dumps({"url": auth_url, "expiresAt": lease, "chainToken": token + "\r\nX: bad"})
+                assert call("POST", auth_path, invalid, True)[0] == 400
+                invalid = json.dumps({"url": url, "expiresAt": lease, "chainToken": token})
+                assert call("POST", source_path, invalid, True)[0] == 400
+                original = relay.urllib.request.Request(auth_url, headers={"Cookie": "tt_chain_token=" + token})
+                redirected = relay.CdnRedirect().redirect_request(original, None, 302, "Found", {}, url)
+                assert redirected.get_header("Cookie") is None, "media cookie cannot follow a cross-host redirect"
                 print("PASS source relay: authenticated metadata only, lazy single CDN fetch, exact parallel/cache bytes, bounded URLs/lease/body, unchanged PUT/signed GET; no external requests")
             finally:
                 server.shutdown()

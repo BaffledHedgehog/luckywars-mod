@@ -73,7 +73,8 @@ final class TikTokLinkFeed implements AutoCloseable {
             var file=stage.resolve("links.json");if(Files.size(file)>128*1024)throw new IOException("feed_invalid");
             var rows=JsonParser.parseString(Files.readString(file)).getAsJsonArray();if(rows.size()>20)throw new IOException("feed_invalid");
             var result=new ArrayList<TikTokMedia.CdnSource>();long now=Instant.now().getEpochSecond();
-            for(var row:rows){var value=row.getAsJsonObject();var source=TikTokMedia.sourceDescriptor(value.get("clipId").getAsString(),value.get("url").getAsString(),value.get("expiresAt").getAsLong(),now);if(source!=null)result.add(source);}
+            for(var row:rows){var value=row.getAsJsonObject();var source=TikTokMedia.sourceDescriptor(value.get("clipId").getAsString(),value.get("url").getAsString(),value.get("expiresAt").getAsLong(),now,
+                    value.has("chainToken")?value.get("chainToken").getAsString():"");if(source!=null)result.add(source);}
             if(result.isEmpty())throw new IOException("feed_unavailable");
             return List.copyOf(result);
         }catch(RuntimeException invalid){throw new IOException("feed_invalid");}

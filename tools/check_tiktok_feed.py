@@ -50,6 +50,9 @@ def check_cdn_source():
     good = {"clipId": clip, "url": url, "expiresAt": now + 3600}
     assert selected(response(headers={"User-Agent": "fixture-client"})) == good
     assert selected(response(history=(object(),))) == good
+    for host in ("v16-webapp-prime.tiktok.com", "v19-webapp.tiktok.com"):
+        actual = url.replace("v16-webapp.tiktokcdn-us.com", host) + "&eid=1&"
+        assert worker.cdn_source_url(clip, actual, cookies, now)["url"] == actual
     assert selected(response(origin + f"?x-expires={now + 42}"))["expiresAt"] == now + 42
     for invalid in (
         response(url.replace("https:", "http:")),
@@ -57,6 +60,8 @@ def check_cdn_source():
         response(url.replace(".com/", ".com:443/")),
         response(url.replace(".com/", ".com.other.invalid/")),
         response(url.replace("v16-webapp.tiktokcdn-us.com", "www.tiktok.com")),
+        response(url.replace("v16-webapp.tiktokcdn-us.com", "v16-webapp-prime.tiktok.com.evil.test")),
+        response(url.replace("v16-webapp.tiktokcdn-us.com", "evil.v16-webapp-prime.tiktok.com")),
         response(url.replace("/test-clip/", "/%2e%2e/")),
         response(url.replace(str(now + 7200), str(now))),
         response(origin + "?x-signature=missing_expiration"),

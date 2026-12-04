@@ -3,12 +3,14 @@
 import argparse
 import hashlib
 import hmac
+import http.client
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import ssl
 import tempfile
 import threading
@@ -25,6 +27,7 @@ UPLOAD = re.compile(PREFIX + r"([0-9a-f]{64})")
 DOWNLOAD = re.compile(PREFIX + r"([0-9a-f]{64})/([0-9]{1,12})/([0-9a-f]{64})")
 SOURCE = re.compile(PREFIX + r"source/([0-9a-f]{64})")
 CDN_HOSTS = ("tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "tiktokcdn-in.com", "tiktokv.com", "muscdn.com")
+CHAIN_TOKEN = re.compile(r"[A-Za-z0-9._~|:+/=%-]{1,2048}")
 
 
 def valid_source(url):
@@ -36,7 +39,8 @@ def valid_source(url):
     except ValueError:
         return False
     return (parsed.scheme == "https" and parsed.netloc.lower() == host and not parsed.fragment
-            and any(host == domain or host.endswith("." + domain) for domain in CDN_HOSTS)
+            and (re.fullmatch(r"v[0-9]{1,3}-webapp(?:-prime)?\.tiktok\.com", host)
+                 or any(host == domain or host.endswith("." + domain) for domain in CDN_HOSTS))
             and re.fullmatch(r"/video/tos/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+/?", parsed.path) is not None)
 
 
@@ -44,7 +48,43 @@ class CdnRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, message, headers, newurl):
         if not valid_source(newurl):
             raise ValueError("cdn_redirect")
-        return super().redirect_request(request, fp, code, message, headers, newurl)
+        redirected = super().redirect_request(request, fp, code, message, headers, newurl)
+        if redirected is not None and urllib.parse.urlsplit(request.full_url).hostname != urllib.parse.urlsplit(newurl).hostname:
+            redirected.remove_header("Cookie")
+        return redirected
+
+
+def cdn_ipv4_connection(address, timeout=None, source_address=None):
+    # This host's IPv6 CDN route stalls while IPv4 returns media immediately.
+    # Scope the resolver to outbound media sockets, without changing global DNS.
+    deadline = time.monotonic() + (timeout if isinstance(timeout, (int, float)) else 12)
+    failure = OSError("cdn_ipv4_unavailable")
+    for family, kind, protocol, _, target in socket.getaddrinfo(address[0], address[1], socket.AF_INET, socket.SOCK_STREAM):
+        connection = socket.socket(family, kind, protocol)
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("cdn_connect_timeout")
+            connection.settimeout(remaining)
+            if source_address:
+                connection.bind(source_address)
+            connection.connect(target)
+            return connection
+        except OSError as error:
+            failure = error
+            connection.close()
+    raise failure
+
+
+class CdnHTTPSConnection(http.client.HTTPSConnection):
+    def connect(self):
+        self._create_connection = cdn_ipv4_connection
+        super().connect()
+
+
+class CdnHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(CdnHTTPSConnection, request, context=self._context)
 
 
 def signature(key, digest, expires):
@@ -118,7 +158,10 @@ class Relay(ThreadingHTTPServer):
             temporary = None
             try:
                 request = urllib.request.Request(source[0], headers={"User-Agent": "Mozilla/5.0", "Accept": "video/*,*/*"})
-                with urllib.request.build_opener(CdnRedirect()).open(request, timeout=12) as response:
+                request.add_header("Referer", "https://www.tiktok.com/")
+                if source[3]:
+                    request.add_header("Cookie", "tt_chain_token=" + source[3])
+                with urllib.request.build_opener(CdnRedirect(), CdnHTTPSHandler()).open(request, timeout=12) as response:
                     if not valid_source(response.url):
                         return False
                     size = int(response.headers.get("Content-Length", "0"))
@@ -182,9 +225,15 @@ class Request(BaseHTTPRequestHandler):
             return self.empty(413)
         try:
             body = json.loads(self.rfile.read(int(length)))
-            if not isinstance(body, dict) or set(body) != {"url", "expiresAt"}:
+            if not isinstance(body, dict) or set(body) not in ({"url", "expiresAt"}, {"url", "expiresAt", "chainToken"}):
                 return self.empty(400)
             url, expires = body["url"], body["expiresAt"]
+            if not valid_source(url):
+                return self.empty(400)
+            token = body.get("chainToken", "")
+            if not isinstance(token, str) or token and (not CHAIN_TOKEN.fullmatch(token)
+                    or not re.fullmatch(r"v[0-9]{1,3}-webapp(?:-prime)?\.tiktok\.com", urllib.parse.urlsplit(url).hostname or "")):
+                return self.empty(400)
             if (not valid_source(url) or type(expires) is not int or not time.time() < expires <= time.time() + MAX_LEASE
                     or hashlib.sha256(url.encode("utf-8")).hexdigest() != matched[1]):
                 return self.empty(400)
@@ -197,7 +246,7 @@ class Request(BaseHTTPRequestHandler):
             if matched[1] not in self.server.sources and len(self.server.sources) >= 128:
                 return self.empty(429)
             old = self.server.sources.get(matched[1])
-            self.server.sources[matched[1]] = (url, expires, old[2] if old else threading.Lock())
+            self.server.sources[matched[1]] = (url, expires, old[2] if old else threading.Lock(), token)
         return self.empty(201)
 
     def log_message(self, _format, *_args):

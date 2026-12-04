@@ -133,6 +133,7 @@ final class TikTokVelocityRelay implements AutoCloseable {
         try{sender.execute(()->{
             try{
                 var body=new com.google.gson.JsonObject();body.addProperty("url",source.uri().toASCIIString());body.addProperty("expiresAt",deadline);
+                if(source.requiresRelay())body.addProperty("chainToken",source.chainToken());
                 var request=HttpRequest.newBuilder(origin.resolve(CLIPS+"source/"+identity)).timeout(Duration.ofSeconds(15))
                         .header("Authorization","Bearer "+key).header("Content-Type","application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();

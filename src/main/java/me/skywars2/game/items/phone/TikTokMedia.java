@@ -34,14 +34,16 @@ final class TikTokMedia implements AutoCloseable {
     private static final Set<String> CDN_EXPIRATION_KEYS=Set.of("expire","expires","x-expires");
     // Mirrors the isolated Python worker. Only media routing and resource-scoped signing keys are admitted.
     private static final Set<String> CDN_QUERY_KEYS=Set.of("a","br","bt","btag","bti","cd","ch","codec","cr",
-            "cs","cv","dr","ds","er","expire","expires","ft","key-pair-id","l","lr","mime_type","ply_type","policy",
+            "cs","cv","dr","ds","eid","er","expire","expires","ft","key-pair-id","l","lr","mime_type","ply_type","policy",
             "qs","rc","signature","signaturev3","tk","x-expires","x-keyid","x-signature");
     private static final Pattern CDN_URL_TEXT=Pattern.compile("[\\x21-\\x7e]+");
     private static final Pattern CDN_PATH=Pattern.compile("/video/tos/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+/?");
     private static final Pattern CDN_VALUE=Pattern.compile("[A-Za-z0-9_.,:~|+/!-]*={0,2}");
     private static final Pattern UNIX_SECONDS=Pattern.compile("[0-9]{9,12}");
     record Frame(byte[] map, byte[] bands, byte[] pcm, byte[] jpeg) {}
-    record CdnSource(String clipId, URI uri, long expiresAt) {
+    record CdnSource(String clipId, URI uri, long expiresAt, String chainToken) {
+        CdnSource(String clipId,URI uri,long expiresAt){this(clipId,uri,expiresAt,"");}
+        boolean requiresRelay(){return !chainToken.isEmpty();}
         @Override public String toString(){return "CdnSource[clipId="+clipId+", expiresAt="+expiresAt+"]";}
     }
     final String id;
@@ -108,9 +110,17 @@ final class TikTokMedia implements AutoCloseable {
         }
     }
     static CdnSource sourceDescriptor(String id,String raw,long expires,long now){
+        return sourceDescriptor(id,raw,expires,now,"");
+    }
+    static CdnSource sourceDescriptor(String id,String raw,long expires,long now,String chainToken){
         if(!id.matches("[0-9]{8,24}")||expires<=now||expires>now+SOURCE_TTL_SECONDS
                 ||raw.length()>MAX_SOURCE_URL||!CDN_URL_TEXT.matcher(raw).matches())return null;
-        try{var uri=URI.create(raw);return cdnExpiration(uri)>=expires?new CdnSource(id,uri,expires):null;}
+        try{
+            var uri=URI.create(raw);
+            if(chainToken==null||!chainToken.isEmpty()&&(!chainToken.matches("[A-Za-z0-9._~|:+/=%-]{1,2048}")
+                    ||uri.getHost()==null||!uri.getHost().matches("v[0-9]{1,3}-webapp(?:-prime)?\\.tiktok\\.com")))return null;
+            return cdnExpiration(uri)>=expires?new CdnSource(id,uri,expires,chainToken):null;
+        }
         catch(IllegalArgumentException invalid){return null;}
     }
     static long cdnExpiration(URI uri) {
@@ -118,7 +128,8 @@ final class TikTokMedia implements AutoCloseable {
         if (!"https".equalsIgnoreCase(uri.getScheme()) || host==null || !host.equalsIgnoreCase(uri.getRawAuthority())
                 || uri.getRawFragment()!=null || !CDN_PATH.matcher(uri.getRawPath()).matches()) return -1;
         String lower=host.toLowerCase(Locale.ROOT);
-        if (CDN_HOSTS.stream().noneMatch(domain->lower.equals(domain)||lower.endsWith("."+domain))) return -1;
+        if (!lower.matches("v[0-9]{1,3}-webapp(?:-prime)?\\.tiktok\\.com")
+                && CDN_HOSTS.stream().noneMatch(domain->lower.equals(domain)||lower.endsWith("."+domain))) return -1;
         var query=uri.getRawQuery();
         if (query==null) return -1;
         var pairs=query.split("&",33);
@@ -126,6 +137,7 @@ final class TikTokMedia implements AutoCloseable {
         var seen=new HashSet<String>();
         long expires=-1;
         for (var pair:pairs) {
+            if(pair.isEmpty())continue; // Preserve signed addresses with trailing '&'.
             int split=pair.indexOf('=');
             if (split<1) return -1;
             var key=pair.substring(0,split).toLowerCase(Locale.ROOT);

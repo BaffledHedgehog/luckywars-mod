@@ -16,6 +16,7 @@ final class TikTokDirectPlayback implements AutoCloseable {
     private static final class Clip {
         final TikTokMedia.CdnSource source;final UUID session=UUID.randomUUID();
         CompletableFuture<TikTokVelocityRelay.Delivery> relay;
+        long retryAfter=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
         Clip(TikTokMedia.CdnSource source,CompletableFuture<TikTokVelocityRelay.Delivery> relay){this.source=source;this.relay=relay;}
     }
     private static final class Session {final Clip clip;boolean fallback;int retries;Session(Clip clip){this.clip=clip;}}
@@ -31,7 +32,14 @@ final class TikTokDirectPlayback implements AutoCloseable {
     TikTokDirectPlayback(MinecraftServer server,TikTokCache cache,Consumer<ServerPlayer> publish){this(server,cache,publish,new TikTokLinkFeed(cache),TikTokVelocityRelay.configured());}
     TikTokDirectPlayback(MinecraftServer server,TikTokCache cache,Consumer<ServerPlayer> publish,TikTokLinkFeed feed,TikTokVelocityRelay relay){this.server=server;this.cache=cache;this.publish=publish;this.feed=feed;this.relay=relay;}
     int ready(){return feed.size();}
-    String error(){return feed.error();}
+    String error(){
+        if(!feed.error().isEmpty())return feed.error();
+        for(var viewer:viewers.values())for(var clip:viewer.upcoming)if(clip.source.requiresRelay()){
+            if(relay==null)return "relay_unavailable";
+            if(clip.relay.isCompletedExceptionally())return "relay_source_failed";
+        }
+        return "";
+    }
     boolean active(ServerPlayer p){var v=viewers.get(p.getUUID());return v!=null&&v.player==p&&v.listener==p.connection&&(v.playing[0]!=null||v.playing[1]!=null);}
     private Viewer viewer(ServerPlayer p){var old=viewers.get(p.getUUID());if(old!=null&&(old.player!=p||old.listener!=p.connection)){remove(old);old=null;}if(old==null){old=new Viewer(p);viewers.put(p.getUUID(),old);}return old;}
     private boolean current(Viewer v){return server.getPlayerList().getPlayer(v.player.getUUID())==v.player&&v.player.connection==v.listener;}
@@ -45,17 +53,22 @@ final class TikTokDirectPlayback implements AutoCloseable {
     private Clip reserve(TikTokMedia.CdnSource source){return new Clip(source,relay==null?CompletableFuture.completedFuture(null):relay.prepareSource(source));}
     private static TikTokVelocityRelay.Delivery delivery(Clip clip){try{return clip.relay.getNow(null);}catch(CompletionException|CancellationException ignored){return null;}}
     private static MediaPackets.Link link(Clip clip,boolean fallback){var ready=delivery(clip);return new MediaPackets.Link(clip.session,
-            fallback?"":clip.source.uri().toASCIIString(),ready==null?"":ready.uri().toASCIIString(),ready!=null);}
+            fallback||clip.source.requiresRelay()?"":clip.source.uri().toASCIIString(),ready==null?"":ready.uri().toASCIIString(),ready!=null);}
     private void advance(Viewer v){
         long now=Instant.now().getEpochSecond();v.upcoming.removeIf(c->c.source.expiresAt()<now+30);
         while(v.upcoming.size()<3){var source=feed.take();if(source==null)break;v.upcoming.addLast(reserve(source));}
+        if(relay!=null)for(var clip:v.upcoming)if(clip.relay.isCompletedExceptionally()&&System.nanoTime()>=clip.retryAfter){
+            clip.retryAfter=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);clip.relay=relay.prepareSource(clip.source);
+        }
         boolean changed=false;
         for(int hand=0;hand<2;hand++)if(v.requested[hand]&&!v.upcoming.isEmpty()){
+            if(v.upcoming.peekFirst().source.requiresRelay()&&delivery(v.upcoming.peekFirst())==null)continue;
             var next=v.upcoming.removeFirst();stop(v,hand);v.playing[hand]=new Session(next);v.requested[hand]=false;
             ServerPlayNetworking.send(v.player,new MediaPackets.HandLink(hand,link(next,false)));changed=true;
         }
         if(changed)publish.accept(v.player);
-        var upcoming=new ArrayList<MediaPackets.Link>();for(var clip:v.upcoming)upcoming.add(link(clip,false));
+        var upcoming=new ArrayList<MediaPackets.Link>();for(var clip:v.upcoming)
+            if(!clip.source.requiresRelay()||delivery(clip)!=null)upcoming.add(link(clip,false));
         if(!upcoming.equals(v.prefetched)){v.prefetched=List.copyOf(upcoming);ServerPlayNetworking.send(v.player,new MediaPackets.Prefetch(v.prefetched));}
         for(int hand=0;hand<2;hand++){
             var session=v.playing[hand];if(session==null||!session.fallback||!session.clip.relay.isDone())continue;

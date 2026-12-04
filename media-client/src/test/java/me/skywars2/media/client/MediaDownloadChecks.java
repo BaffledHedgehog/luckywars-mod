@@ -12,12 +12,17 @@ public final class MediaDownloadChecks {
         MediaDownload.validate(URI.create("https://v16-webapp-prime.us.tiktokcdn.com/video/tos/abc/?expire=4000000000"), true, null);
         MediaDownload.validate(URI.create("https://v19.tiktokcdn-eu.com/video/tos/clip"), true, null);
         MediaDownload.validate(URI.create("https://v16.tiktokv.com/video/tos/clip"), true, null);
+        MediaDownload.validate(URI.create("https://v16-webapp-prime.tiktok.com/video/tos/clip/?expire=4000000000&eid=1"), true, null);
+        MediaDownload.validate(URI.create("https://v19-webapp.tiktok.com/video/tos/clip"), true, null);
         MediaDownload.validate(URI.create("https://media.example.com:443/luckywars-media/clip_42.mp4?t=signed%3Dvalue"), false, RELAY);
         MediaDownload.validate(URI.create("https://1.1.1.1:8447/luckywars-media/clip_42"), false,
                 URI.create("https://1.1.1.1:8447"));
         deny("http://v16.tiktokcdn.com/video/tos/clip", true);
         deny("https://tiktokcdn.com.example.com/video/tos/clip", true);
         deny("https://media.example.com/video/tos/clip", true);
+        deny("https://www.tiktok.com/video/tos/clip", true);
+        deny("https://v16-webapp-prime.tiktok.com.evil.test/video/tos/clip", true);
+        deny("https://evil.v16-webapp-prime.tiktok.com/video/tos/clip", true);
         deny("https://tiktokcdn.com:443/video/tos/clip", true);
         deny("https://tiktokcdn.com:/video/tos/clip", true);
         deny("https://user@tiktokcdn.com/video/tos/clip", true);

@@ -34,9 +34,11 @@ MAX_SECONDS, MAX_ORIGINAL, MAX_JPEG = 300, 64 * 1024 * 1024, 131072
 HEADER = struct.Struct(">4sIIIIII")  # TKP3, frames, fps, palette width/height, rate, bands
 BANDS = 48
 CDN_HOSTS = ("tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "tiktokcdn-in.com", "tiktokv.com", "muscdn.com")
+CDN_WEBAPP_HOST = re.compile(r"v[0-9]{1,3}-webapp(?:-prime)?\.tiktok\.com")
+CDN_CHAIN_TOKEN = re.compile(r"[A-Za-z0-9._~|:+/=%-]{1,2048}")
 CDN_EXPIRATION_KEYS = {"expire", "expires", "x-expires"}
 CDN_QUERY_KEYS = CDN_EXPIRATION_KEYS | {
-    "a", "br", "bt", "btag", "bti", "cd", "ch", "codec", "cr", "cs", "cv", "dr", "ds", "er", "ft",
+    "a", "br", "bt", "btag", "bti", "cd", "ch", "codec", "cr", "cs", "cv", "dr", "ds", "eid", "er", "ft",
     "key-pair-id", "l", "lr", "mime_type", "ply_type", "policy", "qs", "rc", "signature", "signaturev3",
     "tk", "x-keyid", "x-signature",
 }
@@ -181,7 +183,16 @@ async def recommendations(cookies: Path, excluded: set[str], diagnostics: dict |
             for attempt in range(16):
                 if candidates and (limit == 1 or len(candidates) >= min(limit, 5) or attempt >= 3):
                     if links_only:
-                        return list({clip["id"]: clip for clip in candidates}.values())[:limit]
+                        selected = list({clip["id"]: clip for clip in candidates}.values())[:limit]
+                        # First-party media hosts require this short-lived media cookie.
+                        # It stays on the backend, never in the player's Link packet.
+                        chain = next((c for c in await context.cookies() if c.get("name") == "tt_chain_token"
+                                      and c.get("domain", "").lstrip(".") == "tiktok.com"), None)
+                        if chain and CDN_CHAIN_TOKEN.fullmatch(chain.get("value", "")):
+                            for clip in selected:
+                                clip["chainToken"] = chain["value"]
+                                clip["chainTokenExpiresAt"] = chain.get("expires", -1)
+                        return selected
                     candidate = candidates[0]
                     candidate["user_agent"] = await page.evaluate("navigator.userAgent")
                     candidate["cookies"] = await context.cookies()
@@ -251,7 +262,7 @@ def cdn_source_url(clip_id: str, url: str, account_cookies: list[dict], now: int
         parsed = urllib.parse.urlsplit(url)
         host = parsed.hostname or ""
         if (parsed.scheme != "https" or parsed.netloc.lower() != host or "#" in url
-                or not any(host == domain or host.endswith("." + domain) for domain in CDN_HOSTS)
+                or not (CDN_WEBAPP_HOST.fullmatch(host) or any(host == domain or host.endswith("." + domain) for domain in CDN_HOSTS))
                 or not re.fullmatch(r"/video/tos/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+/?", parsed.path)):
             return None
         query = parsed.query.split("&")
@@ -260,6 +271,8 @@ def cdn_source_url(clip_id: str, url: str, account_cookies: list[dict], now: int
         expires = None
         seen = set()
         for pair in query:
+            if not pair:
+                continue  # TikTok's signed media URLs commonly end with '&'.
             key, separator, raw = pair.partition("=")
             key = key.lower()
             value = urllib.parse.unquote(raw, errors="strict")
@@ -517,11 +530,23 @@ def main():
                 for url in clip.get("media", []):
                     source = cdn_source_url(clip["id"], url, account, now)
                     if source:
+                        if CDN_WEBAPP_HOST.fullmatch(urllib.parse.urlsplit(url).hostname or ""):
+                            token = clip.get("chainToken", "")
+                            if not CDN_CHAIN_TOKEN.fullmatch(token):
+                                continue
+                            source["chainToken"] = token
+                            token_expiry = clip.get("chainTokenExpiresAt", -1)
+                            if isinstance(token_expiry, (int, float)) and token_expiry > 0:
+                                source["expiresAt"] = min(source["expiresAt"], int(token_expiry))
+                            if source["expiresAt"] <= now + 30:
+                                continue
                         links.append(source)
                         break
             if not links:
                 raise MediaError("feed_unavailable")
             atomic_json(stage / "links.json", links, private=True)
+            atomic_json(Path(__file__).parent / "last-success.json", {"time": int(time.time()), "count": len(links),
+                        "relayRequired": sum("chainToken" in link for link in links)}, private=True)
             print(json.dumps({"ok": True, "count": len(links)}), flush=True)
             return
         if not args.palette:
