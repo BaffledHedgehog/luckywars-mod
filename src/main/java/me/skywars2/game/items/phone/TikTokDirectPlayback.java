@@ -31,6 +31,7 @@ final class TikTokDirectPlayback implements AutoCloseable {
     TikTokDirectPlayback(MinecraftServer server,TikTokCache cache,Consumer<ServerPlayer> publish){this(server,cache,publish,new TikTokLinkFeed(cache),TikTokVelocityRelay.configured());}
     TikTokDirectPlayback(MinecraftServer server,TikTokCache cache,Consumer<ServerPlayer> publish,TikTokLinkFeed feed,TikTokVelocityRelay relay){this.server=server;this.cache=cache;this.publish=publish;this.feed=feed;this.relay=relay;}
     int ready(){return feed.size();}
+    String error(){return feed.error();}
     boolean active(ServerPlayer p){var v=viewers.get(p.getUUID());return v!=null&&v.player==p&&v.listener==p.connection&&(v.playing[0]!=null||v.playing[1]!=null);}
     private Viewer viewer(ServerPlayer p){var old=viewers.get(p.getUUID());if(old!=null&&(old.player!=p||old.listener!=p.connection)){remove(old);old=null;}if(old==null){old=new Viewer(p);viewers.put(p.getUUID(),old);}return old;}
     private boolean current(Viewer v){return server.getPlayerList().getPlayer(v.player.getUUID())==v.player&&v.player.connection==v.listener;}
@@ -39,7 +40,7 @@ final class TikTokDirectPlayback implements AutoCloseable {
         var v=viewer(p);int index=hand==InteractionHand.MAIN_HAND?0:1;long now=System.nanoTime();
         if(now<v.nextClick[index])return true;v.nextClick[index]=now+TimeUnit.MILLISECONDS.toNanos(250);v.requested[index]=true;
         int other=1-index;if(TikTokPlayback.phone(p.getItemInHand(other==0?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND))&&v.playing[other]==null)v.requested[other]=true;
-        advance(v);return true;
+        advance(v);if(v.requested[index])TikTokPlayback.loading(p);return true;
     }
     private Clip reserve(TikTokMedia.CdnSource source){return new Clip(source,relay==null?CompletableFuture.completedFuture(null):relay.prepareSource(source));}
     private static TikTokVelocityRelay.Delivery delivery(Clip clip){try{return clip.relay.getNow(null);}catch(CompletionException|CancellationException ignored){return null;}}

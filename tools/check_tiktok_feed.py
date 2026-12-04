@@ -18,6 +18,16 @@ worker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(worker)
 
 
+def check_failure_codes():
+    private = "https://example.invalid/?sessionid=fixture-private-value"
+    assert worker.failure_code(worker.MediaError("cookies_invalid")) == "cookies_invalid"
+    assert worker.failure_code(TimeoutError(private)) == "network_timeout"
+    assert worker.failure_code(type("TimeoutError", (Exception,), {})(private)) == "network_timeout"
+    assert worker.failure_code(RuntimeError("Page.goto: net::ERR_CONNECTION_RESET " + private)) == "network_error"
+    assert worker.failure_code(ValueError(private)) == "worker_failed"
+    print(json.dumps({"ok": True, "sanitizedFailureCodes": True, "privateErrorMessagesNotPublished": True}))
+
+
 def check_cdn_source():
     now = 1800000000
     clip = "22222222"
@@ -145,6 +155,7 @@ async def run():
 
 
 if __name__ == "__main__":
+    check_failure_codes()
     if sys.argv[1:] == ["--offline-source"]:
         check_cdn_source()
     else:

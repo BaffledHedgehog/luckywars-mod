@@ -452,6 +452,16 @@ def prepare(original: Path, stage: Path, palette: Path, ffmpeg="ffmpeg") -> dict
             "rate": RATE, "channels": CHANNELS, "jpeg_width": JPEG_WIDTH, "jpeg_height": JPEG_HEIGHT, "bands": BANDS, "audio_fps": AUDIO_FPS, "spectral": spectral, "original": original.name, "duration": frames / FPS}
 
 
+def failure_code(error: BaseException) -> str:
+    if isinstance(error, MediaError):
+        return str(error)
+    if type(error).__name__ == "TimeoutError":
+        return "network_timeout"
+    if "net::ERR_" in str(error):
+        return "network_error"
+    return "worker_failed"
+
+
 def main():
     # A20-video queue must not turn background preparation into a CPU/IO spike.
     # Children (ffmpeg/browser) inherit the worker's CPU affinity and priority.
@@ -538,7 +548,7 @@ def main():
         print(json.dumps({"ok": True, "id": clip["id"]}), flush=True)
     except BaseException as error:
         # Sanitized codes ONLY: Playwright/HTTP errors can embed cookies or signed download URLs.
-        code = str(error) if isinstance(error, MediaError) else "worker_failed"
+        code = failure_code(error)
         import traceback
         diagnostics["failureType"] = type(error).__name__
         diagnostics["failureLocations"] = [{"file": Path(frame.filename).name, "line": frame.lineno, "function": frame.name}
@@ -546,6 +556,9 @@ def main():
         diagnostics["networkCodes"] = list(dict.fromkeys(re.findall(r"net::[A-Z_0-9]+", str(error))))
         if diagnostics:
             atomic_json(stage / "diagnostics.json", diagnostics)
+            # The Java owner removes failed stages. Keep only sanitized diagnostics
+            # outside that staging tree so hosting failures remain inspectable.
+            atomic_json(Path(__file__).parent / "last-failure.json", {"error": code, "time": int(time.time()), "diagnostics": diagnostics}, private=True)
         print(json.dumps({"ok": False, "error": code}), flush=True)
         raise SystemExit(1) from None
 

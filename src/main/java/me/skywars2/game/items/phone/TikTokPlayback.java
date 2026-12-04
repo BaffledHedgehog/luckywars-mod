@@ -78,6 +78,7 @@ public final class TikTokPlayback implements AutoCloseable {
 
     TikTokPlayback(MinecraftServer server,TikTokCache cache){this.server=server;this.cache=cache;direct=new TikTokDirectPlayback(server,cache,p->publish(p,slots(p)));}
     int directReady(){return direct.ready();}
+    String directError(){return direct.error();}
     boolean enhanced(ServerPlayer player) {
         if(direct.active(player))return true;
         var view=views.get(player.getUUID());
@@ -123,7 +124,7 @@ public final class TikTokPlayback implements AutoCloseable {
         clientClock.stop(view.player,view.listener);
         audioClock.stop(view.player,view.listener);
     }
-    private static void loading(ServerPlayer player){
+    static void loading(ServerPlayer player){
         player.sendSystemMessage(Component.translatable("tiktok.loading").withStyle(style->style.withColor(ChatFormatting.RED).withItalic(false)));
     }
     private static List<Integer> slots(ServerPlayer player){

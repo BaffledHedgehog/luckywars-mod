@@ -29,7 +29,8 @@ public final class TikTokDirectChecks {
     private static final class Scene implements AutoCloseable {
         final GameController game;final WoolBucketChecks.Fixture f;final Path directory;final TikTokCache cache;
         final TikTokDirectPlayback playback;final TikTokLinkFeed feed;final AtomicInteger fetched=new AtomicInteger(),published=new AtomicInteger();
-        final int began;int phase;UUID main,off;boolean closed;
+        final TikTokDirectPlayback failedPlayback;final TikTokLinkFeed failedFeed;
+        final int began;int phase;UUID main,off;boolean closed,failureVerified;
         Scene(GameController game)throws Exception{
             this.game=game;f=new WoolBucketChecks.Fixture(game,false);f.prepareParticipants();began=game.server().getTickCount();
             directory=Files.createTempDirectory("skywars-direct-phone-");var cookies=directory.resolve("cookies.json");Files.writeString(cookies,"[]");
@@ -37,6 +38,7 @@ public final class TikTokDirectChecks {
             feed=new TikTokLinkFeed(cache,excluded->{int batch=fetched.getAndIncrement();var result=new ArrayList<TikTokMedia.CdnSource>();long now=Instant.now().getEpochSecond();
                 for(int i=0;i<20;i++){String id=Long.toString(12000000L+batch*20+i);String url="https://v16-webapp.tiktokcdn-us.com/video/tos/test-region/"+id+"/?expire="+(now+1800);
                     var source=TikTokMedia.sourceDescriptor(id,url,now+900,now);require(source!=null,"synthetic valid descriptor");result.add(source);}return result;});
+            feed.tick(false); // Startup metadata warmup, before any phone exists in inventory.
             playback=new TikTokDirectPlayback(game.server(),cache,p->published.incrementAndGet(),feed,null);
             var addon=net.fabricmc.fabric.impl.networking.server.ServerNetworkingImpl.getAddon(f.owner().connection);
             addon.handle(new net.fabricmc.fabric.impl.networking.RegistrationPayload(net.fabricmc.fabric.impl.networking.RegistrationPayload.REGISTER,
@@ -44,9 +46,24 @@ public final class TikTokDirectChecks {
             addon.handle(new MediaPackets.Hello(MediaPackets.VERSION,MediaPackets.FEATURES|MediaPackets.HTTPS_PLAYBACK|MediaPackets.DIRECT_MP4|MediaPackets.INDEPENDENT_HANDS));
             require(TikTokClientSupport.independentHands(f.owner()),"actual registered channels and Hello");
             var phone=new ItemStack(LbcSpecialArtifactItems.Kind.ADMIN_ZAIKA.item);f.owner().getInventory().setItem(35,phone.copy());
+            failedFeed=new TikTokLinkFeed(cache,excluded->{throw new java.io.IOException("network_timeout");});
+            failedPlayback=new TikTokDirectPlayback(game.server(),cache,p->{},failedFeed,null);
+            f.owner().setItemInHand(InteractionHand.MAIN_HAND,phone.copy());
+            require(failedPlayback.use(f.owner(),InteractionHand.MAIN_HAND),"empty direct feed accepts native click");
+            require(SmokeVolumeChecks.flatten(f.client().packets()).stream().anyMatch(p->p instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat
+                    &&chat.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text&&text.getKey().equals("tiktok.loading")
+                    &&chat.content().getStyle().getColor().getValue()==0xff5555&&!chat.content().getStyle().isItalic()),"empty direct queue sends actual localized red nonitalic loading message");
+            require(media(f.client().packets(),MediaPackets.HandLink.class).isEmpty()&&!failedPlayback.active(f.owner()),"failed feed cannot publish a video or fake active projection");
         }
         boolean step(){
-            require(game.server().getTickCount()-began<150,"bounded async fixture");playback.tick();
+            require(game.server().getTickCount()-began<150,"bounded async fixture");
+            if(!failureVerified){
+                failedPlayback.tick();if(failedFeed.error().isEmpty())return false;
+                require(failedFeed.error().equals("network_timeout"),"worker failure retains sanitized diagnostic code");
+                require(!failedPlayback.active(f.owner())&&media(f.client().packets(),MediaPackets.HandLink.class).isEmpty(),"failed asynchronous feed leaves request pending, never starts fake media");
+                failedPlayback.close();f.client().packets().clear();failureVerified=true;
+            }
+            playback.tick();
             if(phase==0){
                 var prefetch=media(f.client().packets(),MediaPackets.Prefetch.class);if(prefetch.isEmpty())return false;
                 require(cache.sizeReady()==0&&prefetch.getLast().clips().size()==3&&fetched.get()==1,"three upcoming links before first use and no full server media");
@@ -67,6 +84,6 @@ public final class TikTokDirectChecks {
             require(media(f.audience().packets(),MediaPackets.HandLink.class).isEmpty(),"no private links to other player");
             playback.close();require(!playback.active(f.owner())&&media(f.client().packets(),MediaPackets.Stop.class).stream().anyMatch(x->x.session().equals(main)),"end/reset stops remaining session");return true;
         }
-        public void close()throws Exception{if(closed)return;closed=true;playback.close();cache.close();try{f.close();}finally{try(var paths=Files.walk(directory)){for(var path:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(path);}}}
+        public void close()throws Exception{if(closed)return;closed=true;failedPlayback.close();playback.close();cache.close();try{f.close();}finally{try(var paths=Files.walk(directory)){for(var path:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(path);}}}
     }
 }

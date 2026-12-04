@@ -68,7 +68,8 @@ public final class TikTokAccounts {
                             Component.translatable(cache!=null&&cache.configured()?"tiktok.configured":"tiktok.not_configured"),
                             Component.translatable(cache==null?"tiktok.unavailable":cache.stateKey()))
                             .append(Component.translatableWithFallback("tiktok.direct_status"," · ссылки для клиентского мода: %s/20",playback==null?0:playback.directReady()))
-                            .append(cache!=null&&!cache.error().isEmpty()?" ("+cache.error()+")":""),false);return 1;
+                            .append(cache!=null&&!cache.error().isEmpty()?" ("+cache.error()+")":"")
+                            .append(playback!=null&&!playback.directError().isEmpty()?" (links: "+playback.directError()+")":""),false);return 1;
                 })));
     }
 
