@@ -24,8 +24,15 @@ final class MediaPreloadChecks {
             var selected=preloads.take(links.getFirst().cdn());if(selected==null)throw new AssertionError("prepared download is claimed by either source alias");
             var path=selected.file().toCompletableFuture().get(2,TimeUnit.SECONDS);
             if(!Files.exists(path)||!fetched.containsKey(links.getFirst().relay()))throw new AssertionError("CDN failure warms original through relay");
+            // Actual packet order: HandLink claims the selected original; the next
+            // Prefetch excludes it and adds a third future clip before decoding starts.
+            var next=new MediaPackets.Link(UUID.randomUUID(),"https://cdn/3","https://relay/3",true);
+            preloads.update(List.of(links.get(1),links.get(2),next));
             long deadline=System.nanoTime()+2_000_000_000L;
-            while(files.size()<3&&System.nanoTime()<deadline)Thread.sleep(5);
+            while(files.size()<4&&System.nanoTime()<deadline)Thread.sleep(5);
+            if(files.size()!=4)throw new AssertionError("three future originals download alongside the claimed active clip");
+            preloads.update(List.of(links.get(1),links.get(2),next));
+            if(fetched.values().stream().anyMatch(count->count!=1))throw new AssertionError("queue refresh must not restart any active or future download");
             preloads.close();
             deadline=System.nanoTime()+2_000_000_000L;
             while(files.size()>1&&System.nanoTime()<deadline)Thread.sleep(5);

@@ -119,6 +119,7 @@ public final class MediaClient implements ClientModInitializer {
         volatile boolean active=true;
         volatile boolean silent;
         final MediaPackets.Link link;
+        MediaSegmentQueue.Download preloaded;
         volatile Mp4Decoder mp4;
         Future<?> linkedWork;
         Boolean deferredFallback;
@@ -128,7 +129,12 @@ public final class MediaClient implements ClientModInitializer {
         boolean opening;long shown=-1,received,last=-1,audioRetryAt;
         long statsAt=System.nanoTime(),statsDecoded,displayed,statsDisplayed;
         Session(MediaPackets.Frame p){id=p.session();rate=p.rate();channels=p.channels();link=null;segments=null;timeline=new MediaTimeline();}
-        Session(MediaPackets.Link link){this.link=link;id=link.session();rate=48000;channels=2;segments=null;timeline=new MediaTimeline(true);}
+        Session(MediaPackets.Link link){
+            this.link=link;id=link.session();rate=48000;channels=2;segments=null;timeline=new MediaTimeline(true);
+            // Claim during packet handling. The following Prefetch packet removes this
+            // clip from the upcoming queue, before an asynchronous decoder may start.
+            preloaded=preloads.take(link.cdn().isEmpty()?link.relay():link.cdn());
+        }
         Session(MediaPackets.Segment part){
             id=part.session();rate=48000;channels=2;link=null;segments=new MediaSegmentQueue(part);
             timeline=new MediaTimeline(true);
@@ -142,6 +148,7 @@ public final class MediaClient implements ClientModInitializer {
     private void reset(){synchronized(LOCK){close(false);pausedLink=null;retired.clear();paused=false;}}
     private void close(boolean keepIdentity){
         if(session!=null){session.active=false;session.timeline.close();
+            if(session.preloaded!=null){session.preloaded.close();session.preloaded=null;}
             var movie=session.mp4;
             if(movie!=null)movie.cancel();
             if(session.segments!=null)session.segments.close();
@@ -325,7 +332,7 @@ public final class MediaClient implements ClientModInitializer {
             if (!awaitLinkedPlayback(selected)) return;
             if (!selected.link.cdn().isEmpty()) {
                 if(mp4Tools.isPresent()){
-                    try(var transfer=movieDownload(selected.link.cdn(),true)){
+                    try(var transfer=movieDownload(selected,selected.link.cdn(),true)){
                         LOGGER.info("Phone playback route: direct TikTok CDN, local MP4 decode");
                         playMovie(selected, transfer);
                         return;
@@ -342,7 +349,7 @@ public final class MediaClient implements ClientModInitializer {
             }
             if (selected.link.relayMp4()) {
                 LOGGER.info("Phone playback route: MP4 via Velocity, local decode");
-                try (var transfer = movieDownload(selected.link.relay(),false)) {
+                try (var transfer = movieDownload(selected,selected.link.relay(),false)) {
                     playMovie(selected, transfer);
                 }
                 return;
@@ -367,9 +374,12 @@ public final class MediaClient implements ClientModInitializer {
         }
     }
 
-    private MediaSegmentQueue.Download movieDownload(String uri,boolean direct){
-        var ready=preloads.take(uri);
-        return ready!=null?ready:direct?downloads.direct(URI.create(uri)):downloads.fallback(URI.create(uri));
+    private MediaSegmentQueue.Download movieDownload(Session selected,String uri,boolean direct)throws InterruptedException{
+        synchronized(LOCK){
+            if(session!=selected||!selected.active)throw new InterruptedException();
+            var ready=selected.preloaded;selected.preloaded=null;
+            return ready!=null?ready:direct?downloads.direct(URI.create(uri)):downloads.fallback(URI.create(uri));
+        }
     }
     private void playMovie(Session selected, MediaSegmentQueue.Download transfer)
             throws IOException, ExecutionException, InterruptedException {
