@@ -67,6 +67,16 @@ final class GenieLampScriptChecks implements AutoCloseable {
             require(new String(verifier, StandardCharsets.UTF_8).contains(GenieScriptReply.VERIFIER_VERSION), "actual versioned checker is packaged");
             // Game reference data includes every loaded table and locale. It is not a VM program.
             JsonObject facts = com.google.gson.JsonParser.parseString(knowledge).getAsJsonObject();
+            GenieRemoteChatTransportChecks.verify(knowledge, contract, verifier);
+            String exchange = System.getProperty("skywars2.check.genie.exchange");
+            if (exchange != null) {
+                var output = java.nio.file.Path.of(exchange);
+                java.nio.file.Files.createDirectories(output);
+                java.nio.file.Files.writeString(output.resolve("knowledge.json"), knowledge);
+                java.nio.file.Files.writeString(output.resolve("contract.json"), contract);
+                java.nio.file.Files.writeString(output.resolve("prompt.txt"), prompt);
+                java.nio.file.Files.write(output.resolve("verify_genie_program.py"), verifier);
+            }
             var nativeAbilities = facts.getAsJsonArray("native_abilities");
             require(nativeAbilities.size() > 100 && prompt.contains("item.native_abilities"),
                     "the provider sees the shared live native property catalog and how to attach a variant");

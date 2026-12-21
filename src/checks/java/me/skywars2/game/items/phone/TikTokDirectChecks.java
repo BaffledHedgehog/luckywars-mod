@@ -30,7 +30,7 @@ public final class TikTokDirectChecks {
         final GameController game;final WoolBucketChecks.Fixture f;final Path directory;final TikTokCache cache;
         final TikTokDirectPlayback playback;final TikTokLinkFeed feed;final AtomicInteger fetched=new AtomicInteger(),published=new AtomicInteger();
         final TikTokDirectPlayback failedPlayback,authPlayback;final TikTokLinkFeed failedFeed,authFeed;
-        final int began;int phase;UUID main,off;boolean closed,failureVerified;
+        final int began;int phase;long switchAt;UUID main,off;boolean closed,failureVerified;
         Scene(GameController game)throws Exception{
             this.game=game;f=new WoolBucketChecks.Fixture(game,false);f.prepareParticipants();began=game.server().getTickCount();
             directory=Files.createTempDirectory("skywars-direct-phone-");var cookies=directory.resolve("cookies.json");Files.writeString(cookies,"[]");
@@ -82,7 +82,23 @@ public final class TikTokDirectChecks {
                 require(!main.equals(off)&&!a.link().cdn().equals(b.link().cdn()),"different sessions and video URLs");
                 var bytes=new RegistryFriendlyByteBuf(Unpooled.buffer(),f.owner().registryAccess());try{MediaPackets.HandLink.CODEC.encode(bytes,b);require(b.equals(MediaPackets.HandLink.CODEC.decode(bytes))&&!bytes.isReadable(),"actual exact hand payload codec");}finally{bytes.release();}
                 require(playback.active(f.owner())&&published.get()==1,"publish enhanced projection once");
-                f.owner().setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);phase=1;return false;
+                require(media(f.client().packets(),MediaPackets.Prefetch.class).getLast().clips().size()==3,"three future clips retained immediately after two-hand start");
+                switchAt=System.nanoTime()+300_000_000L;phase=1;return false;
+            }
+            if(phase==1){
+                if(System.nanoTime()<switchAt)return false;
+                f.client().packets().clear();
+                require(playback.use(f.owner(),InteractionHand.MAIN_HAND),"one click switches both already-playing hands");
+                require(playback.use(f.owner(),InteractionHand.OFF_HAND),"duplicate offhand packet is absorbed");
+                var links=media(f.client().packets(),MediaPackets.HandLink.class);
+                require(links.size()==2,"exactly two replacement links, not one or a duplicate pair");
+                var a=links.stream().filter(x->x.hand()==0).findFirst().orElseThrow();
+                var b=links.stream().filter(x->x.hand()==1).findFirst().orElseThrow();
+                require(!a.link().session().equals(main)&&!b.link().session().equals(off)&&!a.link().cdn().equals(b.link().cdn()),"both videos actually advance to distinct originals");
+                main=a.link().session();off=b.link().session();
+                require(media(f.client().packets(),MediaPackets.Prefetch.class).getLast().clips().size()==3,"three future clips immediately after switching");
+                f.client().packets().clear();
+                f.owner().setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);phase=2;return false;
             }
             var stops=media(f.client().packets(),MediaPackets.Stop.class);
             require(stops.stream().anyMatch(x->x.session().equals(off))&&stops.stream().noneMatch(x->x.session().equals(main)),"Q/removal stops only corresponding hand");

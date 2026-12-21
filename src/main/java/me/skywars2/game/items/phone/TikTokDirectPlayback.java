@@ -47,16 +47,21 @@ final class TikTokDirectPlayback implements AutoCloseable {
         if(!TikTokClientSupport.independentHands(p)||!TikTokPlayback.phone(p.getItemInHand(hand)))return false;
         var v=viewer(p);int index=hand==InteractionHand.MAIN_HAND?0:1;long now=System.nanoTime();
         if(now<v.nextClick[index])return true;v.nextClick[index]=now+TimeUnit.MILLISECONDS.toNanos(250);v.requested[index]=true;
-        int other=1-index;if(TikTokPlayback.phone(p.getItemInHand(other==0?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND))&&v.playing[other]==null)v.requested[other]=true;
+        int other=1-index;if(TikTokPlayback.phone(p.getItemInHand(other==0?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND))){
+            v.requested[other]=true;v.nextClick[other]=v.nextClick[index];
+        }
         advance(v);if(v.requested[index])TikTokPlayback.loading(p);return true;
     }
     private Clip reserve(TikTokMedia.CdnSource source){return new Clip(source,relay==null?CompletableFuture.completedFuture(null):relay.prepareSource(source));}
     private static TikTokVelocityRelay.Delivery delivery(Clip clip){try{return clip.relay.getNow(null);}catch(CompletionException|CancellationException ignored){return null;}}
     private static MediaPackets.Link link(Clip clip,boolean fallback){var ready=delivery(clip);return new MediaPackets.Link(clip.session,
             fallback||clip.source.requiresRelay()?"":clip.source.uri().toASCIIString(),ready==null?"":ready.uri().toASCIIString(),ready!=null);}
+    private void refill(Viewer v){
+        while(v.upcoming.size()<3){var source=feed.take();if(source==null)break;v.upcoming.addLast(reserve(source));}
+    }
     private void advance(Viewer v){
         long now=Instant.now().getEpochSecond();v.upcoming.removeIf(c->c.source.expiresAt()<now+30);
-        while(v.upcoming.size()<3){var source=feed.take();if(source==null)break;v.upcoming.addLast(reserve(source));}
+        refill(v);
         if(relay!=null)for(var clip:v.upcoming)if(clip.relay.isCompletedExceptionally()&&System.nanoTime()>=clip.retryAfter){
             clip.retryAfter=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);clip.relay=relay.prepareSource(clip.source);
         }
@@ -67,6 +72,7 @@ final class TikTokDirectPlayback implements AutoCloseable {
             ServerPlayNetworking.send(v.player,new MediaPackets.HandLink(hand,link(next,false)));changed=true;
         }
         if(changed)publish.accept(v.player);
+        refill(v);
         var upcoming=new ArrayList<MediaPackets.Link>();for(var clip:v.upcoming)
             if(!clip.source.requiresRelay()||delivery(clip)!=null)upcoming.add(link(clip,false));
         if(!upcoming.equals(v.prefetched)){v.prefetched=List.copyOf(upcoming);ServerPlayNetworking.send(v.player,new MediaPackets.Prefetch(v.prefetched));}

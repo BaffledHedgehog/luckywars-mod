@@ -8,12 +8,20 @@ const modelButton = '[aria-label="Select ChatGPT model"]';
 const family = '[data-model-selection-label="gpt-5-6-thinking"]';
 const sol = 'getByRole("menuitemradio",{name:"GPT-5.6 Sol",exact:true})';
 const modelSubmenu = 'getByRole("menuitem",{name:"Select model",exact:true})';
+const olderModels = 'getByRole("menuitem",{name:"Older models",exact:true})';
 const slider = '[data-reasoning-slider]';
 const chat = 'getByRole("button",{name:"Chat",exact:true})';
 const composer = 'getByRole("textbox",{name:"Ask ChatGPT",exact:true})';
 const attach = 'getByLabel("Attach files",{exact:true})';
 const send = 'main button[aria-label="Send"]';
 class ChatStepError extends Error {}
+class ChatModelUnavailable extends Error {
+    status = 'MODEL_UNAVAILABLE';
+}
+
+export function chatPageExpression(adapter) {
+    return adapter.replace(/\/\*[\s\S]*?\*\//g, '').trim().replace(/\r?\n/g, ' ');
+}
 
 function route(value) {
     const url = new URL(value);
@@ -40,11 +48,13 @@ function readyReply(text, executions) {
 }
 
 export async function runWish(browser, request, signal, timing = {}) {
+    const targetModel = request.targetModel ?? 'GPT-5.6 Sol';
+    if (!['GPT-5.6 Sol', 'GPT-5.6'].includes(targetModel)) throw new ChatModelUnavailable('Unsupported configured Chat model');
     const clock = timing.clock ?? Date.now;
     const pause = timing.pause ?? (milliseconds => sleep(milliseconds, undefined, { signal }));
     const idleTimeout = timing.timeout ?? 210_000;
     const submissionDeadline = clock() + (timing.submitTimeout ?? idleTimeout);
-    const pageSource = request.adapter.replace(/\/\*[\s\S]*?\*\//g, '').trim().replace(/\r?\n/g, ' ');
+    const pageSource = chatPageExpression(request.adapter);
     const projection = `p=>({...p,replies:p.replies?.slice(-1).map(r=>({message:r.message,length:r.text.length,closed:r.text.trimEnd().endsWith('}')})),executions:p.executions?.filter(r=>r?.ok===true&&typeof r.verifier==='string'&&typeof r.program_sha256==='string'&&typeof r.contract_sha256==='string'&&JSON.stringify(r).length<700).slice(-32)})`;
     const step = async (command, stage = command.split(' ', 1)[0]) => {
         signal?.throwIfAborted();
@@ -67,28 +77,51 @@ export async function runWish(browser, request, signal, timing = {}) {
         await step(`goto ${origin}/`);
         await step(`wait ${modelButton}:not(:disabled) --timeout 16000`);
 
+        const modelObservation = async predicate => {
+            for (let attempt = 0; attempt < 60; attempt++) {
+                const current = root(await read());
+                if (predicate(current)) return current;
+                await pause(100);
+            }
+            throw new Error('model controls did not finish opening');
+        };
+        const closeModelMenu = async (current, stage) => {
+            // Modal menus can block pointer events on their own composer trigger.
+            // Escape dismisses the active menu, including a nested family submenu.
+            for (let attempt = 0; current.modelMenuOpen && attempt < 3; attempt++) {
+                await step('press Escape', stage);
+                await pause(100);
+                current = root(await read());
+            }
+            if (current.modelMenuOpen) throw new Error('model menu did not close');
+            return current;
+        };
+        let verifiedSol = false;
         const modernModel = async configure => {
             let current = root(await read());
             if (!current.modelMenuOpen) await step(`click ${modelButton}`, 'open model menu');
-            current = root(await read());
-            if (!current.solSelected) {
-                await step(`click ${modelSubmenu}`, 'open model family submenu');
-                current = root(await read());
+            current = await modelObservation(p => p.modelMenuOpen
+                && (p.solSelected || p.modelChoicesVisible || p.olderModelsVisible || p.modelSubmenuVisible || p.modelSelectionLocked));
+            if (current.modelSelectionLocked && !current.solSelected)
+                throw new ChatModelUnavailable('The required Sol model cannot be selected in this account');
+            if (!current.solSelected && !current.modelChoicesVisible) {
+                await step(`click ${current.olderModelsVisible ? olderModels : modelSubmenu}`, 'open model family submenu');
+                current = await modelObservation(p => p.modelChoicesVisible || p.solSelected);
             }
             if (configure && !current.solSelected) {
                 await step(`click ${sol}`, 'select GPT-5.6 Sol');
-                current = root(await read());
+                current = await modelObservation(p => p.solSelected);
             }
-            if (!current.solSelected && !current.exactModel) throw new Error('GPT-5.6 Sol is unavailable');
-            if (current.modelMenuOpen) await step(`click ${modelButton}`, 'close model family menu');
-            current = root(await read());
+            if (!current.solSelected) throw new Error('GPT-5.6 Sol is unavailable');
+            verifiedSol = true;
+            current = await closeModelMenu(current, 'close model family menu');
             for (let attempts = 0; configure && current.selectedEffort !== 'medium' && attempts < 4; attempts++) {
                 if (!current.modelMenuOpen) await step(`click ${modelButton}`, 'open reasoning menu');
                 await evaluate(`(()=>{const control=document.querySelector('${slider}');control?.focus();return {focused:document.activeElement===control}})()`);
                 await step(`press ${['instant', 'low'].includes(current.selectedEffort) ? 'ArrowRight' : 'ArrowLeft'}`);
                 current = root(await read());
             }
-            if (current.modelMenuOpen) await step(`click ${modelButton}`, 'close reasoning menu');
+            current = await closeModelMenu(current, 'close reasoning menu');
             // Family was checked in its native submenu; no action above changes family.
             return { ...current, exactModel: current.selectedEffort === 'medium' };
         };
@@ -97,7 +130,12 @@ export async function runWish(browser, request, signal, timing = {}) {
             await step(`click ${chat}`, 'select Chat mode');
             page = root(await read());
         }
-        if (page.modernModelPicker) {
+        if (targetModel === 'GPT-5.6') {
+            // Explicit operator choice: keep the current regular 5.6 model. Do not
+            // enter locked model-selection controls or substitute another family.
+            page = await closeModelMenu(page, 'close model menu');
+            if (!page.family56Medium) throw new ChatModelUnavailable('Current GPT-5.6 Medium required');
+        } else if (page.modernModelPicker) {
             page = await modernModel(true);
             if (!page.exactModel) throw new Error('GPT-5.6 Sol Medium required');
         } else if (!page.exactModel) {
@@ -115,14 +153,16 @@ export async function runWish(browser, request, signal, timing = {}) {
                 page = root(await read());
             }
             const controls = await evaluate(`(()=>({open:document.querySelector('${modelButton}')?.getAttribute('data-state')==='open'}))()`);
-            if (controls.open) await step(`click ${modelButton}`, 'close model menu');
+            if (controls.open) await closeModelMenu(root(await read()), 'close model menu');
         }
         const checkedRoot = async () => {
             let current = root(await read());
+            if (targetModel === 'GPT-5.6') return { ...current, exactModel: current.family56Medium === true };
             // The modern composer only names the effort while closed. Verify the actual
             // selected family in its native menu before attachment and again before send.
             if (current.modernModelPicker && !current.exactModel) {
-                current = await modernModel(false);
+                current = verifiedSol && current.modelLocked && current.selectedEffort === 'medium'
+                    ? { ...current, exactModel: true } : await modernModel(false);
             }
             return current;
         };

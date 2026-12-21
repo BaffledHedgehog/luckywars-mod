@@ -68,13 +68,8 @@ final class GenieRemoteChatTransport implements GenieScriptModel.Transport {
     @Override public GenieScriptModel.Observation run(String prompt, String knowledge, String contract, byte[] verifier)
             throws IOException, InterruptedException {
         String path = "jobs/" + UUID.randomUUID();
-        var input = new JsonObject();
-        input.addProperty("prompt", prompt);
-        input.addProperty("knowledge", knowledge);
-        input.addProperty("contract", contract);
-        input.addProperty("verifier", Base64.getEncoder().encodeToString(verifier));
         try {
-            send(path, "PUT", ScriptJson.canonical(input));
+            send(path, "PUT", requestBody(prompt, knowledge, contract, verifier));
             for (;;) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
                 var status = send(path, "GET", null);
@@ -97,6 +92,17 @@ final class GenieRemoteChatTransport implements GenieScriptModel.Transport {
             catch (InterruptedException canceled) { interrupted = true; }
             finally { if (interrupted) Thread.currentThread().interrupt(); }
         }
+    }
+
+    static String requestBody(String prompt, String knowledge, String contract, byte[] verifier) {
+        var input = new JsonObject();
+        input.addProperty("prompt", prompt);
+        input.addProperty("knowledge", knowledge);
+        input.addProperty("contract", contract);
+        input.addProperty("verifier", Base64.getEncoder().encodeToString(verifier));
+        // The attachment envelope is reference data, not a VM value. The VM's text
+        // budget would reject the full game index before the first HTTP request.
+        return input.toString();
     }
 
     private JsonObject send(String path, String method, String body) throws IOException, InterruptedException {

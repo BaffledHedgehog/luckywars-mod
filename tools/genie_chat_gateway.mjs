@@ -115,6 +115,8 @@ async function main() {
         return browser.contexts()[0];
     };
     const adapter = await readFile(new URL('./genie_chat_page.js', import.meta.url), 'utf8');
+    const targetModel = process.env.GENIE_CHAT_TARGET_MODEL ?? 'GPT-5.6 Sol';
+    if (!['GPT-5.6', 'GPT-5.6 Sol'].includes(targetModel)) throw new Error('Unsupported configured Chat model');
     let ownedPage, preparation;
     const prepare = () => {
         if (preparation) return preparation;
@@ -157,7 +159,7 @@ async function main() {
             await field.waitFor({ timeout: 120_000 });
             await field.fill('', { timeout: 12_000 });
             const chat = ownedPage.getByRole('button', { name: 'Chat', exact: true });
-            if (await chat.getAttribute('aria-pressed') !== 'true') {
+            if (await chat.count() && await chat.getAttribute('aria-pressed') !== 'true') {
                 await ownedPage.locator('main button:not(:disabled)').filter({ hasText: /^Chat$/ }).first()
                     .evaluate(button => button.click(), null, { timeout: 120_000 });
             }
@@ -209,7 +211,17 @@ async function main() {
     void prepare().catch(() => {});
     const queue = gatewayHandler({ token,
         report: value => process.stderr.write('Genie job failure ' + JSON.stringify(value) + '\n'),
-        probe: async signal => withPage(signal, ready => probeHostedChat(ready, adapter, signal), true),
+        probe: async signal => {
+            let stage = 'prepare';
+            try {
+                return await withPage(signal, ready => probeHostedChat(ready, adapter, signal, undefined,
+                        next => { if (typeof next === 'string') stage = next; }, targetModel), true);
+            } catch (error) {
+                if (/^[A-Za-z0-9 .-]{1,80}$/.test(stage))
+                    process.stderr.write('Genie probe failure ' + JSON.stringify({ stage, issue: issues.has(error?.status) ? error.status : 'UNAVAILABLE' }) + '\n');
+                throw error;
+            }
+        },
         run: async (input, signal) => {
             let lastStep;
             const onStep = stage => {
@@ -228,7 +240,7 @@ async function main() {
             return withPage(signal, async ready => {
                 const observeConversation = conversationReader(await context(), ownedPage, input.prompt);
                 try {
-                    return await runHostedWish(ready, { adapter, files, filePayloads, onStep, observeConversation, prompt: input.prompt }, signal);
+                    return await runHostedWish(ready, { adapter, files, filePayloads, onStep, observeConversation, prompt: input.prompt, targetModel }, signal);
                 } finally { observeConversation.close(); }
             });
         }

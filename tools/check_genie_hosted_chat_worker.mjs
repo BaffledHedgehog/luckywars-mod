@@ -52,7 +52,11 @@ function scenario(options = {}) {
             if (!sent || options.waitForReload && !reloaded) {
                 return { url, selected, chat: String(chat), work: String(!chat),
                     exactModel: !options.wrongModel && selected.endsWith('Medium') && (!options.modern || options.solSelected && (menuOpen || options.drafted)), replies: [],
-                    modernModelPicker: !!options.modern, modelMenuOpen: menuOpen,
+                    modernModelPicker: !!options.modern, modelMenuOpen: menuOpen, modelLocked: !!options.drafted,
+                    olderModelsVisible: !!options.older && !options.submenu,
+                    modelSubmenuVisible: !!options.nested && !options.older && !options.submenu,
+                    modelSelectionLocked: !!options.lockedModel,
+                    family56Medium: !options.wrongModel && selected.endsWith('Medium'),
                     modelChoicesVisible: !options.nested || !!options.submenu,
                     solSelected: !!options.solSelected, selectedEffort: selected.endsWith('Medium') ? 'medium' : 'high' };
             }
@@ -80,6 +84,7 @@ function scenario(options = {}) {
                     events.push('submit');
                     options.cancelOnSend?.abort();
                 } else if (selector.includes('Select ChatGPT model')) {
+                    if (options.modalTrigger && menuOpen) throw new Error('modal menu blocks pointer input on its trigger');
                     assert.ok(!options.modern || !options.drafted, 'the real composer locks model selection once text is entered');
                     menuOpen = !menuOpen;
                     events.push('model menu');
@@ -93,10 +98,11 @@ function scenario(options = {}) {
             if (role === 'textbox' && input.name === 'Ask ChatGPT') return { ...textBox,
                 fill: async text => { options.drafted = true; await textBox.fill(text); } };
             if (input.name === 'Log in') return { first: () => ({ isVisible: async () => !!options.loggedOut }) };
-            if (role === 'menuitem' && input.name === 'Select model') return { click: async () => {
+            if (role === 'menuitem' && ['Select model', 'Older models'].includes(input.name)) return { click: async () => {
+                if (options.older) assert.equal(input.name, 'Older models');
                 options.submenu = true; events.push('model submenu');
             } };
-            if (role === 'menuitemradio' && input.name === 'GPT-5.6 Sol') return { click: async () => {
+            if (role === 'menuitemradio' && input.name instanceof RegExp && input.name.test('GPT-5.6 Sol Leaving on December 23')) return { click: async () => {
                 options.solSelected = true; events.push('sol model');
             } };
             if (role === 'button' && input.name === 'Chat') return { click: async () => { chat = true; events.push('chat mode'); } };
@@ -109,6 +115,7 @@ function scenario(options = {}) {
             return upload;
         },
         keyboard: { press: async key => {
+            if (key === 'Escape') { menuOpen = false; events.push('dismiss model menu'); return; }
             assert.equal(key, 'ArrowLeft');
             if (!options.wrongModel) selected = 'GPT-5.6 Medium';
             events.push('medium effort');
@@ -157,6 +164,22 @@ assert.ok(!modern.events.includes('submit'));
 const nested = scenario({ controls: true, modern: true, nested: true });
 assert.deepEqual(await probeHostedChat(nested.context, request.adapter, undefined, nested.timing), { ready: true });
 assert.ok(nested.events.includes('model submenu') && nested.events.includes('sol model'));
+const older = scenario({ controls: true, modern: true, nested: true, older: true });
+assert.deepEqual(await probeHostedChat(older.context, request.adapter, undefined, older.timing), { ready: true });
+assert.ok(older.events.includes('model submenu') && older.events.includes('sol model'));
+const lockedModel = scenario({ controls: true, modern: true, lockedModel: true });
+await assert.rejects(probeHostedChat(lockedModel.context, request.adapter, undefined, lockedModel.timing),
+    error => error.status === 'MODEL_UNAVAILABLE');
+assert.ok(!lockedModel.events.includes('sol model') && !lockedModel.events.includes('submit'));
+const regular56 = scenario({ modern: true, lockedModel: true });
+assert.deepEqual(await probeHostedChat(regular56.context, request.adapter, undefined, regular56.timing, undefined, 'GPT-5.6'), { ready: true });
+assert.ok(!regular56.events.includes('model menu') && !regular56.events.includes('sol model'));
+const regularWish = scenario({ modern: true, lockedModel: true });
+assert.equal((await runHostedWish(regularWish.context, { ...request, targetModel: 'GPT-5.6' }, undefined, regularWish.timing)).reply, reply);
+assert.equal(regularWish.events.filter(e => e === 'submit').length, 1);
+const modalTrigger = scenario({ controls: true, modern: true, modalTrigger: true });
+assert.deepEqual(await probeHostedChat(modalTrigger.context, request.adapter, undefined, modalTrigger.timing), { ready: true });
+assert.ok(modalTrigger.events.includes('dismiss model menu'));
 const modernWish = scenario({ controls: true, modern: true });
 assert.equal((await runHostedWish(modernWish.context, request, undefined, modernWish.timing)).reply, reply);
 assert.equal(modernWish.events.filter(e => e === 'submit').length, 1);

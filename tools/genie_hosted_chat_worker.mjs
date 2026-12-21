@@ -87,8 +87,8 @@ export async function runHostedWish(context, request, signal, timing) {
 }
 
 /** Check the same exact authorized Chat composer, stopping before upload or text entry. */
-export function probeHostedChat(context, adapter, signal, timing) {
-    return runHosted(context, { adapter, files: [], prompt: '' }, true, signal, timing);
+export function probeHostedChat(context, adapter, signal, timing, onStep, targetModel) {
+    return runHosted(context, { adapter, files: [], prompt: '', onStep, targetModel }, true, signal, timing);
 }
 
 async function runHosted(context, request, probe, signal, timing) {
@@ -160,12 +160,15 @@ async function runHosted(context, request, probe, signal, timing) {
                 } else if (command === `click ${model}`) await page.locator(model).click(actionTimeout);
                 else if (command === `click ${family}`) await page.locator(family).click(actionTimeout);
                 else if (command === 'click getByRole("menuitemradio",{name:"GPT-5.6 Sol",exact:true})') {
-                    await page.getByRole('menuitemradio', { name: 'GPT-5.6 Sol', exact: true }).click(actionTimeout);
+                    await page.getByRole('menuitemradio', { name: /^GPT-5\.6 Sol(?:\s+Leaving on [A-Za-z]+ \d{1,2})?$/, exact: true }).click(actionTimeout);
                 }
                 else if (command === 'click getByRole("menuitem",{name:"Select model",exact:true})') {
                     await page.getByRole('menuitem', { name: 'Select model', exact: true }).click(actionTimeout);
                 }
-                else if (command === 'press ArrowLeft' || command === 'press ArrowRight') await page.keyboard.press(command.slice(6));
+                else if (command === 'click getByRole("menuitem",{name:"Older models",exact:true})') {
+                    await page.getByRole('menuitem', { name: 'Older models', exact: true }).click(actionTimeout);
+                }
+                else if (command === 'press ArrowLeft' || command === 'press ArrowRight' || command === 'press Escape') await page.keyboard.press(command.slice(6));
                 else if (command === 'reload') {
                     const response = await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 });
                     await checkInterruption(page, response);

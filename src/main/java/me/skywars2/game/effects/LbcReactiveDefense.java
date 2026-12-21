@@ -210,10 +210,12 @@ public final class LbcReactiveDefense {
         flightSeat(a);var rider=rider(a);if(rider==null)return;
         var direction=rider.getLookAngle();
         a.body.setYRot(rider.getYRot());a.body.setXRot(rider.getXRot());
-        // Legacy issues one look-unit on the two-tick phase. Spread that displacement budget
-        // across both ticks instead of applying a full unit every tick.
-        a.body.setDeltaMovement(new Vec3(quantized(direction.x*.5),quantized(direction.y*.5),quantized(direction.z*.5)));
-        a.body.needsSync=true;
+        // Legacy rewrites Motion once every two ticks; velocity still moves the horse
+        // on the intervening tick. Preserve that cadence and vanilla gravity/drag.
+        if(clocks.getOrDefault((ServerLevel)a.body.level(),0L)>=a.due){
+            a.body.setDeltaMovement(new Vec3(quantized(direction.x),quantized(direction.y),quantized(direction.z)));
+            a.body.needsSync=true;
+        }
     }
     private static double quantized(double value){return Math.floor(value*10000)*.0001;}
     private boolean target(Actor a,LivingEntity e){

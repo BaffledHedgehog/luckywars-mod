@@ -246,10 +246,10 @@ public final class ReactiveTrinketChecks {
                     var horse=game.items().reactiveTrinkets().defense().snapshot().stream().filter(LbcReactiveDefense.BodyView::horse).findFirst().orElseThrow();
                     double moved=horse.body().position().distanceTo(lastFlight);flightDistance+=moved;lastFlight=horse.body().position();
                     require(((Horse)horse.body()).getControllingPassenger()==null,"client never owns flight movement");
-                    if(elapsed>=3)require(moved>.2&&moved<.8,"steady native flight displacement each tick: "+moved);
+                    if(elapsed>=3)require(moved>.8&&moved<1.1,"legacy one-unit/two-tick Motion with native intervening drag: "+moved);
                     if(elapsed==8){owner.setYRot(0);owner.setXRot(-20);}
                     if(elapsed<16)return false;
-                    require(flightDistance>6&&flightDistance<11&&horse.body().getZ()>flightStart.z+2,"source-speed flight turns toward rider gaze without teleporting");
+                    require(flightDistance>13&&flightDistance<18&&horse.body().getZ()>flightStart.z+2,"source-speed flight turns toward rider gaze without teleporting");
                     require(horse.remaining()<100&&horse.remaining()>=90,"fixed active two-tick horse clock");
                     owner.stopRiding();horse.body().setDeltaMovement(Vec3.ZERO);phase=4;when=game.server().getTickCount();
                 }
@@ -272,7 +272,7 @@ public final class ReactiveTrinketChecks {
                 case 6->{
                     var horse=game.items().reactiveTrinkets().defense().snapshot().stream().filter(v->v.body().getUUID().equals(expiryHorse)).findFirst().orElseThrow();
                     require(horse.remaining()==0&&owner.getRootVehicle()==horse.body()&&horse.body().getControllingPassenger()==null,"airborne coast has no new thrust or local walking controller");
-                    require(horse.body().getDeltaMovement().y>-.1&&horse.body().getDeltaMovement().y<.5,"native gravity/drag continue through the natural apex after expiry");
+                    require(horse.body().getDeltaMovement().y>-.1&&horse.body().getDeltaMovement().y<1.01,"native gravity/drag continue through the natural apex after expiry");
                     if(game.server().getTickCount()-coastTick<=2)require(horse.body().getDeltaMovement().y>.15,"upward impulse remains during the first real post-expiry ticks");
                     if(game.server().getTickCount()-coastTick<8)return false;
                     require(horse.body().position().y>coastStart.y+1,"actual continued native movement for eight ticks after the timer ends");
