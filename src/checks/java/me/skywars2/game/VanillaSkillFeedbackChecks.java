@@ -2,9 +2,14 @@ package me.skywars2.game;
 
 import java.util.*;
 import me.skywars2.SkyWars2;
+import me.skywars2.game.entities.LbcDimensionItems;
+import me.skywars2.game.entities.mobs.hedgehogs.LbcHedgehogDimensions;
 import me.skywars2.game.match.events.MatchEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Native vanilla-skill tick and accepted player-hit regressions from the November feedback. */
@@ -19,6 +24,7 @@ public final class VanillaSkillFeedbackChecks {
             var profile=game.players().get(f.owner.getUUID());game.players().get(f.other.getUUID()).skill=0;
             var before=new HashSet<UUID>();for(var body:f.level.getAllEntities())before.add(body.getUUID());
             try{
+                windDimensions(game,f);
                 profile.skill=7;require(game.events().selectedSkill(f.owner)==7,"actual source skill gate accepts Furious");
                 for(int health:new int[]{10,15,16}){
                     f.owner.removeAllEffects();f.owner.setHealth(health);game.events().tick();var effect=f.owner.getEffect(MobEffects.STRENGTH);
@@ -39,6 +45,36 @@ public final class VanillaSkillFeedbackChecks {
                 require(hit,"at least one actual native50-percent Thunderer reaction within64 accepted attacks");
             }finally{for(var body:f.level.getAllEntities())if(!before.contains(body.getUUID()))f.own(body);}
         }
-        SkyWars2.LOGGER.info("[check] PASS vanilla-skill-feedback (native Furious10/15HP thresholds and StrengthII/I; actual accepted melee Thunderer targets victim)");
+        SkyWars2.LOGGER.info("[check] PASS vanilla-skill-feedback (native wind acceleration and motion packets stop in Imprinted/Nexus and resume after return; ordinary Nether/End flight retained; Furious thresholds; melee Thunderer targets victim)");
+    }
+
+    private static void windDimensions(GameController game,WoolBucketChecks.Fixture f){
+        var profile=game.players().get(f.owner.getUUID());profile.skill=12;
+        require(game.events().selectedSkill(f.owner)==12,"actual source skill gate accepts Wind Runner");
+        var initial=new Vec3(.02,-.05,.03);
+        var at=f.owner.position();
+        try{
+            for(var key:List.of(f.level.dimension(),LbcHedgehogDimensions.IMPRINTED,f.level.dimension(),
+                    LbcHedgehogDimensions.NEXUS,f.level.dimension(),Level.NETHER,Level.END,f.level.dimension())){
+                var world=Objects.requireNonNull(game.server().getLevel(key),"native skill witness dimension");
+                // Explicit isolated-fixture bootstrap, never a gameplay chunk-loading path.
+                world.getChunkAt(BlockPos.containing(at));
+                require(f.owner.teleportTo(world,at.x,at.y,at.z,Set.of(),0,0,true),"actual native flight transfer to "+key);
+                f.client.acknowledge();f.owner.setNoGravity(true);f.owner.setOnGround(false);f.owner.setSprinting(true);
+                f.owner.setDeltaMovement(initial);
+                require(game.alivePlayers().contains(f.owner)&&game.canUseGameplayItems(f.owner),
+                        "transferred player remains an active participant in "+key);
+                int first=f.client.packets().size();game.events().tick();
+                boolean ordinary=LbcDimensionItems.ordinary(world);
+                var expected=ordinary?initial.add(0,-.01,.1):initial;
+                require(f.owner.getDeltaMovement().distanceToSqr(expected)<1e-12,
+                        "wind acceleration respects dimension without cancelling existing motion in "+key);
+                boolean sent=f.client.packets().subList(first,f.client.packets().size()).stream()
+                        .anyMatch(ClientboundSetEntityMotionPacket.class::isInstance);
+                require(sent==ordinary,"wind motion packet is emitted only in ordinary dimensions: "+key);
+            }
+        }finally{
+            f.owner.setSprinting(false);f.move(f.owner,at);
+        }
     }
 }

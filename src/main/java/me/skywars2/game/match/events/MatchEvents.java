@@ -15,6 +15,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import me.skywars2.game.GameController;
 import me.skywars2.game.core.config.GameConfig;
 import me.skywars2.game.effects.ItemEffectLevels;
+import me.skywars2.game.entities.LbcDimensionItems;
 import me.skywars2.game.gui.OriginalGuiDesign;
 import me.skywars2.game.modes.legacy.TrueLegacyRules;
 import me.skywars2.game.players.PlayerStore;
@@ -482,6 +483,8 @@ public final class MatchEvents {
     }
 
     private void tickSkill(ServerPlayer player) {
+        // Participant status survives dimension transfers; ordinary skill procs do not.
+        if (!LbcDimensionItems.ordinary(player)) return;
         int skill = selectedSkill(player);
         skillState(player);
         if (skill == 2 || skill == 4 || skill == 13) return;
