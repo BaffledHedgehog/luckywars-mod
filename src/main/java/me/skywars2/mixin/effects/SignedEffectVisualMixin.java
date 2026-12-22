@@ -4,12 +4,19 @@ import me.skywars2.game.effects.SignedEffectVisuals;
 import me.skywars2.game.modes.legacy.VanillaExpansionRules;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.effect.MobEffect;
@@ -26,6 +33,26 @@ import java.util.*;
 
 public final class SignedEffectVisualMixin {
     private SignedEffectVisualMixin() { }
+    @Mixin(ServerPlayer.class)
+    public abstract static class ServerEffects {
+        @WrapOperation(method={"onEffectAdded","onEffectUpdated"},at=@At(value="INVOKE",target=
+                "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;send(Lnet/minecraft/network/protocol/Packet;)V"))
+        private void skywars2$authoritativeRaidNotification(ServerGamePacketListenerImpl connection,Packet<?> packet,
+                Operation<Void> original,@Local(argsOnly=true) MobEffectInstance announced) {
+            // LivingEntity callbacks may consume a one-tick mana transport and send
+            // REMOVE before ServerPlayer resumes and sends this native UPDATE.
+            // Reconcile only these native notifications; spectator HUD packets
+            // intentionally project effects absent from the viewer's server body.
+            if(announced.is(MobEffects.RAID_OMEN)&&packet instanceof ClientboundUpdateMobEffectPacket update) {
+                var player=(ServerPlayer)(Object)this;
+                var actual=player.getEffect(announced.getEffect());
+                if(actual!=announced) packet=actual==null
+                        ?new ClientboundRemoveMobEffectPacket(player.getId(),announced.getEffect())
+                        :new ClientboundUpdateMobEffectPacket(player.getId(),actual,update.shouldBlend());
+            }
+            original.call(connection,packet);
+        }
+    }
     @Mixin(Entity.class)
     public interface Flags {
         @Accessor("DATA_SHARED_FLAGS_ID") static EntityDataAccessor<Byte> flags() { throw new AssertionError(); }

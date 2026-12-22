@@ -262,6 +262,7 @@
     "effects.SignedEffectVisualMixin$Living",
     "effects.SignedEffectVisualMixin$Metadata",
     "effects.SignedEffectVisualMixin$ClientEffect",
+    "effects.SignedEffectVisualMixin$ServerEffects",
     "effects.SignedEnvironmentalLivingMixin",
     "effects.SignedEnvironmentalBreathingMixin",
     "effects.SignedEnvironmentalDeathMixin",

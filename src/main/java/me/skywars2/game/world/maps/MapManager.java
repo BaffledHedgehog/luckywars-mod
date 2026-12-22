@@ -2107,7 +2107,8 @@ public final class MapManager {
             var clip=settings.getBoundingBox();
             int x0=Math.max(-OUTER_ARENA_LIMIT,bounds.minX()),x1=Math.min(OUTER_ARENA_LIMIT,bounds.maxX());
             int z0=Math.max(-OUTER_ARENA_LIMIT,bounds.minZ()),z1=Math.min(OUTER_ARENA_LIMIT,bounds.maxZ());
-            int y0=Math.max(world.getMinY(),bounds.minY()),y1=Math.min(world.getMaxY(),bounds.maxY());
+            int y0=Math.max(-2048,Math.max(world.getMinY(),bounds.minY()));
+            int y1=Math.min(4096,Math.min(world.getMaxY(),bounds.maxY()));
             if(clip!=null) {
                 x0=Math.max(x0,clip.minX());x1=Math.min(x1,clip.maxX());
                 z0=Math.max(z0,clip.minZ());z1=Math.min(z1,clip.maxZ());
@@ -2115,8 +2116,20 @@ public final class MapManager {
             }
             if(x0<=x1 && y0<=y1 && z0<=z1)
                 for(int x=x0>>4;x<=x1>>4;x++)for(int z=z0>>4;z<=z1>>4;z++)for(int y=y0>>7;y<=y1>>7;y++) {
-                    recordBlockChange(new BlockPos(Math.max(x0,x<<4),Math.max(y0,y<<7),Math.max(z0,z<<4)));
-                    recordBlockChange(new BlockPos(Math.min(x1,(x<<4)+15),Math.min(y1,(y<<7)+127),Math.min(z1,(z<<4)+15)));
+                    var slice=new BoundingBox(Math.max(x0,x<<4),Math.max(y0,y<<7),Math.max(z0,z<<4),
+                            Math.min(x1,(x<<4)+15),Math.min(y1,(y<<7)+127),Math.min(z1,(z<<4)+15));
+                    boolean covered=false;
+                    for(var existing:activeBoxes)if(existing.minX()<=slice.minX()&&existing.maxX()>=slice.maxX()
+                            &&existing.minY()<=slice.minY()&&existing.maxY()>=slice.maxY()
+                            &&existing.minZ()<=slice.minZ()&&existing.maxZ()>=slice.maxZ()) {covered=true;break;}
+                    if(covered)continue;
+                    // Opposite points are insufficient: one may already be inside the
+                    // old map, so recordBlockChange would discard it and lose the rest
+                    // of a roof crossing that boundary. Own the complete clipped cell.
+                    long key=((long)(x+1024)<<20)|((long)(z+1024)<<8)|((y+16)&0xffL);
+                    var previous=changedBlockBounds.get(key);
+                    changedBlockBounds.put(key,previous==null?slice:union(previous,slice));
+                    blockBoundsDirty=true;
                 }
         }
         boolean previousPlacement = placingMapSlice;
