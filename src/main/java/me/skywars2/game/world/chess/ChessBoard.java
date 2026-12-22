@@ -31,6 +31,8 @@ final class ChessBoard implements AutoCloseable {
     final int room;
     private final Map<Integer,Actor> actors=new HashMap<>();
     private final Set<Integer> highlights=new LinkedHashSet<>();
+    private int selected=-1,checked=-1,selectionTicks;
+    private PieceDisplay selectionArrow;
     ChessBoard(ServerLevel level,int room){this.level=level;this.room=room;}
     static int originX(int room){return room%1024*ChessroomGenerator.PERIOD;}
     static int originZ(int room){return room/1024*ChessroomGenerator.PERIOD;}
@@ -48,6 +50,11 @@ final class ChessBoard implements AutoCloseable {
     List<Vec3> tick(){
         var landings=new ArrayList<Vec3>();
         for(var actor:actors.values())if(actor.tick())landings.add(actor.display.position());
+        if(selectionArrow!=null){
+            var actor=actors.get(selected);
+            if(actor!=null)selectionArrow.setPos(actor.display.position().add(0,ChessMoveAnimation.height(actor.piece.type())+.4
+                    +.12*(1-Math.cos(++selectionTicks*Math.PI/20)),0));
+        }
         return landings;
     }
     void start(ChessPosition position){
@@ -58,11 +65,27 @@ final class ChessBoard implements AutoCloseable {
             }
         });
         for(int square=0;square<64;square++)if(position.piece(square)!=null)actors.put(square,new Actor(square,position.piece(square)));
+        updateCheck(position);
     }
     void highlight(int selected,ChessPosition position){
         restoreHighlights();if(selected<0)return;
+        this.selected=selected;selectionTicks=0;
+        var actor=actors.get(selected);
+        if(actor!=null){
+            actor.display.setGlowingTag(true);actor.display.setGlowColorOverride(0xFFD52A);
+            selectionArrow=new PieceDisplay(level);
+            var stack=new ItemStack(Items.PAPER);stack.set(DataComponents.ITEM_MODEL,Identifier.parse("skywars2:chess/selection_arrow"));
+            selectionArrow.setItemStack(stack);selectionArrow.setItemTransform(ItemDisplayContext.NONE);
+            selectionArrow.setBillboardConstraints(Display.BillboardConstraints.CENTER);
+            selectionArrow.setBrightnessOverride(new Brightness(15,15));selectionArrow.setShadowRadius(0);
+            selectionArrow.setPosRotInterpolationDuration(1);selectionArrow.setNoGravity(true);
+            selectionArrow.entityTags().add("skywars2.chess.selection");
+            selectionArrow.setPos(actor.display.position().add(0,ChessMoveAnimation.height(actor.piece.type())+.4,0));
+            if(!level.addFreshEntity(selectionArrow)){selectionArrow.discard();selectionArrow=null;}
+        }
         for(var move:position.legalMoves())if(move.from()==selected)highlights.add(move.to());
         ChessroomEdits.run(()->{
+            paint(selected,selected==checked?net.minecraft.world.item.DyeColor.RED:net.minecraft.world.item.DyeColor.YELLOW);
             for(var square:highlights){var center=square(square);boolean capture=position.piece(square)!=null;
                 for(int x=-1;x<=0;x++)for(int z=-1;z<=0;z++)
                     level.setBlock(BlockPos.containing(center.x+x,0,center.z+z),
@@ -71,14 +94,34 @@ final class ChessBoard implements AutoCloseable {
         });
     }
     void restoreHighlights(){
+        if(selectionArrow!=null){selectionArrow.discard();selectionArrow=null;}
+        var actor=actors.get(selected);if(actor!=null){actor.display.setGlowingTag(false);actor.display.setGlowColorOverride(-1);}
         ChessroomEdits.run(()->{
+            if(selected>=0)paint(selected,selected==checked?net.minecraft.world.item.DyeColor.RED:null);
             for(var square:highlights){var center=square(square);
                 for(int x=-1;x<=0;x++)for(int z=-1;z<=0;z++){
                     var at=BlockPos.containing(center.x+x,0,center.z+z);
-                    level.setBlock(at,ChessroomGenerator.floor(at.getX(),at.getZ()),2|16|32);
+                    level.setBlock(at,square==checked?Blocks.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.RED).defaultBlockState():ChessroomGenerator.floor(at.getX(),at.getZ()),2|16|32);
                 }
             }
-        });highlights.clear();
+        });highlights.clear();selected=-1;
+    }
+    private void paint(int square,net.minecraft.world.item.DyeColor color){
+        var center=square(square);
+        for(int x=-1;x<=0;x++)for(int z=-1;z<=0;z++){
+            var at=BlockPos.containing(center.x+x,0,center.z+z);
+            level.setBlock(at,color==null?ChessroomGenerator.floor(at.getX(),at.getZ()):Blocks.DYED_TERRACOTTA.pick(color).defaultBlockState(),2|16|32);
+        }
+    }
+    private void updateCheck(ChessPosition position){
+        int next=-1;
+        if(position.inCheck())for(int s=0;s<64;s++){
+            var piece=position.piece(s);
+            if(piece!=null&&piece.side()==position.sideToMove()&&piece.type()==ChessPosition.PieceType.KING){next=s;break;}
+        }
+        if(next==checked)return;
+        int old=checked;checked=next;
+        ChessroomEdits.run(()->{if(old>=0)paint(old,null);if(checked>=0)paint(checked,net.minecraft.world.item.DyeColor.RED);});
     }
     void move(ChessPosition before,ChessPosition.Move move,ChessPosition after){
         restoreHighlights();var mover=actors.remove(move.from());
@@ -93,12 +136,13 @@ final class ChessBoard implements AutoCloseable {
             rook.moveTo(rookTo,after.piece(rookTo));actors.put(rookTo,rook);
         }
         mover.moveTo(move.to(),after.piece(move.to()));actors.put(move.to(),mover);
+        updateCheck(after);
         for(int square=0;square<64;square++){
             var actor=actors.get(square);
             if(!java.util.Objects.equals(after.piece(square),actor==null?null:actor.piece))throw new IllegalStateException("Chess position/visual mismatch");
         }
     }
-    private void clear(){restoreHighlights();for(var actor:actors.values())actor.close();actors.clear();}
+    private void clear(){restoreHighlights();if(checked>=0){int old=checked;checked=-1;ChessroomEdits.run(()->paint(old,null));}for(var actor:actors.values())actor.close();actors.clear();}
     @Override public void close(){clear();}
     private static final class PieceDisplay extends Display.ItemDisplay {
         PieceDisplay(ServerLevel level){super(EntityTypes.ITEM_DISPLAY,level);}

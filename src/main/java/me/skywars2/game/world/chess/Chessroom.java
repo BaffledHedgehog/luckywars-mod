@@ -73,12 +73,14 @@ public final class Chessroom implements AutoCloseable {
     static final long HAMMER_SOUND_NANOS=5_160_249_433L;
     private static final Identifier FALL_SOUND=Identifier.parse("minecraft:lbcsounds.supply_fall");
     private static final Identifier MOVE_SOUND=Identifier.parse("skywars2:chess.move");
+    private static final Identifier CHECK_SOUND=Identifier.parse("skywars2:chess.check");
     private final GameController game;
     private final Map<UUID,Party> parties=new LinkedHashMap<>();
     private final Map<UUID,Party> members=new HashMap<>();
     private final Map<UUID,Integer> targetedInputs=new HashMap<>();
     private final PriorityQueue<Integer> reusable=new PriorityQueue<>();
     private final ChessFairPlay fairPlay=ChessFairPlay.configured();
+    private final java.util.function.LongSupplier clockTime;
     private final java.util.concurrent.ScheduledThreadPoolExecutor musicClock=new java.util.concurrent.ScheduledThreadPoolExecutor(1,r->{
         var thread=new Thread(r,"skywars-chess-music");thread.setDaemon(true);thread.setPriority(Thread.MIN_PRIORITY);return thread;});
     private final NativeChunkLoad.Leases leases=new NativeChunkLoad.Leases(TICKET);
@@ -87,7 +89,8 @@ public final class Chessroom implements AutoCloseable {
     public record View(UUID id,UUID white,UUID black,int room,ChessPosition position,int selected,Set<Integer> highlighted,String phase,boolean animating){}
     private enum Phase { PREPARING, ACTIVE, PUNISHING, CLOSED }
 
-    public Chessroom(GameController game){this.game=game;musicClock.setRemoveOnCancelPolicy(true);musicClock.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);}
+    public Chessroom(GameController game){this(game,System::nanoTime);}
+    Chessroom(GameController game,java.util.function.LongSupplier clockTime){this.game=game;this.clockTime=clockTime;musicClock.setRemoveOnCancelPolicy(true);musicClock.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);}
     public static void register(){ChessroomGenerator.register();Registry.register(BuiltInRegistries.TICKET_TYPE,Identifier.parse("skywars2:chessroom"),TICKET);}
     public static boolean world(Level level){return level!=null&&level.dimension().equals(LEVEL);}
     public static boolean protectedEntity(Entity entity){
@@ -130,7 +133,7 @@ public final class Chessroom implements AutoCloseable {
         // The client may already have queued UseItem after its local block prediction returned PASS.
         // A server-side SUCCESS cannot retract that packet; do not toggle the same selection twice.
         if(targetedFallback(player))return true;
-        var start=player.getEyePosition();var end=start.add(player.getLookAngle().scale(32));
+        var start=player.getEyePosition();var end=start.add(player.getLookAngle().scale(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE)));
         var wall=player.level().clip(new ClipContext(start,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,player));
         var limit=wall.getType()==HitResult.Type.MISS?end:wall.getLocation();
         Entity closest=null;double distance=start.distanceToSqr(limit);
@@ -171,8 +174,12 @@ public final class Chessroom implements AutoCloseable {
         gui.open();
     }
     private void move(Party party,ServerPlayer player,Move move){
+        long acceptedAt=clockTime.getAsLong();
+        if(party.updateClock(acceptedAt))return;
         var before=party.position;long thought=System.nanoTime()-party.turnBegan;
         var after=before.apply(move);party.board.move(before,move,after);party.position=after;party.selected=-1;party.drawOffer=null;party.turnBegan=System.nanoTime();party.updateBar();
+        party.checkSoundPending=after.inCheck();
+        party.clock.moved(acceptedAt);
         var sample=new ChessFairPlay.MoveSample(party.id,player.getUUID(),before.toFen(),move.uci(),before.legalMoves().size(),before.inCheck(),thought);
         fairPlay.submit(sample).thenAccept(assessment->game.server().execute(()->assessment(party.id,player.getUUID(),assessment)));
         var result=after.result();if(result.terminal())party.terminal=result;
@@ -246,6 +253,13 @@ public final class Chessroom implements AutoCloseable {
                         var sound=new ClientboundSoundPacket(Holder.direct(SoundEvent.createVariableRangeEvent(MOVE_SOUND)),SoundSource.BLOCKS,at.x,at.y,at.z,.8f,1,0);
                         party.white.connection.send(sound);party.black.connection.send(sound);
                     }
+                    if(party.phase==Phase.ACTIVE&&party.updateClock())continue;
+                    if(party.checkSoundPending&&!party.board.animating()){
+                        party.checkSoundPending=false;
+                        var at=party.board.entry(ChessPosition.Side.WHITE).lerp(party.board.entry(ChessPosition.Side.BLACK),.5);
+                        var sound=new ClientboundSoundPacket(Holder.direct(SoundEvent.createVariableRangeEvent(CHECK_SOUND)),SoundSource.BLOCKS,at.x,at.y,at.z,1,1,0);
+                        party.white.connection.send(sound);party.black.connection.send(sound);
+                    }
                     for(var player:List.of(party.white,party.black)){
                         if(player.gameMode()!=GameType.ADVENTURE)player.setGameMode(GameType.ADVENTURE);
                         party.origin(player).hold(player);
@@ -293,6 +307,7 @@ public final class Chessroom implements AutoCloseable {
     private void release(Party party){
         party.phase=Phase.CLOSED;parties.remove(party.id);members.remove(party.white.getUUID(),party);members.remove(party.black.getUUID(),party);
         party.music.close();
+        party.clockFace.close();
         party.bar.removeAllPlayers();party.board.close();if(party.hammer!=null)party.hammer.discard();
         for(var area:party.areas.values())area.close();
         party.areas.clear();party.tickets.clear();reusable.add(party.board.room);
@@ -306,15 +321,18 @@ public final class Chessroom implements AutoCloseable {
     private final class Party {
         final UUID id=UUID.randomUUID();final ServerPlayer white,black;final ServerLevel level;final ChessBoard board;
         final ChessMusic music;
+        final ChessClock clock=new ChessClock();final ChessClockFace clockFace;
         final String epoch=game.items().epoch();final ChessReturn whiteOrigin,blackOrigin;
         final Map<Held,CompletableFuture<?>> tickets=new LinkedHashMap<>();
         final Map<ServerLevel,NativeChunkLoad.Leases.Area> areas=new HashMap<>();
         final ServerBossEvent bar=new ServerBossEvent(id,Component.translatable("skywars2.chessroom.preparing"),BossEvent.BossBarColor.WHITE,BossEvent.BossBarOverlay.PROGRESS);
         ChessPosition position=ChessPosition.initial();Phase phase=Phase.PREPARING;int selected=-1;long turnBegan;
         ChessPosition.Result terminal;
+        boolean checkSoundPending;
         UUID drawOffer,cheater;Hammer hammer;long hammerBegan;Vec3 hammerAnchor;
         Party(ServerPlayer white,ServerPlayer black,ServerLevel level,int room){
             this.white=white;this.black=black;this.level=level;board=new ChessBoard(level,room);whiteOrigin=ChessReturn.capture(white);blackOrigin=ChessReturn.capture(black);
+            clockFace=new ChessClockFace(level,room);
             var whiteConnection=white.connection;var blackConnection=black.connection;
             music=new ChessMusic(musicClock,packet->{if(whiteConnection.isAcceptingMessages())whiteConnection.send(packet);if(blackConnection.isAcceptingMessages())blackConnection.send(packet);});}
         View view(){return new View(id,white.getUUID(),black.getUUID(),board.room,position,selected,board.highlights(),phase.name(),board.animating());}
@@ -337,7 +355,16 @@ public final class Chessroom implements AutoCloseable {
             saveReturn(white.getUUID(),whiteOrigin);saveReturn(black.getUUID(),blackOrigin);
             board.start(position);
             for(var player:List.of(white,black)){player.stopRiding();player.setGameMode(GameType.ADVENTURE);origin(player).hold(player);place(player);bar.addPlayer(player);message(player,"skywars2.chessroom.instructions");}
-            phase=Phase.ACTIVE;turnBegan=System.nanoTime();updateBar();music.start();
+            phase=Phase.ACTIVE;turnBegan=System.nanoTime();updateBar();music.start();clockFace.show(600,600);
+        }
+        boolean updateClock(){
+            return updateClock(clockTime.getAsLong());
+        }
+        boolean updateClock(long now){
+            clock.update(now,position.sideToMove(),board.animating());
+            clockFace.show(clock.seconds(Side.WHITE),clock.seconds(Side.BLACK));
+            var loser=clock.expired();if(loser==null)return false;
+            finish(this,player(loser.opposite()),player(loser),true,"skywars2.chessroom.timeout");return true;
         }
         void updateBar(){bar.setName(Component.translatable(position.sideToMove()==Side.WHITE?"skywars2.chessroom.white_turn":"skywars2.chessroom.black_turn")
                 .append(position.inCheck()?Component.translatable("skywars2.chessroom.check"):Component.empty()));}

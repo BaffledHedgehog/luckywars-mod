@@ -102,11 +102,11 @@ public final class ChessroomLifecycleChecks {
         WAIT_GREED, GREED_GAME, GREED_RETURN, DRAW_GAME, CANCEL_GAME, DISCONNECT_GAME, HAMMER_GAME, HAMMER_FALL
     }
 
-    private record Arrival(ServerLevel level, Vec3 point, float health, int lives, int kills, int deaths) {
+    private record Arrival(ServerLevel level, Vec3 point, float health, int lives, int kills, int deaths,double blockReach,double entityReach) {
         static Arrival capture(GameController game, ServerPlayer player) {
             var profile = game.players().get(player.getUUID());
             return new Arrival(player.level(), player.position(), player.getHealth(), game.lives(player.getUUID()),
-                    profile.kills, profile.deaths);
+                    profile.kills, profile.deaths,player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE),player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE));
         }
 
         void atOrigin(ServerPlayer player, String scene) {
@@ -121,6 +121,9 @@ public final class ChessroomLifecycleChecks {
         }
 
         void survived(GameController game, ServerPlayer player, String scene) {
+            require(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE)==blockReach
+                            &&player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE)==entityReach,
+                    scene+" restores previous block/entity reach");
             atOrigin(player, scene);
             combatUnchanged(game, player, scene);
             require(player.isAlive() && player.getHealth() == health && game.lives(player.getUUID()) == lives
@@ -453,6 +456,7 @@ public final class ChessroomLifecycleChecks {
                     "completed party released both participants");
             for (var entity : room.getAllEntities()) {
                 require(entity.isRemoved() || (!entity.entityTags().contains("skywars2.chess.piece")
+                                && !entity.entityTags().contains("skywars2.chess.selection")
                                 && (!(entity instanceof Display.ItemDisplay display)
                                 || !HAMMER_MODEL.equals(display.getItemStack().get(DataComponents.ITEM_MODEL)))),
                         "finished board left no native piece, hitbox or hammer");

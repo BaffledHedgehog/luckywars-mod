@@ -1,0 +1,10 @@
+{
+  "chess.check": {
+    "sounds": [
+      {
+        "name": "skywars2:chess/check",
+        "attenuation_distance": 64
+      }
+    ]
+  }
+}

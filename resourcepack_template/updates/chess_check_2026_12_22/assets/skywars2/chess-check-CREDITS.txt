@@ -1,0 +1,5 @@
+Check sound: Lichess piano sound set, Enigmahack and lila authors.
+License: GNU Affero GPL version 3 or later.
+Source: https://raw.githubusercontent.com/lichess-org/lila/master/public/sound/piano/Check.ogg
+License and attribution: https://github.com/lichess-org/lila/blob/master/COPYING.md
+Modified only by conversion to mono Vorbis 48 kHz via ffmpeg -ac 1 -ar 48000 -c:a libvorbis -q:a 5.

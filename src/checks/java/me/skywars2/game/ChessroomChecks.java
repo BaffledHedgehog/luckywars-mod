@@ -142,6 +142,12 @@ public final class ChessroomChecks {
             require(!game.developerMode(), "ordinary match credits native death and kill counts");
             require(service.view(white) == null && service.view(black) == null, "players start without a chess session");
             base.prepareParticipants();
+            black.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE).setBaseValue(7);
+            black.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    net.minecraft.resources.Identifier.parse("skywars2:chess_test_transient_reach"),2,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            black.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE).setBaseValue(6);
+            black.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE).addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    net.minecraft.resources.Identifier.parse("skywars2:chess_test_permanent_reach"),.5,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             require(!white.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION), "White begins without room vision");
             black.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 1200, 1));
             var scoreboard = game.server().getScoreboard();
@@ -205,6 +211,7 @@ public final class ChessroomChecks {
                     return false;
                 }
                 verifyRoom(view);
+                verifyRemoteInput();
                 verifyPacketAirInput();
                 protections();
                 playFoolsMate();
@@ -213,6 +220,7 @@ public final class ChessroomChecks {
             }
             if (view != null || service.view(black) != null) {
                 if (view != null && view.animating()) {
+                    if(movesPlayed==4)require(room.getBlockState(floor("e1")).is(Blocks.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.RED)),"checkmate marks threatened king during final move");
                     var display = actors(Display.ItemDisplay.class).get(square(movingSquare));
                     require(display != null, "moving piece remains visible until landing");
                     jumpPeak = Math.max(jumpPeak, display.getY() - 1);
@@ -239,6 +247,14 @@ public final class ChessroomChecks {
                             && game.players().get(black.getUUID()).kills == blackKills + 1,
                     "checkmate causes a real loser death and exactly one credited winner kill");
             require(black.isAlive() && black.getHealth() == blackHealth, "winner survives unharmed");
+            var blockReach=black.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
+            var entityReach=black.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE);
+            require(blockReach.getBaseValue()==7&&blockReach.getValue()==9&&blockReach.getPermanentModifiers().isEmpty()
+                            &&entityReach.getBaseValue()==6&&entityReach.getValue()==9&&entityReach.getPermanentModifiers().size()==1,
+                    "winner restores exact reach bases and permanent/transient modifier lifetimes");
+            require(base.client.packets().stream().filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast)
+                            .filter(p->p.getSound().value().location().toString().equals("skywars2:chess.check")).count()==1,
+                    "check sound plays exactly once on final landing");
             var originalVision = black.getEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
             require(originalVision != null && originalVision.getAmplifier() == 1
                             && !originalVision.isInfiniteDuration() && originalVision.getDuration() <= 1200,
@@ -249,11 +265,14 @@ public final class ChessroomChecks {
                     "completed native party stops participant music");
             require(actors(Interaction.class).isEmpty() && actors(Display.ItemDisplay.class).isEmpty(),
                     "concluded board removed all native piece displays and hitboxes");
+            me.skywars2.game.world.chess.ChessBoardUiChecks.run(room,Math.floorDiv(originZ,22)*1024+Math.floorDiv(originX,22));
             return true;
         }
 
         private void verifyRoom(Chessroom.View view) {
             for (var player : java.util.List.of(white, black)) {
+                for(var type:java.util.List.of(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE,net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE))
+                    require(player.getAttribute(type).getBaseValue()==100&&player.getAttributeValue(type)==64,"room sets requested base100 with native64 cap");
                 var vision = player.getEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
                 require(vision != null && vision.isInfiniteDuration() && vision.getAmplifier() == 0
                                 && !vision.isVisible() && !vision.showIcon(), "room maintains hidden night vision I for both participants");
@@ -298,6 +317,18 @@ public final class ChessroomChecks {
                 require(hitboxes.containsKey(square) == occupied && displays.containsKey(square) == occupied,
                         "native piece and hitbox correspond to occupied square " + ChessPosition.squareName(square));
             }
+        }
+
+        private void verifyRemoteInput(){
+            var hitbox=actors(Interaction.class).get(square("h2"));
+            require(white.distanceToSqr(hitbox)>36,"remote selection starts beyond ordinary entity reach");
+            var connection=listener(white);connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
+            connection.handleInteract(new ServerboundInteractPacket(hitbox.getId(),HAND,new Vec3(0,.5,0),false));
+            require(service.view(white).selected()==square("h2"),"native distant entity packet selects figure without walking");
+            connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
+            connection.handleUseItemOn(new ServerboundUseItemOnPacket(HAND,floorHit(floor("h2")),++inputSequence));
+            require(service.view(white).selected()==-1,"native distant floor packet deselects without walking");
+            connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
         }
 
         private void protections() {

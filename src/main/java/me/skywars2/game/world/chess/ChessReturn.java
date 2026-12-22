@@ -19,6 +19,7 @@ record ChessReturn(ResourceKey<Level> level,Vec3 at,float yaw,float pitch,Compou
     ChessReturn {state=state.copy();}
     static ChessReturn capture(ServerPlayer player){
         var state=new CompoundTag();
+        ChessReach.capture(player,state);
         state.putString("mode",player.gameMode().getName());state.putFloat("health",player.getHealth());
         state.putFloat("absorption",player.getAbsorptionAmount());state.putDouble("fall_distance",player.fallDistance);
         state.putBoolean("cunny_saturation",me.skywars2.SkyWars2.game().items().cunny().vitality().ownsSaturation(player));
@@ -48,6 +49,7 @@ record ChessReturn(ResourceKey<Level> level,Vec3 at,float yaw,float pitch,Compou
         if(!Chessroom.world(player.level())){
             if(!player.getActiveEffects().isEmpty())player.removeAllEffects();
         }else{
+            ChessReach.hold(player);
             for(var effect:java.util.List.copyOf(player.getActiveEffects()))
                 if(!effect.is(net.minecraft.world.effect.MobEffects.NIGHT_VISION))player.removeEffect(effect.getEffect());
             var sight=player.getEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
@@ -64,6 +66,7 @@ record ChessReturn(ResourceKey<Level> level,Vec3 at,float yaw,float pitch,Compou
         if(target==null)throw new IllegalStateException("Chess return dimension disappeared: "+level.identifier());
         player.closeContainer();player.stopUsingItem();player.removeAllEffects();
         player.setGameMode(GameType.byName(state.getStringOr("mode","survival")));
+        ChessReach.restore(player,state);
         if(!player.teleportTo(target,at.x,at.y,at.z,Set.of(),yaw,pitch,true))throw new IllegalStateException("Chess return teleport rejected");
         player.setNoGravity(state.getBooleanOr("no_gravity",false));
         player.getAbilities().invulnerable=state.getBooleanOr("invulnerable",false);

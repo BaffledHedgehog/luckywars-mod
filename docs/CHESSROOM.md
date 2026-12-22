@@ -68,8 +68,41 @@ Both participants receive hidden, infinite Night Vision I in Chessroom. The
 ordinary per-tick effect cleanup preserves that effect, and existing return
 tickets restore pre-entry effects instead of retaining room vision.
 
-`chess_mesh_2026_12_22` supersedes voxel figures with reduced original STL surface
-triangles using native 26.3 arbitrary face rotations and exact shader clipping.
-Ivory and charcoal materials bypass the unrelated atlas glitch classifier.
-Complete starting army: 43,556 carrier planes. Literal vanilla client screenshots
-verify both side colors and smooth surfaces; no live FPS benchmark is claimed.
+Current visual design is `chess_astra_2026_12_22`, authored by the explicitly
+requested GPT-6.3 Astra. It uses 1,212 native quads for all 32 figures, plus a
+12-quad selection chevron. Closed vanilla cuboid components, rotations, painted
+bevels, trims and jewels produce the Minecraft style without STL voxelization.
+The earlier 43,556-plane mesh design and rejected 10,352-plane intermediate
+are superseded. Current core/Sun shaders are preserved unchanged.
+
+Each side has one fixed shared authored palette, with at most six shades per
+base color. White uses ivory, gold, jade and walnut; Black uses obsidian, gold
+and ruby. Palette membership is validated for every texture pixel. Dynamic
+vanilla lighting is separate from the authored texture palette.
+
+Selection colors the active figure's outline and floor yellow and shows one
+yellow V above it. The V uses one-tick interpolation and a cosine bob of 0.24
+blocks over 40 ticks. Deselecting, reselecting, moving and all party cleanup
+paths remove the old marker. A checked king's floor has red priority, while
+selection still gives that king its yellow outline and V. Check plays the
+Lichess piano check sound once on landing to the two session participants.
+
+Both interaction attributes have raw base100 in the room. Native vanilla26.3
+caps their effective value at64, covering the whole20x20 board. Entry captures
+the original bases plus permanent/transient modifiers in the durable return
+ticket; every return restores those exact values and modifier lifetimes.
+
+Each side has600 seconds of monotonic real time. White's first decision is
+untimed; Black's clock starts after the first White move lands. The active side
+alone spends time; input-blocking move animations are paused. Time is stopped
+at the accepted move timestamp, before computing the new board. At zero, the
+existing mate-return/attributed-loss path handles the timeout, including Greed.
+
+The two back-wall clocks are actual concrete blocks, never text displays:
+white background/black digits at White's wall, reversed at Black's wall.
+Each panel is19x7, glyph area17x5, one block per pixel, MM:SS with leading zeros.
+Glyph top isY9, panelY4..10. The Black face reverses worldX to read correctly
+from inside. Only changed displayed seconds repaint and only changed states
+are written. Closing the party restores the gray terracotta wall. Bossbar turn
+labels omit the former Chess prefix. Native fixtures verify block pixels,
+mirroring, clocks, actual timeout death, selection cleanup and remote input.
