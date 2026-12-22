@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { gatewayHandler } from './genie_chat_gateway.mjs';
+import { gatewayHandler, prepareHostedPage } from './genie_chat_gateway.mjs';
+
+{
+    let attempts = 0, discarded = 0;
+    const reports = [];
+    assert.equal(await prepareHostedPage(async () => {
+        if (++attempts === 1) throw Object.assign(new Error('stale owned page'), { prepareStep: 'composer' });
+        return 'ready';
+    }, async () => { discarded++; }, report => reports.push(report)), 'ready');
+    assert.equal(attempts, 2);
+    assert.equal(discarded, 1);
+    assert.deepEqual(reports, [{ issue: 'PREPARATION_RETRY', step: 'composer' }]);
+    for (const status of ['AUTH_REQUIRED', 'ACCESS_CHALLENGE', 'RATE_LIMITED', 'MODEL_UNAVAILABLE']) {
+        attempts = 0;
+        await assert.rejects(prepareHostedPage(async () => {
+            attempts++; throw Object.assign(new Error('known interruption'), { status });
+        }, async () => assert.fail('known interruption cannot be retried'), () => {}));
+        assert.equal(attempts, 1);
+    }
+    attempts = 0;
+    await assert.rejects(prepareHostedPage(async () => {
+        attempts++; throw new Error('persistent failure');
+    }, async () => {}, () => {}));
+    assert.equal(attempts, 2);
+    const cancelled = new AbortController(); cancelled.abort();
+    await assert.rejects(prepareHostedPage(async () => assert.fail('cancelled request'), async () => {}, () => {}, cancelled.signal));
+}
 
 const token = 'test-token-only';
 const ids = ['00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002',

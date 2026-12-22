@@ -11,6 +11,20 @@ const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const issues = new Set(['AUTH_REQUIRED', 'ACCESS_CHALLENGE', 'RATE_LIMITED', 'MODEL_UNAVAILABLE', 'CANCELLED']);
 const limit = 8 * 1024 * 1024;
 
+/** Recover only before a wish is submitted; never repeat an already sent turn. */
+export async function prepareHostedPage(prepare, discard, report, signal) {
+    for (let attempt = 0; ; attempt++) {
+        signal?.throwIfAborted();
+        try { return await prepare(); }
+        catch (error) {
+            signal?.throwIfAborted();
+            if (attempt || issues.has(error?.status)) throw error;
+            report({ issue: 'PREPARATION_RETRY', step: error?.prepareStep });
+            await discard();
+        }
+    }
+}
+
 export function gatewayHandler({ token, run, probe, clock = Date.now, lease = 60_000, maximum = 4, report = () => {} }) {
     const jobs = new Map();
     let active;
@@ -121,6 +135,8 @@ async function main() {
     const prepare = () => {
         if (preparation) return preparation;
         preparation = (async () => {
+            let stage = 'connect browser';
+            try {
             const actual = await context();
             if (!ownedPage || ownedPage.isClosed()) {
                 ownedPage = undefined;
@@ -135,12 +151,14 @@ async function main() {
                     break;
                 }
                 if (!ownedPage) {
+                    stage = 'open page';
                     ownedPage = await actual.newPage();
                     await ownedPage.bringToFront();
                     await ownedPage.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: 30_000 });
                 }
             }
             if (new URL(ownedPage.url()).pathname !== '/') {
+                stage = 'new chat';
                 // SPA navigation keeps the already initialized profile; a new chat still
                 // has its own conversation ID and no messages from the preceding wish.
                 try {
@@ -152,6 +170,14 @@ async function main() {
                 }
             }
             await ownedPage.bringToFront();
+            stage = 'composer';
+            const login = ownedPage.getByRole('button', { name: 'Log in', exact: true });
+            const loginLink = ownedPage.getByRole('link', { name: 'Log in', exact: true });
+            if (await login.first().isVisible() || await loginLink.first().isVisible()) {
+                const error = new Error('Chat authentication required');
+                error.status = 'AUTH_REQUIRED';
+                throw error;
+            }
             // The app restores a failed pre-submit draft in newly opened pages. On
             // this service-owned fresh chat it must be cleared before waiting for
             // the model control, which the site disables while a draft is present.
@@ -159,12 +185,14 @@ async function main() {
             await field.waitFor({ timeout: 120_000 });
             await field.fill('', { timeout: 12_000 });
             const chat = ownedPage.getByRole('button', { name: 'Chat', exact: true });
+            stage = 'chat mode';
             if (await chat.count() && await chat.getAttribute('aria-pressed') !== 'true') {
                 await ownedPage.locator('main button:not(:disabled)').filter({ hasText: /^Chat$/ }).first()
                     .evaluate(button => button.click(), null, { timeout: 120_000 });
             }
             // Cold account initialization can exceed one minute on a small VPS. This
             // wait occurs once while warming, outside the individual UI-action deadline.
+            stage = 'model control';
             await ownedPage.locator('[aria-label="Select ChatGPT model"]:not(:disabled)').waitFor({ timeout: 120_000 });
             const page = ownedPage;
             return { newPage: async () => new Proxy(page, { get(target, key) {
@@ -176,6 +204,10 @@ async function main() {
                 const value = target[key];
                 return typeof value === 'function' ? value.bind(target) : value;
             } }) };
+            } catch (error) {
+                error.prepareStep = stage;
+                throw error;
+            }
         })().finally(() => { preparation = undefined; });
         return preparation;
     };
@@ -201,7 +233,8 @@ async function main() {
         signal?.addEventListener('abort', abort, { once: true });
         try {
             signal?.throwIfAborted();
-            const ready = await prepare();
+            const ready = await prepareHostedPage(prepare, discard,
+                value => process.stderr.write('Genie preparation ' + JSON.stringify(value) + '\n'), signal);
             signal?.throwIfAborted();
             return await action(ready);
         } catch (error) { if (!readOnly) await discard(); throw error; }
