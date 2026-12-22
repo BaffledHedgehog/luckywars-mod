@@ -936,7 +936,12 @@
                   {
                     "translate": "cunny_slab_18.lore.1",
                     "italic": false,
-                    "color": "white"
+                    "color": "light_purple"
+                  },
+                  {
+                    "translate": "cunny_slab_18.lore.2",
+                    "italic": false,
+                    "color": "light_purple"
                   },
                   {
                     "translate": "imba_version",

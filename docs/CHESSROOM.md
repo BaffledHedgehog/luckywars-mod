@@ -56,3 +56,20 @@
 `resourcepack_template/updates/chessroom_2026_12_22/assets/`. Переводы добавляются
 в существующие lang JSON объединением ключей. Остальные файлы можно скопировать
 с сохранением путей. Обновление не меняет шейдеры.
+
+Presentation update (2026-12-22): `chess_presentation_2026_12_22` adds the
+user-provided Aberrant Receptacle ambience as a stereo Vorbis stream. Only the
+two participants receive it, at gain 0.25 and original pitch. A shared daemon
+wall clock repeats the exact 101.142854-second recording independently of TPS;
+fixed delay avoids catch-up bursts. Every party release cancels the loop and
+sends a selective stop. The scheduler never reads player/world state.
+
+Both participants receive hidden, infinite Night Vision I in Chessroom. The
+ordinary per-tick effect cleanup preserves that effect, and existing return
+tickets restore pre-entry effects instead of retaining room vision.
+
+`chess_mesh_2026_12_22` supersedes voxel figures with reduced original STL surface
+triangles using native 26.3 arbitrary face rotations and exact shader clipping.
+Ivory and charcoal materials bypass the unrelated atlas glitch classifier.
+Complete starting army: 43,556 carrier planes. Literal vanilla client screenshots
+verify both side colors and smooth surfaces; no live FPS benchmark is claimed.

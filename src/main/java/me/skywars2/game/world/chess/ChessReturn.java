@@ -45,7 +45,15 @@ record ChessReturn(ResourceKey<Level> level,Vec3 at,float yaw,float pitch,Compou
     void hold(ServerPlayer player){
         player.getAbilities().invulnerable=true;player.getAbilities().mayfly=false;player.getAbilities().flying=false;
         player.setRemainingFireTicks(0);player.fallDistance=0;
-        if(!player.getActiveEffects().isEmpty())player.removeAllEffects();
+        if(!Chessroom.world(player.level())){
+            if(!player.getActiveEffects().isEmpty())player.removeAllEffects();
+        }else{
+            for(var effect:java.util.List.copyOf(player.getActiveEffects()))
+                if(!effect.is(net.minecraft.world.effect.MobEffects.NIGHT_VISION))player.removeEffect(effect.getEffect());
+            var sight=player.getEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+            if(sight==null||!sight.isInfiniteDuration())player.addEffect(new MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.NIGHT_VISION,-1,0,false,false,false));
+        }
         player.setHealth(Math.min(player.getMaxHealth(),state.getFloatOr("health",player.getHealth())));
         player.getFoodData().setFoodLevel(state.getIntOr("food",20));player.getFoodData().setSaturation(state.getFloatOr("saturation",5));
         var food=state.getCompoundOrEmpty("food_data").copy();food.putInt("foodTickTimer",0);

@@ -34,7 +34,8 @@ XV включает сглаживание урона до конца текущ
 
 
 XV actionbar: the shared HUD appends U+E177 plus remaining buffered HP damage
-while XV is active, including zero. Values are red normal-font text, rounded
+while XV is active and its pending buffer is positive. An empty buffer shows
+neither the icon nor zero. Values are red normal-font text, rounded
 to two decimal places without trailing zeroes. U+E177 is appended at the end of the existing default.json font providers;
 all earlier entries remain unchanged and no separate font is used.
 Artist placeholder: `assets/minecraft/textures/font/icons/cunny_damage_buffer.png`

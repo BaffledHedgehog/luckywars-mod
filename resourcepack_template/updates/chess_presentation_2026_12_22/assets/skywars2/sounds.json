@@ -1,0 +1,11 @@
+{
+  "chess.ambience": {
+    "sounds": [
+      {
+        "name": "skywars2:chess/aberrant_receptacle",
+        "stream": true,
+        "attenuation_distance": 1000000000
+      }
+    ]
+  }
+}

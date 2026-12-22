@@ -142,6 +142,8 @@ public final class ChessroomChecks {
             require(!game.developerMode(), "ordinary match credits native death and kill counts");
             require(service.view(white) == null && service.view(black) == null, "players start without a chess session");
             base.prepareParticipants();
+            require(!white.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION), "White begins without room vision");
+            black.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 1200, 1));
             var scoreboard = game.server().getScoreboard();
             var team = scoreboard.addPlayerTeam("chessroom_check");
             scoreboard.addPlayerToTeam(white.getScoreboardName(), team);
@@ -237,12 +239,29 @@ public final class ChessroomChecks {
                             && game.players().get(black.getUUID()).kills == blackKills + 1,
                     "checkmate causes a real loser death and exactly one credited winner kill");
             require(black.isAlive() && black.getHealth() == blackHealth, "winner survives unharmed");
+            var originalVision = black.getEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+            require(originalVision != null && originalVision.getAmplifier() == 1
+                            && !originalVision.isInfiniteDuration() && originalVision.getDuration() <= 1200,
+                    "winner's original finite vision is restored rather than retaining the room effect");
+            require(base.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundStopSoundPacket.class::isInstance)
+                            .map(net.minecraft.network.protocol.game.ClientboundStopSoundPacket.class::cast)
+                            .anyMatch(p -> net.minecraft.resources.Identifier.parse("skywars2:chess.ambience").equals(p.getName())),
+                    "completed native party stops participant music");
             require(actors(Interaction.class).isEmpty() && actors(Display.ItemDisplay.class).isEmpty(),
                     "concluded board removed all native piece displays and hitboxes");
             return true;
         }
 
         private void verifyRoom(Chessroom.View view) {
+            for (var player : java.util.List.of(white, black)) {
+                var vision = player.getEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+                require(vision != null && vision.isInfiniteDuration() && vision.getAmplifier() == 0
+                                && !vision.isVisible() && !vision.showIcon(), "room maintains hidden night vision I for both participants");
+            }
+            require(base.client.packets().stream().filter(ClientboundSoundPacket.class::isInstance)
+                            .map(ClientboundSoundPacket.class::cast)
+                            .filter(p -> p.getSound().value().location().toString().equals("skywars2:chess.ambience")).count() == 1,
+                    "native party starts exactly one stereo ambience stream for White");
             var otherView = service.view(black);
             require(otherView != null && Objects.equals(view.id(), otherView.id()) && view.room() == otherView.room()
                             && Objects.equals(view.white(), white.getUUID()) && Objects.equals(view.black(), black.getUUID()),

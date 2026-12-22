@@ -1226,7 +1226,8 @@ public final class LbcItems {
         hudPositive(component,"  \uE142 ",mana.hudValue(source,"effect_rtp_4"),ChatFormatting.WHITE);
         var rocket=rockets.get(source.getUUID());
         if(rocket!=null&&isRocketBoots(source.getItemBySlot(EquipmentSlot.FEET))) component.append(rocketHudComponent(rocket));
-        if(cunny.vitality().masochist(source))component.append(LbcHudIcons.cunnyDamageBuffer(cunny.vitality().pending(source)));
+        double bufferedDamage=cunny.vitality().pending(source);
+        if(bufferedDamage>0)component.append(LbcHudIcons.cunnyDamageBuffer(bufferedDamage));
         int akAmmo=akAmmoHudValue(source);
         if(akAmmo>=0) component.append(Component.literal("  \uE206 ")).append(Component.literal(Integer.toString(akAmmo)).withStyle(ChatFormatting.WHITE));
         return component;

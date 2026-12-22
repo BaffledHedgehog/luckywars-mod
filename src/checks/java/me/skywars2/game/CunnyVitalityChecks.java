@@ -42,7 +42,7 @@ public final class CunnyVitalityChecks {
             require(!rows.isEmpty(),"native actionbar packet emitted");
             var row=rows.getLast();String text=row.getString();
             require(text.contains("\uE100")||text.contains("\uE132"),"existing mana HUD remains in the same row");
-            if(amount==null){require(!text.contains("\uE177"),"inactive XV has no buffer indicator");return;}
+            if(amount==null){require(!text.contains("\uE177"),"empty XV buffer has no icon or number");return;}
             require(text.contains("\uE177 "+amount),"actual actionbar carries current buffer "+amount);
             final boolean[] glyph={false},number={false};
             row.visit((style,value)->{
@@ -113,7 +113,7 @@ public final class CunnyVitalityChecks {
                 base.owner.addEffect(frozenSaturation);real.tickRealTime();require(!base.owner.hasEffect(MobEffects.SATURATION),"an old frozen native effect cannot resurrect the expired real-time buff");
                 base.owner.addEffect(me.skywars2.game.effects.ItemEffectLevels.create(MobEffects.SATURATION,-1,0));real.tickRealTime();
                 require(base.owner.hasEffect(MobEffects.SATURATION),"independent permanent Saturation is preserved");base.owner.removeEffect(MobEffects.SATURATION);
-                use(15);expectHud("0");base.owner.setHealth(20);base.owner.setAbsorptionAmount(0);received=0;
+                use(15);expectHud(null);base.owner.setHealth(20);base.owner.setAbsorptionAmount(0);received=0;
                 var source=base.level.damageSources().playerAttack(base.other);
                 base.owner.setInvulnerableTime(0);base.owner.damageCooldownTime=0;
                 require(base.owner.hurtServer(base.level,source,7),"first native hit accepted");
@@ -141,7 +141,7 @@ public final class CunnyVitalityChecks {
                 require(base.owner.isAlive()&&base.owner.getHealth()>0&&service.vitality().pending(base.owner)==18,
                         "lethal buffered payment respects the native totem without generating another hit");
                 service.vitality().forget(base.owner);require(service.vitality().masochist(base.owner)&&service.vitality().pending(base.owner)==0,"ability survives life reset until round end, dead life's debt cleared");
-                expectHud("0");service.vitality().stop();require(!service.vitality().masochist(base.owner),"round cleanup removes the ability");expectHud(null);
+                expectHud(null);service.vitality().stop();require(!service.vitality().masochist(base.owner),"round cleanup removes the ability");expectHud(null);
                 return true;
             }
             float health=base.owner.getHealth();

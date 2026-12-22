@@ -212,6 +212,9 @@ public final class ChessroomLifecycleChecks {
             }
             require(white.level() == room && opponent.level() == room && view.black().equals(opponent.getUUID()),
                     "native bodies enter the same recorded party in " + stage);
+            require(white.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)
+                            && opponent.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION),
+                    "night vision remains active throughout lifecycle stage " + stage);
             base.client.acknowledge();
             if (opponent == other) {
                 base.audience.acknowledge();
@@ -439,6 +442,9 @@ public final class ChessroomLifecycleChecks {
         private void bothReturned(String match) {
             whiteOrigin.survived(game, white, match);
             opponentOrigin.survived(game, opponent, match);
+            require(!white.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)
+                            && !opponent.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION),
+                    match + " removes temporary room night vision");
             assertClean();
         }
 
