@@ -31,3 +31,12 @@ XV включает сглаживание урона до конца текущ
 
 Розовые строки описания заданы в `skywars2/cunny_items.json`, с `italic: false`.
 Переводы дополнения: `resourcepack_template/updates/cunny_vitality_2026_12_22`.
+
+
+XV actionbar: the shared HUD appends U+E177 plus remaining buffered HP damage
+while XV is active, including zero. Values are red normal-font text, rounded
+to two decimal places without trailing zeroes. U+E177 is appended at the end of the existing default.json font providers;
+all earlier entries remain unchanged and no separate font is used.
+Artist placeholder: `assets/minecraft/textures/font/icons/cunny_damage_buffer.png`
+(9x9 RGBA, bitmap height9/ascent8). Matching overlay is
+`resourcepack_template/updates/cunny_buffer_hud_2026_12_22`.

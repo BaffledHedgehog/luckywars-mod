@@ -1,5 +1,8 @@
 package me.skywars2.game.gui.hud;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -11,6 +14,12 @@ public final class LbcHudIcons {
     public static final int COLOR = 0x4E5C24;
 
     private LbcHudIcons() { }
+
+    public static MutableComponent cunnyDamageBuffer(double pending) {
+        String number = BigDecimal.valueOf(pending).setScale(2, RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString();
+        return Component.literal("  \uE177 ").append(Component.literal(number).withStyle(ChatFormatting.RED));
+    }
 
     public static MutableComponent mark(Component component) {
         MutableComponent result;

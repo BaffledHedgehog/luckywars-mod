@@ -35,12 +35,32 @@ public final class CunnyVitalityChecks {
         final GameController game;final WoolBucketChecks.Fixture base;final LbcCunny service;final LbcCunny.State original;
         int started,stage,damageTick,lastPayment,payments;float lastHealth;LbcCunnyVitality.State debt;
         Scene(GameController game){this.game=game;base=new WoolBucketChecks.Fixture(game,false);service=game.items().cunny();original=service.state();}
+        void expectHud(String amount){
+            game.items().refreshHud(base.owner);
+            var rows=new java.util.ArrayList<net.minecraft.network.chat.Component>();
+            for(var packet:base.client.packets())hudRows(packet,rows);
+            require(!rows.isEmpty(),"native actionbar packet emitted");
+            var row=rows.getLast();String text=row.getString();
+            require(text.contains("\uE100")||text.contains("\uE132"),"existing mana HUD remains in the same row");
+            if(amount==null){require(!text.contains("\uE177"),"inactive XV has no buffer indicator");return;}
+            require(text.contains("\uE177 "+amount),"actual actionbar carries current buffer "+amount);
+            final boolean[] glyph={false},number={false};
+            row.visit((style,value)->{
+                if(value.contains("\uE177")){
+                    require(style.getFont().equals(net.minecraft.network.chat.FontDescription.DEFAULT),"buffer icon uses the existing default font");
+                    require(style.getColor()!=null&&style.getColor().getValue()==me.skywars2.game.gui.hud.LbcHudIcons.COLOR,"buffer icon keeps HUD no-shadow marker");glyph[0]=true;
+                }
+                if(value.equals(amount)&&style.getColor()!=null&&style.getColor().getValue()==0xFF5555)number[0]=true;
+                return java.util.Optional.<Object>empty();
+            },net.minecraft.network.chat.Style.EMPTY);
+            require(glyph[0]&&number[0],"icon font and red normal-text number survive shared HUD normalization");
+        }
         void use(int variant){
             var stack=new ItemStack(LbcCunnyItems.SLABS.get(variant),2);base.owner.setItemInHand(InteractionHand.MAIN_HAND,stack);
             require(base.owner.gameMode.useItem(base.owner,base.level,stack,InteractionHand.MAIN_HAND).consumesAction()&&stack.getCount()==1,"actual native slab use and one-item debit");
         }
         void start(){
-            base.prepareParticipants();started=game.server().getTickCount();var mana=game.items().mana();
+            base.prepareParticipants();expectHud(null);started=game.server().getTickCount();var mana=game.items().mana();
             mana.maximum(base.owner,1500);mana.set(base.owner,1200);mana.baseRegen(base.owner,20);mana.boost(base.owner,0);
             mana.maximum(base.other,3100);mana.set(base.other,700);mana.baseRegen(base.other,40);
             base.owner.getFoodData().setFoodLevel(7);base.owner.getFoodData().setSaturation(2);
@@ -63,6 +83,9 @@ public final class CunnyVitalityChecks {
             int now=game.server().getTickCount();require(now-started<150,"bounded native scenario");
             if(stage==0){
                 if(service.vitality().manaBoostTicks(base.owner)>0)return false;
+                // The 100ms fixture lease can expire after the game tick but before
+                // this end-tick check on a cold JVM; run the normal expiry sweep.
+                service.vitality().tickRealTime();
                 require(!base.owner.hasEffect(MobEffects.SATURATION)&&game.items().mana().boost(base.owner)>0,"real lease expires without deleting an independent ordinary mana boost");
                 game.items().mana().boost(base.owner,0);
                 var clock=new AtomicLong();var real=new LbcCunnyVitality(game,clock::get);real.drain(base.owner);
@@ -73,7 +96,7 @@ public final class CunnyVitalityChecks {
                 base.owner.addEffect(frozenSaturation);real.tickRealTime();require(!base.owner.hasEffect(MobEffects.SATURATION),"an old frozen native effect cannot resurrect the expired real-time buff");
                 base.owner.addEffect(me.skywars2.game.effects.ItemEffectLevels.create(MobEffects.SATURATION,-1,0));real.tickRealTime();
                 require(base.owner.hasEffect(MobEffects.SATURATION),"independent permanent Saturation is preserved");base.owner.removeEffect(MobEffects.SATURATION);
-                use(15);base.owner.setHealth(20);base.owner.setAbsorptionAmount(0);received=0;
+                use(15);expectHud("0");base.owner.setHealth(20);base.owner.setAbsorptionAmount(0);received=0;
                 var source=base.level.damageSources().playerAttack(base.other);
                 base.owner.setInvulnerableTime(0);base.owner.damageCooldownTime=0;
                 require(base.owner.hurtServer(base.level,source,7),"first native hit accepted");
@@ -86,6 +109,11 @@ public final class CunnyVitalityChecks {
                 require(base.owner.hurtServer(base.level,source,6)&&base.owner.getAbsorptionAmount()==0&&service.vitality().pending(base.owner)==13,"absorption is applied before buffering the remaining HP damage");
                 require(LbcDamage.removeHealth(base.owner,3,source)&&base.owner.getHealth()==19&&service.vitality().pending(base.owner)==16,"shared direct HP damage is buffered and remains accepted");
                 require(me.skywars2.game.effects.BlackHoleDamage.apply(game,base.owner,source,3)&&base.owner.getHealth()==19&&service.vitality().pending(base.owner)==19&&received==4,"black-hole direct HP path retains its accepted hit and uses the same buffer");
+                expectHud("19");
+                var displayState=service.vitality().state();var image=displayState.debts().get(base.owner.getUUID());
+                var fraction=new java.util.HashMap<>(displayState.debts());fraction.put(base.owner.getUUID(),new LbcCunnyVitality.DebtImage(19.375,image.cooldown(),image.source()));
+                service.vitality().restore(new LbcCunnyVitality.State(displayState.buffs(),fraction));expectHud("19.38");
+                service.vitality().restore(displayState);expectHud("19");
                 double before=service.vitality().pending(base.owner);use(15);require(service.vitality().pending(base.owner)==before,"reactivation cannot erase pending damage");
                 debt=service.vitality().state();damageTick=now;lastPayment=now;lastHealth=19;stage=1;return false;
             }
@@ -95,7 +123,7 @@ public final class CunnyVitalityChecks {
                 require(base.owner.isAlive()&&base.owner.getHealth()>0&&service.vitality().pending(base.owner)==18,
                         "lethal buffered payment respects the native totem without generating another hit");
                 service.vitality().forget(base.owner);require(service.vitality().masochist(base.owner)&&service.vitality().pending(base.owner)==0,"ability survives life reset until round end, dead life's debt cleared");
-                service.vitality().stop();require(!service.vitality().masochist(base.owner),"round cleanup removes the ability");
+                expectHud("0");service.vitality().stop();require(!service.vitality().masochist(base.owner),"round cleanup removes the ability");expectHud(null);
                 return true;
             }
             float health=base.owner.getHealth();
@@ -104,7 +132,7 @@ public final class CunnyVitalityChecks {
                 lastPayment=now;lastHealth=health;payments++;
             }
             if(payments<3)return false;
-            require(service.vitality().pending(base.owner)==16,"buffer accounts for every payment");
+            require(service.vitality().pending(base.owner)==16,"buffer accounts for every payment");expectHud("16");
             service.vitality().restore(debt);require(service.vitality().pending(base.owner)==19,"typed checkpoint restores the pending damage");
             base.owner.setHealth(.5f);base.owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));stage=2;
             return false;
@@ -112,6 +140,10 @@ public final class CunnyVitalityChecks {
         public void close(){
             service.vitality().stop();service.restore(original);base.close();
         }
+    }
+    private static void hudRows(net.minecraft.network.protocol.Packet<?> packet,java.util.List<net.minecraft.network.chat.Component> rows){
+        if(packet instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket row)rows.add(row.text());
+        else if(packet instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket bundle)for(var child:bundle.subPackets())hudRows(child,rows);
     }
     private static void require(boolean value,String why){if(!value)throw new IllegalStateException("Cunny vitality: "+why);}
 }
