@@ -21,6 +21,7 @@ record ChessReturn(ResourceKey<Level> level,Vec3 at,float yaw,float pitch,Compou
         var state=new CompoundTag();
         state.putString("mode",player.gameMode().getName());state.putFloat("health",player.getHealth());
         state.putFloat("absorption",player.getAbsorptionAmount());state.putDouble("fall_distance",player.fallDistance);
+        state.putBoolean("cunny_saturation",me.skywars2.SkyWars2.game().items().cunny().vitality().ownsSaturation(player));
         state.putInt("food",player.getFoodData().getFoodLevel());state.putFloat("saturation",player.getFoodData().getSaturationLevel());
         var food=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,player.registryAccess());
         player.getFoodData().addAdditionalSaveData(food);state.put("food_data",food.buildResult());state.putInt("fire",player.getRemainingFireTicks());
@@ -67,7 +68,11 @@ record ChessReturn(ResourceKey<Level> level,Vec3 at,float yaw,float pitch,Compou
         player.getFoodData().readAdditionalSaveData(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,player.registryAccess(),state.getCompoundOrEmpty("food_data")));
         if(state.get("effects")!=null){
             var effects=MobEffectInstance.CODEC.listOf().parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE),state.get("effects")).getOrThrow();
-            for(var effect:effects)player.addEffect(new MobEffectInstance(effect));
+            for(var effect:effects){
+                if(effect.is(net.minecraft.world.effect.MobEffects.SATURATION)&&state.getBooleanOr("cunny_saturation",false)
+                        &&!me.skywars2.SkyWars2.game().items().cunny().vitality().saturationActive(player))continue;
+                player.addEffect(new MobEffectInstance(effect));
+            }
         }
         // Health Boost must restore the maximum before restoring health above the ordinary cap.
         player.setHealth(Math.min(player.getMaxHealth(),state.getFloatOr("health",player.getHealth())));

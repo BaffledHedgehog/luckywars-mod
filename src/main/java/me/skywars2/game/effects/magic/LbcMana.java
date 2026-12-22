@@ -139,7 +139,10 @@ public final class LbcMana {
     public int hudValue(net.minecraft.world.scores.ScoreHolder holder,String objectiveName) {
         var board=game.server().getScoreboard(); var objective=board.getObjective(objectiveName);
         var value=objective==null ? null : board.getPlayerScoreInfo(holder,objective);
-        return value==null ? 0 : value.value();
+        int result=value==null?0:value.value();
+        if(objectiveName.equals("effect_boost_mana")&&holder instanceof ServerPlayer player&&game.items()!=null)
+            result=Math.max(result,game.items().cunny().vitality().manaBoostTicks(player));
+        return result;
     }
     public void set(ServerPlayer p,int value) { write(p,"mana",value); }
     public int maximum(ServerPlayer p) { return score(p,"manamax").get(); }
@@ -147,9 +150,10 @@ public final class LbcMana {
     public int baseRegen(ServerPlayer p) { return score(p,"manaregen").get(); }
     public void baseRegen(ServerPlayer p,int value) { write(p,"manaregen",value); }
     public int regeneration(ServerPlayer p) { return score(p,"manaregen_visual").get(); }
-    public int boost(ServerPlayer p) { return score(p,"effect_boost_mana").get(); }
+    public int boost(ServerPlayer p) { return Math.max(score(p,"effect_boost_mana").get(),game.items().cunny().vitality().manaBoostTicks(p)); }
     public void boost(ServerPlayer p,int ticks) {
         if(ticks>0 && game.items().magic().rejectCustomEffect(p)) return;
+        if(ticks<=0)game.items().cunny().vitality().clearManaBoost(p);
         write(p,"effect_boost_mana",Math.max(0,ticks));
     }
     private final java.util.Map<ServerPlayer,LbcIndirectKills.Owner> reverseOwners=new java.util.WeakHashMap<>();
@@ -242,6 +246,7 @@ public final class LbcMana {
     public void clearEffects(LivingEntity p) {
         game.items().bolts().clearChainStatus(p);
         game.items().indirectKills().manaEffectCleared(p);
+        if(p instanceof ServerPlayer player)game.items().cunny().vitality().clearManaBoost(player);
         for(String timer:POTION_TIMERS) write(p,timer,0);
         write(p,"reverse_mana",0); write(p,"void_resistance",0); reverseOwners.remove(p); pendingPotions.remove(p); statEffects.remove(p);
         if(p instanceof ServerPlayer player) noMagic(player,0);
@@ -374,7 +379,8 @@ public final class LbcMana {
         if(equipment.mageMask()!=0)visual=game.items().armorSets().nyauwu().beforeRegeneration(p,visual);
         int duration=boost(p);
         if(duration>0) {
-            int before=visual; visual=(int)Math.clamp(Math.floorDiv(visual*3L,2),Integer.MIN_VALUE,Integer.MAX_VALUE); boost(p,duration-1);
+            int before=visual; visual=(int)Math.clamp(Math.floorDiv(visual*3L,2),Integer.MIN_VALUE,Integer.MAX_VALUE);
+            int nativeDuration=score(p,"effect_boost_mana").get();if(nativeDuration>0)write(p,"effect_boost_mana",nativeDuration-1);
             award(p,"lbc:true_advancements/potions/effect_magic_buff");
             if((long)visual-before>=15) award(p,"lbc:true_advancements/potions/mana_temp");
         }

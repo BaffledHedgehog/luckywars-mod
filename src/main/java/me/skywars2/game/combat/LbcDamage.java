@@ -221,8 +221,10 @@ public final class LbcDamage {
         if (LbcGreed.active(target) || !(amount > 0) || !Float.isFinite(amount) || !target.isAlive()) return false;
         float before = target.getHealth();
         target.getCombatTracker().recordDamage(source, amount);
-        target.setHealth(Math.max(0, before - amount));
-        if (target.getHealth() >= before) return false;
+        var game=me.skywars2.SkyWars2.game();
+        float paid=game!=null&&target instanceof ServerPlayer player?game.items().cunny().vitality().damage(player,source,amount):amount;
+        target.setHealth(Math.max(0, before - paid));
+        if (target.getHealth() >= before && !(paid<amount)) return false;
         if (target.level() instanceof ServerLevel level) level.broadcastDamageEvent(target, source);
         if (target.getHealth() <= 0) target.die(source);
         return true;

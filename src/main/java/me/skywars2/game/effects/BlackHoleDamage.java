@@ -78,7 +78,8 @@ public final class BlackHoleDamage {
         combat.skywars2$damage(source);combat.skywars2$damageTime(level.getGameTime());
         target.getCombatTracker().recordDamage(source,amount);
         // Chef's existing setHealth override converts accepted HP loss into knock progress.
-        target.setHealth(Math.max(0,target.getHealth()-amount));
+        float paid=target instanceof ServerPlayer player?game.items().cunny().vitality().damage(player,source,amount):amount;
+        target.setHealth(Math.max(0,target.getHealth()-paid));
         target.gameEvent(net.minecraft.world.level.gameevent.GameEvent.ENTITY_DAMAGE);
         if(target instanceof ServerPlayer player){
             player.causeFoodExhaustion(source.getFoodExhaustion());

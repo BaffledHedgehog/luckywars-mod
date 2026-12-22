@@ -684,6 +684,11 @@
                     "color": "white"
                   },
                   {
+                    "translate": "skywars2.cunny_13.lore",
+                    "color": "light_purple",
+                    "italic": false
+                  },
+                  {
                     "translate": "imba_version",
                     "italic": false,
                     "color": "dark_purple"
@@ -781,6 +786,16 @@
                     "translate": "cunny_slab_15.lore.1",
                     "italic": false,
                     "color": "white"
+                  },
+                  {
+                    "translate": "skywars2.cunny_15.lore.1",
+                    "color": "light_purple",
+                    "italic": false
+                  },
+                  {
+                    "translate": "skywars2.cunny_15.lore.2",
+                    "color": "light_purple",
+                    "italic": false
                   },
                   {
                     "translate": "imba_version",

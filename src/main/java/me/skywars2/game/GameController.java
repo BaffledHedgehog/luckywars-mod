@@ -1170,6 +1170,7 @@ public final class GameController {
         for(var entity:unloaded) entityUnloaded(entity);
         if (stopped) return;
         chessroom.tick();
+        items.cunny().vitality().tickRealTime();
         if (vanity.busy() || !server.tickRateManager().runsNormally()) return;
         events.tickAirdropFlights();
         repairHealedDeaths();
