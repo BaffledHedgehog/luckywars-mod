@@ -1,0 +1,3 @@
+Lichess piano Capture.ogg: Enigmahack and lila authors. GNU Affero GPL version3 or later.
+https://raw.githubusercontent.com/lichess-org/lila/master/public/sound/piano/Capture.ogg
+Converted only to mono Vorbis48kHz via ffmpeg. License included as assets/skywars2/LICENSE-LICHESS-CHECK.txt.

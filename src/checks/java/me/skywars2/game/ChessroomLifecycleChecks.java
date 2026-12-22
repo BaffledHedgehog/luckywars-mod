@@ -158,6 +158,7 @@ public final class ChessroomLifecycleChecks {
         private boolean closed;
         private int greedPly;
         private int greedMessages;
+        private int capturePly,captureMessages;
 
         private Scene(WoolBucketChecks.Fixture base, ServerLevel room) {
             this.base = base;
@@ -281,6 +282,13 @@ public final class ChessroomLifecycleChecks {
         }
 
         private void acceptDraw() {
+            if(capturePly==0)captureMessages=base.client.packets().size();
+            String[] moves={"e2e4","a7a6","e4e5","d7d5","e5d6","a6a5","d6e7"};
+            if(capturePly<moves.length){var uci=moves[capturePly];move(capturePly%2==0?white:other,uci.substring(0,2),uci.substring(2));capturePly++;return;}
+            require(base.client.packets().subList(captureMessages,base.client.packets().size()).stream()
+                            .filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast)
+                            .filter(p->p.getSound().value().location().toString().equals("skywars2:chess.capture")).count()==2,
+                    "en passant and ordinary capture each emit exactly one distinct landing sound");
             int blackMessages = base.audience.packets().size();
             command(white, "skywars chess draw");
             require(service.view(white) != null

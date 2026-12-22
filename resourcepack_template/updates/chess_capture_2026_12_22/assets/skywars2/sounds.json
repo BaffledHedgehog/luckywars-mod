@@ -1,0 +1,10 @@
+{
+  "chess.capture": {
+    "sounds": [
+      {
+        "name": "skywars2:chess/capture",
+        "attenuation_distance": 64
+      }
+    ]
+  }
+}

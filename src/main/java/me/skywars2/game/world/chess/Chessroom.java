@@ -74,6 +74,7 @@ public final class Chessroom implements AutoCloseable {
     private static final Identifier FALL_SOUND=Identifier.parse("minecraft:lbcsounds.supply_fall");
     private static final Identifier MOVE_SOUND=Identifier.parse("skywars2:chess.move");
     private static final Identifier CHECK_SOUND=Identifier.parse("skywars2:chess.check");
+    private static final Identifier CAPTURE_SOUND=Identifier.parse("skywars2:chess.capture");
     private final GameController game;
     private final Map<UUID,Party> parties=new LinkedHashMap<>();
     private final Map<UUID,Party> members=new HashMap<>();
@@ -177,7 +178,9 @@ public final class Chessroom implements AutoCloseable {
         long acceptedAt=clockTime.getAsLong();
         if(party.updateClock(acceptedAt))return;
         var before=party.position;long thought=System.nanoTime()-party.turnBegan;
+        boolean capture=before.piece(move.to())!=null||(before.piece(move.from()).type()==ChessPosition.PieceType.PAWN&&(move.from()&7)!=(move.to()&7));
         var after=before.apply(move);party.board.move(before,move,after);party.position=after;party.selected=-1;party.drawOffer=null;party.turnBegan=System.nanoTime();party.updateBar();
+        party.captureLanding=capture?party.board.square(move.to()):null;
         party.checkSoundPending=after.inCheck();
         party.clock.moved(acceptedAt);
         var sample=new ChessFairPlay.MoveSample(party.id,player.getUUID(),before.toFen(),move.uci(),before.legalMoves().size(),before.inCheck(),thought);
@@ -250,7 +253,9 @@ public final class Chessroom implements AutoCloseable {
                 }
                 if(party.phase==Phase.ACTIVE||party.phase==Phase.PUNISHING){
                     for(var at:party.board.tick()){
-                        var sound=new ClientboundSoundPacket(Holder.direct(SoundEvent.createVariableRangeEvent(MOVE_SOUND)),SoundSource.BLOCKS,at.x,at.y,at.z,.8f,1,0);
+                        boolean capture=party.captureLanding!=null&&at.distanceToSqr(party.captureLanding)<1e-10;
+                        var sound=new ClientboundSoundPacket(Holder.direct(SoundEvent.createVariableRangeEvent(capture?CAPTURE_SOUND:MOVE_SOUND)),SoundSource.BLOCKS,at.x,at.y,at.z,.8f,1,0);
+                        if(capture)party.captureLanding=null;
                         party.white.connection.send(sound);party.black.connection.send(sound);
                     }
                     if(party.phase==Phase.ACTIVE&&party.updateClock())continue;
@@ -329,6 +334,7 @@ public final class Chessroom implements AutoCloseable {
         ChessPosition position=ChessPosition.initial();Phase phase=Phase.PREPARING;int selected=-1;long turnBegan;
         ChessPosition.Result terminal;
         boolean checkSoundPending;
+        Vec3 captureLanding;
         UUID drawOffer,cheater;Hammer hammer;long hammerBegan;Vec3 hammerAnchor;
         Party(ServerPlayer white,ServerPlayer black,ServerLevel level,int room){
             this.white=white;this.black=black;this.level=level;board=new ChessBoard(level,room);whiteOrigin=ChessReturn.capture(white);blackOrigin=ChessReturn.capture(black);
