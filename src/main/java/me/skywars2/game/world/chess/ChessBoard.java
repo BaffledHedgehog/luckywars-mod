@@ -44,6 +44,12 @@ final class ChessBoard implements AutoCloseable {
     int square(Entity entity){for(var entry:actors.entrySet())if(entry.getValue().interaction==entity)return entry.getKey();return -1;}
     List<Entity> entities(){var result=new ArrayList<Entity>();for(var actor:actors.values()){result.add(actor.display);result.add(actor.interaction);}return List.copyOf(result);}
     Set<Integer> highlights(){return Set.copyOf(highlights);}
+    boolean animating(){return actors.values().stream().anyMatch(actor->actor.flightFrom!=null);}
+    List<Vec3> tick(){
+        var landings=new ArrayList<Vec3>();
+        for(var actor:actors.values())if(actor.tick())landings.add(actor.display.position());
+        return landings;
+    }
     void start(ChessPosition position){
         clear();ChessroomEdits.run(()->{
             for(int x=3;x<19;x++)for(int z=3;z<19;z++){
@@ -106,16 +112,18 @@ final class ChessBoard implements AutoCloseable {
         final PieceDisplay display=new PieceDisplay(level);
         final PieceInteraction interaction=new PieceInteraction(level);
         ChessPosition.Piece piece;int at=-1;
+        Vec3 flightFrom,flightTo;int flightTicks;
         Actor(int square,ChessPosition.Piece piece){
             display.setItemTransform(ItemDisplayContext.FIXED);display.setNoGravity(true);
             display.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(1.25f),new Quaternionf()));
             display.setBrightnessOverride(new Brightness(15,15));display.setShadowRadius(0);display.setShadowStrength(0);
-            display.setViewRange(2);display.setPosRotInterpolationDuration(4);display.setWidth(2);display.setHeight(3);
+            display.setViewRange(2);display.setPosRotInterpolationDuration(1);display.setWidth(2);display.setHeight(3);
             display.entityTags().add(PIECE);interaction.entityTags().add(PIECE);interaction.setWidth(1.25f);interaction.setResponse(false);
             moveTo(square,piece);
             if(!level.addFreshEntity(display)||!level.addFreshEntity(interaction)){close();throw new IllegalStateException("Cannot publish chess piece");}
         }
         void moveTo(int square,ChessPosition.Piece value){
+            boolean animate=at>=0;
             if(at>=0){display.entityTags().remove(SQUARE+at);interaction.entityTags().remove(SQUARE+at);}
             at=square;piece=java.util.Objects.requireNonNull(value);
             var stack=new ItemStack(Items.PAPER);stack.set(DataComponents.ITEM_MODEL,Identifier.parse("skywars2:chess/"+
@@ -123,9 +131,20 @@ final class ChessBoard implements AutoCloseable {
             display.setItemStack(stack);
             // 26.3 adds RY(pi) inside ItemDisplayRenderer; compensate it for +Z-facing white knights.
             display.setYRot(piece.side()==ChessPosition.Side.WHITE?180:0);display.setXRot(0);
-            var point=square(square);display.setPos(point);interaction.setPos(point);
-            interaction.setHeight(switch(piece.type()){case KING->2.5f;case QUEEN->2.18f;case BISHOP,KNIGHT->1.9f;case ROOK->1.58f;case PAWN->1.4f;});
+            var point=square(square);
+            if(animate){flightFrom=display.position();flightTo=point;flightTicks=0;}
+            else{display.setPos(point);interaction.setPos(point);}
+            interaction.setHeight(ChessMoveAnimation.height(piece.type()));
             display.entityTags().add(SQUARE+at);interaction.entityTags().add(SQUARE+at);
+        }
+        boolean tick(){
+            if(flightFrom==null)return false;
+            flightTicks++;
+            var point=flightFrom.lerp(flightTo,ChessMoveAnimation.progress(flightTicks))
+                    .add(0,ChessMoveAnimation.lift(piece.type(),flightTicks),0);
+            display.setPos(point);interaction.setPos(point);
+            if(flightTicks<ChessMoveAnimation.LANDING_TICKS)return false;
+            flightFrom=null;flightTo=null;return true;
         }
         @Override public void close(){display.discard();interaction.discard();}
     }

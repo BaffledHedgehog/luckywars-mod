@@ -99,7 +99,7 @@ public final class ChessroomLifecycleChecks {
     }
 
     private enum Stage {
-        WAIT_GREED, GREED_GAME, DRAW_GAME, CANCEL_GAME, DISCONNECT_GAME, HAMMER_GAME, HAMMER_FALL
+        WAIT_GREED, GREED_GAME, GREED_RETURN, DRAW_GAME, CANCEL_GAME, DISCONNECT_GAME, HAMMER_GAME, HAMMER_FALL
     }
 
     private record Arrival(ServerLevel level, Vec3 point, float health, int lives, int kills, int deaths) {
@@ -153,6 +153,8 @@ public final class ChessroomLifecycleChecks {
         private int hammerPackets;
         private UUID hammerGame;
         private boolean closed;
+        private int greedPly;
+        private int greedMessages;
 
         private Scene(WoolBucketChecks.Fixture base, ServerLevel room) {
             this.base = base;
@@ -193,10 +195,15 @@ public final class ChessroomLifecycleChecks {
                 return verifyHammer();
             }
             var view = service.view(white);
+            if(stage==Stage.GREED_RETURN){
+                if(view==null)finishGreedReturn();
+                return false;
+            }
             require(view != null, "party remains registered in " + stage);
             if (!view.phase().equals("ACTIVE")) {
                 return false;
             }
+            if(view.animating())return false;
             if (roomActiveAt == -1) {
                 roomActiveAt = now;
             }
@@ -240,14 +247,20 @@ public final class ChessroomLifecycleChecks {
         private void finishGreedGame() {
             require(white.entityTags().contains("sin_greed") && !LbcGreed.active(white),
                     "ordinary Greed effects tick down while its owner is on the board");
-            int messages = base.client.packets().size();
-            move(white, "f2", "f3");
-            move(other, "e7", "e5");
-            move(white, "g2", "g4");
-            move(other, "d8", "h4");
+            if(greedPly==0)greedMessages=base.client.packets().size();
+            switch(greedPly++){
+                case 0 -> move(white,"f2","f3");
+                case 1 -> move(other,"e7","e5");
+                case 2 -> move(white,"g2","g4");
+                case 3 -> {move(other,"d8","h4");stage=Stage.GREED_RETURN;}
+                default -> throw new IllegalStateException("Unexpected Greed game ply");
+            }
+        }
+
+        private void finishGreedReturn(){
             bothReturned("Greed checkmate");
             require(LbcGreed.active(white)
-                            && received(base.client, messages, "skywars2.chessroom.greed_spared"),
+                            && received(base.client, greedMessages, "skywars2.chessroom.greed_spared"),
                     "previously active Greed is restored at return and prevents the mate death");
             white.entityTags().remove("sin_greed");
             other.entityTags().remove("sin_greed_have_heart");

@@ -1,0 +1,13 @@
+{
+  "page": "https://kenney.nl/assets/impact-sounds",
+  "url": "https://kenney.nl/download/6173736574732f696d706163742d736f756e6473/5f71907a0deb033d2564b3c50ca5e6eb16d44ae1d02763edf74c86ebe4292066?expires=1797903637",
+  "sha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+  "sourceFile": "Audio/impactWood_light_000.ogg",
+  "sourceSha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3",
+  "outputSha256": "e97d9b025e9df481d17109c29a45925e992ed3f50c737a96eb6f662dec06b77e",
+  "codec": "vorbis",
+  "channels": 1,
+  "sampleRate": 44100,
+  "duration": "0.265601",
+  "processing": "leading silence removed at -50 dB, downmixed to mono, Vorbis quality5"
+}

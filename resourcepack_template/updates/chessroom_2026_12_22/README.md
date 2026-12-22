@@ -11,6 +11,19 @@ This is a cuboid adaptation, not a claim that Minecraft can display STL meshes o
 an exact reproduction of curved geometry. Kenney's Board Game Pack was considered
 but is a 2D asset collection, not the source of these models.
 
+## Move sound
+
+`skywars2:chess.move` uses Kenney Impact Sounds `impactWood_light_000.ogg`
+([source](https://kenney.nl/assets/impact-sounds), CC0). The shipped version is
+**one-channel mono Vorbis**, 44100 Hz, approximately 0.266 seconds. Leading silence
+was removed so its attack follows the landing event. Original, license, download
+receipt and conversion hashes are in `source/sound/`.
+
+Merge `assets/skywars2/sounds.json` by event key into the existing file; do not
+replace other sound events. The server animates a 12-tick parabolic hop with
+one-tick display interpolation. Its apex is 1.5 times the actual model height.
+The sound follows the final interpolation interval, including on the mating move.
+
 ## Item model IDs
 
 Assign the `minecraft:item_model` component to one of:

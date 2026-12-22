@@ -1,0 +1,11 @@
+{
+  "chess.move": {
+    "sounds": [
+      {
+        "name": "skywars2:chess/move",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

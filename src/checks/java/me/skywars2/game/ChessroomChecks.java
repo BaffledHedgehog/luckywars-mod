@@ -24,6 +24,7 @@ import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -120,6 +121,11 @@ public final class ChessroomChecks {
         private boolean roomTicked;
         private boolean played;
         private boolean closed;
+        private int movesPlayed;
+        private String movingSquare;
+        private int movePackets;
+        private double jumpPeak;
+        private double expectedJump;
 
         private Scene(WoolBucketChecks.Fixture base, ServerLevel room) {
             this.base = base;
@@ -204,8 +210,23 @@ public final class ChessroomChecks {
                 return false;
             }
             if (view != null || service.view(black) != null) {
+                if (view != null && view.animating()) {
+                    var display = actors(Display.ItemDisplay.class).get(square(movingSquare));
+                    require(display != null, "moving piece remains visible until landing");
+                    jumpPeak = Math.max(jumpPeak, display.getY() - 1);
+                    require(display.getY() >= 1 && display.getY() <= 1 + expectedJump + 1e-5,
+                            "native jump stays within its model-relative parabola");
+                    require(moveSounds() == 0, "move sound is not emitted during flight");
+                    return false;
+                }
+                verifyLanding();
+                if (movesPlayed == 1) { play(black, "e7", "e5"); trackMove("e5"); }
+                else if (movesPlayed == 2) { play(white, "g2", "g4"); trackMove("g4"); }
+                else if (movesPlayed == 3) { play(black, "d8", "h4"); trackMove("h4"); }
+                else throw new IllegalStateException("Terminal chess party failed to return after landing");
                 return false;
             }
+            verifyLanding();
             require(white.level() == base.level && black.level() == base.level
                             && white.position().distanceToSqr(whiteHome) < 1e-6
                             && black.position().distanceToSqr(blackHome) < 1e-6,
@@ -323,9 +344,31 @@ public final class ChessroomChecks {
             require(service.view(white).position().sideToMove() == Side.BLACK, "accepted move changes turn to Black");
             require(!actors(Interaction.class).containsKey(square("f2")) && actors(Interaction.class).containsKey(square("f3")),
                     "native piece hitbox moves to the newly occupied square");
-            play(black, "e7", "e5");
-            play(white, "g2", "g4");
-            play(black, "d8", "h4");
+            trackMove("f3");
+        }
+
+        private void trackMove(String squareName) {
+            movingSquare = squareName;
+            movePackets = base.client.packets().size();
+            jumpPeak = 0;
+            expectedJump = actors(Interaction.class).get(square(squareName)).getBbHeight() * 1.5;
+            movesPlayed++;
+            require(service.view(white).animating(), "accepted move starts native animation");
+        }
+
+        private long moveSounds() {
+            return base.client.packets().subList(movePackets, base.client.packets().size()).stream()
+                    .filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast)
+                    .filter(packet -> packet.getSound().value().location().toString().equals("skywars2:chess.move")).count();
+        }
+
+        private void verifyLanding() {
+            require(Math.abs(jumpPeak - expectedJump) < 1e-5,
+                    "native figure reaches exactly 1.5 times its model height above the board");
+            require(moveSounds() == 1, "exactly one custom move sound is emitted on landing");
+            var display = actors(Display.ItemDisplay.class).get(square(movingSquare));
+            if (display != null) require(display.position().distanceToSqr(new Vec3(floor(movingSquare).getX() + 1,
+                    1, floor(movingSquare).getZ() + 1)) < 1e-6, "figure lands exactly at square center");
         }
 
         private void play(ServerPlayer player, String from, String to) {
