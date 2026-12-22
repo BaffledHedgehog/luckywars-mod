@@ -1,0 +1,32 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "sun": "lbc:item/cunny_sun_marker",
+    "particle": "#sun"
+  },
+  "elements": [
+    {
+      "from": [
+        7.999,
+        7.999,
+        8
+      ],
+      "to": [
+        8.001,
+        8.001,
+        8
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sun"
+        }
+      }
+    }
+  ]
+}

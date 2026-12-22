@@ -1,5 +1,23 @@
 # Плита XVIII: солнце
 
+Native-client repair (2026-12-22): the original zero-area item face was invisible
+in literal vanilla 26.3. A tiny nonzero-area south face with unchanged alpha128
+and full UVs renders the intended sphere. A clean same-entity/model-only test
+keeps Glowing64 and all other state identical. The precise later native pipeline
+stage that rejects the degenerate face has not been identified.
+
+The original end-of-frame pass also illegally referenced `minecraft:entity_outline`,
+rejecting the entire chain. The repair preserves authored Sobel/Bloom/time passes,
+relays the inside flag through the ordinary outline blit into main, and captures
+it in a legal private 1x1 target before the other effects. Literal client capture
+verifies white world and first-person hand inside, with GUI still readable;
+native logs have no inaccessible-target or shader errors. Missing model particle
+reference is fixed too. Overlay: `cunny_sun_repair_2026_12_22`.
+
+Earlier standalone GPU qualification was insufficient to detect these two native
+integration errors. Current evidence includes actual Minecraft window captures
+under `build/verification/cunny-sun-repair-2026-12-22`.
+
 ПКМ расходует одну плиту и создаёт неподвижное солнце радиусом 100 блоков
 на текущей позиции владельца в его измерении. Солнце не принадлежит создателю,
 не исчезает от его смерти и сохраняется до завершения игры. Отдельных звуков,

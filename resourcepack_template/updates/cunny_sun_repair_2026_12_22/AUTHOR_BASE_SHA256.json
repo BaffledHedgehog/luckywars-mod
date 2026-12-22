@@ -1,0 +1,7 @@
+{
+  "assets/lbc/models/item/cunny_sun.json": "836a86ff7197d112f9f7d3d7c099c45b311f75b01d9efae7cf0200a9eb353cb0",
+  "assets/minecraft/shaders/post/entity_sobel.fsh": "83bcc9c62af0e9042c4d85b391157590723805fe723fa164985b2c9dc8957d87",
+  "assets/lbc/shaders/post/cunny_sun_gate.fsh": null,
+  "assets/lbc/shaders/post/cunny_sun_inside.vsh": "285597b2e2b9923cb4812e64b94b5ec6ca955f983dfce0ca92ca77395d79e7b6",
+  "assets/minecraft/post_effect/end_of_frame.json": "82f7af60818100324ea53137a1c464499ff2c4fd3269911360eac267a95ed0ea"
+}
