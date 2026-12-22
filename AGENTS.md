@@ -35,6 +35,10 @@ session instructions take precedence over older notes.
 - Verify changes with the relevant native scenarios and production/test archive
   separation. Report actual results and limits; compilation alone is not native
   proof. Preserve fixture worlds and restore their snapshots on exit.
+- Open every owned graphical Minecraft test client on Windows virtual desktop 2.
+  Keep the user's active desktop unchanged; verify placement by the owned PID.
+  Use `tools/client_desktop.py`; do not move a foreground window or call desktop
+  switching APIs. Hide the owned window before moving it and show without activation.
 - Preserve user edits, worlds, credentials, authored assets and legacy evidence.
   Never print or commit cookies, API keys, deployment credentials or private data.
   Delete only confirmed generated junk. Do not add blanket ignore rules for source.
@@ -58,6 +62,8 @@ Its dated build/deployment statuses describe past evidence, not current state.
 User-facing messages and GUI labels use translatable components. Preserve authored
 item text and resource-pack designs; merge additions instead of replacing unrelated
 shaders or assets. Follow current session authorization for editing the live pack.
+Search translation-key references and the authored pack before adding item names;
+do not reuse an existing GUI/status key for an item. Use scoped new keys.
 When the user is away and requests file-only questions, collect them in the active
 questions file under `agent_notes/` and continue independent work.
 

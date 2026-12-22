@@ -103,7 +103,13 @@ def run(mode):
     if mode=='server':args+=['net.minecraft.server.Main','--universe',str(OUT/'saves'),'--world','ChessMesh','--nogui']
     else:args+=['net.minecraft.client.main.Main','--username','MeshFixture','--uuid','36dfc366a68e4b40a8dd8a4c938647ef','--accessToken','0','--version','26.3','--gameDir',str(OUT),'--assetsDir',str(LAUNCH/'assets'),'--assetIndex','34','--width','1280','--height','720','--quickPlaySingleplayer','ChessMesh']
     log=open(OUT/(mode+'-console.log'),'w',encoding='utf8')
-    process=subprocess.Popen([str(java),*args],cwd=OUT,stdin=subprocess.PIPE,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.IDLE_PRIORITY_CLASS)
+    launch=subprocess.Popen
+    if mode=='client':
+        from client_desktop import launch_on_second_desktop
+        launch=launch_on_second_desktop
+    process=launch([str(java),*args],cwd=OUT,stdin=subprocess.PIPE,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.IDLE_PRIORITY_CLASS)
+    if mode=='client':
+        (OUT/'client-desktop.json').write_text(json.dumps(process.desktop_placement,indent=2),encoding='utf-8')
     k=ctypes.WinDLL('kernel32');n=ctypes.WinDLL('ntdll');h=ctypes.c_void_p;u=ctypes.c_ulong;n.NtSetInformationProcess.argtypes=[h,ctypes.c_int,h,u];io=u(1);assert n.NtSetInformationProcess(h(int(process._handle)),33,ctypes.byref(io),4)==0
     (OUT/(mode+'-pid.txt')).write_text(str(process.pid))
     print('Owned',mode,'PID',process.pid,flush=True)
