@@ -23,7 +23,7 @@ public final class ChessFairPlay implements AutoCloseable {
             "[prnbqkPRNBQK1-8]+(?:/[prnbqkPRNBQK1-8]+){7} [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36]) [0-9]{1,4} [1-9][0-9]{0,3}");
 
     public enum Status {
-        UNAVAILABLE, INVALID_SAMPLE, SKIPPED, QUEUE_FULL, CANCELLED, ANALYZED, REVIEW
+        UNAVAILABLE, INVALID_SAMPLE, SKIPPED, QUEUE_FULL, CANCELLED, ANALYZED, REVIEW, HIGH_SUSPICION
     }
 
     /** The caller supplies authoritative chess state before an accepted move. */

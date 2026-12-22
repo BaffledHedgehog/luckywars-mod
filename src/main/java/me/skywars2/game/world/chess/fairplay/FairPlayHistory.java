@@ -14,6 +14,8 @@ final class FairPlayHistory {
     private static final int MIN_GAME_DECISIONS = 4;
     private static final int MIN_REVIEW_GAMES = 3;
     private static final int MIN_REVIEW_DECISIONS = 18;
+    private static final int MIN_HIGH_DECISIONS = 24;
+    private static final int MIN_HIGH_GAME_DECISIONS = 6;
 
     private record Entry(String position, int ply, ChessFairPlay.Decision decision) {}
     private record Game(List<Entry> entries) {}
@@ -95,6 +97,18 @@ final class FairPlayHistory {
         game.entries().add(new Entry(position, ply, decision));
         var gameEvidence = evidence(List.of(game));
         var overallEvidence = evidence(player.games.values());
+        // A review is not an automatic conviction. Require a larger, distributed sample
+        // and stronger agreement for the user-requested automatic hammer policy.
+        long highGames = player.games.values().stream()
+                .filter(other -> other.entries().size() >= MIN_HIGH_GAME_DECISIONS).count();
+        if (highGames >= MIN_REVIEW_GAMES && overallEvidence.qualifyingDecisions() >= MIN_HIGH_DECISIONS
+                && overallEvidence.engineMatches() * 100 >= overallEvidence.qualifyingDecisions() * 95) {
+            player.reported = true;
+            // Repeat a still-high verdict: a previous asynchronous verdict may have arrived
+            // after its party closed, when it must not punish anyone on a different board.
+            return new ChessFairPlay.Assessment(ChessFairPlay.Status.HIGH_SUSPICION,
+                    "High repeated deep-engine agreement across multiple chess games", gameEvidence, overallEvidence);
+        }
         if (!player.reported && overallEvidence.qualifyingGames() >= MIN_REVIEW_GAMES
                 && overallEvidence.qualifyingDecisions() >= MIN_REVIEW_DECISIONS
                 && overallEvidence.engineMatches() * 10 >= overallEvidence.qualifyingDecisions() * 9) {

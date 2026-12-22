@@ -59,6 +59,35 @@ public final class ChessFairPlayChecks {
         require(result.status() == ChessFairPlay.Status.REVIEW && result.evidence().qualifyingGames() == 3
                         && result.evidence().engineMatches() == 18 && result.gameEvidence().qualifyingDecisions() == 6,
                 "multi-game review evidence missing");
+        require(highSuspicionEvidence().status() == ChessFairPlay.Status.HIGH_SUSPICION,
+                "larger distributed engine agreement did not trigger high suspicion");
+        require(distributedEvidence(7, 0).status() != ChessFairPlay.Status.HIGH_SUSPICION,
+                "23 decisions triggered automatic punishment");
+        require(distributedEvidence(8, 2).status() != ChessFairPlay.Status.HIGH_SUSPICION,
+                "ordinary review-level agreement triggered automatic punishment");
+        require(distributedEvidence(8, 1).status() == ChessFairPlay.Status.HIGH_SUSPICION,
+                "one deviation in 24 decisions incorrectly prevented high suspicion");
+    }
+
+    /** Native downstream checks use the real classifier with deterministic UCI transcripts. */
+    public static ChessFairPlay.Assessment highSuspicionEvidence() {
+        return distributedEvidence(8, 0);
+    }
+
+    private static ChessFairPlay.Assessment distributedEvidence(int finalGameDecisions, int misses) {
+        var history = new FairPlayHistory();
+        var player = UUID.randomUUID();
+        ChessFairPlay.Assessment result = null;
+        for (int gameIndex = 0; gameIndex < 3; gameIndex++) {
+            var game = UUID.randomUUID();
+            int count = gameIndex == 2 ? finalGameDecisions : 8;
+            for (int index = 0; index < count; index++) {
+                var next = sample(game, player, gameIndex == 0 && index < misses ? "a3a4" : "c1e3");
+                var decision = FairPlayHistory.decision(next, transcript(false, false));
+                result = history.record(next, "position-" + gameIndex + "-" + index, 36 + index * 6, decision);
+            }
+        }
+        return result;
     }
 
     public static void runWithStockfish(String executable) throws Exception {

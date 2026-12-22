@@ -170,16 +170,28 @@ public final class Chessroom implements AutoCloseable {
         var before=party.position;long thought=System.nanoTime()-party.turnBegan;
         var after=before.apply(move);party.board.move(before,move,after);party.position=after;party.selected=-1;party.drawOffer=null;party.turnBegan=System.nanoTime();party.updateBar();
         var sample=new ChessFairPlay.MoveSample(party.id,player.getUUID(),before.toFen(),move.uci(),before.legalMoves().size(),before.inCheck(),thought);
-        fairPlay.submit(sample).thenAccept(assessment->game.server().execute(()->assessment(party,player.getUUID(),assessment)));
+        fairPlay.submit(sample).thenAccept(assessment->game.server().execute(()->assessment(party.id,player.getUUID(),assessment)));
         var result=after.result();if(result.terminal()){
             if(result.winner()!=null)finish(party,party.player(result.winner()),party.player(result.winner().opposite()),true,"skywars2.chessroom.checkmate");
             else finish(party,null,null,false,"skywars2.chessroom.draw");
         }
     }
-    private void assessment(Party party,UUID player,ChessFairPlay.Assessment assessment){
-        if(assessment.status()==ChessFairPlay.Status.REVIEW)
-            SkyWars2.LOGGER.warn("Chess fair-play REVIEW game={} player={} qualified={} matched={}; engine agreement is not a cheating conviction",
-                    party.id,player,assessment.gameEvidence().qualifyingDecisions(),assessment.gameEvidence().engineMatches());
+    void assessment(UUID gameId,UUID player,ChessFairPlay.Assessment assessment){
+        var party=parties.get(gameId);
+        // Analysis is asynchronous: never apply an old party's verdict to a new board,
+        // a departed player, or an opponent already being punished.
+        if(party==null||party.phase!=Phase.ACTIVE||members.get(player)!=party
+                ||!online(party.white)||!online(party.black))return;
+        var evidence=assessment.evidence();
+        if(assessment.status()==ChessFairPlay.Status.HIGH_SUSPICION){
+            var target=party.white.getUUID().equals(player)?party.white:party.black;
+            SkyWars2.LOGGER.warn("Chess fair-play AUTO game={} player={} games={} qualified={} matched={}",
+                    gameId,player,evidence.qualifyingGames(),evidence.qualifyingDecisions(),evidence.engineMatches());
+            adjudicate(target);
+        }else if(assessment.status()==ChessFairPlay.Status.REVIEW){
+            SkyWars2.LOGGER.warn("Chess fair-play REVIEW game={} player={} games={} qualified={} matched={}",
+                    gameId,player,evidence.qualifyingGames(),evidence.qualifyingDecisions(),evidence.engineMatches());
+        }
     }
     public boolean resign(ServerPlayer player){var party=members.get(player.getUUID());if(party==null||party.phase!=Phase.ACTIVE)return false;
         finish(party,party.opponent(player),player,true,"skywars2.chessroom.resigned");return true;}

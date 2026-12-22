@@ -41,7 +41,15 @@ deduplication and a minimum six-ply gap reduce correlated samples.
 
 A review flag requires at least 18 counted positions, with at least four in
 each of three distinct games and at least 90 percent agreement with Stockfish.
-The counts are screening heuristics. Review should consider the games,
-player history and corroborating evidence because engine agreement measures
-move quality and tactical search behavior rather than the source of a player's
-decisions. Reports have session-local history. [Lichess accuracy guidance](https://lichess.org/page/accuracy), [Chess.com fair-play process](https://www.chess.com/cheating)
+It only writes a review log. High suspicion requires at least 24 counted
+positions, at least six in each of three distinct games, and at least 95 percent
+agreement. At the user's request, a high result automatically starts the falling
+Banhammer and kicks that player after the original sound interval. It does not
+write a persistent server ban. The coordinator accepts a result only for the
+same active party and participant. Duplicate results cannot spawn another hammer
+or change its target; cancelled, unavailable and lower-level results never punish.
+
+These are heuristic policy thresholds, not a calibrated probability or proof of
+external assistance. Engine agreement measures move quality and tactical search
+behavior rather than the source of a player's decisions. Reports have
+session-local history. [Lichess accuracy guidance](https://lichess.org/page/accuracy), [Chess.com fair-play process](https://www.chess.com/cheating)

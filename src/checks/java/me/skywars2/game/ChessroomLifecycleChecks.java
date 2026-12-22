@@ -10,6 +10,9 @@ import me.skywars2.game.match.checkpoints.MatchPlayerCheckpoint;
 import me.skywars2.game.skills.witch.LbcGreed;
 import me.skywars2.game.world.chess.ChessPosition;
 import me.skywars2.game.world.chess.Chessroom;
+import me.skywars2.game.world.chess.ChessroomFairPlayChecks;
+import me.skywars2.game.world.chess.fairplay.ChessFairPlay;
+import me.skywars2.game.world.chess.fairplay.ChessFairPlayChecks;
 import me.skywars2.game.world.terrain.LbcCunnyItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,7 +31,6 @@ import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.item.ItemStack;
@@ -80,7 +82,7 @@ public final class ChessroomLifecycleChecks {
             }
             scene.close();
             running = null;
-            SkyWars2.LOGGER.info("[check] PASS chessroom-lifecycle (Greed at entry, negotiated draw, reset cleanup, native disconnect and targeted timed adjudication)");
+            SkyWars2.LOGGER.info("[check] PASS chessroom-lifecycle (Greed at entry, negotiated draw, reset cleanup, native disconnect and automatic targeted timed punishment)");
         } catch (Throwable failure) {
             running = null;
             closeAfterFailure(scene, failure);
@@ -149,6 +151,7 @@ public final class ChessroomLifecycleChecks {
         private long hammerStarted;
         private boolean observedFall;
         private int hammerPackets;
+        private UUID hammerGame;
         private boolean closed;
 
         private Scene(WoolBucketChecks.Fixture base, ServerLevel room) {
@@ -312,12 +315,21 @@ public final class ChessroomLifecycleChecks {
             hammerAnchor = opponent.position();
             hammerPackets = base.client.packets().size();
             hammerStarted = System.nanoTime();
-            game.server().getCommands().performPrefixedCommand(
-                    game.server().createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS),
-                    "skywars chess adjudicate " + opponent.getScoreboardName());
+            hammerGame = service.view(white).id();
+            var high = ChessFairPlayChecks.highSuspicionEvidence();
+            ChessroomFairPlayChecks.deliver(service, UUID.randomUUID(), opponent.getUUID(), high);
+            ChessroomFairPlayChecks.deliver(service, hammerGame, UUID.randomUUID(), high);
+            ChessroomFairPlayChecks.deliver(service, hammerGame, opponent.getUUID(),
+                    new ChessFairPlay.Assessment(ChessFairPlay.Status.REVIEW, "native review fixture", high.gameEvidence(), high.evidence()));
+            ChessroomFairPlayChecks.deliver(service, hammerGame, opponent.getUUID(),
+                    new ChessFairPlay.Assessment(ChessFairPlay.Status.CANCELLED, "native cancelled fixture", high.gameEvidence(), high.evidence()));
+            require(service.view(white).phase().equals("ACTIVE"),
+                    "review, cancelled results, wrong player and stale game never start a punishment");
+            ChessroomFairPlayChecks.deliver(service, hammerGame, opponent.getUUID(), high);
+            ChessroomFairPlayChecks.deliver(service, hammerGame, white.getUUID(), high);
             var view = service.view(white);
             require(view != null && view.phase().equals("PUNISHING") && hammer().getY() == 15,
-                    "registered administration command starts the falling native hammer");
+                    "high worker verdict automatically starts one falling native hammer without an OP command");
             require(base.client.packets().subList(hammerPackets, base.client.packets().size()).stream()
                             .filter(ClientboundSoundPacket.class::isInstance)
                             .map(ClientboundSoundPacket.class::cast)
@@ -350,6 +362,8 @@ public final class ChessroomLifecycleChecks {
             whiteOrigin.survived(game, white, "administrative punishment");
             opponentOrigin.combatUnchanged(game, opponent, "administrative punishment");
             require(online(white) && online(other) && opponent.isRemoved(), "only the adjudicated body is kicked");
+            ChessroomFairPlayChecks.deliver(service, hammerGame, white.getUUID(), ChessFairPlayChecks.highSuspicionEvidence());
+            require(service.activeCount() == 0 && online(white), "late verdict after closure cannot punish the survivor");
             require(particles(1000).stream().anyMatch(packet -> packet.particle().getType() == ParticleTypes.FLASH)
                             && particles(1000).stream().anyMatch(packet -> packet.particle().getType() == ParticleTypes.EXPLOSION),
                     "impact publishes the original thousand flash and thousand explosion particles");
