@@ -1,0 +1,90 @@
+{
+  "renderer": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2",
+  "compiledNativeVariants": 10,
+  "actualFinalGLSL": true,
+  "actualMinecraftCapture": false,
+  "nativeOitPhasesRendered": 3,
+  "analyticOitDepthVerified": true,
+  "scenes": [
+    "outside",
+    "inside",
+    "distant_1m",
+    "distant_30m",
+    "outside_flip"
+  ],
+  "circlePixelExtents": [
+    {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "yFlipped": false,
+      "width": 480,
+      "height": 480
+    },
+    {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "yFlipped": true,
+      "width": 480,
+      "height": 480
+    },
+    {
+      "viewport": [
+        720,
+        480
+      ],
+      "yFlipped": false,
+      "width": 214,
+      "height": 214
+    },
+    {
+      "viewport": [
+        720,
+        480
+      ],
+      "yFlipped": true,
+      "width": 214,
+      "height": 214
+    },
+    {
+      "viewport": [
+        853,
+        479
+      ],
+      "yFlipped": false,
+      "width": 213,
+      "height": 213
+    },
+    {
+      "viewport": [
+        853,
+        479
+      ],
+      "yFlipped": true,
+      "width": 213,
+      "height": 213
+    }
+  ],
+  "insidePostWhite": true,
+  "outsidePostUnchanged": true,
+  "frozenFrameWinsInside": true,
+  "opaqueBlocksOcclude": true,
+  "skyBeyondFarClipVisible": true,
+  "concurrentSunsRendered": 12,
+  "ordinaryItemByteEquivalent": true,
+  "exactAtlasUVEndpoints": true,
+  "authorHashesUnchanged": {
+    "assets/minecraft/shaders/core/item.vsh": "a03b451422a7a1efa54b3df388d358c848af626da3d34abccbb0e78f940d0a70",
+    "assets/minecraft/shaders/core/item.fsh": "4b0fe04f4ae10f6a57967f74ef65a8a471ae6c22a088eaa516a495e746877e57",
+    "assets/minecraft/shaders/core/rendertype_outline.vsh": "153e2c9541bff3cd1bbdfe0c1988feee223df8dc4f62ec4682d8f88d952782d4",
+    "assets/minecraft/shaders/core/rendertype_outline.fsh": "d284a90759094503c2fba40fb42346c5a7785ed5a82a257be1444c25931170a6",
+    "assets/minecraft/post_effect/end_of_frame.json": "9fe72d1b6a77771b4ffdfdc902f422b4626c6c23f7b3147b894f23391a4c82e4"
+  },
+  "nativeItemCullEnabled": true,
+  "frontFace": "CCW",
+  "culledFace": "BACK",
+  "nativeOitBothViewportYSignsRendered": true
+}

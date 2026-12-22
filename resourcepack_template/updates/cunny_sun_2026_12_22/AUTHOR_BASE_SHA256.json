@@ -1,0 +1,7 @@
+{
+  "assets/minecraft/shaders/core/item.vsh": "a03b451422a7a1efa54b3df388d358c848af626da3d34abccbb0e78f940d0a70",
+  "assets/minecraft/shaders/core/item.fsh": "4b0fe04f4ae10f6a57967f74ef65a8a471ae6c22a088eaa516a495e746877e57",
+  "assets/minecraft/shaders/core/rendertype_outline.vsh": "153e2c9541bff3cd1bbdfe0c1988feee223df8dc4f62ec4682d8f88d952782d4",
+  "assets/minecraft/shaders/core/rendertype_outline.fsh": "d284a90759094503c2fba40fb42346c5a7785ed5a82a257be1444c25931170a6",
+  "assets/minecraft/post_effect/end_of_frame.json": "9fe72d1b6a77771b4ffdfdc902f422b4626c6c23f7b3147b894f23391a4c82e4"
+}

@@ -5,12 +5,13 @@ public final class NativeCheckBackend implements NativeCheckHooks {
     @Override public void run(GameController game, String suite) {
         if (suite.equals("chessroom")) ChessroomChecks.run(game);
         else if (suite.equals("cunny-vitality")) CunnyVitalityChecks.run(game);
+        else if (suite.equals("cunny-sun")) CunnySunChecks.run(game);
         else if (suite.equals("chessroom-lifecycle")) ChessroomLifecycleChecks.run(game);
         else if (suite.equals("genie-transport")) GenieTransportChecks.start(game);
         else if (suite.equals("twilight-speed")) TwilightSpeedChecks.start(game);
         else GameChecks.run(game, suite);
     }
-    @Override public void tick(GameController game) { GameChecks.tick(game); GenieTransportChecks.tick(game); TwilightSpeedChecks.tick(game); ChessroomChecks.tick(game); ChessroomLifecycleChecks.tick(game); CunnyVitalityChecks.tick(game); }
+    @Override public void tick(GameController game) { GameChecks.tick(game); GenieTransportChecks.tick(game); TwilightSpeedChecks.tick(game); ChessroomChecks.tick(game); ChessroomLifecycleChecks.tick(game); CunnyVitalityChecks.tick(game); CunnySunChecks.tick(game); }
     @Override public void startupPhase(GameController game, String name) { MatchStartup24Checks.phase(game, name); }
     @Override public void startupResetStep(GameController game, String name) { MatchStartup24Checks.resetStep(game, name); }
 }

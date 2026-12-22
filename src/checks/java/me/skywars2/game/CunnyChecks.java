@@ -117,7 +117,7 @@ public final class CunnyChecks {
             });
         }
         List<Double> attrs(){var result=new ArrayList<Double>();for(var holder:BuiltInRegistries.ATTRIBUTE.listElements().toList()){var a=owner.getAttribute(holder);if(a!=null)result.add(a.getBaseValue());}return List.copyOf(result);}
-        void seed(long value){var s=service.state();service.restore(new LbcCunny.State(s.pairs(),s.nahida(),s.emissions(),s.phase(),MatchRandomState.capture(RandomSource.create(value)),s.accepted(),s.kills(),s.summons(),s.vitality()));}
+        void seed(long value){var s=service.state();service.restore(new LbcCunny.State(s.pairs(),s.nahida(),s.emissions(),s.phase(),MatchRandomState.capture(RandomSource.create(value)),s.accepted(),s.kills(),s.summons(),s.vitality(),s.suns()));}
         void pair(InteractionHand hand){
             // Preserve the real uniform runtime sampler and actual candidate order with any lobby size.
             var candidates=level.players().stream().filter(p->(Boolean)call(service,"hostile",owner,p)&&!p.isSpectator()).toList();int index=candidates.indexOf(other);
@@ -151,7 +151,7 @@ public final class CunnyChecks {
             require(game.items().inventoryHazards().protectedInventory(other),"canonical ProtectedInventory positive witness");use(1,InteractionHand.MAIN_HAND);require(armored(),"ProtectedInventory preserves armor");game.players().get(other.getUUID()).lbcSkill=originalSkill;game.config().lbcSkills=lbcSkills;
             empty();use(2,InteractionHand.MAIN_HAND);var buff=Identifier.parse("minecraft:cunny2buffs");require(owner.getAttribute(Attributes.ARMOR).getModifier(buff).amount()==6&&owner.getAttribute(Attributes.SCALE).getModifier(buff).amount()==-.5,"exact authored permanent buff");
             var before=owner.getAttributeValue(Attributes.ARMOR);use(2,InteractionHand.OFF_HAND);require(owner.getAttributeValue(Attributes.ARMOR)==before,"named permanent buff idempotence");
-            for(int n=11;n<=20;n++){if(n==13||n==14||n==15)continue;var old=service.state();var terrainBefore=game.items().cunnyTerrain().view();use(n,n%2==0?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND);var now=service.state();require(now.kills()==old.kills()&&now.summons()==old.summons()&&now.pairs().equals(old.pairs())&&now.nahida().equals(old.nahida())&&now.emissions().equals(old.emissions())&&game.items().cunnyTerrain().view().equals(terrainBefore),"source inert terminal"+n);}
+            for(int n=11;n<=20;n++){if(n==13||n==14||n==15||n==18)continue;var old=service.state();var terrainBefore=game.items().cunnyTerrain().view();use(n,n%2==0?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND);var now=service.state();require(now.kills()==old.kills()&&now.summons()==old.summons()&&now.pairs().equals(old.pairs())&&now.nahida().equals(old.nahida())&&now.emissions().equals(old.emissions())&&game.items().cunnyTerrain().view().equals(terrainBefore),"source inert terminal"+n);}
             use(3,InteractionHand.MAIN_HAND);require(owner.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION)&&game.items().cunnyTerrain().view().grass()>0,"infinite regeneration and real frontier");game.items().cunnyTerrain().stop();
             var prior=new HashSet<>(game.items().summons().snapshot());long count=service.state().summons();use(4,InteractionHand.OFF_HAND);
             var added=game.items().summons().snapshot().stream().filter(m->!prior.contains(m)).toList();require(added.size()==20&&service.state().summons()==count+20,"exact20 native summons including repeated offsets");

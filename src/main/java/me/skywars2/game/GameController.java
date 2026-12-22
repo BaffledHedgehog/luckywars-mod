@@ -1171,6 +1171,7 @@ public final class GameController {
         if (stopped) return;
         chessroom.tick();
         items.cunny().vitality().tickRealTime();
+        items.cunny().tickPresentation();
         if (vanity.busy() || !server.tickRateManager().runsNormally()) return;
         events.tickAirdropFlights();
         repairHealedDeaths();

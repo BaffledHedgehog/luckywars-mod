@@ -45,20 +45,23 @@ public final class LbcCunny {
     public record Pair(UUID seeker,UUID target,LbcIndirectKills.Owner cause){}
     record Emission(int remaining,boolean visible,UUID owner){}
     public record State(List<Pair> pairs,Map<UUID,Integer> nahida,Map<UUID,Emission> emissions,int phase,
-                 MatchRandomState random,long accepted,long kills,long summons,LbcCunnyVitality.State vitality){
-        public State{pairs=List.copyOf(pairs);nahida=Map.copyOf(nahida);emissions=Map.copyOf(emissions);}}
+                 MatchRandomState random,long accepted,long kills,long summons,LbcCunnyVitality.State vitality,List<LbcCunnySun.Image> suns){
+        public State{pairs=List.copyOf(pairs);nahida=Map.copyOf(nahida);emissions=Map.copyOf(emissions);suns=List.copyOf(suns);}}
     private static final Identifier NAHIDA_SOUND=Identifier.parse("minecraft:lbcsounds.bafled");
     private static final Identifier BUFF=Identifier.parse("minecraft:cunny2buffs"),PLAP=Identifier.parse("minecraft:plapper_debuff");
     private static final String[] OUTCOME_KEYS={"cunny_slab_0","cunny_slab_1","cunny_slab_2","cunny_slab_3","cunny_slab_4","cunny_slab_5","cunny_slab_6","cunny_slab_7","cunny_slab_8","cunny_slab_9","cunny_slab_10","cunny_slab_11","cunny_slab_12","cunny_slab_13","cunny_slab_14","cunny_slab_15","cunny_slab_16","cunny_slab_17","cunny_slab_18","cunny_slab_19","cunny_slab_20","cunny_slab_21"};
     private static final String[] SOUNDS={"minecraft:lbcsounds.icum","minecraft:lbcsounds.yamai_desu","minecraft:lbcsounds.yamai_desu_2","minecraft:lbcsounds.yamai_desu_3","minecraft:lbcsounds.ooh","minecraft:lbcsounds.nyah"};
     private final GameController game;private final RandomSource random=RandomSource.create();
     private final LbcCunnyVitality vitality;
+    private final LbcCunnySun suns;
     public LbcCunnyVitality vitality(){return vitality;}
+    public LbcCunnySun suns(){return suns;}
+    public void tickPresentation(){if(!restoring)suns.tickPresentation();}
     private final List<Pair> pairs=new ArrayList<>();private final Map<UUID,Integer> nahida=new HashMap<>();
     private final Map<UUID,Set<UUID>> pendingNahidaSound=new HashMap<>();
     private final Map<UUID,Emission> emissions=new HashMap<>();private final EnumMap<Part,Suppression> policies=new EnumMap<>(Part.class);
     private int phase;private long accepted,kills,summons;private boolean restoring,advancing;
-    public LbcCunny(GameController game){this.game=game;vitality=new LbcCunnyVitality(game);for(var part:Part.values())policies.put(part,Suppression.SOURCE);}
+    public LbcCunny(GameController game){this.game=game;vitality=new LbcCunnyVitality(game);suns=new LbcCunnySun(game);for(var part:Part.values())policies.put(part,Suppression.SOURCE);}
     public void policy(Part part,Suppression policy){policies.put(part,Objects.requireNonNull(policy));}
     private boolean suppressed(ServerPlayer p,Part part){return policies.get(part)==Suppression.MAGIC&&
             (game.items().magic().suppressed(p)||game.items().magic().suppressedAt(p.level(),p.getEyePosition()));}
@@ -104,10 +107,11 @@ public final class LbcCunny {
             case 13->vitality.drain(p);
             case 14->game.chessroom().begin(p);
             case 15->vitality.activate(p);
+            case 18->suns.create(p);
             case 21->{var candidates=new ArrayList<Entity>();int seen=0;for(var entity:p.level().getAllEntities())if(!entity.isRemoved()&&game.items().wands().validRoleTarget(entity,false)){
                     seen++;if(candidates.size()<64)candidates.add(entity);else{int n=random.nextInt(seen);if(n<64)candidates.set(n,entity);}}
                 for(var entity:candidates)summonAt(p,entity.position(),random.nextInt(6)+1);yield true;}
-            default->true; // Other source11..20 outcomes remain inert consumables until individually designed.
+            default->true; // Undesigned outcomes remain inert consumables until individually designed.
         };
         if(!result)return false;used.shrink(1);accepted++;p.getInventory().setChanged();p.containerMenu.broadcastChanges();
         announce(p,outcome);return true;
@@ -190,6 +194,7 @@ public final class LbcCunny {
     private void stopNahida(ServerPlayer p){pendingNahidaSound.remove(p.getUUID());boolean wasActive=nahida.remove(p.getUUID())!=null||p.entityTags().contains("plapper");if(wasActive)stopNahidaSound();p.entityTags().remove("plapper");for(var type:List.of(Attributes.MAX_HEALTH,Attributes.MAX_ABSORPTION,Attributes.ATTACK_DAMAGE,Attributes.CAMERA_DISTANCE)){
         var a=p.getAttribute(type);if(a!=null)a.removeModifier(PLAP);}}
     public void tick(){if(restoring||!game.server().tickRateManager().runsNormally()||game.server().tickRateManager().isFrozen())return;
+        advancing=true;try{suns.tickDamage();}finally{advancing=false;}
         if(!pendingNahidaSound.isEmpty())resumeRestoredNahidaSound();
         if(game.items().timeStop().stopped(game.maps().level()))return;
         advancing=true;try{phase++;vitality.tickDamage();
@@ -226,14 +231,14 @@ public final class LbcCunny {
         if(target!=null&&pairs.stream().noneMatch(x->x.target.equals(pair.target)))target.entityTags().remove("love_girl");}
     public void forget(ServerPlayer p){if(restoring||MatchPlayerCheckpoint.restoring(p))return;vitality.forget(p);stopNahida(p);for(var pair:List.copyOf(pairs))if(pair.seeker.equals(p.getUUID())||pair.target.equals(p.getUUID()))removePair(pair);
         emissions.remove(p.getUUID());p.entityTags().remove("cumming");game.items().mana().score(p,"cumming").set(0);}
-    public void stop(){checkpointBoundary();for(var p:game.server().getPlayerList().getPlayers())forget(p);vitality.stop();pairs.clear();nahida.clear();pendingNahidaSound.clear();emissions.clear();}
+    public void stop(){checkpointBoundary();for(var p:game.server().getPlayerList().getPlayers())forget(p);vitality.stop();suns.stop();pairs.clear();nahida.clear();pendingNahidaSound.clear();emissions.clear();}
     public void checkpointBoundary(){if(advancing)throw new IllegalStateException("Finish Cunny active tick before checkpoint");}
-    public State state(){checkpointBoundary();return new State(pairs,nahida,emissions,phase,MatchRandomState.capture(random),accepted,kills,summons,vitality.state());}
+    public State state(){checkpointBoundary();return new State(pairs,nahida,emissions,phase,MatchRandomState.capture(random),accepted,kills,summons,vitality.state(),suns.state());}
     public void restore(State state){checkpointBoundary();pairs.clear();pairs.addAll(state.pairs);nahida.clear();nahida.putAll(state.nahida);emissions.clear();emissions.putAll(state.emissions);
-        phase=state.phase;state.random.restore(random);accepted=state.accepted;kills=state.kills;summons=state.summons;vitality.restore(state.vitality);}
+        phase=state.phase;state.random.restore(random);accepted=state.accepted;kills=state.kills;summons=state.summons;vitality.restore(state.vitality);suns.restore(state.suns,!restoring);}
     public void prepareFrozen(){checkpointBoundary();restoring=true;pendingNahidaSound.clear();if(!nahida.isEmpty())stopNahidaSound();}
     public void cancelFrozen(){checkpointBoundary();restoring=false;pendingNahidaSound.clear();}
-    public void publishFrozen(){checkpointBoundary();boolean publish=restoring;restoring=false;if(publish)for(var id:nahida.keySet()){
+    public void publishFrozen(){checkpointBoundary();boolean publish=restoring;restoring=false;if(publish)suns.tickPresentation();if(publish)for(var id:nahida.keySet()){
         var p=game.server().getPlayerList().getPlayer(id);if(p!=null&&maintainsNahida(p))publishRestoredNahidaSound(p);}}
     public MatchQueuedWorkCheckpoint.Image checkpoint(MatchSpellCheckpoint.Links links){vitality.registerLinks(links);var saved=state();return current->()->restore(saved);}
 }

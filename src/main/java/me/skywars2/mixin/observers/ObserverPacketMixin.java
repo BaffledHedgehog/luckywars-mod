@@ -97,7 +97,7 @@ public abstract class ObserverPacketMixin {
     private void skywars2$expireSlrAttack(CallbackInfo ci) {
         skywars2$slrEntityAttack=false;
         me.skywars2.game.players.inventory.LbcUseInteractions.endClientInput(player);
-        var game=SkyWars2.game();if(game!=null)game.chessroom().endInput(player);
+        var game=SkyWars2.game();if(game!=null){game.chessroom().endInput(player);game.items().cunny().suns().initialization().clientTickEnd(player);}
     }
 
     /** Air/mining clicks toggle scope; SLG entity attacks retain ordinary melee semantics. */
