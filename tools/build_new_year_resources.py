@@ -66,10 +66,10 @@ def main():
         'lbc.adv.event.new_year.lore': 'Подарите им как можно больше боли',
         'lbc.adv.event.new_year.santa_contract': 'Не дымоход!                             ',
         'lbc.adv.event.new_year.santa_contract.lore': 'Вызовите санту бомбардировщика на противника через Контракт с Сантой',
-        'memcoin': 'обычный мемкойн',
-        'memcoin_silver': 'серебрянный мемкойн',
-        'memcoin_epic': 'эпический мемкойн',
-        'memcoin_gold': 'золотой мемкойн',
+        'lbc.new_year.memcoin': 'обычный мемкойн',
+        'lbc.new_year.memcoin_silver': 'серебрянный мемкойн',
+        'lbc.new_year.memcoin_epic': 'эпический мемкойн',
+        'lbc.new_year.memcoin_gold': 'золотой мемкойн',
         'case_new_year': 'Новогодний кейс Пандоры',
         'case_new_year.lore': 'Праздничные награды Пандоры',
         'key_new_year': 'Новогодний ключ Пандоры',
@@ -84,8 +84,8 @@ def main():
         'lbc.adv.event.new_year.lore': 'Give them as much pain as possible',
         'lbc.adv.event.new_year.santa_contract': 'Not a chimney!                             ',
         'lbc.adv.event.new_year.santa_contract.lore': 'Call Santa the bomber on an opponent using a Contract with Santa',
-        'memcoin': 'ordinary memcoin', 'memcoin_silver': 'silver memcoin',
-        'memcoin_epic': 'epic memcoin', 'memcoin_gold': 'gold memcoin',
+        'lbc.new_year.memcoin': 'ordinary memcoin', 'lbc.new_year.memcoin_silver': 'silver memcoin',
+        'lbc.new_year.memcoin_epic': 'epic memcoin', 'lbc.new_year.memcoin_gold': 'gold memcoin',
         'case_new_year': 'New Year Pandora case', 'case_new_year.lore': 'Festive Pandora rewards',
         'key_new_year': 'New Year Pandora key',
     }
@@ -103,7 +103,7 @@ def main():
     table('new_year/transformables_staff', pool([ref('new_year/santa_contract', 10)]))
     for name, value, color in [('memcoin', 1, 'white'), ('memcoin_silver', 10, 'gray'),
                                ('memcoin_epic', 100, 'light_purple'), ('memcoin_gold', 1000, 'gold')]:
-        table('new_year/' + name, item('minecraft:gold_nugget', name, name,
+        table('new_year/' + name, item('minecraft:gold_nugget', name, 'lbc.new_year.' + name,
               '{new_year_memcoin:' + str(value) + '}', color=color))
     table('kit/christmas_donkey', item('skywars2:christmas_donkey_egg', 'christmas_donkey', 'christmas_donkey',
           '{christmas_donkey:1}', [text('christmas_donkey.lore', 'gray')]))
@@ -135,7 +135,7 @@ def main():
     loadouts = load(loadouts_path)
     gate = 'lbc:true_advancements/event/new_year/santa_contract'
     if not any(x['id'] == 37 for x in loadouts['skills']):
-        loadouts['skills'].append({'id': 37, 'page': 10100, 'slot': 9, 'gate': gate,
+        loadouts['skills'].append({'id': 37, 'page': 10100, 'slot': 9, 'gate': gate, 'table': 'lbc:kit/christmas_donkey',
                                   'lockedKey': 'lbc.adv.event.new_year.santa_contract.lore'})
     write(loadouts_path, loadouts)
     table('new_year/super_kit_items', pool([ref(x['table'].removeprefix('lbc:')) for x in loadouts['kits'] if x.get('table')]))

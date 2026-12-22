@@ -16,7 +16,7 @@
             {
               "type": "minecraft:set_name",
               "name": {
-                "translate": "memcoin_silver",
+                "translate": "lbc.new_year.memcoin_silver",
                 "color": "gray",
                 "italic": false
               }

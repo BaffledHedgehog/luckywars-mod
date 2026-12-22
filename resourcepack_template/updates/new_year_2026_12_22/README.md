@@ -11,6 +11,9 @@ geometry. No custom font is required.
 Models: `lbc:santa_contract`, `lbc:christmas_donkey`, `lbc:memcoin`,
 `lbc:memcoin_silver`, `lbc:memcoin_epic`, `lbc:memcoin_gold`.
 
+Currency item names use `lbc.new_year.memcoin*` translation keys. The existing
+`memcoin` key is the GUI balance caption and must retain its authored value.
+
 Sounds:
 
 - `minecraft:lbcsounds.new_year_start` registers the user's existing
