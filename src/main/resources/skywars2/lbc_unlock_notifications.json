@@ -425,6 +425,9 @@
         "lbc:true_advancements/legends/tuntija_wands/acidacid",
         "lbc:true_advancements/legends/tuntija_wands/acidcorrupt"
       ]
+    },
+    "lbc:true_advancements/event/new_year/santa_contract": {
+      "subtitle": "new_skill"
     }
   }
 }

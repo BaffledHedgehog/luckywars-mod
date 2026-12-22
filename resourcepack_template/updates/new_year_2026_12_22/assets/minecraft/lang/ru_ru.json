@@ -1,0 +1,21 @@
+{
+  "santa_contract": "Контракт с Сантой",
+  "santa_contract.lore.1": "Призывает санту-бомбардировщика на позиции взгляда",
+  "santa_contract.lore.2": "Расходуется",
+  "christmas_donkey": "Яйцо призыва рождественского осла",
+  "christmas_donkey.lore": "Осёл умеет 2 секунды летать при прыжке",
+  "lbcskill.36": "Рождественский осёл",
+  "lbcskill.36.lore.1": "Яйцо призыва рождественского осла",
+  "lbcskill.36.lore.2": "Осёл умеет 2 секунды летать при прыжке",
+  "lbc.adv.event.new_year": "Новый год!                   ",
+  "lbc.adv.event.new_year.lore": "Подарите им как можно больше боли",
+  "lbc.adv.event.new_year.santa_contract": "Не дымоход!                             ",
+  "lbc.adv.event.new_year.santa_contract.lore": "Вызовите санту бомбардировщика на противника через Контракт с Сантой",
+  "memcoin": "обычный мемкойн",
+  "memcoin_silver": "серебрянный мемкойн",
+  "memcoin_epic": "эпический мемкойн",
+  "memcoin_gold": "золотой мемкойн",
+  "case_new_year": "Новогодний кейс Пандоры",
+  "case_new_year.lore": "Праздничные награды Пандоры",
+  "key_new_year": "Новогодний ключ Пандоры"
+}

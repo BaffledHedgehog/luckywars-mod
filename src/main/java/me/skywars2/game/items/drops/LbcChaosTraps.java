@@ -9,6 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -28,12 +29,21 @@ public final class LbcChaosTraps {
     public List<ItemEntity> spawn(ServerPlayer owner,Vec3 pos){return spawn(owner,pos,true,false);}
     public List<ItemEntity> spawnArmor(ServerPlayer owner,Vec3 pos){return spawn(owner,pos,true,true);}
     public List<ItemEntity> spawnUnjammed(ServerPlayer owner,Vec3 pos){return spawn(owner,pos,false,false);}
+    /** A previously admitted flight keeps its original world when its author leaves, dies or changes dimensions. */
+    public List<ItemEntity> spawnUnjammed(ServerLevel level,ServerPlayer retainedAuthor,Vec3 pos){
+        if(retainedAuthor==null||!game.playing()||game.stage()==GameController.Stage.ENDING
+                ||level!=game.maps().level()||game.items().timeStop().stopped(level))return List.of();
+        return spawnAt(level,retainedAuthor,pos,false);
+    }
     private List<ItemEntity> spawn(ServerPlayer owner,Vec3 pos,boolean magical,boolean helmet){
         if(owner==null||!game.playing()||game.stage()==GameController.Stage.ENDING
                 ||owner.level()!=game.maps().level()||game.isObserver(owner)
                 ||game.items().timeStop().stopped(owner.level())
                 ||magical&&game.items().magic().beaconSuppressed(owner.position()))return List.of();
         var level=owner.level();
+        return spawnAt(level,owner,pos,helmet);
+    }
+    private List<ItemEntity> spawnAt(ServerLevel level,ServerPlayer owner,Vec3 pos,boolean helmet){
         if(level.getChunkSource().getChunkNow(((int)Math.floor(pos.x))>>4,((int)Math.floor(pos.z))>>4)==null)return List.of();
         var params=new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN,pos)
                 .withParameter(LootContextParams.THIS_ENTITY,owner).create(LootContextParamSets.CHEST);

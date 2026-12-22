@@ -1,0 +1,62 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:spruce_sapling",
+          "modifier": [
+            {
+              "entity": "this",
+              "name": {
+                "translate": "case_new_year",
+                "color": "#ffac3e",
+                "italic": false
+              },
+              "type": "minecraft:set_name"
+            },
+            {
+              "entity": "this",
+              "lore": [
+                {
+                  "nbt": "gui.keys",
+                  "storage": "swrg:lang",
+                  "interpret": true,
+                  "extra": [
+                    {
+                      "text": ": ",
+                      "extra": [
+                        {
+                          "score": {
+                            "name": "@s",
+                            "objective": "swrg.keys4"
+                          },
+                          "type": "score"
+                        }
+                      ],
+                      "type": "text"
+                    }
+                  ],
+                  "source": "storage",
+                  "type": "nbt"
+                },
+                {
+                  "translate": "case_new_year.lore",
+                  "color": "#ffe6d7",
+                  "italic": false
+                }
+              ],
+              "mode": "replace_all",
+              "type": "minecraft:set_lore"
+            },
+            {
+              "components": {},
+              "type": "minecraft:set_components"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

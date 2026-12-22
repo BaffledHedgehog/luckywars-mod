@@ -165,6 +165,32 @@
             {
               "type": "minecraft:loot_table",
               "weight": 1,
+              "value": "lbc:new_year/lucky_items",
+              "condition": {
+                "type": "minecraft:all_of",
+                "terms": [
+                  {
+                    "value": {
+                      "type": "minecraft:score",
+                      "target": {
+                        "type": "minecraft:fixed",
+                        "name": "new_year"
+                      },
+                      "score": "lbc.event"
+                    },
+                    "type": "minecraft:int_value_check",
+                    "test": 1
+                  },
+                  {
+                    "chance": 0.2,
+                    "type": "random_chance"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "minecraft:loot_table",
+              "weight": 1,
               "value": "lbc:halloween/lucky_items",
               "condition": {
                 "type": "minecraft:all_of",
@@ -1008,6 +1034,11 @@
                   "type": "minecraft:loot_table",
                   "weight": 10,
                   "value": "lbc:ported/genie_lamp"
+                },
+                {
+                  "type": "minecraft:loot_table",
+                  "value": "lbc:new_year/santa_contract",
+                  "weight": 10
                 }
               ]
             }

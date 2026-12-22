@@ -428,6 +428,14 @@
       "slot": 8,
       "gate": "lbc:true_advancements/legends/academy/psychoblind",
       "lockedKey": "lbc.adv.upgraded_tuntija.psychoblind.lore"
+    },
+    {
+      "id": 37,
+      "page": 10100,
+      "slot": 9,
+      "gate": "lbc:true_advancements/event/new_year/santa_contract",
+      "lockedKey": "lbc.adv.event.new_year.santa_contract.lore",
+      "table": "lbc:kit/christmas_donkey"
     }
   ],
   "levelups": [

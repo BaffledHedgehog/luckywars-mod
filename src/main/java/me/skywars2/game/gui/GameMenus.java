@@ -512,7 +512,8 @@ public final class GameMenus {
                             && selectedCount > 0;
             original(gui, player, slot,
                     OriginalGuiDesign.button(player, "lbc", sourcePage, slot, p, config), null, List.of(), click,
-                    selected, loadoutKind == LbcLoadouts.Kind.TRINKETS ? selectedCount : 0);
+                    selected, loadoutKind == LbcLoadouts.Kind.TRINKETS ? selectedCount : 0,
+                    loadoutKind == null ? null : () -> controller.lbc().describeLocked(player, loadoutKind, sourcePage, sourceSlot));
         }
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> {
             if (index > 0) {

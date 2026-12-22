@@ -577,7 +577,7 @@ public final class LbcItems {
     }
 
     /** Загружаем регистрацию до freeze реестров и чтения loot tables, а не при первом обращении к предмету. */
-    public static void register() { LbcAllItemPools.register();LbcTmtAmmoPayloads.register();LbcTmtItems.register();LbcUtilityItems.register();LbcProjectileWeaponItems.register();LbcSpecialArtifactItems.register();LbcTouhouItems.register();LbcAccessoryItems.register();LbcSpecialFireballItems.register();LbcLegacySlabs.register();LbcBucksTrader.register();LbcNamedFoodItems.register();LbcImbaCrossbows.register();LbcImbaRecursionItems.register();LbcImbaPlaceableItems.register();LbcImbaFollowupItems.register();LbcImbaToolItems.register();LbcImbaNativeItems.register();LbcHomingArrows.register();LbcKapusta.register();LbcCrocodildoItems.register();LbcPumpkinatorItem.register();LbcWoolTrailItems.register();LbcThrownUtilities.register();LbcImbaTerrainUtilities.register();LbcImbaTeleporterItem.register();LbcGodDiceItem.register();LbcWhiteArrowItem.register();LbcConsumedBlock.register();LbcImbaAxeItem.register();LbcMellstroyMaskItem.register();LbcCunnyItems.register();LbcCunnyTerrain.register();LbcOreshnik.registerTicket();LbcBridgeBuilderItem.register();LbcBadAppleItem.register();LbcPsychblindSkill.register(); LbcExpansionSkill.register();LbcGodClawSkill.register();LbcBulkLoot.register(); me.skywars2.game.genie.GenieItems.register(); GenieCombat.register(); EnchantmentRules.register(); LbcSkills.register(); LbcClouds.register(); LbcPrism.register(); LbcAcidCorruption.register(); LbcIceWand.register(); LbcVoidArcanum.register(); LbcDefensiveArcanums.register(); LbcBabylon.register(); LbcFartus.register(); LbcHalloweenWind.register(); LbcSoulhunter.register(); LbcSoulless.register(); LbcDanmaku.register(); LbcElementalGrimoires.register(); LbcLibrarySpells.register(); LbcUniwand.register(); LbcMechanicalItems.register(); LbcClassicMelee.register(); LbcGadgetItems.register(); LbcKitUtilityItems.register(); LbcClownItems.register(); LbcPursuitItems.register(); LbcPills.register(); LbcLuckyBlocks.register(); LbcEternalWealthItems.register(); LbcNexusWireItems.register(); LbcNexusToolItems.register(); LbcNexusTools.register(); LbcNexusPulsar.register(); LbcNexusEcology.register(); LbcNexusClone.register(); LbcSupernova.register(); LbcNukeEvent.registerLegacyTicket(); LbcChargedBowItems.register(); LbcBalanceItems.register(); LbcNovemberLightsaberItems.register();LbcPozdmanBot.register();LbcCursedPumpkinItems.register(); LbcNexusAcquisition.register(); LbcNexusWires.register(); LbcFamilyDropItems.register(); LbcBouncingPoop.register(); LbcSteampunkHook.register(); LbcGrimoireBoss.register(); LbcGrimoireRooms.register(); LbcSummonerItems.register(); LbcSyringe.register(); LbcCommunism.register(); LbcSpecialTools.register(); LbcSheep.register(); LbcHedgehogItems.register(); LbcWtf.register(); LbcIceMaterials.register(); LbcCorruptedGlyphs.register(); LbcTrinkets.register(); LbcFrost.register(); LbcMagic.register(); LbcMana.register(); LbcWands.register();LbcMusicStaff.register();LbcRewardToolItems.register(); LbcLifestealer.register(); LbcFpvDrone.register(); LbcMobgun.register(); LbcTerra.register(); LbcFevgaleaStar.register(); LbcChargedSwords.register(); LbcKaraSlabs.register(); LbcShooters.register(); LbcLaserMinigun.register(); LbcAk47.register(); LbcVexSword.register(); LbcSpecialEggs.register(); LbcHohlopitek.register(); LbcMagnum.register(); LbcGovnomet.register(); LbcStand.register(); LbcKfcFood.register(); LbcOreshek.register(); LbcKfcRewards.register(); LbcReforgeMachineItem.register(); LbcHelicopterTriggerItem.register(); LbcChestDropItem.register(); LbcTntDropItem.register(); LbcCreeperDropItem.register(); LbcCageDropItem.register(); LbcHoleDropItem.register(); LbcCorrosionDropItem.register(); LbcZombieTntDropItem.register(); LbcFallingNetheriteDropItem.register(); LbcHomeItems.register(); LbcScareDropItem.register(); LbcLuckyPigDropItem.register(); LbcLevitationDropItem.register(); LbcLibraryDropItem.register(); LbcBeeDropItem.register(); LbcOpAnvilDropItem.register(); LbcSlabDropItem.register(); LbcFeedbackDropItem.register(); LbcCreatureDropItem.register(); LbcPotionSpawnerDropItem.register(); LbcIslandDropItem.register(); LbcDroneDropItem.register(); LbcAntDropItem.register(); LbcElectro.register(); LbcExasperato.register(); LbcExoperso.register(); LbcStone.register(); LbcBlind.register(); LbcPsycho.register(); LbcAir.register(); LbcTeleport.register(); LbcRuby.register(); LbcBolts.register(); LbcAcademy.register(); LbcTanner.register(); LbcKiuas.register(); }
+    public static void register() { LbcAllItemPools.register();LbcTmtAmmoPayloads.register();LbcTmtItems.register();LbcUtilityItems.register();LbcProjectileWeaponItems.register();LbcSpecialArtifactItems.register();LbcTouhouItems.register();LbcAccessoryItems.register();LbcSpecialFireballItems.register();LbcLegacySlabs.register();LbcBucksTrader.register();LbcNamedFoodItems.register();LbcImbaCrossbows.register();LbcImbaRecursionItems.register();LbcImbaPlaceableItems.register();LbcImbaFollowupItems.register();LbcImbaToolItems.register();LbcImbaNativeItems.register();LbcHomingArrows.register();LbcKapusta.register();LbcCrocodildoItems.register();LbcPumpkinatorItem.register();LbcWoolTrailItems.register();LbcThrownUtilities.register();LbcImbaTerrainUtilities.register();LbcImbaTeleporterItem.register();LbcGodDiceItem.register();LbcWhiteArrowItem.register();LbcConsumedBlock.register();LbcImbaAxeItem.register();LbcMellstroyMaskItem.register();LbcCunnyItems.register();LbcCunnyTerrain.register();LbcOreshnik.registerTicket();LbcBridgeBuilderItem.register();LbcBadAppleItem.register();LbcPsychblindSkill.register(); LbcExpansionSkill.register();LbcGodClawSkill.register();LbcBulkLoot.register(); me.skywars2.game.genie.GenieItems.register(); GenieCombat.register(); EnchantmentRules.register(); LbcSkills.register(); LbcClouds.register(); LbcPrism.register(); LbcAcidCorruption.register(); LbcIceWand.register(); LbcVoidArcanum.register(); LbcDefensiveArcanums.register(); LbcBabylon.register(); LbcFartus.register(); LbcHalloweenWind.register(); LbcSoulhunter.register(); LbcSoulless.register(); LbcDanmaku.register(); LbcElementalGrimoires.register(); LbcLibrarySpells.register(); LbcUniwand.register(); LbcMechanicalItems.register(); LbcClassicMelee.register(); LbcGadgetItems.register(); LbcKitUtilityItems.register(); LbcClownItems.register(); LbcPursuitItems.register(); LbcPills.register(); LbcLuckyBlocks.register(); LbcEternalWealthItems.register(); LbcNexusWireItems.register(); LbcNexusToolItems.register(); LbcNexusTools.register(); LbcNexusPulsar.register(); LbcNexusEcology.register(); LbcNexusClone.register(); LbcSupernova.register(); LbcNukeEvent.registerLegacyTicket(); LbcChargedBowItems.register(); LbcBalanceItems.register(); LbcNovemberLightsaberItems.register();LbcPozdmanBot.register();LbcCursedPumpkinItems.register(); LbcNexusAcquisition.register(); LbcNexusWires.register(); LbcFamilyDropItems.register(); LbcBouncingPoop.register(); LbcSteampunkHook.register(); LbcGrimoireBoss.register(); LbcGrimoireRooms.register(); LbcSummonerItems.register(); LbcSyringe.register(); LbcCommunism.register(); LbcSpecialTools.register(); LbcSheep.register(); LbcHedgehogItems.register(); LbcWtf.register(); LbcIceMaterials.register(); LbcCorruptedGlyphs.register(); LbcTrinkets.register(); LbcFrost.register(); LbcMagic.register(); LbcMana.register(); LbcWands.register();LbcMusicStaff.register();me.skywars2.game.items.gadgets.LbcSantaContract.register();me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey.register();LbcRewardToolItems.register(); LbcLifestealer.register(); LbcFpvDrone.register(); LbcMobgun.register(); LbcTerra.register(); LbcFevgaleaStar.register(); LbcChargedSwords.register(); LbcKaraSlabs.register(); LbcShooters.register(); LbcLaserMinigun.register(); LbcAk47.register(); LbcVexSword.register(); LbcSpecialEggs.register(); LbcHohlopitek.register(); LbcMagnum.register(); LbcGovnomet.register(); LbcStand.register(); LbcKfcFood.register(); LbcOreshek.register(); LbcKfcRewards.register(); LbcReforgeMachineItem.register(); LbcHelicopterTriggerItem.register(); LbcChestDropItem.register(); LbcTntDropItem.register(); LbcCreeperDropItem.register(); LbcCageDropItem.register(); LbcHoleDropItem.register(); LbcCorrosionDropItem.register(); LbcZombieTntDropItem.register(); LbcFallingNetheriteDropItem.register(); LbcHomeItems.register(); LbcScareDropItem.register(); LbcLuckyPigDropItem.register(); LbcLevitationDropItem.register(); LbcLibraryDropItem.register(); LbcBeeDropItem.register(); LbcOpAnvilDropItem.register(); LbcSlabDropItem.register(); LbcFeedbackDropItem.register(); LbcCreatureDropItem.register(); LbcPotionSpawnerDropItem.register(); LbcIslandDropItem.register(); LbcDroneDropItem.register(); LbcAntDropItem.register(); LbcElectro.register(); LbcExasperato.register(); LbcExoperso.register(); LbcStone.register(); LbcBlind.register(); LbcPsycho.register(); LbcAir.register(); LbcTeleport.register(); LbcRuby.register(); LbcBolts.register(); LbcAcademy.register(); LbcTanner.register(); LbcKiuas.register(); }
 
     private static final CompoundTag BROKEN_TOTEM = new CompoundTag();
     private static final CompoundTag DYNAMITE = new CompoundTag();
@@ -649,6 +649,9 @@ public final class LbcItems {
     private final LbcSoulless soulless;
     private final LbcDanmaku danmaku;
     private final LbcMusicStaff musicStaff;
+    private final me.skywars2.game.match.events.LbcNewYearEvent newYear;
+    private final me.skywars2.game.items.gadgets.LbcSantaContract santaContract;
+    private final me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey christmasDonkey;
     private final me.skywars2.game.genie.GenieService genie;
     private final LbcSauvojen sauvojen;
     private final LbcFevgaleaStar fevgaleaStar;
@@ -1504,6 +1507,9 @@ public final class LbcItems {
         this.soulless = new LbcSoulless(game,mana);
         this.danmaku = new LbcDanmaku(game,mana);
         this.musicStaff = new LbcMusicStaff(game);
+        this.newYear = new me.skywars2.game.match.events.LbcNewYearEvent(game);
+        this.santaContract = new me.skywars2.game.items.gadgets.LbcSantaContract(game);
+        this.christmasDonkey = new me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey(game);
         this.genie = new me.skywars2.game.genie.GenieService(game);
         this.sauvojen = new LbcSauvojen(game);
         this.fevgaleaStar = new LbcFevgaleaStar(game);
@@ -1828,6 +1834,9 @@ public final class LbcItems {
     public LbcMana mana() { return mana; }
     public LbcWands wands() { return wands; }
     public LbcMusicStaff musicStaff() { return musicStaff; }
+    public me.skywars2.game.match.events.LbcNewYearEvent newYear(){return newYear;}
+    public me.skywars2.game.items.gadgets.LbcSantaContract santaContract(){return santaContract;}
+    public me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey christmasDonkey(){return christmasDonkey;}
     public me.skywars2.game.genie.GenieService genie() { return genie; }
     public LbcTmtRuntime tmt() { return tmt; }
     public LbcStonekivi stonekivi() { return stonekivi; }
@@ -2185,7 +2194,7 @@ public final class LbcItems {
         danmaku.loaded(entity);
         sauvojen.loaded(entity);
         chargedSwords.loaded(entity);
-        musicStaff.loaded(entity);
+        musicStaff.loaded(entity);christmasDonkey.loaded(entity);
         karaSlabs.loaded(entity);
         sheep.loaded(entity);
         hedgehog.loaded(entity);
@@ -2316,7 +2325,7 @@ public final class LbcItems {
         danmaku.unloaded(entity);
         sauvojen.unloaded(entity);
         chargedSwords.unloaded(entity);
-        musicStaff.unloaded(entity);
+        musicStaff.unloaded(entity);christmasDonkey.unloaded(entity);
         karaSlabs.unloaded(entity);
         sheep.unloaded(entity);
         hedgehog.unloaded(entity);
@@ -2721,7 +2730,7 @@ public final class LbcItems {
     /** Only cursed owners are visited. Local stopper queries run only while a curse is active. */
     public void tick() {
         genie.tick();
-        musicStaff.tick();
+        musicStaff.tick();newYear.tick();santaContract.tick();christmasDonkey.tick();
         LbcTmtTriggers.tick(game);
         // Keep accepted ability graphs visible until the real lobby transition retires them.
         if(game.stage()==GameController.Stage.ENDING){
@@ -2961,7 +2970,7 @@ public final class LbcItems {
     public void forget(ServerPlayer player) {
         radar.forget(player);
         genie.cancel(player);
-        musicStaff.forget(player);
+        musicStaff.forget(player);santaContract.forget(player);
         tmt.forget(player);
         rainbowAura.clear(player);psychblindSkill.leaveOrDeath(player);projectileLevelups.clear(player.getUUID());
         cunny.forget(player);mellstroy.forget(player);cursedPumpkin.forget(player);pozdmanBot.forget(player);
@@ -3073,7 +3082,7 @@ public final class LbcItems {
 
     public void stop() {
         genie.stop();
-        musicStaff.stop();
+        musicStaff.stop();newYear.stop();santaContract.stop();christmasDonkey.stop();
         game.itemQueue().roundEnded();
         radar.stop();
         steampunkRocket.stop();trollBox.stop();tmt.stop();

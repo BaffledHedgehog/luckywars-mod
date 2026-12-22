@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:paper",
+      "components": {
+        "item_model": "lbc:santa_contract"
+      }
+    },
+    "title": {
+      "translate": "lbc.adv.event.new_year.santa_contract",
+      "color": "white",
+      "italic": false
+    },
+    "description": {
+      "translate": "lbc.adv.event.new_year.santa_contract.lore",
+      "color": "white",
+      "italic": false
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "lbc:true_advancements/event/new_year",
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

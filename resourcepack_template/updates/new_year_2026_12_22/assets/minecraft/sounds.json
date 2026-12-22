@@ -1,0 +1,18 @@
+{
+  "lbcsounds.new_year_start": {
+    "sounds": [
+      {
+        "name": "minecraft:lbcsounds/new_year_start",
+        "stream": true
+      }
+    ]
+  },
+  "lbcsounds.santa_contract": {
+    "sounds": [
+      {
+        "name": "minecraft:lbcsounds/santa_contract",
+        "stream": false
+      }
+    ]
+  }
+}

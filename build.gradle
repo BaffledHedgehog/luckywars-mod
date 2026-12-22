@@ -75,6 +75,8 @@ processResources {
     include 'data/lbc/world_clock/atlas_glitch.json', 'data/lbc/timeline/atlas_glitch.json'
     // Gallery paintings are native dynamic registry data, not legacy tick logic.
     include 'data/lbc/painting_variant/*.json'
+    include 'data/lbc/loot_table/new_year/**', 'data/lbc/loot_table/kit/christmas_donkey.json'
+    include 'data/swrg/loot_table/gui/page/**/*_new_year.json'
     include 'data/lbc/function/atlas_glitch/load.mcfunction'
     include 'data/minecraft/tags/function/load.json', 'data/minecraft/tags/timeline/universal.json'
     // Vanilla pause-menu entry; the dialog itself is covered by data/skywars2/**.

@@ -4,7 +4,11 @@ package me.skywars2.game;
 public final class NativeCheckBackend implements NativeCheckHooks {
     @Override public void run(GameController game, String suite) {
         try {
-        if (suite.equals("chess-music")) me.skywars2.game.world.chess.ChessMusicChecks.run();
+        if((suite.equals("new-year-santa")||suite.equals("santa-contract"))) me.skywars2.game.items.gadgets.SantaContractChecks.run(game);
+        else if(suite.equals("christmas-donkey")) ChristmasDonkeyChecks.run(game);
+        else if(suite.equals("new-year-fallback")) NewYearFallbackChecks.run(game);
+        else if(suite.equals("new-year")) NewYearChecks.run(game);
+        else if (suite.equals("chess-music")) me.skywars2.game.world.chess.ChessMusicChecks.run();
         else if(suite.equals("rune-gallery-cleanup")) me.skywars2.game.world.maps.RuntimeStructureCleanupChecks.run(game);
         else if(suite.equals("raid-omen-packets")) NativeRaidOmenPacketChecks.run(game);
         else if(suite.equals("proxy-unregister")) {try{ProxyUnregisterChecks.run(game);}catch(Exception e){throw new IllegalStateException(e);}}
@@ -21,7 +25,7 @@ public final class NativeCheckBackend implements NativeCheckHooks {
             throw failure;
         }
     }
-    @Override public void tick(GameController game) { GameChecks.tick(game); me.skywars2.game.world.maps.RuntimeStructureCleanupChecks.tick(game); ProxyUnregisterChecks.tick(game); GenieTransportChecks.tick(game); TwilightSpeedChecks.tick(game); ChessClockChecks.tick(game); ChessroomChecks.tick(game); ChessroomLifecycleChecks.tick(game); CunnyVitalityChecks.tick(game); CunnySunChecks.tick(game); }
+    @Override public void tick(GameController game) { GameChecks.tick(game); ChristmasDonkeyChecks.tick(game); NewYearFallbackChecks.tick(game); me.skywars2.game.world.maps.RuntimeStructureCleanupChecks.tick(game); ProxyUnregisterChecks.tick(game); GenieTransportChecks.tick(game); TwilightSpeedChecks.tick(game); ChessClockChecks.tick(game); ChessroomChecks.tick(game); ChessroomLifecycleChecks.tick(game); CunnyVitalityChecks.tick(game); CunnySunChecks.tick(game); }
     @Override public void startupPhase(GameController game, String name) { MatchStartup24Checks.phase(game, name); }
     @Override public void startupResetStep(GameController game, String name) { MatchStartup24Checks.resetStep(game, name); }
 }

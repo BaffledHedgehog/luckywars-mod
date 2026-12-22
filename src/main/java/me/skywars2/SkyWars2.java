@@ -634,7 +634,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
                     .then(Commands.literal("event").requires(me.skywars2.game.commands.OwnerCommands::allowed)
                             .then(Commands.argument("event", StringArgumentType.word())
                                     .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                            List.of("halloween", "november", "tournament"), builder))
+                                            List.of("halloween", "new_year", "november", "tournament"), builder))
                                     .then(Commands.argument("enabled", com.mojang.brigadier.arguments.BoolArgumentType.bool())
                                             .executes(ctx -> {
                                                 if (game == null) { ctx.getSource().sendFailure(text("message.starting")); return 0; }

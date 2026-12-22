@@ -1019,7 +1019,7 @@ public final class GameController {
             };
             summary.append(text("settings.line", label, value));
         }
-        for (Object[] event : new Object[][] {{"halloween", config.eventHalloween},
+        for (Object[] event : new Object[][] {{"halloween", config.eventHalloween}, {"new_year", config.eventNewYear},
                 {"november", config.eventNovember}, {"tournament", config.eventTournament}}) {
             summary.append(text("settings.line", Component.literal("event " + event[0]),
                     text((boolean) event[1] ? "common.enabled" : "common.disabled")));

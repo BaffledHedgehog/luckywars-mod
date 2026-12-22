@@ -47,6 +47,7 @@ public final class GameConfig {
     /** Independent per-player loot cursors over shared match/pool sequences; latched at match start. */
     public boolean synchroRanked = false;
     public boolean eventHalloween = false;
+    public boolean eventNewYear = false;
     public boolean eventNovember = false;
     public boolean eventTournament = false;
     public boolean vanillaKits = true;
@@ -195,12 +196,13 @@ public final class GameConfig {
         String key = name.trim().toLowerCase(java.util.Locale.ROOT);
         String value = rawValue.trim();
         String canonical = switch (key) {
-            case "halloween", "november", "tournament" -> "event." + key;
+            case "halloween", "new_year", "november", "tournament" -> "event." + key;
             default -> throw new SettingError(text("settings.unknown", "event " + name));
         };
         boolean configured = bool(canonical, value);
         switch (key) {
             case "halloween" -> eventHalloween = configured;
+            case "new_year" -> eventNewYear = configured;
             case "november" -> eventNovember = configured;
             case "tournament" -> eventTournament = configured;
             default -> throw new AssertionError("Validated event name");

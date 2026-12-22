@@ -263,6 +263,7 @@
     "effects.SignedEffectVisualMixin$Metadata",
     "effects.SignedEffectVisualMixin$ClientEffect",
     "effects.SignedEffectVisualMixin$ServerEffects",
+    "players.ChristmasDonkeyJumpMixin",
     "effects.SignedEnvironmentalLivingMixin",
     "effects.SignedEnvironmentalBreathingMixin",
     "effects.SignedEnvironmentalDeathMixin",

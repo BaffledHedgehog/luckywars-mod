@@ -1,0 +1,233 @@
+package me.skywars2.game.match.events;
+
+import java.util.*;
+import me.skywars2.game.GameController;
+import me.skywars2.game.items.ItemData;
+import me.skywars2.game.effects.magic.LbcOverload;
+import me.skywars2.game.world.maps.MapManager;
+import me.skywars2.game.world.maps.NativeChunkLoad;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.sounds.SoundSource;
+
+/** Bounded festive map preparation and physical currency; existing loot/PlayerStore own rewards. */
+public final class LbcNewYearEvent {
+    private final GameController game;
+    private final List<BlockPos> trees=new ArrayList<>();
+    private int remaining;
+    private boolean started,prepared;
+    private List<net.minecraft.world.level.levelgen.structure.BoundingBox> areas=List.of();
+    private int areaIndex,columnIndex,scanArea=-1,scanStart,scanStep;
+    private static final TicketType TREE_TICKET=new TicketType(0,TicketType.FLAG_LOADING|TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
+    private final NativeChunkLoad.Leases treeLeases=new NativeChunkLoad.Leases(TREE_TICKET);
+    private final NativeChunkLoad.ColdRequests coldRequests=new NativeChunkLoad.ColdRequests(4,4);
+    private NativeChunkLoad.Leases.Area fallbackTickets;
+    private BlockPos fallbackPoint;
+    private int fallbackSpawn,fallbackRadius=16,fallbackDirection,fallbackGrid;
+    private boolean scanInitialized;
+    private void releaseFallback(){if(fallbackTickets!=null){fallbackTickets.close();fallbackTickets=null;}fallbackPoint=null;}
+    public void beginGeneration(){
+        releaseFallback();remaining=0;started=false;prepared=false;scanInitialized=false;trees.clear();areas=List.of();
+        areaIndex=columnIndex=0;scanArea=-1;fallbackSpawn=fallbackDirection=fallbackGrid=0;fallbackRadius=16;
+    }
+    public boolean prepareMap(){
+        if(!game.config().eventNewYear){releaseFallback();prepared=true;return true;}
+        if(prepared)return true;
+        if(!scanInitialized){
+            scanInitialized=true;areas=new ArrayList<>(game.maps().arenaTerrainBounds());shuffle(areas,game.maps().level().getRandom());
+            remaining=Math.max(8,Math.min(24,game.maps().spawns().size()*2));
+        }
+        var level=game.maps().level();
+        for(int budget=0;budget<512&&remaining>0&&areaIndex<areas.size();budget++){
+            var box=areas.get(areaIndex);int width=box.maxX()-box.minX()+1,depth=box.maxZ()-box.minZ()+1;
+            if(columnIndex>=width*depth){areaIndex++;columnIndex=0;continue;}
+            // Every column is visited: sparse islands cannot lose a random lottery.
+            int total=width*depth;
+            if(scanArea!=areaIndex){scanArea=areaIndex;scanStart=level.getRandom().nextInt(total);scanStep=1;
+                if(total>1){do{scanStep=1+level.getRandom().nextInt(total-1);}while(gcd(scanStep,total)!=1);}}
+            int index=(int)(((long)scanStart+(long)columnIndex++*scanStep)%total),x=box.minX()+index%width,z=box.minZ()+index/width;
+            var column=new BlockPos(x,0,z);if(!level.hasChunkAt(column))continue;
+            int y=level.getHeight(Heightmap.Types.WORLD_SURFACE,x,z);
+            var at=new BlockPos(x,y,z);
+            if(y<=level.getMinY()||y+12>=level.getMaxY()||!game.maps().arenaTerrainAt(at.below()))continue;
+            var ground=level.getBlockState(at.below());
+            if(!ground.isCollisionShapeFullBlock(level,at.below())||ground.is(Blocks.BARRIER)||ground.is(Blocks.BEDROCK))continue;
+            if(!awayFromCages(at)||trees.stream().anyMatch(p->p.distSqr(at)<144)||!room(level,at))continue;
+            plant(level,at);remaining--;return false;
+        }
+        if(remaining>0&&areaIndex<areas.size())return false;
+        if(trees.isEmpty()&&!ensureFallbackTree())return false;
+        prepared=true;remaining=0;return true;
+    }
+    /** Poll one leased footprint at a time; cold generation never waits on the server thread. */
+    public boolean ensureFallbackTree(){return !trees.isEmpty()||fallback(game.maps().level());}
+    private boolean fallback(ServerLevel level){
+        for(int budget=0;budget<32;budget++){
+            if(fallbackPoint==null){
+                var at=nextFallback(level);
+                if(!inRange(level,at)||!awayFromCages(at))continue;
+                fallbackPoint=at;
+                if(fallbackTickets==null)fallbackTickets=treeLeases.area(level);
+            }
+            var residency=fallbackTickets.resident(Vec3.atCenterOf(fallbackPoint),3,coldRequests);
+            if(residency==NativeChunkLoad.Residency.WAITING)return false;
+            if(residency==NativeChunkLoad.Residency.FAILED)
+                throw new IllegalStateException("Could not prepare Christmas tree chunks at "+fallbackPoint);
+            if(room(level,fallbackPoint,true)){plant(level,fallbackPoint);fallbackPoint=null;return true;}
+            fallbackPoint=null;
+        }
+        return false;
+    }
+    private BlockPos nextFallback(ServerLevel level){
+        var spawns=game.maps().spawns();
+        if(fallbackSpawn<spawns.size()){
+            var spawn=spawns.get(fallbackSpawn);double angle=fallbackDirection*Math.PI/4;
+            var at=BlockPos.containing(spawn.position().add(fallbackRadius*Math.cos(angle),-2,fallbackRadius*Math.sin(angle)));
+            if(++fallbackDirection==8){fallbackDirection=0;fallbackRadius+=8;
+                if(fallbackRadius>256){fallbackRadius=16;fallbackSpawn++;}}
+            return new BlockPos(at.getX(),Math.clamp(at.getY(),level.getMinY()+1,level.getMaxY()-12),at.getZ());
+        }
+        // If every nearby island rim is occupied, inspect the entire safe arena grid
+        // above authored structures. A void sky map always has an outer air margin.
+        int edge=MapManager.OUTER_ARENA_LIMIT-4,side=2*edge/8+1;
+        if(fallbackGrid>=side*side)
+            throw new IllegalStateException("No safe Christmas tree location outside map islands and cages");
+        int index=fallbackGrid++,x=-edge+(index%side)*8,z=-edge+(index/side)*8;
+        int top=areas.stream().mapToInt(BoundingBox::maxY).max().orElse(128)+2;
+        int y=Math.clamp(Math.max(220,top),level.getMinY()+1,level.getMaxY()-12);
+        return new BlockPos(x,y,z);
+    }
+    private static boolean inRange(ServerLevel level,BlockPos at){
+        return at.getY()>level.getMinY()&&at.getY()+11<level.getMaxY()
+                &&MapManager.insideArena(at.offset(-3,0,-3))&&MapManager.insideArena(at.offset(3,0,3));
+    }
+    private static int gcd(int a,int b){while(b!=0){int next=a%b;a=b;b=next;}return a;}
+    public boolean awayFromCages(BlockPos at){
+        return game.maps().spawns().stream().allMatch(s->{double dx=s.position().x-at.getX(),dz=s.position().z-at.getZ();return dx*dx+dz*dz>=100;});
+    }
+    public LbcNewYearEvent(GameController game){this.game=game;}
+    public int treeCount(){return trees.size();}
+    public List<BlockPos> treePositions(){return List.copyOf(trees);}
+    public void start(){
+        if(!game.config().eventNewYear)return;
+        if(trees.isEmpty())beginGeneration();
+        started=true;
+        for(var player:game.server().getPlayerList().getPlayers()){
+            game.items().mana().award(player,"lbc:true_advancements/event/new_year");
+            LbcOverload.notifySound(player,"lbcsounds.new_year_start",SoundSource.MASTER,1,1);
+        }
+    }
+    public void stop(){releaseFallback();remaining=0;started=false;}
+    public void tick(){
+        if(game.config().eventNewYear&&game.server().getTickCount()%20==0){
+            var root=game.server().getAdvancements().get(net.minecraft.resources.Identifier.parse("lbc:true_advancements/event/new_year"));
+            if(root!=null)for(var player:game.server().getPlayerList().getPlayers())
+                if(!player.getAdvancements().getOrStartProgress(root).isDone())game.items().mana().award(player,"lbc:true_advancements/event/new_year");
+        }
+        boolean paid=false;
+        for(var player:game.server().getPlayerList().getPlayers())paid|=redeem(player);
+        if(paid)game.players().save();
+        if(started&&!prepared&&game.playing()&&game.server().tickRateManager().runsNormally())prepareMap();
+    }
+    private static boolean room(ServerLevel level,BlockPos at){return room(level,at,false);}
+    private static boolean room(ServerLevel level,BlockPos at,boolean onlyAir){
+        if(!inRange(level,at))return false;
+        for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++){
+            var cell=at.offset(dx,0,dz);if(!level.hasChunkAt(cell))return false;
+            for(int dy=0;dy<11;dy++){
+                var p=cell.above(dy);var state=level.getBlockState(p);
+                if(!state.isAir()&&(onlyAir||!state.canBeReplaced()))return false;
+            }
+        }return true;
+    }
+    public void plant(ServerLevel level,BlockPos at){
+        if(!inRange(level,at))throw new IllegalArgumentException("Christmas tree outside arena/build limits");
+        var random=level.getRandom();int height=8+random.nextInt(3);
+        // Explicit ownership survives replacing the OLD recovery envelope at map completion.
+        game.maps().recordGeneratedBounds(new BoundingBox(at.getX()-3,at.getY(),at.getZ()-3,
+                at.getX()+3,at.getY()+height,at.getZ()+3));
+        var leaves=Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+        var rim=new ArrayList<BlockPos>();
+        // Journaling remains enabled: all placed cells belong to ordinary map cleanup/Pride.
+        for(int y=0;y<height;y++)level.setBlock(at.above(y),Blocks.SPRUCE_LOG.defaultBlockState(),2|16);
+        for(int y=2;y<=height;y++){
+            int radius=y==height?0:y>=height-2?1:(y%2==0?3:2);
+            for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++){
+                if(x==0&&z==0&&y<height||radius>1&&Math.abs(x)==radius&&Math.abs(z)==radius)continue;
+                var pos=at.offset(x,y,z);if(!level.getBlockState(pos).isAir())continue;
+                level.setBlock(pos,leaves,2|16);
+                if(radius>0&&(Math.abs(x)==radius||Math.abs(z)==radius))rim.add(pos);
+            }
+        }
+        shuffle(rim,random);int ornaments=Math.min(rim.size(),10+random.nextInt(11));
+        for(int n=0;n<ornaments;n++)level.setBlock(rim.get(n),decoration(level).defaultBlockState(),2|16);
+        var slots=new ArrayList<BlockPos>();
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(x!=0||z!=0){
+            var p=at.offset(x,0,z);
+            if(level.getBlockState(p).isAir())slots.add(p);
+        }
+        shuffle(slots,random);
+        for(int n=0,count=Math.min(slots.size(),3+random.nextInt(4));n<count;n++)present(level,slots.get(n));
+        trees.add(at.immutable());
+    }
+    public static net.minecraft.world.level.block.Block decoration(ServerLevel level){
+        var random=level.getRandom();var color=DyeColor.values()[random.nextInt(16)];
+        return switch(random.nextInt(6)){
+            case 0->Blocks.GLOWSTONE;case 1->Blocks.SHROOMLIGHT;
+            case 2->switch(random.nextInt(3)){case 0->Blocks.OCHRE_FROGLIGHT;case 1->Blocks.VERDANT_FROGLIGHT;default->Blocks.PEARLESCENT_FROGLIGHT;};
+            case 3->Blocks.DYED_TERRACOTTA.pick(color);case 4->Blocks.GLAZED_TERRACOTTA.pick(color);default->Blocks.CONCRETE.pick(color);
+        };
+    }
+    public void present(ServerLevel level,BlockPos pos){
+        var random=level.getRandom();boolean chest=random.nextInt(5)==0;
+        level.setBlock(pos,(chest?Blocks.CHEST:Blocks.DYED_SHULKER_BOX.pick(DyeColor.values()[random.nextInt(16)])).defaultBlockState(),2|16);
+        if(!(level.getBlockEntity(pos) instanceof Container box))throw new IllegalStateException("Christmas gift needs a native container");
+        var slots=new ArrayList<Integer>();for(int n=0;n<box.getContainerSize();n++)slots.add(n);shuffle(slots,random);
+        var at=Vec3.atCenterOf(pos);int count=1+random.nextInt(10);
+        for(int n=0;n<count;n++){
+            String table=chest?"lbc:uniform/custom":"lbc:new_year/"+coinName(random.nextInt(1111));
+            box.setItem(slots.get(n),one(level,at,table));
+        }
+        box.setItem(slots.get(count),one(level,at,chest?"lbc:new_year/santa_contract":"lbc:new_year/super_kit_items"));
+        box.setChanged();
+    }
+    public static String coinName(int roll){
+        if(roll<0||roll>=1111)throw new IllegalArgumentException("Coin roll 0..1110");
+        return roll<1000?"memcoin":roll<1100?"memcoin_silver":roll<1110?"memcoin_epic":"memcoin_gold";
+    }
+    private ItemStack one(ServerLevel level,Vec3 at,String table){
+        var values=game.lbc().rollTable(level,at,null,table);
+        if(values.isEmpty())throw new IllegalStateException("Empty New Year gift loot "+table);
+        return values.get(level.getRandom().nextInt(values.size())).copyWithCount(1);
+    }
+    private static <T>void shuffle(List<T> values,net.minecraft.util.RandomSource random){
+        for(int n=values.size()-1;n>0;n--){int other=random.nextInt(n+1);Collections.swap(values,n,other);}
+    }
+    public boolean redeem(ServerPlayer player){
+        long amount=0;
+        for(int slot=0;slot<player.getInventory().getContainerSize();slot++)amount+=consume(player.getInventory().getItem(slot));
+        for(var slot:EquipmentSlot.values())amount+=consume(player.getItemBySlot(slot));
+        amount+=consume(player.containerMenu.getCarried());
+        if(amount==0)return false;
+        var profile=game.players().get(player.getUUID());profile.memcoins=(int)Math.min(Integer.MAX_VALUE,(long)profile.memcoins+amount);
+        player.getInventory().setChanged();player.inventoryMenu.broadcastChanges();
+        if(player.containerMenu!=player.inventoryMenu)player.containerMenu.broadcastChanges();
+        return true;
+    }
+    private static long consume(ItemStack stack){
+        int value=ItemData.intValue(stack,"new_year_memcoin",0);
+        if(value!=1&&value!=10&&value!=100&&value!=1000)return 0;
+        long amount=(long)value*stack.getCount();stack.setCount(0);return amount;
+    }
+}

@@ -1,0 +1,33 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_nugget",
+          "modifier": [
+            {
+              "type": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "lbc:memcoin_gold"
+              }
+            },
+            {
+              "type": "minecraft:set_name",
+              "name": {
+                "translate": "memcoin_gold",
+                "color": "gold",
+                "italic": false
+              }
+            },
+            {
+              "type": "minecraft:set_custom_data",
+              "tag": "{new_year_memcoin:1000}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -763,6 +763,9 @@ public final class MapManager {
             fail(Component.translatable("skywars2.map.error.inspect_map", id, error.getMessage()));
             return;
         }
+        // Both normal and Supernova placement reach this validated map generation.
+        var seasonalGame=SkyWars2.game();
+        if(seasonalGame!=null&&seasonalGame.maps()==this)seasonalGame.items().newYear().beginGeneration();
         flushChangedBlockBounds();
         if (blockBoundsDirty) {
             fail(Component.translatable("skywars2.map.error.persist_changes"));
@@ -1371,6 +1374,27 @@ public final class MapManager {
         busy = false;
         completion = null;
         pendingMap = null;
+    }
+
+    /** Own a complete generated structure even when it overlaps the OLD recovery envelope. */
+    public void recordGeneratedBounds(BoundingBox bounds) {
+        if(level==null||!insideArena(new BlockPos(bounds.minX(),bounds.minY(),bounds.minZ()))
+                ||!insideArena(new BlockPos(bounds.maxX(),bounds.maxY(),bounds.maxZ()))
+                ||bounds.minY()<level.getMinY()||bounds.maxY()>=level.getMaxY())
+            throw new IllegalArgumentException("Generated structure outside arena/build limits");
+        if(busy&&!reading)placementExternalBounds=combineBounds(placementExternalBounds,List.of(bounds));
+        // Never skip cells covered by activeBoxes: finishPlacement replaces those old
+        // boxes with the new map, which may have a much smaller footprint.
+        for(int x=bounds.minX()>>4;x<=bounds.maxX()>>4;x++)
+            for(int z=bounds.minZ()>>4;z<=bounds.maxZ()>>4;z++)
+                for(int y=bounds.minY()>>7;y<=bounds.maxY()>>7;y++) {
+                    var slice=new BoundingBox(Math.max(bounds.minX(),x<<4),Math.max(bounds.minY(),y<<7),Math.max(bounds.minZ(),z<<4),
+                            Math.min(bounds.maxX(),(x<<4)+15),Math.min(bounds.maxY(),(y<<7)+127),Math.min(bounds.maxZ(),(z<<4)+15));
+                    long key=((long)(x+1024)<<20)|((long)(z+1024)<<8)|((y+16)&0xffL);
+                    var previous=changedBlockBounds.get(key);
+                    changedBlockBounds.put(key,previous==null?slice:union(previous,slice));
+                    blockBoundsDirty=true;
+                }
     }
 
     /** Records a server-thread block mutation in the arena for eventual cleanup. */
@@ -2235,6 +2259,8 @@ public final class MapManager {
             residentMapIds.clear();
             residentMapIds.add(pendingMap);
         }
+        if(pendingMap!=null){var seasonalGame=SkyWars2.game();
+            if(seasonalGame!=null&&seasonalGame.maps()==this&&!seasonalGame.items().newYear().prepareMap())return;}
         replaceActiveBounds(combineBounds(lobbyBounds, mapBounds));
         commitPlacementBounds(entities);
     }

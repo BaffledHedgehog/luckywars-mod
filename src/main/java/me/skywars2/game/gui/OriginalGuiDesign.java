@@ -50,6 +50,21 @@ public final class OriginalGuiDesign {
 
     private OriginalGuiDesign() {}
 
+    /** All Pandora reward denominations share these models across every case and season. */
+    public static ItemStack pandoraCoinIcon(ItemStack stack) {
+        var data=stack.get(DataComponents.CUSTOM_DATA);
+        if(data==null)return stack;
+        String model=switch(data.copyTag().getIntOr("rewardcoin",0)) {
+            case 1 -> "lbc:memcoin";
+            case 2 -> "lbc:memcoin_silver";
+            case 3 -> "lbc:memcoin_epic";
+            case 4 -> "lbc:memcoin_gold";
+            default -> null;
+        };
+        if(model!=null)stack.set(DataComponents.ITEM_MODEL,Identifier.parse(model));
+        return stack;
+    }
+
     /** Shared source text for gameplay messages, with the same selectors, keys and formatting as GUI. */
     public static Component sourceMessage(String path,ServerPlayer player,PlayerStore.Profile profile,GameConfig config) {
         return sourceMessage(path,player,profile,config,ItemStack.EMPTY);
@@ -156,8 +171,11 @@ public final class OriginalGuiDesign {
                     // The source page may list gated alternatives; the first native loot item is its stable default.
                     String table=source.get("sourceLootTable").getAsString();
                     // Paper's seasonal selectors replace these exact source leaves, preserving their prices/keys.
-                    if(config!=null&&config.eventHalloween&&namespace.equals("swrg")
-                            &&(pageId.equals("5000")&&slot==4||pageId.equals("6000")&&slot>=12&&slot<=14))table+="_halloween";
+                    if(config!=null&&namespace.equals("swrg")
+                            &&(pageId.equals("5000")&&slot==4||pageId.equals("6000")&&slot>=12&&slot<=14)){
+                        if(config.eventNewYear)table+="_new_year";
+                        else if(config.eventHalloween)table+="_halloween";
+                    }
                     ItemStack stack = button(player, Identifier.parse(table), profile, config);
                     applySourcePageModifiers(stack, entry, player, profile, config);
                     return stack;
@@ -504,7 +522,7 @@ public final class OriginalGuiDesign {
                 ItemStack result = stack.copy();
                 applySourceText(result, id, player, profile, config);
                 appendMissingPerkStatistics(result, id, player);
-                return result;
+                return pandoraCoinIcon(result);
             }
         }
         throw failure("Source GUI loot table produced no item: " + id);

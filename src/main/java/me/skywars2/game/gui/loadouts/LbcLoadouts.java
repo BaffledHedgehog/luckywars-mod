@@ -406,6 +406,15 @@ public final class LbcLoadouts {
         players.save();
     }
 
+    /** Locked loadouts expose the actual advancement description on right click. */
+    public void describeLocked(ServerPlayer player, Kind kind, int page, int slot) {
+        var entry=bySlot(kind,page,slot);
+        if(entry==null||allowed(player,entry)||entry.gate==null)return;
+        var advancement=game.server().getAdvancements().get(Identifier.parse(entry.gate));
+        if(advancement!=null)advancement.value().display().ifPresent(display ->
+                player.sendSystemMessage(display.description()));
+    }
+
     public boolean select(ServerPlayer player, Kind kind, int page, int slot) {
         if (!game.canUseMenus(player)) return false;
         Entry entry = bySlot(kind, page, slot);
@@ -520,6 +529,7 @@ public final class LbcLoadouts {
         }
         applyLevelups(player, profile);
         var skill=byId(Kind.SKILLS,profile.lbcSkill);
+        if(skillsEnabled()&&skill!=null&&skill.table!=null&&allowed(player,skill))grant(player,skill);
         if(skillsEnabled()&&skill!=null&&skill.id==5&&allowed(player,skill)){
             for(int amplifier=0;amplifier<4;amplifier++)player.addEffect(ItemEffectLevels.create(MobEffects.RESISTANCE,(50-amplifier*10)*20,amplifier));
             resistanceOwners.put(player.getUUID(),player);
@@ -549,6 +559,8 @@ public final class LbcLoadouts {
         }
         applyLevelups(player, profile);
         Entry skill = byId(Kind.SKILLS, profile.lbcSkill);
+        // Item-bearing ordinary skills grant only on a new life, never bonus reapplication.
+        if(grantKits&&skillsEnabled()&&skill!=null&&skill.table!=null&&allowed(player,skill))grant(player,skill);
         if (skillsEnabled() && skill != null && skill.id == 5 && allowed(player, skill)) {
             // Native hidden-effect chain reproduces I -> II -> III -> IV application order.
             for (int amplifier = 0; amplifier < 4; amplifier++) {
@@ -625,6 +637,7 @@ public final class LbcLoadouts {
     public void syncRanked() {
         syncSourceFlag("ranked",config.ranked);
         syncSourceFlag("halloween",config.eventHalloween);
+        syncSourceFlag("new_year",config.eventNewYear);
         syncSourceFlag("november",config.eventNovember);
         syncSourceFlag("tournament",config.eventTournament);
     }

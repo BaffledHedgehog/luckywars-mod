@@ -62,6 +62,7 @@ public final class LbcSeasonalEvents {
         if(((net.minecraft.server.level.ServerLevel)actor.level()).addFreshEntity(actor))loaded(actor);
     }
     public void started(){
+        game.items().newYear().start();
         if(game.config().eventTournament){objectives();game.server().getScoreboard().setDisplayObjective(DisplaySlot.SIDEBAR,null);}
         if(!game.config().eventHalloween)return;
         var level=game.maps().level();

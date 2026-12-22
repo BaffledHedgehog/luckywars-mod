@@ -168,7 +168,7 @@ public final class LbcCases {
         for (int n=0;n<9;n++) {
             var icon = cached.get(state.strip().get(n));
             if (icon == null) throw new IllegalStateException("Missing immutable case icon");
-            visible.add(icon.copy());
+            visible.add(OriginalGuiDesign.pandoraCoinIcon(icon.copy()));
         }
         return new View(state.kind(),5100+100*state.kind(),state.phase(),state.timer(),List.copyOf(visible),2,state.paid());
     }

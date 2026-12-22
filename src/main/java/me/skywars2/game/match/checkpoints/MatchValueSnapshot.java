@@ -96,6 +96,7 @@ public final class MatchValueSnapshot {
         target.ranked = source.ranked;
         target.synchroRanked = source.synchroRanked;
         target.eventHalloween = source.eventHalloween;
+        target.eventNewYear = source.eventNewYear;
         target.eventNovember = source.eventNovember;
         target.eventTournament = source.eventTournament;
         target.vanillaKits = source.vanillaKits;

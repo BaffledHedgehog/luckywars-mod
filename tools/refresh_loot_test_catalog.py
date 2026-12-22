@@ -217,7 +217,13 @@ def build():
     catalog = {'managed_namespaces': old['managed_namespaces'], 'id_prefixes': [],
                'tables': sorted(used), 'generated_roots': [], 'preferred_tables': sorted(preferred),
                'aggregate_tables': sorted(aggregates), 'items': records, 'hidden_aliases': dict(sorted(aliases.items())),
-               'packaged_tables': sorted(ports | preferred | used | set(aliases) | set(cache)),
+               # Packaging is an authored allowlist, not the traversal cache of
+               # identity discovery. Discovery deliberately visits archived loot
+               # sources too; publishing that cache activates unsupported legacy
+               # definitions. Keep explicit packaged sources and add public API
+               # tables/aliases. A feature must explicitly include its private
+               # helper tables when it adds them to this authored allowlist.
+               'packaged_tables': sorted(set(old.get('packaged_tables', ())) | used | set(aliases)),
                'all_item_manifest_sha256': hashlib.sha256(MANIFEST.read_bytes()).hexdigest()}
     return old, catalog, generated
 
