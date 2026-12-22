@@ -1,0 +1,11 @@
+plugins { id 'java' }
+group = 'me.skywars2'
+version = '0.1.0'
+base { archivesName = 'luckywars-auth-bridge' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+sourceSets.main.java.srcDir('../proxy-protocol/src/main/java')
+dependencies {
+    // Compile against the exact installed proxy API; never shade a second proxy/API.
+    compileOnly files(providers.gradleProperty('velocityJar').get())
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

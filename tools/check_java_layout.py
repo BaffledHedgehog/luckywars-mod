@@ -15,6 +15,9 @@ SOURCE_ROOTS = (
     ("src/main/java", False),
     ("src/checks/java", True),
     ("media-protocol/src/main/java", False),
+    ("proxy-protocol/src/main/java", False),
+    ("velocity-bridge/src/main/java", False),
+    ("velocity-bridge/src/test/java", True),
 )
 TYPE_KINDS = {"class", "interface", "enum", "record"}
 OWN_PACKAGE = "me.skywars2."

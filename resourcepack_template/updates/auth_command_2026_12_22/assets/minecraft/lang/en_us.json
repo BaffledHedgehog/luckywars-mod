@@ -1,0 +1,11 @@
+{
+  "skywars2.auth.unregister.denied": "This command requires an administrator.",
+  "skywars2.auth.unregister.invalid_name": "Use a Minecraft nickname (1-16 Latin letters, digits or underscore).",
+  "skywars2.auth.unregister.no_connection": "No proxy connection is available. Use forceunregister in the Velocity console.",
+  "skywars2.auth.unregister.pending": "A reset request is already pending.",
+  "skywars2.auth.unregister.unavailable": "Could not contact the Velocity auth bridge.",
+  "skywars2.auth.unregister.queued": "Registration reset requested for %s.",
+  "skywars2.auth.unregister.success": "Registration for %s was reset. The player can register again.",
+  "skywars2.auth.unregister.failed": "Could not reset registration for %s: %s",
+  "skywars2.auth.unregister.timeout": "Proxy did not respond. Check the Velocity auth bridge."
+}

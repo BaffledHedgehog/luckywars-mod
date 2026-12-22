@@ -104,6 +104,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
     }
     @Override
     public void onInitializeServer() {
+        me.skywars2.game.commands.ProxyUnregisterCommand.initialize();
         // Здесь связываются жизненный цикл сервера, игровые события и команды; состояние матча хранит контроллер.
         var nativeChecks = NativeCheckHooks.get();
         CoreEntityMerging.load();
@@ -577,6 +578,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return InteractionResult.PASS;
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
+            me.skywars2.game.commands.ProxyUnregisterCommand.register(dispatcher);
             DeveloperTools.registerCommands(dispatcher);
             me.skywars2.game.commands.BulkPlayerCommand.register(dispatcher);
             var root = Commands.literal("skywars").executes(ctx -> {

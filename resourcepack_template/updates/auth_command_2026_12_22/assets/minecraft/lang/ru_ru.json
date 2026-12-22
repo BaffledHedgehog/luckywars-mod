@@ -1,0 +1,11 @@
+{
+  "skywars2.auth.unregister.denied": "Команда доступна только администратору.",
+  "skywars2.auth.unregister.invalid_name": "Введи ник: 1-16 латинских букв, цифр или символов _.",
+  "skywars2.auth.unregister.no_connection": "Нет подключения к прокси. Используй forceunregister в консоли Velocity.",
+  "skywars2.auth.unregister.pending": "Предыдущий сброс регистрации ещё выполняется.",
+  "skywars2.auth.unregister.unavailable": "Не удалось связаться с мостом авторизации Velocity.",
+  "skywars2.auth.unregister.queued": "Запрошен сброс регистрации %s.",
+  "skywars2.auth.unregister.success": "Регистрация %s сброшена. Игрок может зарегистрироваться заново.",
+  "skywars2.auth.unregister.failed": "Не удалось сбросить регистрацию %s: %s",
+  "skywars2.auth.unregister.timeout": "Прокси не ответил. Проверь мост авторизации Velocity."
+}

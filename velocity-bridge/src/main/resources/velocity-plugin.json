@@ -1,0 +1,8 @@
+{
+  "id": "luckywars-auth-bridge",
+  "name": "LuckyWars Auth Bridge",
+  "version": "0.1.0",
+  "main": "me.skywars2.proxy.VelocityAuthBridge",
+  "authors": ["LuckyWars"],
+  "dependencies": [{"id": "limboauth", "optional": false}]
+}
