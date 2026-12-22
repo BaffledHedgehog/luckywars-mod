@@ -40,3 +40,9 @@ all earlier entries remain unchanged and no separate font is used.
 Artist placeholder: `assets/minecraft/textures/font/icons/cunny_damage_buffer.png`
 (9x9 RGBA, bitmap height9/ascent8). Matching overlay is
 `resourcepack_template/updates/cunny_buffer_hud_2026_12_22`.
+
+
+XV bypass: native FELL_OUT_OF_WORLD, OUTSIDE_BORDER and GENERIC_KILL damage
+never enters the buffer. Its full original damage passes through immediately,
+without changing the existing debt, next payment time or retained source.
+The shared direct-HP damage path uses the same exclusions.

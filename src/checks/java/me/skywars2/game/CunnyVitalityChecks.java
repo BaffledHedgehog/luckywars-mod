@@ -55,6 +55,23 @@ public final class CunnyVitalityChecks {
             },net.minecraft.network.chat.Style.EMPTY);
             require(glyph[0]&&number[0],"icon font and red normal-text number survive shared HUD normalization");
         }
+        void bypassDamage(){
+            int callbacks=received;float health=base.owner.getHealth();
+            var debtBefore=service.vitality().state().debts().get(base.owner.getUUID());
+            for(var type:java.util.List.of(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD,
+                    net.minecraft.world.damagesource.DamageTypes.OUTSIDE_BORDER,net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)){
+                var source=base.level.damageSources().source(type);
+                base.owner.setInvulnerableTime(0);base.owner.damageCooldownTime=0;
+                require(base.owner.hurtServer(base.level,source,2)&&base.owner.getHealth()==health-2,"native void/border/kill damage bypasses XV cap immediately: "+type);
+                require(service.vitality().state().debts().get(base.owner.getUUID()).equals(debtBefore),"bypass hit cannot change existing debt, next payment or retained source");
+                base.owner.setHealth(health);
+                require(LbcDamage.removeHealth(base.owner,3,source)&&base.owner.getHealth()==health-3,"raw HP path also bypasses XV: "+type);
+                require(service.vitality().state().debts().get(base.owner.getUUID()).equals(debtBefore),"raw bypass preserves the existing buffer");
+                base.owner.setHealth(health);
+                require(service.vitality().damage(base.owner,source,Float.MAX_VALUE)==Float.MAX_VALUE,"lethal bypass amount is returned intact instead of entering the buffer");
+            }
+            received=callbacks;expectHud("19");
+        }
         void use(int variant){
             var stack=new ItemStack(LbcCunnyItems.SLABS.get(variant),2);base.owner.setItemInHand(InteractionHand.MAIN_HAND,stack);
             require(base.owner.gameMode.useItem(base.owner,base.level,stack,InteractionHand.MAIN_HAND).consumesAction()&&stack.getCount()==1,"actual native slab use and one-item debit");
@@ -110,6 +127,7 @@ public final class CunnyVitalityChecks {
                 require(LbcDamage.removeHealth(base.owner,3,source)&&base.owner.getHealth()==19&&service.vitality().pending(base.owner)==16,"shared direct HP damage is buffered and remains accepted");
                 require(me.skywars2.game.effects.BlackHoleDamage.apply(game,base.owner,source,3)&&base.owner.getHealth()==19&&service.vitality().pending(base.owner)==19&&received==4,"black-hole direct HP path retains its accepted hit and uses the same buffer");
                 expectHud("19");
+                bypassDamage();
                 var displayState=service.vitality().state();var image=displayState.debts().get(base.owner.getUUID());
                 var fraction=new java.util.HashMap<>(displayState.debts());fraction.put(base.owner.getUUID(),new LbcCunnyVitality.DebtImage(19.375,image.cooldown(),image.source()));
                 service.vitality().restore(new LbcCunnyVitality.State(displayState.buffs(),fraction));expectHud("19.38");

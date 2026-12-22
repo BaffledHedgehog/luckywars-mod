@@ -64,6 +64,11 @@ public final class LbcCunnyVitality {
     public boolean activate(ServerPlayer player){debts.computeIfAbsent(player.getUUID(),ignored->new Debt());return true;}
     public double pending(ServerPlayer player){var debt=debts.get(player.getUUID());return debt==null?0:debt.budget.pending();}
     public float damage(ServerPlayer player,DamageSource source,float amount){
+        // Environmental/administrative lethal damage is never deferred. Keep
+        // both the existing debt and its original payment source unchanged.
+        if(source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)
+                ||source.is(net.minecraft.world.damagesource.DamageTypes.OUTSIDE_BORDER)
+                ||source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL))return amount;
         var debt=debts.get(player.getUUID());
         if(debt==null||!game.playing()||!LbcDimensionItems.ordinary(player)||!player.isAlive())return amount;
         if(!(amount>0)||!Float.isFinite(amount))return amount;
