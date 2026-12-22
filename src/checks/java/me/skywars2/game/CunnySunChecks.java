@@ -57,7 +57,13 @@ public final class CunnySunChecks {
             stick=new ItemEntity(base.level,base.home.x+12,base.home.y,base.home.z,new ItemStack(Items.STICK));stick.setNoGravity(true);publish(stick);
             netherite=new ItemEntity(base.level,base.home.x+14,base.home.y,base.home.z,new ItemStack(Items.NETHERITE_INGOT));netherite.setNoGravity(true);publish(netherite);
             var stack=new ItemStack(LbcCunnyItems.SLABS.get(18),2);base.owner.setItemInHand(InteractionHand.MAIN_HAND,stack);
+            long castStart=System.nanoTime();
             require(base.owner.gameMode.useItem(base.owner,base.level,stack,InteractionHand.MAIN_HAND).consumesAction()&&stack.getCount()==1,"actual native XVIII spends one held slab");
+            SkyWars2.LOGGER.info("[check] Sun cold native cast={}us",(System.nanoTime()-castStart)/1000);
+            if(Boolean.getBoolean("skywars2.check.sunSpawnPerformance")){
+                long first=System.nanoTime();service.suns().tickDamage();
+                SkyWars2.LOGGER.info("[check] Sun cold first damage={}us cast-to-result={}us",(System.nanoTime()-first)/1000,(System.nanoTime()-castStart)/1000);
+            }
             require(service.suns().count()==1,"one sun created");image=service.suns().state().getFirst();
             require(image.center().equals(base.owner.position())&&image.level().equals(base.level.dimension()),"sun centered exactly on its caster");
             require(service.suns().viewerCount()==2&&service.suns().display(base.owner,image.id())!=null&&service.suns().display(base.owner,image.id())==service.suns().display(base.other,image.id()),"both actual clients watch one shared display at the real sun center");
@@ -116,6 +122,7 @@ public final class CunnySunChecks {
             if(stage==3){
                 if(now-when<3)return false;
                 require(base.other.getHealth()==1000&&hits==0,"outside outer heat radius remains untouched");
+                if(Boolean.getBoolean("skywars2.check.sunSpawnPerformance"))CunnySunSpawnPerformanceChecks.run(game,base,service);
                 base.move(base.other,base.home.add(500_000,0,0));service.suns().tickPresentation();
                 var display=service.suns().display(base.other,image.id());
                 require(display!=null&&display==service.suns().display(base.owner,image.id()),"distant real client still watches the same source-world display");

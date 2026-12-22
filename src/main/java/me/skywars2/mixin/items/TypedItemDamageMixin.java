@@ -1,6 +1,6 @@
 package me.skywars2.mixin.items;
 
-import net.minecraft.core.component.DataComponents;
+import me.skywars2.game.items.ItemData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -20,12 +20,11 @@ public abstract class TypedItemDamageMixin {
         if(me.skywars2.game.items.weapons.ranged.LbcGroundCrossbowCrafts.hurt((ItemEntity)(Object)this,source)){
             cir.setReturnValue(false);return;
         }
-        var data = ((ItemEntity) (Object) this).getItem().get(DataComponents.CUSTOM_DATA);
         // Numeric artifact types and string clock types share presence semantics.
         // Read on damage so replacement, merging and loading need no cached entity flag.
-        if (data != null) {
-            var tag=data.copyTag();
-            if(tag.contains("type")||tag.getIntOr("transformable",0)==1)cir.setReturnValue(false);
-        }
+        // Sun heat can contact thousands of persistent drops every tick; scalar reads
+        // must not copy their entire component (including nested inventories).
+        var stack=((ItemEntity)(Object)this).getItem();
+        if(ItemData.contains(stack,"type")||ItemData.intValue(stack,"transformable",0)==1)cir.setReturnValue(false);
     }
 }
