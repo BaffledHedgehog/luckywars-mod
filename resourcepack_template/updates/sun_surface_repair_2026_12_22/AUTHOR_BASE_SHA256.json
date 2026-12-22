@@ -1,0 +1,11 @@
+{
+  "assets/lbc/shaders/include/cunny_sun_art.glsl": "1957230c6dffe4ab76626ef5b1ef26668395f4e99932d297e6bd093fdfd93170",
+  "assets/minecraft/shaders/core/item.fsh": "f1dc31bf1cf97123473c9ae629bee43b55119e47545a1e4a8eec93f652f36b0c",
+  "assets/lbc/shaders/include/cunny_sun_corona.glsl": null,
+  "assets/minecraft/shaders/core/rendertype_outline.vsh": "f80d62a7955efa21c13040862c2d2dcdffa50d89dbd5f5270527528987123b11",
+  "assets/minecraft/shaders/core/rendertype_outline.fsh": "58b7a319cb4a3aac9f17f9563aedae538f8f1325c8e27983cca8bce124868ab1",
+  "assets/minecraft/shaders/post/entity_sobel.fsh": "e04c6fb0d8f1accba7fc2d0dee581bc354bce25f62b3564f30eb25e85c8e5b83",
+  "assets/lbc/shaders/post/polymorph_outline_bloom_sample.fsh": "2521abc7a84b9c855bbc14dedbb7288d8204b7e4b4ca10f19f1d817e424d0550",
+  "assets/lbc/shaders/post/cunny_sun_corona.fsh": null,
+  "assets/minecraft/post_effect/entity_outline.json": "7bddfb675d8422aa6deff3c0b52f42851262d7766beec5a85878affb99b6fd4c"
+}
