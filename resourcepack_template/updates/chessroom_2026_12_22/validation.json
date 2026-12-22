@@ -1,0 +1,1 @@
+{"passed":true,"models":12,"whole_army_cuboids":2866,"whole_army_baked_quads":12144,"whole_army_triangles":24288,"checks":["bounds","center_XZ_8_8","base_Y_0","fixed_transform","model_references","textures","150_elements_600_quads_budget"],"gpu_frame_timing_measured":false}

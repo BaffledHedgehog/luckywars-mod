@@ -15,16 +15,17 @@ public final class LbcDimensionItems {
     private LbcDimensionItems(){}
     public static boolean nexus(Level level){return level.dimension().equals(LbcHedgehogDimensions.NEXUS);}
     public static boolean imprinted(Level level){return level.dimension().equals(LbcHedgehogDimensions.IMPRINTED);}
+    public static boolean chessroom(Level level){return me.skywars2.game.world.chess.Chessroom.world(level);}
     public static boolean ordinary(Level level){
         var dimension=level.dimension();
-        return !dimension.equals(LbcHedgehogDimensions.NEXUS)&&!dimension.equals(LbcHedgehogDimensions.IMPRINTED);
+        return !dimension.equals(LbcHedgehogDimensions.NEXUS)&&!dimension.equals(LbcHedgehogDimensions.IMPRINTED)&&!chessroom(level);
     }
-    public static boolean ordinary(String dimension){return !dimension.equals("minecraft:nexus")&&!dimension.equals("minecraft:imprinted");}
+    public static boolean ordinary(String dimension){return !dimension.equals("minecraft:nexus")&&!dimension.equals("minecraft:imprinted")&&!dimension.equals("skywars2:chessroom");}
     public static boolean ordinary(ServerPlayer player){return player!=null&&ordinary(player.level());}
     public static boolean blocked(Level level){return !ordinary(level);}
     public static boolean normal(Level level){return ordinary(level);}
     /** Crafting is enabled in Imprinted even though ordinary item abilities are suspended. */
-    public static boolean crafting(Level level){return !nexus(level);}
+    public static boolean crafting(Level level){return !nexus(level)&&!chessroom(level);}
     public static boolean crafting(me.skywars2.game.GameController game,Level level){
         return level!=null&&crafting(level)&&(level==game.maps().level()
                 ||level.dimension().equals(LbcHedgehogDimensions.IMPRINTED));
@@ -39,6 +40,7 @@ public final class LbcDimensionItems {
                     &&stack.get(net.minecraft.core.component.DataComponents.ITEM_MODEL).getNamespace().equals("lbc");
     }
     public static boolean allowed(ServerPlayer player,ItemStack stack){
+        if(player!=null&&me.skywars2.game.world.chess.Chessroom.protectedEntity(player))return false;
         // Placing a physical block is native gameplay in both Nexus and Imprinted.
         return player!=null&&(!custom(stack)||ordinary(player)||physicalBlock(stack)||nexus(player.level())&&nexusTool(stack));
     }

@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.players.inventory.LbcUseInteractions;
+import me.skywars2.game.world.chess.Chessroom;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
@@ -31,7 +32,7 @@ public abstract class ObserverPacketMixin {
             shift = At.Shift.AFTER), cancellable = true)
     private void skywars2$blockFrozenItemUse(ServerboundUseItemPacket packet, CallbackInfo ci) {
         var game = SkyWars2.game();
-        if (game != null && game.items().actionsBlocked(player)) {
+        if (game != null && !skywars2$chessInput(game) && game.items().actionsBlocked(player)) {
             skywars2$syncInventory();
             ci.cancel();
         }
@@ -46,7 +47,7 @@ public abstract class ObserverPacketMixin {
             if(!game.items().actionsBlocked(player))game.spectators().openContainer(player,packet.hitResult().getBlockPos());
             skywars2$syncInventory();ci.cancel();return;
         }
-        if (game != null && game.items().actionsBlocked(player)) {
+        if (game != null && !skywars2$chessInput(game) && game.items().actionsBlocked(player)) {
             var hit = packet.hitResult();
             var pos = hit.getBlockPos();
             // Отказ не должен загружать чанки по координатам произвольного клиентского пакета.
@@ -66,6 +67,11 @@ public abstract class ObserverPacketMixin {
     private void skywars2$blockDisabledAttack(CallbackInfo ci) {
         var game = SkyWars2.game();
         if (game != null && game.items().actionsBlocked(player)) ci.cancel();
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private boolean skywars2$chessInput(GameController game) {
+        return Chessroom.world(player.level()) && game.chessroom().contains(player);
     }
 
     @org.spongepowered.asm.mixin.Unique
@@ -91,6 +97,7 @@ public abstract class ObserverPacketMixin {
     private void skywars2$expireSlrAttack(CallbackInfo ci) {
         skywars2$slrEntityAttack=false;
         me.skywars2.game.players.inventory.LbcUseInteractions.endClientInput(player);
+        var game=SkyWars2.game();if(game!=null)game.chessroom().endInput(player);
     }
 
     /** Air/mining clicks toggle scope; SLG entity attacks retain ordinary melee semantics. */
@@ -122,6 +129,7 @@ public abstract class ObserverPacketMixin {
             shift = At.Shift.AFTER), cancellable = true)
     private void skywars2$watch(ServerboundInteractPacket packet, CallbackInfo ci) {
         var game = SkyWars2.game();
+        if (game != null && skywars2$chessInput(game)) return;
         if (game == null || !game.isObserver(player)) {
             if (LbcUseInteractions.holdingOffhandShield(player) || game != null && game.items().actionsBlocked(player)) ci.cancel();
             return;

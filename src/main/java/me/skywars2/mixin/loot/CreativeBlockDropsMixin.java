@@ -46,7 +46,9 @@ public abstract class CreativeBlockDropsMixin {
     @Inject(method = {"useItem", "useItemOn"}, at = @At("HEAD"), cancellable = true)
     private void skywars2$blockedNativeUse(CallbackInfoReturnable<InteractionResult> cir) {
         var game = SkyWars2.game();
-        if (game != null && game.items().actionsBlocked(player)) cir.setReturnValue(InteractionResult.FAIL);
+        // Chess uses the normal validated RMB route; its Fabric callbacks consume the input before Item.use.
+        if (game != null && game.items().actionsBlocked(player)
+                && !me.skywars2.game.world.chess.Chessroom.protectedEntity(player)) cir.setReturnValue(InteractionResult.FAIL);
     }
 
     @ModifyExpressionValue(method = "destroyBlock", at = @At(value = "INVOKE",

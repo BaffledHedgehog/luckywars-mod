@@ -1859,6 +1859,9 @@ public final class LbcItems {
     public BlackHoleVisuals blackHoleVisuals() { return blackHoleVisuals; }
     /** Common role/team/source guard is also checked before accepting a deferred hit. */
     public boolean allowDamage(LivingEntity victim,DamageSource source) {
+        if(me.skywars2.game.world.chess.Chessroom.protectedEntity(victim)
+                ||me.skywars2.game.world.chess.Chessroom.protectedEntity(source.getEntity())
+                ||me.skywars2.game.world.chess.Chessroom.protectedEntity(source.getDirectEntity()))return false;
         if(LbcDimensionItems.imprinted(victim.level()))
             return (!(source.getEntity() instanceof ServerPlayer attacker)||!game.isObserver(attacker))
                     && (!(victim instanceof ServerPlayer player)||game.allowDamage(player));
@@ -1933,6 +1936,7 @@ public final class LbcItems {
     public LbcHomes homes() { return homes; }
     /** Запрет действий общий, но физика льда и электрического оглушения различается. */
     public boolean actionsBlocked(net.minecraft.world.entity.LivingEntity entity) {
+        if(me.skywars2.game.world.chess.Chessroom.protectedEntity(entity))return true;
         return entity instanceof ServerPlayer player && game.vanity().blocked(player) || polymorph.active(entity) || frost.isFrozen(entity) || shooters.stunned(entity) || timeStop.frozen(entity)
                 ||entity instanceof ServerPlayer player&&fpvDrone.controlling(player);
     }

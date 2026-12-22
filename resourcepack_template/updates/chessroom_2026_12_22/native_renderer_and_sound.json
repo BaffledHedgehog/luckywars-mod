@@ -1,0 +1,41 @@
+{
+  "minecraft_version": "26.3",
+  "inspected_client_source_archive": "D:\\servers_mew\\skywars2_last\\luckywars-mod\\.gradle\\loom-cache\\minecraftMaven\\net\\minecraft\\minecraft-merged-d6f9bb6878\\26.3\\minecraft-merged-d6f9bb6878-26.3-sources.jar",
+  "renderer_entry": "net/minecraft/client/renderer/entity/DisplayRenderer.java",
+  "native_renderer_extra_rotation_Y_radians": "PI",
+  "entity_billboard_fixed_orientation": "RY(-entityYaw) * RX(entityPitch)",
+  "transform_entry": "net/minecraft/client/resources/model/cuboid/ItemTransform.java",
+  "item_fixed_matrix_order": "T(jsonTranslation/16) * RXYZ * S * T(-0.5,-0.5,-0.5)",
+  "combined_order": "EntityPosition * RY(-yaw) * DisplayTransformation * RY(PI) * FixedTransform * ModelVertex",
+  "verified_white_entity_yaw_degrees": 180,
+  "verified_black_entity_yaw_degrees": 0,
+  "conditions": [
+    "billboard FIXED",
+    "pitch0",
+    "identity external left/right rotations",
+    "uniform external scale1.25"
+  ],
+  "sound_event": "minecraft:lbcsounds.supply_fall",
+  "sound_definition": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "lbcsounds/supply_fall",
+        "stream": false
+      }
+    ]
+  },
+  "audio_path": "C:\\Users\\yarik_temp\\AppData\\Roaming\\FreesmLauncher\\instances\\26.3\\minecraft\\resourcepacks\\all_in_one_1.21.8\\assets\\minecraft\\sounds\\lbcsounds\\supply_fall.ogg",
+  "audio_sha256": "46a5c9000ab542979fb9c33bd7d27b4a7b88243cceab8a4682a2175d2c139ecb",
+  "ffprobe_codec": "vorbis",
+  "ffprobe_channels": 2,
+  "duration_samples": 227567,
+  "sample_rate_Hz": 44100,
+  "duration_seconds_exact_fraction": "227567/44100",
+  "duration_seconds": 5.160249433106576,
+  "duration_ticks_20Hz": 103.20498866213151,
+  "ceiling_whole_ticks": 104,
+  "event_random_alternatives": false,
+  "event_pitch_override": false,
+  "source_sound_modified": false
+}

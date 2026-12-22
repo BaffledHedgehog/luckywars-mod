@@ -66,11 +66,13 @@ public final class LbcVanityRollback {
     }
     public boolean requestCapture(ServerPlayer holder,boolean grant){
         if(phase!=Phase.IDLE||!game.playing()||game.maps().busy())return false;
+        game.chessroom().cancelAll();
         requested=holder.getUUID();claim=grant;granted=false;scheduledCapture=false;nextCaptureAttempt=0;captureFrom=image;phase=Phase.REQUESTED;
         game.items().duplicating().beginCheckpointDrain();return true;
     }
     public boolean death(ServerPlayer holder){
         if(!hasSnapshot()||!holder.entityTags().contains("sin_vanity")||busy())return false;
+        game.chessroom().cancelAll();
         requested=null;claim=false;granted=false;captureFrom=null;
         phase=Phase.BODIES;restoreStarted=System.nanoTime();previousFreeze=game.server().tickRateManager().isFrozen();
         // Only request here. Native death/drop iteration finishes before any world is replaced.
@@ -78,6 +80,7 @@ public final class LbcVanityRollback {
     }
     public boolean requestRestoreForCheck(){
         if(!hasSnapshot()||phase!=Phase.IDLE)return false;
+        game.chessroom().cancelAll();
         phase=Phase.BODIES;restoreStarted=System.nanoTime();previousFreeze=game.server().tickRateManager().isFrozen();return true;
     }
     private boolean independentTerrainReady(){

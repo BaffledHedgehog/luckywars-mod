@@ -734,6 +734,11 @@
                     "translate": "imba_version",
                     "italic": false,
                     "color": "dark_purple"
+                  },
+                  {
+                    "translate": "skywars2.chessroom.slab.lore",
+                    "color": "white",
+                    "italic": false
                   }
                 ]
               },

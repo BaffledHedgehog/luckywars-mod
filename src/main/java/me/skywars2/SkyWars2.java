@@ -107,6 +107,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
         // Здесь связываются жизненный цикл сервера, игровые события и команды; состояние матча хранит контроллер.
         var nativeChecks = NativeCheckHooks.get();
         CoreEntityMerging.load();
+        me.skywars2.game.world.chess.Chessroom.register();
         MapManager.registerLoadingTicket();
         DeveloperTools.registerItem();
         LbcHomes.registerTicket();
@@ -279,6 +280,11 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return allowed;
         });
         UseItemCallback.EVENT.register((player, level, hand) -> {
+            if(game!=null&&player instanceof ServerPlayer owner&&game.chessroom().targetedFallback(owner))return InteractionResult.SUCCESS;
+            if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player)){
+                if(game!=null&&player instanceof ServerPlayer owner)game.chessroom().clickAir(owner,hand);
+                return InteractionResult.SUCCESS;
+            }
             if(game!=null && player instanceof ServerPlayer observer && game.spectators().useTool(observer,hand))
                 return InteractionResult.SUCCESS;
             if(player instanceof ServerPlayer owner&&me.skywars2.game.entities.LbcDimensionItems.nexus(level)){
@@ -462,6 +468,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return InteractionResult.PASS;
         });
         AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
+            if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player))return InteractionResult.FAIL;
             if(me.skywars2.game.entities.LbcDimensionItems.imprinted(level))
                 return game!=null && player instanceof ServerPlayer observer && game.isObserver(observer)?InteractionResult.FAIL:InteractionResult.PASS;
             if(player instanceof ServerPlayer owner&&me.skywars2.game.entities.LbcDimensionItems.ordinary(level))
@@ -477,6 +484,10 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return InteractionResult.PASS;
         });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player)){
+                if(game!=null&&player instanceof ServerPlayer owner&&hand==net.minecraft.world.InteractionHand.MAIN_HAND)game.chessroom().clickBlock(owner,hit);
+                return InteractionResult.SUCCESS;
+            }
             if(me.skywars2.game.entities.LbcDimensionItems.imprinted(level))
                 return game!=null && player instanceof ServerPlayer observer && game.isObserver(observer)?InteractionResult.FAIL:InteractionResult.PASS;
             if(player instanceof ServerPlayer owner&&me.skywars2.game.entities.LbcDimensionItems.nexus(level))
@@ -511,6 +522,10 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return InteractionResult.PASS;
         });
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player)){
+                if(game!=null&&player instanceof ServerPlayer owner&&hand==net.minecraft.world.InteractionHand.MAIN_HAND)game.chessroom().clickEntity(owner,entity);
+                return InteractionResult.SUCCESS;
+            }
             if(game!=null && player instanceof ServerPlayer observer && game.isObserver(observer)) {
                 game.spectators().watch(observer,entity);
                 return InteractionResult.SUCCESS;
@@ -551,6 +566,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return InteractionResult.PASS;
         });
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player)||me.skywars2.game.world.chess.Chessroom.protectedEntity(entity))return InteractionResult.FAIL;
             if(me.skywars2.game.entities.LbcDimensionItems.imprinted(level))
                 return game!=null && player instanceof ServerPlayer observer && game.isObserver(observer)?InteractionResult.FAIL:InteractionResult.PASS;
             if (game != null && game.developerTools().gallery().protectEntity(entity)) return InteractionResult.FAIL;
@@ -566,6 +582,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             var root = Commands.literal("skywars").executes(ctx -> {
                 if (game != null) game.menus().open(ctx.getSource().getPlayerOrException()); return 1;
             });
+            me.skywars2.game.world.chess.ChessroomCommands.register(root);
             root.then(Commands.literal("status").executes(ctx -> {
                 ctx.getSource().sendSuccess(() -> game == null ? text("message.starting") : game.status(), false); return 1;
             }));

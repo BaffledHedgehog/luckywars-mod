@@ -218,6 +218,7 @@ public final class GameController {
     private final LbcLoadouts lbc;
     private final SynchroRanked synchroRanked;
     private final LbcItems items;
+    private final me.skywars2.game.world.chess.Chessroom chessroom=new me.skywars2.game.world.chess.Chessroom(this);
     private final LbcBedwars bedwars;
     private final LbcCases cases;
     public LbcCases cases() { return cases; }
@@ -705,6 +706,7 @@ public final class GameController {
     public LbcLoadouts lbc() { return lbc; }
     public SynchroRanked synchroRanked() { return synchroRanked; }
     public LbcItems items() { return items; }
+    public me.skywars2.game.world.chess.Chessroom chessroom() { return chessroom; }
     public LbcCarpetBots carpetBots() { return carpetBots; }
     public LbcItemQueue itemQueue() { return itemQueue; }
     public LbcBedwars bedwars() { return bedwars; }
@@ -739,6 +741,7 @@ public final class GameController {
     }
 
     public void join(ServerPlayer player) {
+        chessroom.recover(player);
         var id=player.getUUID();
         if(!playing()){
             LbcMatchReset.player(this,player);
@@ -779,6 +782,7 @@ public final class GameController {
     }
 
     public void leave(ServerPlayer player) {
+        chessroom.leave(player);
         LbcModeScroll.forget(player);
         carpetBots.forget(player);
         items.cosmetics().nameplates().forget(player);
@@ -1164,7 +1168,9 @@ public final class GameController {
         // Drain outside those iterators, including while game time is frozen.
         var unloaded=List.copyOf(nativeEntityUnloads);nativeEntityUnloads.clear();
         for(var entity:unloaded) entityUnloaded(entity);
-        if (stopped || vanity.busy() || !server.tickRateManager().runsNormally()) return;
+        if (stopped) return;
+        chessroom.tick();
+        if (vanity.busy() || !server.tickRateManager().runsNormally()) return;
         events.tickAirdropFlights();
         repairHealedDeaths();
         lifetimeTicks++;
@@ -1661,7 +1667,9 @@ public final class GameController {
             events.onPlayerAttack(attacker, victim, source, amount);
     }
 
-    public void landed(ServerPlayer player, double distance) { events.onLanding(player, distance); }
+    public void landed(ServerPlayer player, double distance) {
+        if (!me.skywars2.game.world.chess.Chessroom.protectedEntity(player)) events.onLanding(player, distance);
+    }
     public void consumed(ServerPlayer player, ItemStack stack) {
         items.genie().runtime().event(player,me.skywars2.game.genie.GenieBlueprint.Trigger.EAT,null,stack,player.getUsedItemHand());
         LbcTmtTriggers.consumed(player,stack);
@@ -1770,6 +1778,7 @@ public final class GameController {
     }
 
     private void restoreLobby() {
+        chessroom.cancelAll();
         boolean preserveFinishedMap = playing() || stage == Stage.ENDING;
         runeRestart=null;
         resetForLoading();
@@ -1785,6 +1794,7 @@ public final class GameController {
     }
 
     private void resetForLoading() {
+        chessroom.cancelAll();
         synchroRanked.clear();
         perkChoices.clear();
         cunnyRestart=null;
@@ -2053,6 +2063,7 @@ public final class GameController {
     }
 
     public void shutdown() {
+        chessroom.close();
         items.genie().close();
         itemQueue.close(); // Closing the process is not a round reset; native SavedData retains dormant loot.
         LbcPerkStatistics.get(server).flush();

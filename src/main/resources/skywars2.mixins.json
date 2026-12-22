@@ -3,6 +3,9 @@
   "package": "me.skywars2.mixin",
   "plugin": "me.skywars2.mixin.SkyWarsMixinPlugin",
   "mixins": [
+    "chess.ChessroomProtectionMixin",
+    "chess.ChessroomProtectionMixin$Drop",
+    "chess.ChessroomProtectionMixin$Inventory",
     "entities.EntitySectionVisibilityMixin",
     "projectiles.StandArrowEffectMixin",
     "enchantments.KeeperWandThornsMixin",

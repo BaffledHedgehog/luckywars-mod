@@ -1,0 +1,16 @@
+{
+  "temperature": 0.5,
+  "downfall": 0,
+  "has_precipitation": false,
+  "carvers": [],
+  "features": [],
+  "effects": {"water_color": "#000000", "grass_color": "#000000", "foliage_color": "#000000"},
+  "attributes": {
+    "minecraft:visual/sky_color": "#000000",
+    "minecraft:visual/fog_color": "#000000",
+    "minecraft:visual/water_fog_color": "#000000",
+    "minecraft:audio/music_volume": 0,
+    "minecraft:gameplay/creature_world_gen_spawn_probability": 0,
+    "minecraft:gameplay/natural_mob_spawns": {"spawns_by_category": {}, "spawn_costs": {}}
+  }
+}

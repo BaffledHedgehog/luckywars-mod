@@ -99,10 +99,11 @@ public final class LbcCunny {
             case 10->{for(var id:List.of("lbc:luckyblock_all_stacks","lbc:op_hoe","lbc:god_dice"))give(p,id);
                 Entity selected=null;int seen=0;for(var entity:p.level().getAllEntities())if(killCandidate(p,entity)&&random.nextInt(++seen)==0)selected=entity;
                 if(selected!=null)randomKill(p,selected);yield true;}
+            case 14->game.chessroom().begin(p);
             case 21->{var candidates=new ArrayList<Entity>();int seen=0;for(var entity:p.level().getAllEntities())if(!entity.isRemoved()&&game.items().wands().validRoleTarget(entity,false)){
                     seen++;if(candidates.size()<64)candidates.add(entity);else{int n=random.nextInt(seen);if(n<64)candidates.set(n,entity);}}
                 for(var entity:candidates)summonAt(p,entity.position(),random.nextInt(6)+1);yield true;}
-            default->true; // Source11..20 are deliberately inert consumables, with unchanged probability.
+            default->true; // Other source11..20 outcomes remain inert consumables until individually designed.
         };
         if(!result)return false;used.shrink(1);accepted++;p.getInventory().setChanged();p.containerMenu.broadcastChanges();
         announce(p,outcome);return true;
