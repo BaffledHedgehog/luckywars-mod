@@ -2,6 +2,7 @@
 from __future__ import annotations
 import copy
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +18,11 @@ def load(path):
 def write(path, value):
     ending = '\r\n' if path.exists() and b'\r\n' in path.read_bytes() else '\n'
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline=ending)
+    font = path.name == 'default.json' and path.parent.name == 'font'
+    payload = json.dumps(value, ensure_ascii=font, indent=4 if font else 2)
+    if font:
+        payload = re.sub(r'\\u([0-9a-fA-F]{4})', lambda match: '\\u' + match[1].upper(), payload)
+    path.write_text(payload + '\n', encoding='utf-8', newline=ending)
 
 
 def text(key, color='white'):

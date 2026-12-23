@@ -62,6 +62,8 @@ Its dated build/deployment statuses describe past evidence, not current state.
 User-facing messages and GUI labels use translatable components. Preserve authored
 item text and resource-pack designs; merge additions instead of replacing unrelated
 shaders or assets. Follow current session authorization for editing the live pack.
+Keep font-map characters written as `\uXXXX` escapes. Preserve existing formatting
+and providers when merging additions; never rewrite font JSON with `ensure_ascii=False`.
 Search translation-key references and the authored pack before adding item names;
 do not reuse an existing GUI/status key for an item. Use scoped new keys.
 When the user is away and requests file-only questions, collect them in the active
