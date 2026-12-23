@@ -202,18 +202,11 @@ def generate():
 
 
 def snow_icon():
-    # Minecraft 26.3, actual inventory snow_block on the private HUD at
-    # GUI scale 3. Quantize the measured top/left/right face lighting to 9 px.
-    colors = ("ffffff", "f7fefe", "f0fdfd", "a5a5a5", "a0a5a5",
-              "9ca4a4", "666666", "636666", "606565")
-    icon = Image.new("RGBA", (9, 9))
-    rows = ("...100...", ".0020200.", "311010207",
-            "345000286", "343536788", "443437667",
-            "345436786", ".4443676.", "...357...")
-    for y, row in enumerate(rows):
-        for x, symbol in enumerate(row):
-            if symbol != ".":
-                icon.putpixel((x, y), (*bytes.fromhex(colors[int(symbol)]), 255))
+    # Baked by Minecraft26.3's actual inventory item renderer at native128px.
+    # Keep the authored render; do not redraw it or quantize it to the HUD height.
+    source = ASSETS / "textures/font/snow_block_ammo.png"
+    icon = Image.open(source).convert("RGBA")
+    assert icon.size == (128, 128), "Snow-block icon must be the native128px inventory render"
     return icon
 
 
