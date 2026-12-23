@@ -45,6 +45,10 @@ session instructions take precedence over older notes.
 - Commit completed, verified stages separately. Publish or deploy only within the
   user's current authorization. Do not start a server in the background merely
   because a build completed.
+- After every qualified patch, also install the current release into the local
+  server's `../mods/skywars2.jar`; updating Aurorix alone is incomplete. If the
+  local server is running, queue a safe installation after normal shutdown.
+  The user starts the local server with their batch file; do not start it for them.
 - For performance work measure tick cost, cast-to-result delay and queue growth.
   Do not disguise slower gameplay or an expanding queue as an optimization.
   Never wait for external work on the game thread; use bounded work and snapshots.
