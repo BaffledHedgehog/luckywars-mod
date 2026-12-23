@@ -205,6 +205,7 @@ public final class LbcShooters {
         Burst(ServerPlayer owner, boolean best) { this(owner,best,false); }
         Burst(ServerPlayer owner, boolean best, boolean cannon) {
             this.owner=owner;this.best=best;this.cannon=cannon;this.delay=cannon?1:2;
+            if(cannon)this.counter=24; // Seven one-tick snowballs bridge the held-use input cadence.
         }
     }
     private static final class PhantomBurst {

@@ -39,6 +39,10 @@ DEFAULT_NATIVE = {'skywars2:oguzok_sword': {
     'reason': 'Complete native rocket prototype includes its real gadget flag, model, name and lore; native launch needs no deferred dose, mode or entity payload. The former egg transport has no authored loot leaf.'}}
 TYPE_FLAGS = {name: name for name in ('accessory', 'axe', 'bow', 'hoe', 'pickaxe', 'potion', 'shield', 'shooter', 'shovel', 'staff', 'sword', 'totem', 'trident', 'arcanum', 'helmet', 'chestplate', 'leggings', 'boots')}
 TYPE_FLAGS.update(spells='spellitem', summons='summoner')
+# These root custom-data keys are dispatch markers for GUI/case rewards. Keep
+# ordinary gameplay flags such as drop, and ignore identically named nested NBT.
+SERVICE_DATA_FLAGS = {'rewardtype', 'rewardcoin', 'rewardkit', 'rewardskill',
+                      'rewardbar', 'rewardsound'}
 ALL_TYPES = ('accessory', 'arcanum', 'axe', 'boots', 'bow', 'hoe', 'shooter', 'shovel', 'staff', 'summons', 'sword')
 SUBTYPES = {'rofl': ('lbc:rofls',), 'slab': ('lbc:slabs', 'lbc:imba/cunny_slabs'), 'grimoire': ('lbc:spells_library',)}
 HELPER_PRIMITIVES = {
@@ -85,8 +89,24 @@ def root_fields(value):
         elif char == ',' and depth == 0: parts.append(text[start:index]); start = index + 1
     parts.append(text[start:]); result = {}
     for part in parts:
-        match = re.fullmatch(r'\s*([a-zA-Z0-9_]+)\s*:\s*(.*?)\s*', part, re.S)
-        if match: result[match[1]] = match[2]
+        # A colon inside a quoted key/value or nested value is not a root
+        # separator. SNBT keys may also be quoted or contain punctuation.
+        split = None; quote = None; escaped = False; nested = 0
+        for index, char in enumerate(part):
+            if quote:
+                if escaped: escaped = False
+                elif char == '\\': escaped = True
+                elif char == quote: quote = None
+            elif char in "\"'": quote = char
+            elif char in '[{': nested += 1
+            elif char in ']}': nested -= 1
+            elif char == ':' and nested == 0:
+                split = index; break
+        if split is not None:
+            key = part[:split].strip(); raw = part[split + 1:].strip()
+            if len(key) >= 2 and key[0] == key[-1] and key[0] in "\"'":
+                key = key[1:-1]
+            if key: result[key] = raw
     return result
 
 
@@ -125,8 +145,16 @@ def service_profile(chain):
         if str(value.get('translate', '')).startswith(('menu.', 'skywars2.gui.', 'lbc.gui.')):
             return True
         return any(ui_text(child) for child in value.values())
+    data = {}
     for modifier in chain:
         kind = node_kind(modifier)
+        if kind == 'set_custom_data':
+            data.update(root_fields(modifier.get('tag')))
+        elif kind == 'set_components':
+            components = modifier.get('components', {})
+            if '!minecraft:custom_data' in components: data = {}
+            if 'minecraft:custom_data' in components:
+                data = root_fields(components['minecraft:custom_data'])
         if kind == 'set_name' and ui_text(modifier.get('name')):
             return True
         if kind == 'set_lore' and ui_text(modifier.get('lore')):
@@ -135,7 +163,7 @@ def service_profile(chain):
             for key, value in modifier.get('components', {}).items():
                 if key.removeprefix('minecraft:') in {'custom_name', 'item_name', 'lore'} and ui_text(value):
                     return True
-    return False
+    return bool(SERVICE_DATA_FLAGS.intersection(data))
 
 
 def table_references(node):
@@ -590,6 +618,7 @@ def selector_resources(result):
 
 
 def self_test():
+    assert set(root_fields('{nested:{rewardtype:suffix},"rewardcoin":4,arr:[{x:1},{y:2}],text:"a,b:c"}')) == {'nested', 'rewardcoin', 'arr', 'text'}
     assert service_table('lbc:gui/page/9000/9')
     assert service_profile([{'type': 'minecraft:set_name', 'name': {'storage': 'swrg:lang', 'nbt': 'page0.s26.Name'}}])
     assert service_profile([{'type': 'minecraft:set_components', 'components': {'minecraft:custom_name': {'translate': 'menu.personal_settings'}}}])
@@ -597,6 +626,18 @@ def self_test():
     assert not service_profile([{'type': 'minecraft:set_name', 'name': {'translate': 'lbckit.18'}}])
     assert not service_profile([{'type': 'minecraft:set_lore', 'lore': [{'storage': 'swrg:lang', 'nbt': 'item.kit12_1.Lore'}]}])
     assert not service_profile([{'type': 'minecraft:set_name', 'name': {'translate': 'kill_button'}}])
+    assert service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{rewardtype:suffix,reward:33}'}])
+    assert service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{rewardtype:drop,drop:2}'}])
+    assert service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{HideFlags:127,rewardcoin:4}'}])
+    assert service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{nested:{rewardtype:suffix,rewardcoin:4},rewardkit:2}'}])
+    assert not service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{nested:{rewardtype:suffix,rewardcoin:4},sword:1}'}])
+    assert not service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{new_year_memcoin:1,coin:4}'}])
+    assert not service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{rewardtype:suffix}'},
+                                {'type': 'minecraft:set_components', 'components': {'!minecraft:custom_data': {}}}])
+    assert not service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{rewardtype:suffix}'},
+                                {'type': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'sword': 1}}}])
+    assert service_profile([{'type': 'minecraft:set_custom_data', 'tag': '{rewardtype:suffix}'},
+                            {'type': 'minecraft:set_components', 'components': {'minecraft:custom_data': {'rewardbar': 1}}}])
     a = {'type': 'minecraft:item', 'name': 'minecraft:stick', 'modifier': [
         {'type': 'minecraft:set_custom_data', 'tag': '{wand:1,mode:2}'},
         {'type': 'minecraft:set_count', 'count': 64}]}

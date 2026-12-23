@@ -223,9 +223,6 @@
     "lbc:items/drop_otchim",
     "lbc:items/drop_pizanski",
     "lbc:items/drop_portals",
-    "lbc:items/drop_request__044025033a",
-    "lbc:items/drop_request__a52eec7d1e",
-    "lbc:items/drop_request__e1714a3ac7",
     "lbc:items/drop_sethome",
     "lbc:items/drop_stalin",
     "lbc:items/drop_transformator",
@@ -762,42 +759,12 @@
     "lbc:items/splash_wither_potion",
     "lbc:items/stalin_spawn_egg__5892d1d6f7",
     "lbc:items/steampunk_rocket",
-    "lbc:items/stick__0402194519",
-    "lbc:items/stick__1100bd9b7d",
-    "lbc:items/stick__14a5b5acf0",
-    "lbc:items/stick__1fc115a387",
-    "lbc:items/stick__28c8acedd7",
-    "lbc:items/stick__308ba23c0d",
-    "lbc:items/stick__39e535bd5a",
-    "lbc:items/stick__46307c91a1",
-    "lbc:items/stick__484ba8535f",
-    "lbc:items/stick__4aa8ff0106",
-    "lbc:items/stick__51807232c6",
-    "lbc:items/stick__62fa387048",
-    "lbc:items/stick__83c032f967",
-    "lbc:items/stick__84564fda2c",
-    "lbc:items/stick__8b39437333",
-    "lbc:items/stick__905c67fbf9",
-    "lbc:items/stick__96334e55be",
-    "lbc:items/stick__9aa36fd2a2",
-    "lbc:items/stick__9ea25bb28e",
-    "lbc:items/stick__bdba17f5e8",
-    "lbc:items/stick__c402456473",
-    "lbc:items/stick__cc9fbe7e90",
-    "lbc:items/stick__e367d29613",
-    "lbc:items/stick__e5ac6f46c7",
-    "lbc:items/stick__e60331fef1",
-    "lbc:items/stick__ee66d0f158",
     "lbc:items/stone_cookie",
     "lbc:items/stone_kelp",
     "lbc:items/stone_rain_spell",
     "lbc:items/succubus_potion__b0c425272c",
     "lbc:items/succubus_potion__fa720d0f62",
     "lbc:items/sulfur",
-    "lbc:items/sunflower__2a862268b0",
-    "lbc:items/sunflower__59fb2a5725",
-    "lbc:items/sunflower__7731c7c97b",
-    "lbc:items/sunflower__7dc6f19735",
     "lbc:items/super_ghast",
     "lbc:items/super_shotgun",
     "lbc:items/supply_beacon",
@@ -2635,12 +2602,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/stick__0402194519",
-      "slot": "custom/0402194519a8fcb2372a",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:ported/tiny_air_grimoire",
       "slot": "custom/04224d163a8fe31d49fc",
       "carrier": "skywars2:tiny_air_grimoire",
@@ -2651,12 +2612,6 @@
       "slot": "custom/04377db73277a7753754",
       "carrier": "skywars2:imba_evoker_arrow",
       "generated": false
-    },
-    {
-      "table": "lbc:items/drop_request__044025033a",
-      "slot": "custom/044025033a92ee20e595",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:items/item.minecraft.potion.effect.temporary_mana",
@@ -3181,12 +3136,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/stick__1100bd9b7d",
-      "slot": "custom/1100bd9b7d5382ce470a",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/witch_whale",
       "slot": "custom/1120b723c4f21b8ab545",
       "carrier": "minecraft:carrot_on_a_stick",
@@ -3364,12 +3313,6 @@
       "table": "lbc:items/hunger_potion",
       "slot": "custom/14936074acfa58f4f05e",
       "carrier": "minecraft:potion",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__14a5b5acf0",
-      "slot": "custom/14a5b5acf0e6c2fefe1a",
-      "carrier": "minecraft:stick",
       "generated": true
     },
     {
@@ -3919,12 +3862,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/stick__1fc115a387",
-      "slot": "custom/1fc115a387e1e5a1ec8f",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/item.minecraft.splash_potion.effect.nuke",
       "slot": "custom/1fca122570e69cef5772",
       "carrier": "minecraft:splash_potion",
@@ -4369,12 +4306,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/stick__28c8acedd7",
-      "slot": "custom/28c8acedd7ccf09bc3dc",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/repeating_command_block__28ff93375d",
       "slot": "custom/28ff93375d5dbc8f4c3b",
       "carrier": "minecraft:repeating_command_block",
@@ -4468,12 +4399,6 @@
       "table": "lbc:items/double_bow__2a65394e4d",
       "slot": "custom/2a65394e4d19a37c6f93",
       "carrier": "minecraft:bow",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/sunflower__2a862268b0",
-      "slot": "custom/2a862268b0b7e1de4b3f",
-      "carrier": "minecraft:sunflower",
       "generated": true
     },
     {
@@ -4780,12 +4705,6 @@
       "table": "lbc:items/splash_potion__306df5a453",
       "slot": "custom/306df5a453cf335e1fdb",
       "carrier": "minecraft:splash_potion",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__308ba23c0d",
-      "slot": "custom/308ba23c0d94bcaf4db7",
-      "carrier": "minecraft:stick",
       "generated": true
     },
     {
@@ -5248,12 +5167,6 @@
       "table": "lbc:items/fat_skeleton_spawn_egg__39ca33f3cc",
       "slot": "custom/39ca33f3ccb3c71bed3e",
       "carrier": "minecraft:skeleton_spawn_egg",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__39e535bd5a",
-      "slot": "custom/39e535bd5a2d450e636b",
-      "carrier": "minecraft:stick",
       "generated": true
     },
     {
@@ -5857,12 +5770,6 @@
       "generated": false
     },
     {
-      "table": "lbc:items/stick__46307c91a1",
-      "slot": "custom/46307c91a1080d903b55",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/splash_potion__46bed359d3",
       "slot": "custom/46bed359d39c6c24ee86",
       "carrier": "minecraft:splash_potion",
@@ -5909,12 +5816,6 @@
       "slot": "custom/4813a9de34cae9376c8b",
       "carrier": "skywars2:falling_stars_big_grimoire",
       "generated": false
-    },
-    {
-      "table": "lbc:items/stick__484ba8535f",
-      "slot": "custom/484ba8535f06dd0045ca",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:items/nausea_potion",
@@ -6040,12 +5941,6 @@
       "table": "lbc:items/item.minecraft.splash_potion.effect.delayed_death",
       "slot": "custom/4a7a0bfe675ad8c50880",
       "carrier": "minecraft:splash_potion",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__4aa8ff0106",
-      "slot": "custom/4aa8ff0106e3c5e48652",
-      "carrier": "minecraft:stick",
       "generated": true
     },
     {
@@ -6365,12 +6260,6 @@
       "slot": "custom/5164281fa3caf3ba9a54",
       "carrier": "skywars2:mystical_artifact",
       "generated": false
-    },
-    {
-      "table": "lbc:items/stick__51807232c6",
-      "slot": "custom/51807232c673bf3bc3ad",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:ported/pills/pill_90",
@@ -6767,12 +6656,6 @@
       "slot": "custom/59e00d516dc4448220da",
       "carrier": "skywars2:banhammer",
       "generated": false
-    },
-    {
-      "table": "lbc:items/sunflower__59fb2a5725",
-      "slot": "custom/59fb2a57256f55c43c60",
-      "carrier": "minecraft:sunflower",
-      "generated": true
     },
     {
       "table": "lbc:ported/pills/pill_109",
@@ -7174,12 +7057,6 @@
       "table": "lbc:items/potion__620483c87f",
       "slot": "custom/620483c87f2b27b16210",
       "carrier": "minecraft:potion",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__62fa387048",
-      "slot": "custom/62fa387048a8d21179c9",
-      "carrier": "minecraft:stick",
       "generated": true
     },
     {
@@ -8083,12 +7960,6 @@
       "generated": false
     },
     {
-      "table": "lbc:items/sunflower__7731c7c97b",
-      "slot": "custom/7731c7c97b79c1028d45",
-      "carrier": "minecraft:sunflower",
-      "generated": true
-    },
-    {
       "table": "lbc:god_dice",
       "slot": "custom/7733db6c1373b32ac4f6",
       "carrier": "skywars2:god_dice",
@@ -8389,12 +8260,6 @@
       "generated": false
     },
     {
-      "table": "lbc:items/sunflower__7dc6f19735",
-      "slot": "custom/7dc6f19735133cc15471",
-      "carrier": "minecraft:sunflower",
-      "generated": true
-    },
-    {
       "table": "lbc:items/barrier__7ebbed5d91",
       "slot": "custom/7ebbed5d915b8169837c",
       "carrier": "minecraft:barrier",
@@ -8641,12 +8506,6 @@
       "generated": false
     },
     {
-      "table": "lbc:items/stick__83c032f967",
-      "slot": "custom/83c032f967a10ae4c1ec",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/item.minecraft.lingering_potion.effect.snus",
       "slot": "custom/83e11422eee2e4eb7e08",
       "carrier": "minecraft:lingering_potion",
@@ -8667,12 +8526,6 @@
     {
       "table": "lbc:items/big_pumpkin_pie",
       "slot": "custom/845586fe1fb7d09265f9",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__84564fda2c",
-      "slot": "custom/84564fda2c226b5c9a65",
       "carrier": "minecraft:stick",
       "generated": true
     },
@@ -8921,12 +8774,6 @@
       "slot": "custom/8af2fe8498cfdc36a8ea",
       "carrier": "skywars2:strong_arrow",
       "generated": false
-    },
-    {
-      "table": "lbc:items/stick__8b39437333",
-      "slot": "custom/8b394373333900f10c02",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:ported/terra_grimoire",
@@ -9191,12 +9038,6 @@
       "slot": "custom/905ab280d999616c2e38",
       "carrier": "skywars2:op_hoe",
       "generated": false
-    },
-    {
-      "table": "lbc:items/stick__905c67fbf9",
-      "slot": "custom/905c67fbf9ce0b8ac6f0",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:items/barrier__905d65a3da",
@@ -9469,12 +9310,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/stick__96334e55be",
-      "slot": "custom/96334e55bedcb74c9674",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/item.minecraft.diamond_pickaxe",
       "slot": "custom/96486ab59081e75ed544",
       "carrier": "minecraft:golden_apple",
@@ -9616,12 +9451,6 @@
       "table": "lbc:items/blaze_wand__9a9977615c",
       "slot": "custom/9a9977615cc804edf9c0",
       "carrier": "skywars2:blaze_wand",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__9aa36fd2a2",
-      "slot": "custom/9aa36fd2a2162c5c1e04",
-      "carrier": "minecraft:stick",
       "generated": true
     },
     {
@@ -9853,12 +9682,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/stick__9ea25bb28e",
-      "slot": "custom/9ea25bb28e0aceb6a28a",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/infinite_shulker__9ee8fe5cc6",
       "slot": "custom/9ee8fe5cc6493690e19a",
       "carrier": "minecraft:black_shulker_box",
@@ -10061,12 +9884,6 @@
       "slot": "custom/a513c76d7a3a4301b74a",
       "carrier": "skywars2:food/diamond_berries",
       "generated": false
-    },
-    {
-      "table": "lbc:items/drop_request__a52eec7d1e",
-      "slot": "custom/a52eec7d1e23a4e6407c",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:items/repeating_command_block__a5521ceeec",
@@ -11119,12 +10936,6 @@
       "generated": false
     },
     {
-      "table": "lbc:items/stick__bdba17f5e8",
-      "slot": "custom/bdba17f5e832913bb3e3",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:ported/mana_add_manaregen_lingering_potion",
       "slot": "custom/bdba8926538107d0587d",
       "carrier": "skywars2:mana_lingering_potion",
@@ -11305,6 +11116,12 @@
       "generated": true
     },
     {
+      "table": "lbc:items/steampunk_rocket",
+      "slot": "custom/bfece2f79040482f7c81",
+      "carrier": "skywars2:steampunk_rocket",
+      "generated": true
+    },
+    {
       "table": "lbc:ported/bass_blindness_grimoire",
       "slot": "custom/bff24b0433d93cec3b91",
       "carrier": "skywars2:bass_blindness_grimoire",
@@ -11471,12 +11288,6 @@
       "slot": "custom/c3dc5fda96022e28ac83",
       "carrier": "skywars2:bad_wiki",
       "generated": false
-    },
-    {
-      "table": "lbc:items/stick__c402456473",
-      "slot": "custom/c402456473092d029467",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:items/item.minecraft.lingering_potion.effect.tp_here",
@@ -11788,12 +11599,6 @@
       "table": "lbc:items/repeating_command_block__cc27f0e036",
       "slot": "custom/cc27f0e0368d760c8e5e",
       "carrier": "minecraft:repeating_command_block",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/stick__cc9fbe7e90",
-      "slot": "custom/cc9fbe7e90ffb41050cc",
-      "carrier": "minecraft:stick",
       "generated": true
     },
     {
@@ -12727,12 +12532,6 @@
       "generated": false
     },
     {
-      "table": "lbc:items/drop_request__e1714a3ac7",
-      "slot": "custom/e1714a3ac7ef760ab22f",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/item.minecraft.splash_potion.effect.baffled",
       "slot": "custom/e1792036af44c7113122",
       "carrier": "minecraft:splash_potion",
@@ -12859,12 +12658,6 @@
       "generated": false
     },
     {
-      "table": "lbc:items/stick__e367d29613",
-      "slot": "custom/e367d2961355157d1c31",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/aimbob_shears",
       "slot": "custom/e3c1b46cd055135d8462",
       "carrier": "minecraft:shears",
@@ -12913,12 +12706,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/stick__e5ac6f46c7",
-      "slot": "custom/e5ac6f46c7d5a0a6499d",
-      "carrier": "minecraft:stick",
-      "generated": true
-    },
-    {
       "table": "lbc:items/fragment_sword__e5b0246ef1",
       "slot": "custom/e5b0246ef18691be09e5",
       "carrier": "minecraft:golden_sword",
@@ -12941,12 +12728,6 @@
       "slot": "custom/e600a5015ce015499bb5",
       "carrier": "skywars2:neutral_wand",
       "generated": false
-    },
-    {
-      "table": "lbc:items/stick__e60331fef1",
-      "slot": "custom/e60331fef168656f3377",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:ported/shulker_bullets_drop_old",
@@ -13295,12 +13076,6 @@
       "slot": "custom/ee5e1c7e91443e7b54e9",
       "carrier": "skywars2:neutral_skulls_grimoire",
       "generated": false
-    },
-    {
-      "table": "lbc:items/stick__ee66d0f158",
-      "slot": "custom/ee66d0f15866edf21b24",
-      "carrier": "minecraft:stick",
-      "generated": true
     },
     {
       "table": "lbc:items/rune_kenaz",
@@ -13729,6 +13504,12 @@
       "generated": false
     },
     {
+      "table": "lbc:items/santa_contract",
+      "slot": "custom/f6fe7e4a0a808ffd30cd",
+      "carrier": "skywars2:santa_contract",
+      "generated": true
+    },
+    {
       "table": "lbc:items/regen_mana_potion",
       "slot": "custom/f71ca02d182f458820fe",
       "carrier": "skywars2:mana_potion",
@@ -13924,12 +13705,6 @@
       "table": "lbc:items/succubus_potion__fa720d0f62",
       "slot": "custom/fa720d0f62c1c48767af",
       "carrier": "minecraft:potion",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/santa_contract",
-      "slot": "custom/fa7ca55d98f3a747e459",
-      "carrier": "skywars2:santa_contract",
       "generated": true
     },
     {
@@ -14152,12 +13927,6 @@
       "table": "lbc:items/oguzok_sword",
       "slot": "native/skywars2:oguzok_sword",
       "carrier": "skywars2:oguzok_sword",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/steampunk_rocket",
-      "slot": "native/skywars2:steampunk_rocket",
-      "carrier": "skywars2:steampunk_rocket",
       "generated": true
     }
   ],
@@ -17013,5 +16782,5 @@
     "lbc:white_arrow",
     "lbc:wtf_item"
   ],
-  "all_item_manifest_sha256": "4df39a3e2ad8ed3e6e2aeb225f65b0638e61f191706832d0048db165144eb608"
+  "all_item_manifest_sha256": "4d41b7a44ca31ce57228489819312c77881a22aabfde31043c4e1bdfc850ee45"
 }

@@ -34,6 +34,10 @@ public final class SantaContractChecks {
                 var canonical=game.lbc().rollTable(level,p.position(),p,"lbc:new_year/santa_contract");
                 require(canonical.size()==1&&canonical.getFirst().is(LbcSantaContract.TOKEN),"canonical loot is native token");
                 require(LbcSantaContract.matches(canonical.getFirst())&&canonical.getFirst().get(DataComponents.ITEM_MODEL).equals(Identifier.parse("lbc:santa_contract")),"native flag/model");
+                require(me.skywars2.game.items.ItemData.intValue(canonical.getFirst(),"spellitem",0)==1
+                        &&me.skywars2.game.items.ItemData.intValue(canonical.getFirst(),"staff",0)==0
+                        &&me.skywars2.game.items.wands.LbcBolts.reforgeTables(canonical.getFirst(),false).equals(List.of("transformables_spells")),"contract uses scroll reforging, not wand reforging");
+                blockInput(game,p,canonical.getFirst());
                 var stack=new ItemStack(LbcSantaContract.TOKEN,2);p.setItemInHand(InteractionHand.MAIN_HAND,stack);
                 p.setXRot(-90);require(!service.use(p,InteractionHand.MAIN_HAND)&&stack.getCount()==2&&service.count()==0,"no looked-at resident target preserves actual stack");
                 level.setBlock(floor,Blocks.STONE.defaultBlockState(),3);p.setXRot(90);p.setYRot(0);
@@ -89,5 +93,33 @@ public final class SantaContractChecks {
             }
         }
         SkyWars2.LOGGER.info("[check] PASS santa-contract (canonical native token, no-target/freeze refusal, one-use advancement, boat/drowned/six donkey leashes, actual 300-step target-centered flight/freeze/finale, late presents, four native payloads, author-independent lifetime/reset cleanup)");
+    }
+    private static void blockInput(GameController game,net.minecraft.server.level.ServerPlayer p,ItemStack canonical){
+        var level=p.level();var at=p.blockPosition().below(2);var above=at.above();
+        var old=level.getBlockState(at);var oldAbove=level.getBlockState(above);var nativeService=game.items().santaContract();
+        require(nativeService.count()==0,"exclusive native input flight service");
+        try(var client=new me.skywars2.game.RegenerationBeltChecks.ScheduledClient(game,p)){
+            p.setXRot(90);p.setYRot(0);
+            var hit=new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at).add(0,.5,0),net.minecraft.core.Direction.UP,at,false);
+            p.setItemInHand(InteractionHand.MAIN_HAND,canonical.copyWithCount(2));
+            level.setBlock(at,Blocks.STONE.defaultBlockState(),3);
+            p.connection.handleUseItemOn(new net.minecraft.network.protocol.game.ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND,hit,1));
+            p.connection.handleUseItem(new net.minecraft.network.protocol.game.ServerboundUseItemPacket(InteractionHand.MAIN_HAND,2,0,90));
+            p.connection.handleClientTickEnd(net.minecraft.network.protocol.game.ServerboundClientTickEndPacket.INSTANCE);
+            require(nativeService.count()==1&&p.getMainHandItem().getCount()==1,"real block-click and client air fallback admit exactly one flight and debit");
+            nativeService.stop();
+            level.setBlock(at,Blocks.CHEST.defaultBlockState(),3);
+            var chest=p.gameMode.useItemOn(p,level,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            require(chest instanceof net.minecraft.world.InteractionResult.Success&&nativeService.count()==0&&p.getMainHandItem().getCount()==1,"native chest opens before contract use");
+            p.closeContainer();
+            level.setBlock(at,Blocks.STONE.defaultBlockState(),3);level.setBlock(above,Blocks.AIR.defaultBlockState(),3);
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(net.minecraft.world.item.Items.STONE,2));
+            p.connection.handleUseItemOn(new net.minecraft.network.protocol.game.ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND,hit,3));
+            p.connection.handleUseItem(new net.minecraft.network.protocol.game.ServerboundUseItemPacket(InteractionHand.MAIN_HAND,4,0,90));
+            p.connection.handleUseItemOn(new net.minecraft.network.protocol.game.ServerboundUseItemOnPacket(InteractionHand.OFF_HAND,hit,5));
+            p.connection.handleClientTickEnd(net.minecraft.network.protocol.game.ServerboundClientTickEndPacket.INSTANCE);
+            require(nativeService.count()==0&&p.getMainHandItem().getCount()==1&&level.getBlockState(above).is(Blocks.STONE),"offhand block placement retains priority over contract");
+            p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        }finally{nativeService.stop();p.closeContainer();level.setBlock(at,old,3);level.setBlock(above,oldAbove,3);}
     }
 }

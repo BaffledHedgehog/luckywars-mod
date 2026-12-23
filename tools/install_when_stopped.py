@@ -12,7 +12,8 @@ MAIN = PROJECT.parent
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def qualified(qualification):
@@ -33,6 +34,7 @@ def install(qualification):
     qualification, evidence, artifact, expected = qualified(qualification)
     installed = MAIN / "mods/skywars2.jar"
     baseline = digest(installed)
+    baseline_stat = installed.stat()
     receipt = qualification.parent / "main-install.json"
     props = dict(line.split("=", 1) for line in (MAIN / "server.properties").read_text(
         encoding="utf-8").splitlines() if line and not line.startswith("#") and "=" in line)
@@ -77,7 +79,9 @@ def install(qualification):
                 qualification, evidence, artifact, expected = next_qualification, next_evidence, next_artifact, next_expected
                 receipt = qualification.parent / "main-install.json"
                 record("waiting-for-normal-shutdown")
-            if digest(installed) != baseline:
+            current_stat = installed.stat()
+            if (current_stat.st_size, current_stat.st_mtime_ns, current_stat.st_ino) != (
+                    baseline_stat.st_size, baseline_stat.st_mtime_ns, baseline_stat.st_ino):
                 record("cancelled-main-jar-changed")
                 return
             try:

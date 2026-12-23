@@ -1,0 +1,17 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:kit/phd"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/super_kits/phd_pill_family"
+        }
+      ]
+    }
+  ]
+}

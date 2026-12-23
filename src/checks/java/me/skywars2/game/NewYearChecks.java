@@ -39,6 +39,11 @@ public final class NewYearChecks {
                 }else if(!state.isAir()&&!state.is(Blocks.SPRUCE_LOG)&&!state.is(Blocks.SPRUCE_LEAVES))ornaments++;
             }
             require(ornaments>=10&&ornaments<=20&&boxes>=3&&boxes<=6,"10..20edge ornaments and3..6gifts");
+            giftFamilies(game,f,service);
+            for(var key:List.of("santa_contract","snowball_cannon")){
+                var description=game.server().getAdvancements().get(net.minecraft.resources.Identifier.parse("lbc:true_advancements/event/new_year/"+key)).value().display().orElseThrow().description();
+                require(net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GREEN).equals(description.getStyle().getColor()),"lime advancement description "+key);
+            }
             int before=game.players().get(f.owner.getUUID()).memcoins;
             try{
                 int slot=0;
@@ -46,10 +51,39 @@ public final class NewYearChecks {
                     var stack=game.lbc().rollTable(f.level,f.home,f.owner,"lbc:new_year/"+name).getFirst().copyWithCount(1);
                     f.owner.getInventory().setItem(slot++,stack);
                 }
+                f.client.packets().clear();f.audience.packets().clear();
                 require(service.redeem(f.owner)&&game.players().get(f.owner.getUUID()).memcoins==before+1111,"all denominations redeem exacttotal");
+                var messages=f.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance).map(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::cast).toList();
+                require(messages.size()==1&&!messages.getFirst().overlay(),"one aggregated pickup chat message");
+                var expected=net.minecraft.network.chat.Component.translatable("you_got").withStyle(net.minecraft.ChatFormatting.YELLOW)
+                        .append(net.minecraft.network.chat.Component.literal("1111").withStyle(net.minecraft.ChatFormatting.GOLD))
+                        .append(net.minecraft.network.chat.Component.translatable("memcoins").withStyle(net.minecraft.ChatFormatting.GOLD));
+                require(messages.getFirst().content().equals(expected),"same colored component tree as Halloween");
+                require(f.audience.packets().stream().noneMatch(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance),"pickup chat is private");
                 require(!service.redeem(f.owner),"no duplicated redemption");
+                require(f.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance).count()==1,"repeat redemption sends no duplicate feedback");
             }finally{game.players().get(f.owner.getUUID()).memcoins=before;}
         }
         SkyWars2.LOGGER.info("[check] PASS new-year (native tree/gifts/loot, exact currency weights and once-only redemption)");
+    }
+    private static void giftFamilies(GameController game,WoolBucketChecks.Fixture f,LbcNewYearEvent service){
+        try{
+            var one=LbcNewYearEvent.class.getDeclaredMethod("one",net.minecraft.server.level.ServerLevel.class,net.minecraft.world.phys.Vec3.class,String.class);one.setAccessible(true);
+            boolean sand=false,dirt=false,compost=false,pill=false,rocket=false,banana=false;
+            for(int i=0;i<96;i++){
+                var stack=(ItemStack)one.invoke(service,f.level,f.home,"lbc:new_year/super_kits/gaara");
+                if(stack.is(net.minecraft.world.item.Items.SAND)||stack.is(net.minecraft.world.item.Items.RED_SAND)){sand=true;require(stack.getCount()==64,"original full sand stack");}
+                stack=(ItemStack)one.invoke(service,f.level,f.home,"lbc:new_year/super_kits/moisei");
+                dirt|=stack.is(net.minecraft.world.item.Items.DIRT);require(stack.getCount()==16*64,"sixteen full dirt-stack grants coalesce without losing count");
+                stack=(ItemStack)one.invoke(service,f.level,f.home,"lbc:new_year/super_kits/phd");
+                if(stack.is(net.minecraft.world.item.Items.BONE_MEAL)){compost=true;require(stack.getCount()==3,"three compost rolls coalesce");}
+                pill|=me.skywars2.game.items.food.LbcPills.pillId(stack)>=0;
+                stack=(ItemStack)one.invoke(service,f.level,f.home,"lbc:new_year/super_kits/steampunk");
+                if(stack.is(me.skywars2.game.items.tools.LbcSteampunkRocket.TOKEN)){rocket=true;require(stack.getCount()==3,"three native rockets");}
+                stack=(ItemStack)one.invoke(service,f.level,f.home,"lbc:new_year/super_kits/palm_with_bananas");
+                if(ItemData.intValue(stack,"eat_banana",0)==1){banana=true;require(stack.getCount()>=3&&stack.getCount()<=6,"original banana group amount");}
+            }
+            require(sand&&dirt&&compost&&pill&&rocket&&banana,"actual base grants and parent-scoped physical derivatives produced");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException("Native gift selection",e);}
     }
 }

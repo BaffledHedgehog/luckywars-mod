@@ -23,12 +23,24 @@
             },
             {
               "type": "minecraft:set_custom_data",
-              "tag": "{santa_contract:1,transformable:1,staff:1}"
+              "tag": "{santa_contract:1,transformable:1,spellitem:1}"
             },
             {
               "type": "minecraft:set_lore",
               "mode": "replace_all",
               "lore": [
+                [
+                  {
+                    "translate": "type",
+                    "color": "aqua",
+                    "italic": false
+                  },
+                  {
+                    "translate": "spell",
+                    "color": "aqua",
+                    "italic": false
+                  }
+                ],
                 {
                   "translate": "santa_contract.lore.1",
                   "color": "aqua",

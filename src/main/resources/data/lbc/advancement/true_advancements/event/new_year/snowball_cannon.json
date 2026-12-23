@@ -13,7 +13,7 @@
     },
     "description": {
       "translate": "lbc.adv.event.new_year.snowball_cannon.lore",
-      "color": "aqua",
+      "color": "green",
       "italic": false
     },
     "frame": "task",

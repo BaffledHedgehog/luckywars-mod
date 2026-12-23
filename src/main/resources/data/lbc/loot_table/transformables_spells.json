@@ -52,6 +52,11 @@
           "type": "minecraft:loot_table",
           "value": "lbc:item_defs/lbc/anvilcast__330e2524aba0",
           "weight": 1
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/transformables_spells",
+          "weight": 1
         }
       ]
     }

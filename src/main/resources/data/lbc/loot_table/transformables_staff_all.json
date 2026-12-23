@@ -102,11 +102,6 @@
           "type": "minecraft:loot_table",
           "value": "lbc:halloween/transformables_staff",
           "weight": 2
-        },
-        {
-          "type": "minecraft:loot_table",
-          "value": "lbc:new_year/transformables_staff",
-          "weight": 2
         }
       ]
     }

@@ -110,7 +110,7 @@ def main():
         'minecraft:lore': [copy.deepcopy(pine_lore[0]), text('new_year.snowball_cannon.lore.1'),
             stat(2, 'new_year.snowball_cannon.cold_damage'),
             stat(20, 'shoot_speed') + [text('new_year.snowball_cannon.in_burst', 'aqua')],
-            stat(6, 'shoot_all_use')]})
+            stat(7, 'shoot_all_use')]})
     cannon['modifier'].append({'type': 'minecraft:set_custom_data',
                               'tag': '{snowball_cannon:1,shooter:1,craftusable:1,transformable:1}'})
     table('lbc/loot_table/new_year/snowball_cannon', [[cannon]])
@@ -131,7 +131,7 @@ def main():
     write(RES / 'data/lbc/advancement/true_advancements/event/new_year/snowball_cannon.json', {
         'display': {'icon': {'id': 'minecraft:carrot_on_a_stick', 'components': {'minecraft:item_model': 'lbc:snowball_cannon'}},
                     'title': text('lbc.adv.event.new_year.snowball_cannon'),
-                    'description': text('lbc.adv.event.new_year.snowball_cannon.lore', 'aqua'),
+                    'description': text('lbc.adv.event.new_year.snowball_cannon.lore', 'green'),
                     'frame': 'task', 'show_toast': True, 'announce_to_chat': True, 'hidden': False},
         'parent': 'lbc:true_advancements/event/new_year/santa_contract',
         'criteria': {'requirement': {'trigger': 'minecraft:impossible'}}})

@@ -5,128 +5,103 @@
       "entries": [
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/broken_totem",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/broken_totem"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/3_purify_potion",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/3_purify_potion"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/gaara",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/gaara"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/life_in_death",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/life_in_death"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/hell",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/hell"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/lucky_baffled",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/lucky_baffled"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/moisei",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/moisei"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/multiply_tablet",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/multiply_tablet"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/nanobot",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/nanobot"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/ghost",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/ghost"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/govno_raskid",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/govno_raskid"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/steampunk",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/steampunk"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/hook",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/hook"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/key",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/key"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/dynamite",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/dynamite"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/key_luck",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/key_luck"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/brbad",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/brbad"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/phd",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/phd"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/blazefire",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/blazefire"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/clown",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/clown"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/deus",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/deus"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/explosive_feets",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/explosive_feets"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/fast_sword",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/fast_sword"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/palm_with_bananas",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/palm_with_bananas"
         },
         {
           "type": "minecraft:loot_table",
-          "value": "lbc:kit/reroll_machine",
-          "weight": 1
+          "value": "lbc:new_year/super_kits/reroll_machine"
         }
       ]
     }

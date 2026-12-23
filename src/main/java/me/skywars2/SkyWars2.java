@@ -48,6 +48,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -79,6 +80,8 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
     private static InteractionResult seasonalUse(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){
         if(game==null||!(player instanceof ServerPlayer owner))return InteractionResult.PASS;
         var stack=owner.getItemInHand(hand);
+        if(me.skywars2.game.items.gadgets.LbcSantaContract.matches(stack))return game.vanity().blocked(owner)?InteractionResult.FAIL:
+                game.items().wands().use(owner,hand)?InteractionResult.SUCCESS:InteractionResult.FAIL;
         if(me.skywars2.game.items.drops.LbcKapusta.jack(stack))return game.vanity().blocked(owner)?InteractionResult.FAIL:
                 game.items().kapusta().use(owner,hand)?InteractionResult.SUCCESS:InteractionResult.FAIL;
         if(me.skywars2.game.items.weapons.melee.LbcNovemberLightsaberItems.selector(stack)){
@@ -220,6 +223,11 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             if (game != null && level == game.maps().level()) game.items().academy().chunkLoaded(chunk);
             if (game != null && level == game.maps().level()) game.items().tanner().chunkLoaded(chunk);
             if (game != null && level == game.maps().level()) game.items().kiuas().chunkLoaded(chunk);
+        });
+        ServerChunkEvents.FULL_CHUNK_STATUS_CHANGE.register((level, chunk, oldStatus, newStatus) -> {
+            if (game != null && oldStatus == FullChunkStatus.INACCESSIBLE && newStatus.isOrAfter(FullChunkStatus.FULL)) {
+                game.items().newYear().snowfall().loaded(level, chunk);
+            }
         });
         ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> {
             if (game != null && level == game.maps().level()) game.items().magic().chunkUnloaded(chunk);

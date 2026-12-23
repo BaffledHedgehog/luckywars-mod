@@ -118,10 +118,13 @@ public final class LbcSeasonalEvents {
     }
     private void activate(ServerPlayer player){
         int amount=1+player.getRandom().nextInt(50);game.players().get(player.getUUID()).memcoins+=amount;
-        player.sendSystemMessage(Component.translatable("you_got").withStyle(ChatFormatting.YELLOW)
-                .append(Component.literal(Integer.toString(amount)).withStyle(ChatFormatting.GOLD))
-                .append(Component.translatable("memcoins").withStyle(ChatFormatting.GOLD)));
+        notifyMemcoins(player,amount);
         game.players().save();screamer(player,1+player.getRandom().nextInt(7));
+    }
+    static void notifyMemcoins(ServerPlayer player,long amount){
+        player.sendSystemMessage(Component.translatable("you_got").withStyle(ChatFormatting.YELLOW)
+                .append(Component.literal(Long.toString(amount)).withStyle(ChatFormatting.GOLD))
+                .append(Component.translatable("memcoins").withStyle(ChatFormatting.GOLD)));
     }
     /** Exactly the seven reachable source outcomes, not the unused 8..16 functions. No ownership from the visitor. */
     public void screamer(ServerPlayer player,int outcome){

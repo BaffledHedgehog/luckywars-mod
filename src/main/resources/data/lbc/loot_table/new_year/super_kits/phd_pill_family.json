@@ -1,0 +1,585 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_0"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_1"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_2"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_3"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_4"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_5"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_6"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_7"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_8"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_9"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_10"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_11"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_12"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_13"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_14"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_15"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_16"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_17"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_18"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_19"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_20"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_21"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_22"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_23"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_24"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_25"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_26"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_27"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_28"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_29"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_30"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_31"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_32"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_33"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_34"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_35"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_36"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_37"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_38"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_39"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_40"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_41"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_42"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_43"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_44"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_45"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_46"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_47"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_48"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_49"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_50"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_51"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_52"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_53"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_54"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_55"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_56"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_57"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_58"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_59"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_60"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_61"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_62"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_63"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_64"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_65"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_66"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_67"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_68"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_69"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_70"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_71"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_72"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_73"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_74"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_75"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_76"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_77"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_78"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_79"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_80"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_81"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_82"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_83"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_84"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_85"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_86"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_87"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_88"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_89"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_90"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_91"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_92"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_93"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_94"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_95"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_96"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_97"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_98"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_99"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_100"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_101"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_102"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_103"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_104"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_105"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_106"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_107"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_108"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_109"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_110"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_111"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_112"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_113"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_114"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_115"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_116"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_117"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_118"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_119"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_120"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_121"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_122"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_123"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_124"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_125"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_126"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_127"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_128"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_129"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_130"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_131"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_132"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_133"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_134"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_135"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_136"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_137"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_138"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_139"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_140"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_141"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_142"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:ported/pills/pill_143"
+        }
+      ]
+    }
+  ]
+}

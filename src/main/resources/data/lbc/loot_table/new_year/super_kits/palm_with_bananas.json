@@ -1,0 +1,17 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:kit/palm_with_bananas"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:bananas"
+        }
+      ]
+    }
+  ]
+}

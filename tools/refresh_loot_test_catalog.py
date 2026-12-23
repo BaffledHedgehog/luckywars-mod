@@ -32,6 +32,7 @@ def build():
     preferred.update(manifest['functionalLegacyTables'])
     preferred.update('lbc:' + name for name in manifest['domains'])
     custom = {row['id']: row for row in manifest['custom']}
+    excluded_roots = set(manifest.get('excludedSourceRoots', {}))
     represented = {node.get('name') for node in manifest['entryNodes'].values()
                    if node.get('type') == 'minecraft:item'}
     for item in manifest['allowedDefaultNative']:
@@ -46,6 +47,10 @@ def build():
     cache, active = {}, set()
 
     def closure(table):
+        # A GUI/service loot table remains in the datapack for its GUI caller,
+        # but must not be published as a gameplay item or aggregate alias.
+        if table in excluded_roots:
+            return set()
         if table in cache:
             return cache[table]
         if table in active:
@@ -159,7 +164,7 @@ def build():
 
     ports = {'lbc:ported/' + p.relative_to(TABLES / 'ported').as_posix()[:-5]
              for p in (TABLES / 'ported').rglob('*.json')}
-    candidates = sorted(preferred | ports)
+    candidates = sorted((preferred | ports) - excluded_roots)
     choices = defaultdict(list)
     aggregates = []
     for table in candidates:

@@ -13,7 +13,7 @@
     },
     "description": {
       "translate": "lbc.adv.event.new_year.santa_contract.lore",
-      "color": "white",
+      "color": "green",
       "italic": false
     },
     "frame": "task",

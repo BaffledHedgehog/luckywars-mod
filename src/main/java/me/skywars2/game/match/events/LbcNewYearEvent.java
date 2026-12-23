@@ -216,7 +216,16 @@ public final class LbcNewYearEvent {
     private ItemStack one(ServerLevel level,Vec3 at,String table){
         var values=game.lbc().rollTable(level,at,null,table);
         if(values.isEmpty())throw new IllegalStateException("Empty New Year gift loot "+table);
-        return values.get(level.getRandom().nextInt(values.size())).copyWithCount(1);
+        // Loot rolls can produce repeated copies of one native stack (e.g. Moisei's
+        // sixteen stacks of dirt). Keep their grant count while making one stack the choice.
+        var coalesced=new ArrayList<ItemStack>();
+        for(var value:values){
+            int match=-1;
+            for(int i=0;i<coalesced.size();i++)if(ItemStack.isSameItemSameComponents(coalesced.get(i),value)){match=i;break;}
+            if(match<0)coalesced.add(value.copy());
+            else coalesced.get(match).grow(value.getCount());
+        }
+        return coalesced.get(level.getRandom().nextInt(coalesced.size())).copy();
     }
     private static <T>void shuffle(List<T> values,net.minecraft.util.RandomSource random){
         for(int n=values.size()-1;n>0;n--){int other=random.nextInt(n+1);Collections.swap(values,n,other);}
@@ -228,6 +237,7 @@ public final class LbcNewYearEvent {
         amount+=consume(player.containerMenu.getCarried());
         if(amount==0)return false;
         var profile=game.players().get(player.getUUID());profile.memcoins=(int)Math.min(Integer.MAX_VALUE,(long)profile.memcoins+amount);
+        LbcSeasonalEvents.notifyMemcoins(player,amount);
         player.getInventory().setChanged();player.inventoryMenu.broadcastChanges();
         if(player.containerMenu!=player.inventoryMenu)player.containerMenu.broadcastChanges();
         return true;

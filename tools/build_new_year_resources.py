@@ -97,10 +97,10 @@ def main():
         write(PACK / f'assets/minecraft/lang/{locale}.json', values)
 
     table('new_year/santa_contract', item('skywars2:santa_contract', 'santa_contract', 'santa_contract',
-          '{santa_contract:1,transformable:1,staff:1}',
-          [text('santa_contract.lore.1', 'aqua'), text('santa_contract.lore.2', 'aqua')], 'aqua'))
+          '{santa_contract:1,transformable:1,spellitem:1}',
+          [[text('type', 'aqua'),text('spell', 'aqua')],text('santa_contract.lore.1', 'aqua'), text('santa_contract.lore.2', 'aqua')], 'aqua'))
     table('new_year/lucky_items', pool([ref('new_year/santa_contract', 10)]))
-    table('new_year/transformables_staff', pool([ref('new_year/santa_contract', 10)]))
+    table('new_year/transformables_spells', pool([ref('new_year/santa_contract', 10)]))
     for name, value, color in [('memcoin', 1, 'white'), ('memcoin_silver', 10, 'gray'),
                                ('memcoin_epic', 100, 'light_purple'), ('memcoin_gold', 1000, 'gold')]:
         table('new_year/' + name, item('minecraft:gold_nugget', name, 'lbc.new_year.' + name,
@@ -120,12 +120,16 @@ def main():
     write(lucky_path, lucky)
     staff_path = RES / 'data/lbc/loot_table/transformables_staff_all.json'
     staff = load(staff_path)
-    if not any(x.get('value') == 'lbc:new_year/transformables_staff' for x in staff['pools'][0]['entries']):
-        staff['pools'][0]['entries'].append(ref('new_year/transformables_staff', 2))
+    staff['pools'][0]['entries'] = [x for x in staff['pools'][0]['entries'] if x.get('value') != 'lbc:new_year/transformables_staff']
     write(staff_path, staff)
+    spells_path = RES / 'data/lbc/loot_table/transformables_spells.json'
+    spells = load(spells_path)
+    if not any(x.get('value') == 'lbc:new_year/transformables_spells' for x in spells['pools'][0]['entries']):
+        spells['pools'][0]['entries'].append(ref('new_year/transformables_spells', 1))
+    write(spells_path, spells)
 
     for suffix, parent, icon, key, desc_color in [('', 'lbc:true_advancements/event/root', {'id': 'minecraft:spruce_sapling'}, 'new_year', 'red'),
-          ('/santa_contract', 'lbc:true_advancements/event/new_year', {'id': 'minecraft:paper', 'components': {'item_model': 'lbc:santa_contract'}}, 'new_year.santa_contract', 'white')]:
+          ('/santa_contract', 'lbc:true_advancements/event/new_year', {'id': 'minecraft:paper', 'components': {'item_model': 'lbc:santa_contract'}}, 'new_year.santa_contract', 'green')]:
         write(RES / f'data/lbc/advancement/true_advancements/event/new_year{suffix}.json', {
             'display': {'icon': icon, 'title': text('lbc.adv.event.' + key, 'white'),
                         'description': text('lbc.adv.event.' + key + '.lore', desc_color),
@@ -138,7 +142,8 @@ def main():
         loadouts['skills'].append({'id': 37, 'page': 10100, 'slot': 9, 'gate': gate, 'table': 'lbc:kit/christmas_donkey',
                                   'lockedKey': 'lbc.adv.event.new_year.santa_contract.lore'})
     write(loadouts_path, loadouts)
-    table('new_year/super_kit_items', pool([ref(x['table'].removeprefix('lbc:')) for x in loadouts['kits'] if x.get('table')]))
+    from build_new_year_gift_pools import main as build_new_year_gift_pools
+    build_new_year_gift_pools()
     path = RES / 'skywars2/lbc_unlock_notifications.json'
     data = load(path)
     data['notifications'][gate] = {'subtitle': 'new_skill'}
