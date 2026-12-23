@@ -685,7 +685,7 @@ public final class LbcWands {
                 new NativeUse(stack->LbcFartus.isFartus(stack), (player,hand,stack)->game.items().fartus().use(player,hand)),
                 new NativeUse(stack->stack.is(FEATHER_GREED)||ItemData.intValue(stack,"feather_greed",0)==1, (player,hand,stack)->game.items().neutral().feather(player)),
                 new NativeUse(stack->LbcHomeItems.isMirror(stack), (player,hand,stack)->game.items().homes().use(player, hand)),
-                new NativeUse(stack->LbcShooters.isPine(stack) || LbcShooters.isSlr(stack) || LbcShooters.isKfcGun(stack)
+                new NativeUse(stack->LbcShooters.isSnowballCannon(stack) || LbcShooters.isPine(stack) || LbcShooters.isSlr(stack) || LbcShooters.isKfcGun(stack)
                 || LbcShooters.isBossHelicopter(stack) || LbcShooters.isPhantomKnives(stack) || LbcShooters.isWoodificator(stack) || LbcShooters.isHelicopter(stack), (player,hand,stack)->game.items().shooters().use(player, hand)),
                 new NativeUse(stack->LbcGovnomet.isGovnomet(stack), (player,hand,stack)->game.items().govnomet().use(player,hand)),
                 new NativeUse(stack->LbcMagnum.isMagnum(stack), (player,hand,stack)->game.items().magnum().use(player,hand)),

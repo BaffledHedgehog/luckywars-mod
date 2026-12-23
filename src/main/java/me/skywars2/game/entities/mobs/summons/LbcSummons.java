@@ -491,6 +491,15 @@ public final class LbcSummons {
         if(!owner.level().addFreshEntity(mob)){remove(mob);return null;}
         game.items().trinkets().summoned(owner);return mob;
     }
+    /** Register a native kit body with the same faction, projectile and lifecycle owner as wand summons. */
+    public boolean attachNative(ServerPlayer owner,Mob mob,String kind){
+        mob.entityTags().add("skywars2.summons.actor");
+        game.items().markCurrentItemEpoch(mob);
+        mobs.put(mob,new Summon(owner.getUUID(),game.items().epoch(),kind));orders.attach(mob);
+        if(owner.getTeam()!=null)owner.level().getScoreboard().addPlayerToTeam(mob.getStringUUID(),owner.getTeam());
+        if(!owner.level().addFreshEntity(mob)){remove(mob);return false;}
+        return true;
+    }
     public LivingEntity attackTarget(Mob mob,ServerPlayer owner,Vec3 origin,double radius){
         var selected=orders.assigned(mob);
         return selected!=null ? selected.distanceToSqr(origin)<=radius*radius&&target(owner,selected)?selected:null : nearest(owner,origin,radius);

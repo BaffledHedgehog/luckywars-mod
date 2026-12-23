@@ -127,6 +127,20 @@ public final class LbcFrost {
         return isFrozen(entity);
     }
 
+    /** Cannon cold is exactly one stored unit per valid contact, including normal hurt-cooldown rejection.
+     * Check synchronously so only the contact that actually crosses the freeze threshold earns this award. */
+    public void snowballCannonHit(LivingEntity entity,ServerPlayer source,LbcIndirectKills.Owner cause){
+        statusCallbacks++;try {if(statusRestoring)return;
+            if(!eligible(entity)||!game.canUseGameplayItems(source)||!game.items().wands().projectileTarget(source,entity))return;
+            var state=affected.computeIfAbsent(entity,State::new);
+            if(state.frozen>0)return;
+            state.source=cause;state.cold++;state.cooldown=5;
+            check(state,null);save(state);
+            if(state.frozen>0&&entity instanceof ServerPlayer)
+                game.items().mana().award(source,"lbc:true_advancements/event/new_year/snowball_cannon");
+        }finally{statusCallbacks--;}
+    }
+
     /** Shattering uses the same native block restoration as a normal thaw. */
     public boolean shatter(LivingEntity entity){
         if(!isFrozen(entity))return false;

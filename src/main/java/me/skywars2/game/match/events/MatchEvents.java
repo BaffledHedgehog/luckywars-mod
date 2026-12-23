@@ -272,6 +272,7 @@ public final class MatchEvents {
                 me.skywars2.SkyWars2.LOGGER.error("Cannot give native vanilla kit {} item {}",profile.kit,item,error);
             }
         }
+        if (profile.kit == 25) controller.lbc().grantTable(player,"swrg:game/kit/christmas_snowman");
         if (profile.kit == 11) player.giveExperienceLevels(20);
         if (profile.kit == 12 || profile.kit == 18 || profile.kit == 22) {
             controller.lbc().grantTable(player,"swrg:game/kit/" + (profile.kit == 22 ? "halloween_pies" : profile.kit));

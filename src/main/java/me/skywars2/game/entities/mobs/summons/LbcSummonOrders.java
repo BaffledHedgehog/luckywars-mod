@@ -27,7 +27,8 @@ public final class LbcSummonOrders {
     private boolean enemy(ServerPlayer owner,LivingEntity target){
         return target.level()==owner.level()&&summons.target(owner,target);
     }
-    private boolean fighter(Mob mob){return !(mob instanceof net.minecraft.world.entity.ambient.Bat)
+    private boolean fighter(Mob mob){return !mob.entityTags().contains(LbcChristmasSnowman.TAG)
+            &&!(mob instanceof net.minecraft.world.entity.ambient.Bat)
             &&!(mob instanceof net.minecraft.world.entity.animal.equine.SkeletonHorse);}
     private List<Mob> troops(ServerPlayer owner){return summons.snapshot().stream().filter(m->fighter(m)&&m.isAlive()&&!m.isRemoved()
             &&m.level()==owner.level()&&summons.owner(m)==owner&&game.items().currentEpoch(m))

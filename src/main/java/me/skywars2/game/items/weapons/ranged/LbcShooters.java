@@ -58,6 +58,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
@@ -97,6 +98,10 @@ public final class LbcShooters {
     private static final BlockParticleOption WOODIFICATOR_PARTICLE=new BlockParticleOption(ParticleTypes.BLOCK,Blocks.OAK_PLANKS.defaultBlockState());
     public static final Item WOODIFICATOR=registerWoodificator();
     public static final Item PINE = registerPine();
+    private static final CompoundTag CANNON_FLAG = new CompoundTag();
+    public static final String CANNON_PROJECTILE_TAG = "skywars2.snowball_cannon";
+    public static final Item SNOWBALL_CANNON = registerSnowballCannon();
+    static { CANNON_FLAG.putInt("snowball_cannon",1); }
     public static final Item SLR = registerSlr();
     public static final Item KFC_GUN = registerKfc();
     public static final Item PHANTOM_KNIVES = registerPhantomKnives();
@@ -143,12 +148,17 @@ public final class LbcShooters {
         // Physical arrows can hit teammates in SkyWars; BedWars keeps its own allegiance rule.
         kills.inheritedIgnited(target,kills.itemCause(owner,!LbcBedwarsHarm.active(),true,weapon));
     }
-    public static boolean cloneRecognizes(Entity entity){return entity instanceof HelicopterArrow;}
+    public static boolean cloneRecognizes(Entity entity){return entity instanceof HelicopterArrow||entity instanceof CannonSnowball;}
     public LbcCloneSkills.ActorImage cloneImage(Entity entity){
+        if(entity instanceof CannonSnowball shot&&!shot.retired)
+            return CloneComplexProjectileStates.image(CannonSnowball::new,clone->cannonShots.add((Snowball)clone),this::unloaded);
         if(!(entity instanceof HelicopterArrow source)||source.retired)return null;
         return CloneComplexProjectileStates.image(HelicopterArrow::new,clone->arrows.add((Arrow)clone),this::unloaded);
     }
     private final Map<UUID, Burst> bursts = new HashMap<>();
+    private final Set<Burst> cannonBursts = new LinkedHashSet<>();
+    private final Map<UUID,Integer> cannonCooldowns = new HashMap<>();
+    private final Set<Snowball> cannonShots = new LinkedHashSet<>();
     private final Map<UUID, PhantomBurst> phantomBursts = new HashMap<>();
     private final Set<Arrow> arrows = new LinkedHashSet<>();
     private final Map<UUID,Integer> slrCooldowns = new HashMap<>();
@@ -190,8 +200,12 @@ public final class LbcShooters {
     private static final class Burst {
         final ServerPlayer owner;
         final boolean best;
-        int counter = 20, delay = 2;
-        Burst(ServerPlayer owner, boolean best) { this.owner = owner; this.best = best; }
+        final boolean cannon;
+        int counter = 20, delay;
+        Burst(ServerPlayer owner, boolean best) { this(owner,best,false); }
+        Burst(ServerPlayer owner, boolean best, boolean cannon) {
+            this.owner=owner;this.best=best;this.cannon=cannon;this.delay=cannon?1:2;
+        }
     }
     private static final class PhantomBurst {
         final ServerPlayer owner;
@@ -622,6 +636,78 @@ public final class LbcShooters {
             }
         }
     }
+    private static Item registerSnowballCannon() {
+        var key=ResourceKey.create(Registries.ITEM,Identifier.parse("skywars2:snowball_cannon"));
+        return Registry.register(BuiltInRegistries.ITEM,key,new SimplePolymerItem(
+                me.skywars2.game.items.LbcUtilityItemPrototypes.deferredProperties("skywars2:snowball_cannon",
+                        // The client carrier is a carrot stick, but its durability is not part of this weapon.
+                        "/data/lbc/loot_table/new_year/snowball_cannon.json",Items.PAPER,1)
+                        .overrideDescription("new_year.snowball_cannon"),Items.CARROT_ON_A_STICK,true){
+            @Override public InteractionResult use(Level level,Player player,InteractionHand hand){
+                var controller=me.skywars2.SkyWars2.game();
+                return controller!=null&&player instanceof ServerPlayer owner&&controller.items().wands().use(owner,hand)
+                        ?InteractionResult.SUCCESS:InteractionResult.FAIL;
+            }
+        });
+    }
+    public static boolean isSnowballCannon(ItemStack stack){
+        var data=stack.get(DataComponents.CUSTOM_DATA);
+        return stack.is(SNOWBALL_CANNON)||data!=null&&data.matchedBy(CANNON_FLAG);
+    }
+    public static int snowballCannonAmmo(ServerPlayer player){
+        int count=0;
+        for(int slot=0;slot<36;slot++){var stack=player.getInventory().getItem(slot);if(stack.is(Items.SNOW_BLOCK))count+=stack.getCount();}
+        var off=player.getOffhandItem();if(off.is(Items.SNOW_BLOCK))count+=off.getCount();
+        return count;
+    }
+    public static boolean snowballCannonNeedsAmmo(ServerPlayer player){return snowballCannonAmmo(player)==0;}
+    private static boolean consumeSnowBlock(ServerPlayer player){
+        for(int slot=0;slot<36;slot++){var stack=player.getInventory().getItem(slot);if(stack.is(Items.SNOW_BLOCK)){
+            stack.shrink(1);player.getInventory().setChanged();return true;
+        }}
+        var off=player.getOffhandItem();if(!off.is(Items.SNOW_BLOCK))return false;
+        off.shrink(1);player.getInventory().setChanged();return true;
+    }
+    private boolean beginSnowballCannon(ServerPlayer player,InteractionHand hand){
+        if(hand==InteractionHand.OFF_HAND&&!game.config().offhandWands||!canFire(player)
+                ||cannonCooldowns.containsKey(player.getUUID()))return false;
+        if(!consumeSnowBlock(player))return false;
+        cannonCooldowns.put(player.getUUID(),5);
+        cannonBursts.add(new Burst(player,false,true));
+        return true;
+    }
+    /** A native snowball owns collision, gravity, particles and one ordinary impact callback. */
+    private static final class CannonSnowball extends Snowball {
+        boolean retired;
+        CannonSnowball(ServerLevel level){super(EntityTypes.SNOWBALL,level);}
+        CannonSnowball(ServerPlayer owner){super(owner.level(),owner,new ItemStack(Items.SNOWBALL));}
+        @Override public boolean shouldBeSaved(){return false;}
+    }
+    private void cannonVolley(ServerPlayer owner,ItemStack weapon){
+        var direction=owner.getLookAngle();
+        var snowball=new CannonSnowball(owner);
+        snowball.setPos(owner.getEyePosition().subtract(direction.scale(.2)));
+        snowball.setDeltaMovement(new Vec3(component(owner,direction.x,2000),component(owner,direction.y,2000),component(owner,direction.z,2000)));
+        orient(snowball);snowball.entityTags().add(CANNON_PROJECTILE_TAG);
+        game.items().markCurrentItemEpoch(snowball);
+        if(owner.level().addFreshEntity(snowball))snowball.applyOnProjectileSpawned(owner.level(),weapon);
+        game.items().timeStop().prepareFrozen(snowball);
+        owner.level().playSound(null,owner.getX(),owner.getY(),owner.getZ(),SoundEvents.SNOWBALL_THROW,SoundSource.MASTER,1,2);
+    }
+    /** Returns true only for this gun; ordinary and genie snowballs retain their native path. */
+    public boolean cannonImpact(Snowball shot,Entity target){
+        if(!shot.entityTags().contains(CANNON_PROJECTILE_TAG))return false;
+        if(!(shot instanceof CannonSnowball cannon)||cannon.retired||!game.items().currentEpoch(shot)
+                ||!(shot.getOwner() instanceof ServerPlayer owner)||!active(owner)||owner.level()!=shot.level()
+                ||!game.items().wands().projectileTarget(owner,target)
+                ||game.items().magic().suppressedAt((ServerLevel)shot.level(),target.position()))return true;
+        var cause=game.items().indirectKills().coldCause(owner,true);
+        var source=game.items().indirectKills().captureDamage(new DamageSource(shot.registryAccess()
+                .lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.FREEZE),shot,owner),cause);
+        target.hurtServer((ServerLevel)shot.level(),source,2);
+        if(target instanceof LivingEntity living)game.items().frost().snowballCannonHit(living,owner,cause);
+        return true;
+    }
     private static Item registerPine() {
         var key = ResourceKey.create(Registries.ITEM, Identifier.parse("skywars2:razorpine"));
         return Registry.register(BuiltInRegistries.ITEM, key, new SimplePolymerItem(
@@ -928,6 +1014,7 @@ public final class LbcShooters {
                 && !(mechanism?game.items().magic().mechanismSuppressed(player):game.items().magic().suppressed(player));
     }
     public boolean use(ServerPlayer player, InteractionHand hand) {
+        if(isSnowballCannon(player.getItemInHand(hand)))return beginSnowballCannon(player,hand);
         if(isBossHelicopter(player.getItemInHand(hand))) return beginBossHelicopter(player,hand);
         if(isHelicopter(player.getItemInHand(hand))) return beginHelicopter(player,hand);
         if(isWoodificator(player.getItemInHand(hand))) return useWoodificator(player,hand);
@@ -968,24 +1055,30 @@ public final class LbcShooters {
             return ticks-1;
         });
         slrCooldowns.values().removeIf(ticks->ticks<=0);
-        if (bursts.isEmpty()) return;
         boolean stopped = game.items().wands().timeStopped();
-        for (var burst : List.copyOf(bursts.values())) {
+        cannonCooldowns.replaceAll((id,ticks)->{
+            var owner=game.server().getPlayerList().getPlayer(id);
+            return owner==null?0:stopped||owner.entityTags().contains("time_stopped")?ticks:ticks-1;
+        });
+        cannonCooldowns.values().removeIf(ticks->ticks<=0);
+        if (bursts.isEmpty()&&cannonBursts.isEmpty()) return;
+        var pending=new java.util.ArrayList<>(bursts.values());pending.addAll(cannonBursts);
+        for (var burst : pending) {
             var owner = burst.owner;
             if (!active(owner)) { forget(owner); continue; }
             if (stopped || owner.entityTags().contains("time_stopped")) continue;
             if (--burst.delay > 0) continue;
-            burst.delay = 2;
+            burst.delay = burst.cannon?1:2;
             if (canFire(owner)) {
                 // (user) Два хвоемёта удваивают очередь без второго расхода боеприпаса.
                 var main=owner.getMainHandItem();
                 var off=owner.getOffhandItem();
-                var mainWeapon=isPine(main)?main.copyWithCount(1):ItemStack.EMPTY;
-                var offWeapon=game.config().offhandWands&&isPine(off)?off.copyWithCount(1):ItemStack.EMPTY;
-                if(!mainWeapon.isEmpty())volley(owner,mainWeapon,burst.best);
-                if(!offWeapon.isEmpty())volley(owner,offWeapon,burst.best);
+                var mainWeapon=(burst.cannon?isSnowballCannon(main):isPine(main))?main.copyWithCount(1):ItemStack.EMPTY;
+                var offWeapon=game.config().offhandWands&&(burst.cannon?isSnowballCannon(off):isPine(off))?off.copyWithCount(1):ItemStack.EMPTY;
+                if(!mainWeapon.isEmpty()){if(burst.cannon)cannonVolley(owner,mainWeapon);else volley(owner,mainWeapon,burst.best);}
+                if(!offWeapon.isEmpty()){if(burst.cannon)cannonVolley(owner,offWeapon);else volley(owner,offWeapon,burst.best);}
             }
-            burst.counter-=4; if (burst.counter < -2) bursts.remove(owner.getUUID());
+            burst.counter-=4; if (burst.counter < -2) {if(burst.cannon)cannonBursts.remove(burst);else bursts.remove(owner.getUUID());}
         }
     }
     public void tickPhantomBursts() {
@@ -1070,6 +1163,12 @@ public final class LbcShooters {
         return (Math.floor(direction * speed) + owner.getRandom().nextInt(601) - 300) * .001;
     }
     public boolean loaded(Entity entity) {
+        if(entity.entityTags().contains(CANNON_PROJECTILE_TAG)){
+            if(!(entity instanceof CannonSnowball shot)||shot.retired||!game.items().currentEpoch(entity)
+                    ||!(shot.getOwner() instanceof ServerPlayer owner)||!active(owner)||owner.level()!=entity.level())entity.discard();
+            else cannonShots.add(shot);
+            return true;
+        }
         if(entity.entityTags().contains(HELICOPTER_PROJECTILE_TAG)) {
             if(!(entity instanceof HelicopterArrow arrow) || arrow.retired || !game.items().currentEpoch(entity)
                     || !(arrow.getOwner() instanceof ServerPlayer owner) || !active(owner) || owner.level()!=entity.level()) entity.discard();
@@ -1098,12 +1197,16 @@ public final class LbcShooters {
         return true;
     }
     public void unloaded(Entity entity) {
+        if(entity instanceof CannonSnowball shot)shot.retired=true;
+        cannonShots.remove(entity);
         if(entity instanceof HelicopterArrow arrow) arrow.retired=true;
         arrows.remove(entity);
         chickens.remove(entity);
         if(entity instanceof LivingEntity living) clearStun(living);
     }
     public boolean canHit(Projectile projectile, Entity target) {
+        if(projectile.entityTags().contains(CANNON_PROJECTILE_TAG))return projectile.getOwner() instanceof ServerPlayer owner
+                &&active(owner)&&owner.level()==projectile.level()&&game.items().wands().projectileTarget(owner,target);
         return !trackedArrow(projectile)
                 || projectile.getOwner() instanceof ServerPlayer owner && !game.isObserver(owner)
                 && game.items().wands().physicalProjectileTarget(projectile, target);
@@ -1122,6 +1225,8 @@ public final class LbcShooters {
     public int burstCount() { return bursts.size(); }
     public int arrowCount() { return arrows.size(); }
     public void forget(ServerPlayer player) {
+        cannonBursts.removeIf(b->b.owner==player);cannonCooldowns.remove(player.getUUID());
+        for(var shot:List.copyOf(cannonShots))if(shot.getOwner()==player){cannonShots.remove(shot);shot.discard();}
         helicopterBursts.remove(player.getUUID());
         bossHelicopterBursts.remove(player.getUUID());
         for(var arrow:List.copyOf(arrows)) if(arrow.entityTags().contains(HELICOPTER_PROJECTILE_TAG) && arrow.getOwner()==player) {
@@ -1138,6 +1243,8 @@ public final class LbcShooters {
         for(var target:List.copyOf(stuns.keySet())) if(target==player || stuns.get(target).owner==player) clearStun(target);
     }
     public void stop() {
+        cannonBursts.clear();cannonCooldowns.clear();
+        var snowballs=List.copyOf(cannonShots);cannonShots.clear();snowballs.forEach(Entity::discard);
         helicopterBursts.clear();
         bossHelicopterBursts.clear();
         for(var job:List.copyOf(woodificatorWork)) job.cancel();

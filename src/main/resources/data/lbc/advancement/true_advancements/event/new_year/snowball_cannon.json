@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:carrot_on_a_stick",
+      "components": {
+        "minecraft:item_model": "lbc:snowball_cannon"
+      }
+    },
+    "title": {
+      "translate": "lbc.adv.event.new_year.snowball_cannon",
+      "color": "white",
+      "italic": false
+    },
+    "description": {
+      "translate": "lbc.adv.event.new_year.snowball_cannon.lore",
+      "color": "aqua",
+      "italic": false
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "lbc:true_advancements/event/new_year/santa_contract",
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

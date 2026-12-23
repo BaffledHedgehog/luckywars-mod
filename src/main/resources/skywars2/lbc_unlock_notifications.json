@@ -428,6 +428,9 @@
     },
     "lbc:true_advancements/event/new_year/santa_contract": {
       "subtitle": "new_skill"
+    },
+    "lbc:true_advancements/event/new_year/snowball_cannon": {
+      "subtitle": "new_kit"
     }
   }
 }

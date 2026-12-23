@@ -214,6 +214,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
             if(game!=null)game.developerTools().gallery().chunkLoaded(level,chunk);
             if(game!=null)game.vanity().chunkLoaded(chunk);
+            if(game!=null)game.items().newYear().snowfall().loaded(level,chunk);
             if (game != null && level == game.maps().level()) game.items().magic().chunkLoaded(chunk);
             if (game != null && level == game.maps().level()) game.items().bedrock().chunkLoaded(chunk);
             if (game != null && level == game.maps().level()) game.items().academy().chunkLoaded(chunk);

@@ -490,7 +490,7 @@ public final class LbcLoadouts {
         if (config.lbcChallenges && profile.lbcChallengeKit == 1 && challengeRewardAvailable(player))
             choices.put("x_kit", List.of(1));
         if (profile.lbcChallenge == 1) choices.put("challenge", List.of(1));
-        if (config.vanillaKits && profile.kit > 0 && profile.kit <= 24 && profile.kit != 19
+        if (config.vanillaKits && profile.kit > 0 && profile.kit <= 25 && profile.kit != 19
                 && OriginalGuiDesign.unlocked(player, "swrg", 3000, profile.kit - 1, profile, config))
             choices.put("swrg_kit", List.of(profile.kit));
         if (config.vanillaSkills && profile.skill > 0 && profile.skill <= 13

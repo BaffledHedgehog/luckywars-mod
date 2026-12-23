@@ -43,5 +43,19 @@
   "lbc.new_year.memcoin_gold": "gold memcoin",
   "case_new_year": "New Year Pandora case",
   "case_new_year.lore": "Festive Pandora rewards",
-  "key_new_year": "New Year Pandora key"
+  "key_new_year": "New Year Pandora key",
+  "new_year.snowball_cannon": "Snowball Cannon",
+  "new_year.snowball_cannon.lore.1": "Fires bursts of snowballs",
+  "new_year.snowball_cannon.lore.2": "Snowballs deal 2 freezing damage and add 1 cold",
+  "new_year.snowball_cannon.lore.3": "Consumes 1 snow block per burst",
+  "new_year.snowball_cannon.lore.4": "A second cannon doubles the shots",
+  "new_year.snowball_cannon.lore.5": "Burst delay: 0.25 s",
+  "lbc.adv.event.new_year.snowball_cannon": "Battle on the Ice",
+  "lbc.adv.event.new_year.snowball_cannon.lore": "Freeze a player with the Snowball Cannon",
+  "new_year.snowman_kit": "Snowman",
+  "new_year.snowman_kit.lore.1": "8 allied snow golem spawn eggs",
+  "new_year.snowman_kit.lore.2": "64 snowballs",
+  "new_year.christmas_snowman_egg": "Allied snow golem spawn egg",
+  "new_year.christmas_snowman_egg.lore": "The golem attacks the nearest enemy player or hostile mob",
+  "new_year.christmas_snowman": "Snowman"
 }

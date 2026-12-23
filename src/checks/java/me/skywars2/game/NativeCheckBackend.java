@@ -4,7 +4,10 @@ package me.skywars2.game;
 public final class NativeCheckBackend implements NativeCheckHooks {
     @Override public void run(GameController game, String suite) {
         try {
-        if((suite.equals("new-year-santa")||suite.equals("santa-contract"))) me.skywars2.game.items.gadgets.SantaContractChecks.run(game);
+        if(suite.equals("snowball-cannon")) SnowballCannonChecks.run(game);
+        else if(suite.equals("christmas-snowman")) ChristmasSnowmanChecks.run(game);
+        else if(suite.equals("new-year-snowfall")) NewYearSnowfallChecks.run(game);
+        else if((suite.equals("new-year-santa")||suite.equals("santa-contract"))) me.skywars2.game.items.gadgets.SantaContractChecks.run(game);
         else if(suite.equals("christmas-donkey")) ChristmasDonkeyChecks.run(game);
         else if(suite.equals("new-year-fallback")) NewYearFallbackChecks.run(game);
         else if(suite.equals("new-year")) NewYearChecks.run(game);

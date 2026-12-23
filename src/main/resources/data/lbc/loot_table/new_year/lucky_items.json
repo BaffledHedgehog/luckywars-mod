@@ -7,6 +7,11 @@
           "type": "minecraft:loot_table",
           "value": "lbc:new_year/santa_contract",
           "weight": 10
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/snowball_cannon_with_snow",
+          "weight": 10
         }
       ]
     }

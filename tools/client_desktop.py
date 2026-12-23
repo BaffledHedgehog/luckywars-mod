@@ -47,7 +47,12 @@ def launch_on_second_desktop(command, **kwargs):
             def collect(hwnd, _):
                 if win32process.GetWindowThreadProcessId(hwnd)[1] != process.pid:
                     return
-                if win32gui.GetClassName(hwnd) in {'GLFW30', 'TkTopLevel'}:
+                # 26.3 uses SDL; ignore its tiny hidden auxiliary windows.
+                rect = win32gui.GetWindowRect(hwnd)
+                kind = win32gui.GetClassName(hwnd)
+                minimum_width = 800 if kind == 'SDL_app' else 300
+                if (kind in {'SDL_app', 'GLFW30', 'TkTopLevel'}
+                        and rect[2] - rect[0] >= minimum_width and rect[3] - rect[1] >= 200):
                     windows.append(hwnd)
 
             win32gui.EnumWindows(collect, None)

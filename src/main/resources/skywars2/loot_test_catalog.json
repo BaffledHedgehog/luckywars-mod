@@ -144,6 +144,7 @@
     "lbc:items/chaotic_potion",
     "lbc:items/chorus_pumpkin",
     "lbc:items/christmas_donkey",
+    "lbc:items/christmas_snowman_egg",
     "lbc:items/compass",
     "lbc:items/conduit_power_potion",
     "lbc:items/confuse_potion",
@@ -721,6 +722,7 @@
     "lbc:items/smoke_grenade__7fd5ea14ef",
     "lbc:items/smoke_grenade__958129b2ae",
     "lbc:items/sniper_crossbow",
+    "lbc:items/snowball_cannon",
     "lbc:items/snus",
     "lbc:items/splash_blindness_potion",
     "lbc:items/splash_conduit_power_potion",
@@ -4481,6 +4483,12 @@
       "generated": false
     },
     {
+      "table": "lbc:items/memcoin",
+      "slot": "custom/2ab7bc739a6918cb6209",
+      "carrier": "minecraft:gold_nugget",
+      "generated": true
+    },
+    {
       "table": "lbc:ported/slab_drop",
       "slot": "custom/2ac203c42039f44f3644",
       "carrier": "skywars2:slab_drop",
@@ -6371,6 +6379,12 @@
       "generated": false
     },
     {
+      "table": "lbc:items/memcoin_silver",
+      "slot": "custom/51e1bd5635fa4ed17e43",
+      "carrier": "minecraft:gold_nugget",
+      "generated": true
+    },
+    {
       "table": "lbc:ported/old_random_portal_drop",
       "slot": "custom/51efffcbfb9ea24ef850",
       "carrier": "skywars2:old_random_portal_drop",
@@ -6789,6 +6803,12 @@
       "slot": "custom/5a75166765002e0ade38",
       "carrier": "skywars2:phd_pill",
       "generated": false
+    },
+    {
+      "table": "lbc:items/memcoin_epic",
+      "slot": "custom/5a82b261c58e72a684fa",
+      "carrier": "minecraft:gold_nugget",
+      "generated": true
     },
     {
       "table": "lbc:items/heavy_slab__5a9448c978",
@@ -7874,6 +7894,12 @@
       "table": "lbc:items/barrier__72b0a7b686",
       "slot": "custom/72b0a7b68659d309ca3c",
       "carrier": "minecraft:barrier",
+      "generated": true
+    },
+    {
+      "table": "lbc:items/christmas_snowman_egg",
+      "slot": "custom/72ca5539987ec44800e7",
+      "carrier": "skywars2:christmas_snowman_egg",
       "generated": true
     },
     {
@@ -9509,6 +9535,12 @@
       "generated": false
     },
     {
+      "table": "lbc:items/memcoin_gold",
+      "slot": "custom/981bb470eafbfe274526",
+      "carrier": "minecraft:gold_nugget",
+      "generated": true
+    },
+    {
       "table": "lbc:helicopter_boss",
       "slot": "custom/9824a040c8cbedc1681f",
       "carrier": "skywars2:boss_helicopter",
@@ -9573,12 +9605,6 @@
       "slot": "custom/9a08bb4842e21ce9e843",
       "carrier": "skywars2:magic_beacon",
       "generated": false
-    },
-    {
-      "table": "lbc:items/memcoin_gold",
-      "slot": "custom/9a70a394aa129aca32b9",
-      "carrier": "minecraft:gold_nugget",
-      "generated": true
     },
     {
       "table": "lbc:items/fragment_sword__9a94b3bb09",
@@ -9854,12 +9880,6 @@
       "table": "lbc:items/repeating_command_block__9fc355d011",
       "slot": "custom/9fc355d011a3365fd6cc",
       "carrier": "minecraft:repeating_command_block",
-      "generated": true
-    },
-    {
-      "table": "lbc:items/memcoin_silver",
-      "slot": "custom/9fcfb296112d601824e5",
-      "carrier": "minecraft:gold_nugget",
       "generated": true
     },
     {
@@ -10329,12 +10349,6 @@
       "slot": "custom/aaff3506074eca696236",
       "carrier": "skywars2:phd_pill",
       "generated": false
-    },
-    {
-      "table": "lbc:items/memcoin_epic",
-      "slot": "custom/ab377fddb850165c6891",
-      "carrier": "minecraft:gold_nugget",
-      "generated": true
     },
     {
       "table": "lbc:ported/slab_drop_old",
@@ -12515,12 +12529,6 @@
       "generated": true
     },
     {
-      "table": "lbc:items/memcoin",
-      "slot": "custom/dc2e81aa51919e882dab",
-      "carrier": "minecraft:gold_nugget",
-      "generated": true
-    },
-    {
       "table": "lbc:ported/summoner_skeletons",
       "slot": "custom/dc392069b7076e0fd4cc",
       "carrier": "skywars2:summoner_skeletons",
@@ -13604,6 +13612,12 @@
       "table": "lbc:items/poison_dart",
       "slot": "custom/f4fd51377083510cbb62",
       "carrier": "minecraft:snowball",
+      "generated": true
+    },
+    {
+      "table": "lbc:items/snowball_cannon",
+      "slot": "custom/f50401ed813a7cba9ef9",
+      "carrier": "skywars2:snowball_cannon",
       "generated": true
     },
     {
@@ -14921,6 +14935,7 @@
     "lbc:items/chaotic_potion",
     "lbc:items/chorus_pumpkin",
     "lbc:items/christmas_donkey",
+    "lbc:items/christmas_snowman_egg",
     "lbc:items/compass",
     "lbc:items/conduit_power_potion",
     "lbc:items/confuse_potion",
@@ -15498,6 +15513,7 @@
     "lbc:items/smoke_grenade__7fd5ea14ef",
     "lbc:items/smoke_grenade__958129b2ae",
     "lbc:items/sniper_crossbow",
+    "lbc:items/snowball_cannon",
     "lbc:items/snus",
     "lbc:items/splash_blindness_potion",
     "lbc:items/splash_conduit_power_potion",
@@ -16997,5 +17013,5 @@
     "lbc:white_arrow",
     "lbc:wtf_item"
   ],
-  "all_item_manifest_sha256": "750d99228156217cce0a3e83eaec04d61be239fec699192e857f9c3b58b068cf"
+  "all_item_manifest_sha256": "e4d4d9809758d3a4206d5abf547e8ae517603073068ff82ddff7b39b886b76fe"
 }

@@ -176,6 +176,12 @@ def build():
         if isinstance(name, list):
             name = next((part for part in name if isinstance(part, dict) and 'translate' in part), None)
         value = name.get('translate') if isinstance(name, dict) else None
+        # Scoped translations must not rename already published item commands.
+        scoped_names = {f'lbc.new_year.{kind}': kind for kind in
+                        ('memcoin', 'memcoin_silver', 'memcoin_epic', 'memcoin_gold')}
+        scoped_names.update({'new_year.snowball_cannon': 'snowball_cannon',
+                             'new_year.christmas_snowman_egg': 'christmas_snowman_egg'})
+        value = scoped_names.get(value, value)
         value = value or row['identity'].get('minecraft:item_model') or row['identity']['carrier']
         value = value.removeprefix('lbc:').removeprefix('skywars2:').removeprefix('minecraft:')
         return re.sub('[^a-z0-9_.-]+', '_', value.lower()).strip('_') or 'item'

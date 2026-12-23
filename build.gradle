@@ -77,6 +77,7 @@ processResources {
     include 'data/lbc/painting_variant/*.json'
     include 'data/lbc/loot_table/new_year/**', 'data/lbc/loot_table/kit/christmas_donkey.json'
     include 'data/swrg/loot_table/gui/page/**/*_new_year.json'
+    include 'data/swrg/loot_table/gui/page/3000/24.json', 'data/swrg/loot_table/game/kit/christmas_snowman.json'
     include 'data/lbc/function/atlas_glitch/load.mcfunction'
     include 'data/minecraft/tags/function/load.json', 'data/minecraft/tags/timeline/universal.json'
     // Vanilla pause-menu entry; the dialog itself is covered by data/skywars2/**.

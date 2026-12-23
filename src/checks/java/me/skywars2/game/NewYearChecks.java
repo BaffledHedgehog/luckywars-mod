@@ -33,7 +33,9 @@ public final class NewYearChecks {
                         if(ItemData.intValue(stack,"new_year_memcoin",0)>0){currency++;require(stack.getCount()==1,"separate currency slots");}else other++;
                     }
                     if(!state.is(Blocks.CHEST))require(currency>=1&&currency<=10&&other==1,"native shulker contains1..10coins+one superkit item");
-                    else require(other>=2&&other<=11,"native chest contains1..10items+guaranteed contract");
+                    else {require(other>=2&&other<=14,"native chest contains1..10items+complete themed reward");
+                        boolean themed=false;for(int slot=0;slot<box.getContainerSize();slot++){var stack=box.getItem(slot);themed|=ItemData.intValue(stack,"santa_contract",0)==1||ItemData.intValue(stack,"snowball_cannon",0)==1;}
+                        require(themed,"native chest guarantees a New Year item rather than random ammunition");}
                 }else if(!state.isAir()&&!state.is(Blocks.SPRUCE_LOG)&&!state.is(Blocks.SPRUCE_LEAVES))ornaments++;
             }
             require(ornaments>=10&&ornaments<=20&&boxes>=3&&boxes<=6,"10..20edge ornaments and3..6gifts");

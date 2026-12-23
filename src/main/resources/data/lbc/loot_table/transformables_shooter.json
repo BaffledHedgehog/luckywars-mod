@@ -62,6 +62,11 @@
           "value": "lbc:item_defs/lbc/woodificator__c002a5165d89",
           "weight": 10,
           "quality": 8
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/snowball_cannon_with_snow",
+          "weight": 1
         }
       ]
     }

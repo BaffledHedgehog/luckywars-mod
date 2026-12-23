@@ -5357,11 +5357,36 @@
           "slot": 24,
           "sources": [
             {
-              "itemModifier": "swrg:select",
-              "sourceLine": 51,
-              "condition": null
+              "sourceLootTable": "swrg:gui/page/3000/24"
+            },
+            {
+              "itemModifier": "swrg:select"
             }
-          ]
+          ],
+          "nativeAddition": "new_year_snowman",
+          "lockedVariants": [
+            {
+              "item": "minecraft:repeating_command_block",
+              "components": {
+                "minecraft:item_model": "lbc:locked"
+              },
+              "conditions": {
+                "tags": [],
+                "advancements": {
+                  "lbc:true_advancements/event/new_year/snowball_cannon": false
+                }
+              },
+              "modifiers": [
+                "swrg:locked/new_year_snowball_cannon"
+              ]
+            }
+          ],
+          "unlockConditions": {
+            "tags": [],
+            "advancements": {
+              "lbc:true_advancements/event/new_year/snowball_cannon": true
+            }
+          }
         },
         {
           "slot": 25,
@@ -33519,6 +33544,49 @@
               {
                 "literalComponent": {
                   "translate": "open_case_skill_normal",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          }
+        ]
+      }
+    },
+    {
+      "modifierId": "swrg:locked/new_year_snowball_cannon",
+      "sourceComponentBindings": {
+        "name": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.locked",
+                  "color": "red",
+                  "bold": true,
+                  "italic": false
+                }
+              }
+            ]
+          }
+        ],
+        "lore": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.for_open",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          },
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "lbc.adv.event.new_year.snowball_cannon",
                   "color": "red"
                 }
               }

@@ -342,7 +342,7 @@ public final class GameMenus {
     }
 
     private void renderKits(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
-        for (int id = 1; id <= 24; id++) {
+        for (int id = 1; id <= 25; id++) {
             int kit = id;
             int sourceSlot = id - 1;
             if (id == 19)
@@ -354,6 +354,7 @@ public final class GameMenus {
                         case 21 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.eat_halloween_food.lore"));
                         case 22 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.halloween_mace.lore"));
                         case 23 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.upgraded_wind_wand.lore"));
+                        case 24 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.new_year.snowball_cannon.lore"));
                         default -> {}
                     }
                     return;

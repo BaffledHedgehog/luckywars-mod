@@ -24,6 +24,8 @@ import net.minecraft.sounds.SoundSource;
 /** Bounded festive map preparation and physical currency; existing loot/PlayerStore own rewards. */
 public final class LbcNewYearEvent {
     private final GameController game;
+    private final LbcNewYearSnowfall snowfall;
+    public LbcNewYearSnowfall snowfall(){return snowfall;}
     private final List<BlockPos> trees=new ArrayList<>();
     private int remaining;
     private boolean started,prepared;
@@ -38,7 +40,7 @@ public final class LbcNewYearEvent {
     private boolean scanInitialized;
     private void releaseFallback(){if(fallbackTickets!=null){fallbackTickets.close();fallbackTickets=null;}fallbackPoint=null;}
     public void beginGeneration(){
-        releaseFallback();remaining=0;started=false;prepared=false;scanInitialized=false;trees.clear();areas=List.of();
+        snowfall.stop();releaseFallback();remaining=0;started=false;prepared=false;scanInitialized=false;trees.clear();areas=List.of();
         areaIndex=columnIndex=0;scanArea=-1;fallbackSpawn=fallbackDirection=fallbackGrid=0;fallbackRadius=16;
     }
     public boolean prepareMap(){
@@ -116,20 +118,21 @@ public final class LbcNewYearEvent {
     public boolean awayFromCages(BlockPos at){
         return game.maps().spawns().stream().allMatch(s->{double dx=s.position().x-at.getX(),dz=s.position().z-at.getZ();return dx*dx+dz*dz>=100;});
     }
-    public LbcNewYearEvent(GameController game){this.game=game;}
+    public LbcNewYearEvent(GameController game){this.game=game;this.snowfall=new LbcNewYearSnowfall(game);}
     public int treeCount(){return trees.size();}
     public List<BlockPos> treePositions(){return List.copyOf(trees);}
     public void start(){
         if(!game.config().eventNewYear)return;
         if(trees.isEmpty())beginGeneration();
-        started=true;
+        started=true;snowfall.start();
         for(var player:game.server().getPlayerList().getPlayers()){
             game.items().mana().award(player,"lbc:true_advancements/event/new_year");
             LbcOverload.notifySound(player,"lbcsounds.new_year_start",SoundSource.MASTER,1,1);
         }
     }
-    public void stop(){releaseFallback();remaining=0;started=false;}
+    public void stop(){snowfall.stop();releaseFallback();remaining=0;started=false;}
     public void tick(){
+        snowfall.tick();
         if(game.config().eventNewYear&&game.server().getTickCount()%20==0){
             var root=game.server().getAdvancements().get(net.minecraft.resources.Identifier.parse("lbc:true_advancements/event/new_year"));
             if(root!=null)for(var player:game.server().getPlayerList().getPlayers())
@@ -199,7 +202,11 @@ public final class LbcNewYearEvent {
             String table=chest?"lbc:uniform/custom":"lbc:new_year/"+coinName(random.nextInt(1111));
             box.setItem(slots.get(n),one(level,at,table));
         }
-        box.setItem(slots.get(count),one(level,at,chest?"lbc:new_year/santa_contract":"lbc:new_year/super_kit_items"));
+        if(chest){
+            // Keep the entire themed drop, including a cannon's three ammunition stacks.
+            for(var stack:game.lbc().rollTable(level,at,null,"lbc:new_year/lucky_items"))
+                box.setItem(slots.get(count++),stack.copy());
+        }else box.setItem(slots.get(count),one(level,at,"lbc:new_year/super_kit_items"));
         box.setChanged();
     }
     public static String coinName(int roll){
