@@ -561,6 +561,7 @@
     "lbc:items/netherite_shovel",
     "lbc:items/netherite_sword",
     "lbc:items/neutral_wand__308fdab8fa",
+    "lbc:items/new_year.father_frost_staff",
     "lbc:items/not_a_slab",
     "lbc:items/not_a_slab_imba",
     "lbc:items/not_decaying_slab__5055b13aed",
@@ -8590,6 +8591,12 @@
       "generated": false
     },
     {
+      "table": "lbc:items/new_year.father_frost_staff",
+      "slot": "custom/860f0c3ba1301d6007b6",
+      "carrier": "skywars2:father_frost_staff",
+      "generated": true
+    },
+    {
       "table": "lbc:ported/helicopter_encounter",
       "slot": "custom/86395ab7203bee440a3c",
       "carrier": "skywars2:helicopter_encounter",
@@ -15124,6 +15131,7 @@
     "lbc:items/netherite_shovel",
     "lbc:items/netherite_sword",
     "lbc:items/neutral_wand__308fdab8fa",
+    "lbc:items/new_year.father_frost_staff",
     "lbc:items/not_a_slab",
     "lbc:items/not_a_slab_imba",
     "lbc:items/not_decaying_slab__5055b13aed",
@@ -16782,5 +16790,5 @@
     "lbc:white_arrow",
     "lbc:wtf_item"
   ],
-  "all_item_manifest_sha256": "69adec64fe8c2890bcef108265de7a2be88c6e15e3afc6ab5761d1ace8c6d68a"
+  "all_item_manifest_sha256": "40b226e39dde4ba06aebcae90bdf3a1a13a08602a4d16ec7a17e4e2ee16f41ee"
 }

@@ -59,5 +59,10 @@
   "new_year.christmas_snowman_egg.lore": "Снеговик атакует ближайшего вражеского игрока или злого моба",
   "new_year.christmas_snowman": "Снеговик",
   "new_year.snowball_cannon.cold_damage": "Урон холодом",
-  "new_year.snowball_cannon.in_burst": " (в очереди)"
+  "new_year.snowball_cannon.in_burst": " (в очереди)",
+  "new_year.father_frost_staff": "Посох Деда Мороза",
+  "new_year.father_frost_staff.lore": "Мгновенно замораживает противника на 1 секунду без накопления холода",
+  "lbc.adv.event.new_year.father_frost_staff": "А сейчас, холодно?",
+  "lbc.adv.event.new_year.father_frost_staff.lore": "Заморозьте игрока с помощью посоха деда мороза",
+  "win_effect_north_pole": "Северный Полюс"
 }

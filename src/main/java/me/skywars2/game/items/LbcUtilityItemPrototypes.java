@@ -117,6 +117,8 @@ public final class LbcUtilityItemPrototypes {
         else if(carrier==Items.IRON_SWORD)p.sword(ToolMaterial.IRON,3,-2.4f);
         else if(carrier==Items.GOLDEN_SWORD)p.sword(ToolMaterial.GOLD,3,-2.4f);
         else if(carrier==Items.NETHERITE_SWORD)p.sword(ToolMaterial.NETHERITE,3,-2.4f).fireResistant();
+        // Exact vanilla 26.3 netherite spear factory, including both native attack modes and holder-bound components.
+        else if(carrier==Items.NETHERITE_SPEAR)p.spear(ToolMaterial.NETHERITE,1.15f,1.2f,.4f,2.5f,9,5.5f,5.1f,8.75f,4.6f).fireResistant();
         else if(carrier==Items.SHIELD)p.durability(336).component(DataComponents.BANNER_PATTERNS,net.minecraft.world.level.block.entity.BannerPatternLayers.EMPTY)
                 .repairable(net.minecraft.tags.ItemTags.WOODEN_TOOL_MATERIALS).equippableUnswappable(net.minecraft.world.entity.EquipmentSlot.OFFHAND)
                 .delayedComponent(DataComponents.BLOCKS_ATTACKS,lookup->new BlocksAttacks(.25f,1,

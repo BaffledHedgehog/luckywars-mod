@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:netherite_spear",
+      "components": {
+        "minecraft:item_model": "lbc:father_frost_staff"
+      }
+    },
+    "title": {
+      "translate": "lbc.adv.event.new_year.father_frost_staff",
+      "color": "white",
+      "italic": false
+    },
+    "description": {
+      "translate": "lbc.adv.event.new_year.father_frost_staff.lore",
+      "color": "green",
+      "italic": false
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "lbc:true_advancements/event/new_year/snowball_cannon",
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

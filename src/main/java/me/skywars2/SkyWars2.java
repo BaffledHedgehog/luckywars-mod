@@ -118,6 +118,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
         MatchEvents.registerAirdropTicket();
         LbcPortalDrops.registerTicket();
         me.skywars2.game.items.wands.LbcBlaze.registerTrialTicket();
+        me.skywars2.game.items.weapons.melee.LbcFatherFrostStaff.register();
         LbcItems.register();
         me.skywars2.game.modes.legacy.TrueLegacyRules.registerItemProjection();
         LbcPortalDropItem.register();

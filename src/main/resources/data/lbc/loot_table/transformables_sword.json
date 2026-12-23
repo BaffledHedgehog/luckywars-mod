@@ -104,6 +104,12 @@
           "type": "minecraft:loot_table",
           "value": "lbc:ported/piston_sword",
           "weight": 10
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/father_frost_staff",
+          "weight": 10,
+          "quality": 5
         }
       ]
     }

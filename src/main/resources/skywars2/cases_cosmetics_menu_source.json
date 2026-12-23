@@ -1621,6 +1621,18 @@
       {
         "slot": 25,
         "table": "swrg:gui/reset"
+      },
+      {
+        "slot": 2,
+        "gate": "lbc:true_advancements/event/new_year/father_frost_staff",
+        "owned": true,
+        "table": "swrg:gui/page/7400/3"
+      },
+      {
+        "slot": 2,
+        "gate": "lbc:true_advancements/event/new_year/father_frost_staff",
+        "owned": false,
+        "literal": "minecraft:repeating_command_block[minecraft:item_model=\"lbc:locked\"]"
       }
     ],
     "7500": [

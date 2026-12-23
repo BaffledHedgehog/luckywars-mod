@@ -7,6 +7,7 @@ import me.skywars2.game.combat.LbcDamage;
 import me.skywars2.game.combat.LbcIndirectKills;
 import me.skywars2.game.combat.LbcSpellSource;
 import me.skywars2.game.combat.MatchDamageSources;
+import me.skywars2.game.effects.LbcFrost;
 import me.skywars2.game.effects.magic.LbcOverload;
 import me.skywars2.game.entities.drones.LbcFpvDrone;
 import me.skywars2.game.gui.hud.LbcNameplates;
@@ -16,10 +17,13 @@ import me.skywars2.game.items.wands.LbcStonekivi;
 import me.skywars2.game.match.checkpoints.MatchAuthorityCheckpoint;
 import me.skywars2.game.match.checkpoints.MatchQueuedWorkCheckpoint;
 import me.skywars2.game.match.checkpoints.MatchSpellCheckpoint;
+import me.skywars2.game.modes.bedwars.LbcBedwarsRoleGuards;
 import me.skywars2.game.players.PlayerStore;
 import me.skywars2.game.players.PlayerStore.Profile;
+import me.skywars2.game.world.maps.MapManager;
 import me.skywars2.game.world.terrain.EffectTerrain;
 import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.TagParser;
@@ -37,7 +41,10 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.*;
 
@@ -62,6 +69,17 @@ public final class LbcCosmetics {
     private static final TagKey<Block> TANNER=TagKey.create(Registries.BLOCK,Identifier.parse("minecraft:tannerkivi"));
     private static final TagKey<net.minecraft.world.entity.EntityType<?>> MOBS=TagKey.create(Registries.ENTITY_TYPE,Identifier.parse("minecraft:mobs"));
     private static final String ACTOR="skywars2.cosmetic";
+    private static final int NORTH_POLE=3;
+    private static final String NORTH_POLE_ADVANCEMENT="lbc:true_advancements/event/new_year/father_frost_staff";
+    private static final Identifier ICE_CRYSTAL_MODEL=Identifier.parse("lbc:ice_crystal_small");
+    private static final EntityTypeTest<Entity,Mob> NORTH_POLE_MOBS=EntityTypeTest.forClass(Mob.class);
+    private static final List<BlockState> WINTER_BLOCKS=List.of(Blocks.SNOW_BLOCK.defaultBlockState(),
+            Blocks.POWDER_SNOW.defaultBlockState(),Blocks.ICE.defaultBlockState(),
+            Blocks.BLUE_ICE.defaultBlockState(),Blocks.PACKED_ICE.defaultBlockState());
+    private static final int ARENA_FIRST_CHUNK=(-MapManager.OUTER_ARENA_LIMIT)>>4;
+    private static final int ARENA_CHUNK_WIDTH=(MapManager.OUTER_ARENA_LIMIT>>4)-ARENA_FIRST_CHUNK+1;
+    private static final int CRYSTAL_CELLS_PER_TICK=24;
+    private record CrystalFill(BoundingBox bounds,long cursor){}
     private static final String[] SOUNDS={"entity.piglin.hurt","entity.zombie.hurt","entity.witch.celebrate","entity.bee.death","entity.horse.death","entity.chicken.death","entity.pig.death","entity.wolf.growl","entity.villager.death","entity.vindicator.death","entity.lightning_bolt.thunder","entity.ender_dragon.ambient","entity.ghast.hurt"};
     private static final String[] SUFFIX={"","★","۞","♛","♔","♠","♣","♥","♦","♪","☉","20㎝","☠","卍","✟","❤","🤩","\uE186","\uE187","\uE188","\uE189","\uE190","\uE191","\uE192","\uE193","\uE194","\uE195","\uE207","\uE208","\uE209"};
     private static final DyeColor[] RAINBOW={DyeColor.RED,DyeColor.YELLOW,DyeColor.GREEN,DyeColor.BLUE,DyeColor.PURPLE};
@@ -83,7 +101,12 @@ public final class LbcCosmetics {
             case SOUND -> id<=13?"swrg.sound"+id:null;
             case CAGE -> id<=20?"swrg.bars"+id:null;
             case SUFFIX -> id<=26?"swrg:rewards/suffix_"+id:id<=29?"swrg:rewards/turnir/trophy"+(id-26):null;
-            case WIN -> id==1?"lbc:true_advancements/event/pumpkin_sword":id==2?"swrg:rewards/turnir/trophy1":null;
+            case WIN -> switch(id){
+                case 1->"lbc:true_advancements/event/pumpkin_sword";
+                case 2->"swrg:rewards/turnir/trophy1";
+                case NORTH_POLE->NORTH_POLE_ADVANCEMENT;
+                default->null;
+            };
             case KILL -> id==1?"lbc:true_advancements/event/soulcorrupt_wand_upgraded":id==2?"lbc:true_advancements/event/soulhunter_mace":id==3?"swrg:rewards/turnir/killer":null;
         };
     }
@@ -187,15 +210,26 @@ public final class LbcCosmetics {
     public boolean winner(ServerPlayer winner,int sourceTicker){
         if(restoring||!policy.winner(winner))return false;int id=choice(winner,Kind.WIN);if(id==0)return false;
         var cause=game.items().indirectKills().wildCause(winner);var level=(ServerLevel)winner.level();
-        if(id==1){for(int n=0;n<5;n++){var job=new Job(winner,level,winner.position(),cause,Effect.PUMPKIN);job.spreadCenter=Vec3.ZERO;job.spreadRange=190;job.spreading=true;enqueue(job);}sound(level,winner.position(),"minecraft:lbcsounds.halloween",.7f,0,0,.7f);}
+        if(id==NORTH_POLE){
+            if(level!=game.maps().level()||!policy.postgame(game.items().epoch()))return false;
+            if(jobs.stream().anyMatch(job->job.effect==Effect.NORTH_POLE&&job.active()))return true;
+            var job=new Job(winner,level,winner.position(),cause,Effect.NORTH_POLE);
+            int x=(winner.blockPosition().getX()>>4)-ARENA_FIRST_CHUNK;
+            int z=(winner.blockPosition().getZ()>>4)-ARENA_FIRST_CHUNK;
+            job.cursor=Math.floorMod(x+z*ARENA_CHUNK_WIDTH,ARENA_CHUNK_WIDTH*ARENA_CHUNK_WIDTH);
+            enqueue(job);
+            sound(level,winner.position(),"minecraft:lbcsounds.snow_wand",2,.8f,0,0);
+        }
+        else if(id==1){for(int n=0;n<5;n++){var job=new Job(winner,level,winner.position(),cause,Effect.PUMPKIN);job.spreadCenter=Vec3.ZERO;job.spreadRange=190;job.spreading=true;enqueue(job);}sound(level,winner.position(),"minecraft:lbcsounds.halloween",.7f,0,0,.7f);}
         else {var job=new Job(winner,level,winner.position(),cause,Effect.WINNER);job.age=Math.floorMod(sourceTicker,60);enqueue(job);}return true;
     }
-    private enum Effect { DROPS,SOUL,BLOOD,HAMMER,PUMPKIN,WINNER,SWORD,FILL }
+    private enum Effect { DROPS,SOUL,BLOOD,HAMMER,PUMPKIN,WINNER,SWORD,FILL,NORTH_POLE }
     private void enqueue(Job job){jobs.add(job);game.items().stonekivi().queuedWork(job);}
     private final class Job implements LbcStonekivi.Work {
         ServerPlayer author;final ServerLevel level;final LbcIndirectKills.Owner cause;final String epoch;final Effect effect;
         Vec3 at,direction=Vec3.ZERO,spreadCenter=Vec3.ZERO;Entity display;List<DropBody> drops=List.of();
         List<BlockPos> cells=List.of();BlockState fill;TagKey<Block> replace;Job dependency;
+        Set<BlockPos> crystals=Set.of();CrystalFill crystalFill;
         int due,age,selected,cursor,stage,spreadRange,spreadAttempts,spreadY=Integer.MIN_VALUE;long rng;
         boolean closed,spreading,impact,postgame,air1,air2;Vec3 candidate;
         Job(ServerPlayer author,ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause,Effect effect){
@@ -203,7 +237,8 @@ public final class LbcCosmetics {
         }
         Job(ServerPlayer author,ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause,Effect effect,long seed){
             this.author=author;this.level=level;this.at=at;this.cause=cause;this.effect=effect;epoch=game.items().epoch();
-            due=game.server().getTickCount();rng=seed;postgame=effect==Effect.PUMPKIN||effect==Effect.WINNER||effect==Effect.SWORD;
+            due=game.server().getTickCount();rng=seed;postgame=effect==Effect.PUMPKIN||effect==Effect.WINNER||effect==Effect.SWORD||effect==Effect.NORTH_POLE;
+            if(effect==Effect.NORTH_POLE)crystals=new HashSet<>();
             if(effect==Effect.SOUL||effect==Effect.BLOOD||effect==Effect.HAMMER||effect==Effect.SWORD)age=1;
         }
         long next(){rng+=0x9E3779B97F4A7C15L;long z=rng;z=(z^(z>>>30))*0xBF58476D1CE4E5B9L;z=(z^(z>>>27))*0x94D049BB133111EBL;return z^(z>>>31);}
@@ -219,7 +254,8 @@ public final class LbcCosmetics {
         public boolean step(){
             if(restoring)return false;callbacks++;game.items().stonekivi().beginNativeWork();
             try{
-                if(!active()){cancel();return true;}if(!ready())return false;if(!loaded(at))return false;
+                if(!active()){cancel();return true;}if(!ready())return false;
+                if(effect!=Effect.NORTH_POLE&&!loaded(at))return false;
                 if(display!=null&&display.isRemoved()){
                     if(display.getRemovalReason()==Entity.RemovalReason.UNLOADED_TO_CHUNK)return false;cancel();return true;
                 }
@@ -227,6 +263,7 @@ public final class LbcCosmetics {
                 boolean finished=switch(effect){
                     case DROPS->dropActors();case SOUL->soul();case BLOOD->blood();case HAMMER->hammer();
                     case PUMPKIN->pumpkin();case WINNER->goldWinner();case SWORD->sword();case FILL->fill();
+                    case NORTH_POLE->northPole();
                 };
                 if(finished){cancel();return true;}return false;
             }finally{game.items().stonekivi().endNativeWork();callbacks--;}
@@ -345,6 +382,123 @@ public final class LbcCosmetics {
                 var current=level.getBlockState(pos);if((replace==null||current.is(replace))&&policy.admittedCell(author,level,pos))policy.write(author,level,pos,fill,cause);cursor++;
             }return cursor==cells.size();
         }
+        boolean northPole(){
+            if(level!=game.maps().level())return true;
+            // The match removes the lobby overlay before play and stops these jobs before placing it again.
+            // A local packet per viewer keeps the storm immediate even on a warm map.
+            for(var viewer:level.players()){
+                var eyes=LbcFpvDrone.viewpoint(viewer).add(0,4,0);
+                level.sendParticles(viewer,ParticleTypes.SNOWFLAKE,false,false,
+                        eyes.x,eyes.y,eyes.z,64,5,2.5,5,.35);
+            }
+            long deadline=System.nanoTime()+1_500_000L;
+            int crystalCells=crystalFill==null?0:advanceCrystals(CRYSTAL_CELLS_PER_TICK);
+            // Start around the victory viewpoint, then spread over the entire arena.
+            // The odd stride visits each position on the 64x64 chunk grid before repeating.
+            var nearby=BlockPos.containing(at);
+            var nearChunk=level.getChunkSource().getChunkNow(nearby.getX()>>4,nearby.getZ()>>4);
+            if(nearChunk!=null){
+                if(crystalFill==null&&crystalCells<CRYSTAL_CELLS_PER_TICK&&queueCrystals(nearChunk)){
+                    crystalCells+=advanceCrystals(CRYSTAL_CELLS_PER_TICK-crystalCells);
+                }
+                for(int n=0;n<12&&System.nanoTime()<deadline;n++)winterColumn(nearChunk);
+            }
+            for(int probes=0;probes<64&&System.nanoTime()<deadline;probes++){
+                int x=ARENA_FIRST_CHUNK+cursor%ARENA_CHUNK_WIDTH;
+                int z=ARENA_FIRST_CHUNK+cursor/ARENA_CHUNK_WIDTH;
+                cursor=(cursor+131)%(ARENA_CHUNK_WIDTH*ARENA_CHUNK_WIDTH);
+                var chunk=level.getChunkSource().getChunkNow(x,z);
+                if(chunk==null)continue;
+                if(crystalFill==null&&crystalCells<CRYSTAL_CELLS_PER_TICK&&queueCrystals(chunk)){
+                    crystalCells+=advanceCrystals(CRYSTAL_CELLS_PER_TICK-crystalCells);
+                }
+                for(int n=0;n<8&&System.nanoTime()<deadline;n++)winterColumn(chunk);
+            }
+            nextTick();return false;
+        }
+        void winterColumn(LevelChunk chunk){
+            int x=chunk.getPos().getMinBlockX()+random(16),z=chunk.getPos().getMinBlockZ()+random(16);
+            int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
+            var surface=new BlockPos(x,top,z);
+            if(!MapManager.insideArena(surface)||top<level.getMinY()||top>level.getMaxY())return;
+            var current=chunk.getBlockState(surface);
+            if(current.isAir())return;
+            var snow=current.is(Blocks.SNOW)?surface:surface.above();
+            int layers=current.is(Blocks.SNOW)?current.getValue(SnowLayerBlock.LAYERS):0;
+            if(layers<8){
+                var wanted=Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,Math.min(8,layers+2));
+                if(policy.admittedCell(author,level,snow)&&wanted.canSurvive(level,snow))policy.write(author,level,snow,wanted,cause);
+            }
+            // Every non-air state can be selected, including ordinary blocks that have no vanilla random tick.
+            // Bias some ticks toward exposed terrain so the visible island changes first.
+            var target=switch(random(3)){
+                case 0->current.is(Blocks.SNOW)?surface.below():surface;
+                case 1->surface.below(random(8));
+                default->new BlockPos(x,level.getMinY()+random(top-level.getMinY()+1),z);
+            };
+            if(!crystals.contains(target)&&policy.admittedCell(author,level,target)){
+                var wanted=WINTER_BLOCKS.get(random(WINTER_BLOCKS.size()));
+                var prior=chunk.getBlockState(target);
+                if(!prior.isAir()&&prior!=wanted)policy.write(author,level,target,wanted,cause);
+            }
+        }
+        boolean queueCrystals(LevelChunk chunk){
+            var area=new AABB(chunk.getPos().getMinBlockX(),level.getMinY(),chunk.getPos().getMinBlockZ(),
+                    chunk.getPos().getMaxBlockX()+1,level.getMaxY()+1,chunk.getPos().getMaxBlockZ()+1);
+            var mobs=new ArrayList<Mob>(2);
+            level.getEntities(NORTH_POLE_MOBS,area,mob->mob.isAlive()&&mob.chunkPosition().equals(chunk.getPos())
+                    &&MapManager.insideArena(mob.blockPosition())&&policy.admittedCell(author,level,mob.blockPosition())
+                    &&LbcBedwarsRoleGuards.affectable(mob),mobs,2);
+            for(var mob:mobs){
+                var bounds=LbcFrost.enclosureBounds(mob,mob.blockPosition());
+                var first=new BlockPos(bounds.minX(),bounds.minY(),bounds.minZ());
+                var last=new BlockPos(bounds.maxX(),bounds.maxY(),bounds.maxZ());
+                if(!MapManager.insideArena(first)||!MapManager.insideArena(last)
+                        ||!policy.admittedCell(author,level,first)||!policy.admittedCell(author,level,last))continue;
+                if(!resident(bounds))continue;
+                game.items().frost().clear(mob);
+                crystalFill=new CrystalFill(bounds,0);
+                mob.discard();
+                return true;
+            }
+            return false;
+        }
+        boolean resident(BoundingBox bounds){
+            for(int x=bounds.minX()>>4;x<=bounds.maxX()>>4;x++)
+                for(int z=bounds.minZ()>>4;z<=bounds.maxZ()>>4;z++)
+                    if(level.getChunkSource().getChunkNow(x,z)==null)return false;
+            return true;
+        }
+        int advanceCrystals(int allowance){
+            var fill=crystalFill;var bounds=fill.bounds();
+            long size=(long)bounds.getXSpan()*bounds.getYSpan()*bounds.getZSpan();
+            long index=fill.cursor();int processed=0;
+            while(index<size&&processed<allowance){
+                long row=index/bounds.getXSpan();
+                var pos=new BlockPos(bounds.minX()+(int)(index%bounds.getXSpan()),
+                        bounds.minY()+(int)(row%bounds.getYSpan()),bounds.minZ()+(int)(row/bounds.getYSpan()));
+                if(!crystals.contains(pos)&&!crystallize(pos)){crystalFill=null;return processed;}
+                index++;processed++;
+            }
+            crystalFill=index<size?new CrystalFill(bounds,index):null;
+            return processed;
+        }
+        boolean crystallize(BlockPos pos){
+            if(level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)==null
+                    ||!policy.admittedCell(author,level,pos))return false;
+            var visual=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,level);
+            var stack=new ItemStack(Items.REPEATING_COMMAND_BLOCK);
+            stack.set(DataComponents.ITEM_MODEL,ICE_CRYSTAL_MODEL);
+            visual.setItemStack(stack);
+            visual.setNoGravity(true);
+            visual.setPos(Vec3.atCenterOf(pos));
+            if(!publish(visual,cause))return false;
+            if(policy.write(author,level,pos,Blocks.BARRIER.defaultBlockState(),cause)){
+                crystals.add(pos);
+                return true;
+            }
+            nativeActors.remove(visual.getUUID());visual.discard();return false;
+        }
         public void cancel(){closed=true;jobs.remove(this);if(display!=null){nativeActors.remove(display.getUUID());display.discard();display=null;}}
         public MatchQueuedWorkCheckpoint.Image checkpoint(MatchQueuedWorkCheckpoint.Graph graph){
             boundary();var owner=graph.links.key(author);var body=display==null?null:graph.links.key(display);if(dependency!=null)graph.capture(dependency);
@@ -352,10 +506,12 @@ public final class LbcCosmetics {
             int savedAge=age,savedSelected=selected,savedCursor=cursor,savedStage=stage,savedRange=spreadRange;long savedRng=rng;
             int savedSpreadY=spreadY,savedAttempts=spreadAttempts;boolean savedAir1=air1,savedAir2=air2;
             boolean savedClosed=closed,savedSpreading=spreading,savedImpact=impact,savedPostgame=postgame;var clock=new MatchAuthorityCheckpoint.Clock(game,due,0);
+            var savedCrystals=Set.copyOf(crystals);var savedCrystalFill=crystalFill;
             return links->{boundary();MatchAuthorityCheckpoint.world(game,level);var rebound=(ServerPlayer)links.get(owner);var reboundBody=body==null?null:links.get(body);
                 return ()->{author=rebound;display=reboundBody;at=savedAt;direction=savedDirection;spreadCenter=savedCenter;candidate=savedCandidate;cells=savedCells;drops=savedDrops;dependency=savedDependency;
                     age=savedAge;selected=savedSelected;cursor=savedCursor;stage=savedStage;spreadRange=savedRange;rng=savedRng;closed=savedClosed;spreading=savedSpreading;impact=savedImpact;postgame=savedPostgame;due=clock.last(game);
-                    spreadY=savedSpreadY;spreadAttempts=savedAttempts;air1=savedAir1;air2=savedAir2;};};
+                    spreadY=savedSpreadY;spreadAttempts=savedAttempts;air1=savedAir1;air2=savedAir2;
+                    crystals=effect==Effect.NORTH_POLE?new HashSet<>(savedCrystals):Set.of();crystalFill=savedCrystalFill;};};
         }
     }
     private Job fillJob(Job parent,Vec3 at,int radius,BlockState state,TagKey<Block> replace,boolean cross){

@@ -641,7 +641,7 @@ public final class GameMenus {
         if (page == 7310)
             return slot < 5 ? slot + 25 : slot == 25 ? 0 : -1;
         if (page == 7400)
-            return slot < 2 ? slot + 1 : slot == 25 ? 0 : -1;
+            return slot < 3 ? slot + 1 : slot == 25 ? 0 : -1;
         return slot < 3 ? slot + 1 : slot == 25 ? 0 : -1;
     }
 
@@ -653,7 +653,7 @@ public final class GameMenus {
             case 7200 -> "swrg.bars" + value;
             case 7300, 7310 ->
                 value <= 26 ? "swrg:rewards/suffix_" + value : "swrg:rewards/turnir/trophy" + (value - 26);
-            case 7400 -> value == 1 ? "lbc:true_advancements/event/pumpkin_sword" : "swrg:rewards/turnir/trophy1";
+            case 7400 -> LbcCosmetics.unlockKey(LbcCosmetics.Kind.WIN, value);
             case 7500 -> switch (value) {
                 case 1 -> "lbc:true_advancements/event/soulcorrupt_wand_upgraded";
                 case 2 -> "lbc:true_advancements/event/soulhunter_mace";

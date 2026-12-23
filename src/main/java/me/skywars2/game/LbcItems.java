@@ -547,6 +547,7 @@ public final class LbcItems {
         tmt.withHeldTraits(source,()->wtf.melee(victim,source));
     }
     private void heldMeleeOwners(LivingEntity victim,DamageSource source){
+        me.skywars2.game.items.weapons.melee.LbcFatherFrostStaff.hit(game,victim,source);
         fevgaleaStar.damaged(victim,source);
         chargedSwords.damaged(victim,source);
         karaSlabs.damaged(victim,source);
