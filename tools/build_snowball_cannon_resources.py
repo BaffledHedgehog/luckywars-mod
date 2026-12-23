@@ -110,7 +110,7 @@ def main():
         'minecraft:lore': [copy.deepcopy(pine_lore[0]), text('new_year.snowball_cannon.lore.1'),
             stat(2, 'new_year.snowball_cannon.cold_damage'),
             stat(20, 'shoot_speed') + [text('new_year.snowball_cannon.in_burst', 'aqua')],
-            stat(7, 'shoot_all_use')]})
+            stat(8, 'shoot_all_use')]})
     cannon['modifier'].append({'type': 'minecraft:set_custom_data',
                               'tag': '{snowball_cannon:1,shooter:1,craftusable:1,transformable:1}'})
     table('lbc/loot_table/new_year/snowball_cannon', [[cannon]])

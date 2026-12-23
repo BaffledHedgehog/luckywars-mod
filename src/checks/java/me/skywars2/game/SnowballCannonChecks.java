@@ -87,9 +87,10 @@ public final class SnowballCannonChecks {
             require(owner.gameMode.useItem(owner,level,owner.getMainHandItem(),InteractionHand.MAIN_HAND) instanceof net.minecraft.world.InteractionResult.Success,"native held-use retrigger exactly after five ticks");
             require(LbcShooters.snowballCannonAmmo(owner)==1,"second burst consumes one additional block");
             shooters.tick();require(shots(owner).size()==14,"sixth old pulse and first new pulse coexist");
-            for(int i=0;i<5;i++)shooters.tick();require(shots(owner).size()==26,"old seventh pulse plus six pulses of the new burst, two hands");
-            shooters.tick();require(shots(owner).size()==28,"seven pulses per burst, two hands");
-            shooters.tick();require(shots(owner).size()==28,"no eighth pulse");
+            for(int i=0;i<5;i++)shooters.tick();require(shots(owner).size()==28,"old eighth pulse plus six pulses of the new burst, two hands");
+            shooters.tick();require(shots(owner).size()==30,"seventh new pulse, two hands");
+            shooters.tick();require(shots(owner).size()==32,"eight pulses per burst, two hands");
+            shooters.tick();require(shots(owner).size()==32,"no ninth pulse");
             var cow=new Cow(EntityTypes.COW,level);cow.setPos(36.5,260,36.5);cow.setNoAi(true);cow.setNoGravity(true);cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);cow.setHealth(1000);mobs.add(cow);require(level.addFreshEntity(cow),"native target publication");
             var all=shots(owner);reset(cow);hit(all.get(0),cow);
             require(cow.getHealth()==998&&cow.getLastDamageSource().is(DamageTypes.FREEZE)&&cow.hurtTime==10&&frost.cold(cow)==1,"native FREEZE2, hurtTime and exactly one cold");
@@ -113,7 +114,7 @@ public final class SnowballCannonChecks {
             owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);owner.setItemInHand(InteractionHand.OFF_HAND,gun.copy());
             require(shooters.use(owner,InteractionHand.OFF_HAND),"offhand alone can fire");shooters.tick();require(shots(owner).size()==1,"single offhand emits one snowball");
             shooters.forget(owner);require(LbcShooters.snowballCannonNeedsAmmo(owner)&&!shooters.use(owner,InteractionHand.OFF_HAND),"empty inventory cannot start unpaid burst");
-            SkyWars2.LOGGER.info("[check] PASS snowball-cannon (seven native pulses, five-tick retrigger overlap, inventory ammo once per dual burst, independent Pine positions/spread, offhand, FREEZE2/hurt cooldown/+1 cold, actual enemy freeze award, ordinary zeroHP native acceptance/knockback/one feedback including Blaze)");
+            SkyWars2.LOGGER.info("[check] PASS snowball-cannon (eight native pulses, five-tick retrigger overlap, inventory ammo once per dual burst, independent Pine positions/spread, offhand, FREEZE2/hurt cooldown/+1 cold, actual enemy freeze award, ordinary zeroHP native acceptance/knockback/one feedback including Blaze)");
         }finally{
             shooters.forget(owner);frost.clear(owner);frost.clear(other);for(var mob:mobs){frost.clear(mob);mob.discard();}
             var cleanup=new ArrayList<Entity>();level.getAllEntities().forEach(cleanup::add);
