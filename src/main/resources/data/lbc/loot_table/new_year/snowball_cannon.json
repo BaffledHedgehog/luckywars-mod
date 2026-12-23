@@ -33,13 +33,13 @@
                 [
                   {
                     "translate": "type",
-                    "color": "aqua",
-                    "italic": false
+                    "italic": false,
+                    "color": "aqua"
                   },
                   {
                     "translate": "shooter",
-                    "color": "aqua",
-                    "italic": false
+                    "italic": false,
+                    "color": "aqua"
                   }
                 ],
                 {
@@ -47,26 +47,50 @@
                   "color": "white",
                   "italic": false
                 },
-                {
-                  "translate": "new_year.snowball_cannon.lore.2",
-                  "color": "white",
-                  "italic": false
-                },
-                {
-                  "translate": "new_year.snowball_cannon.lore.3",
-                  "color": "white",
-                  "italic": false
-                },
-                {
-                  "translate": "new_year.snowball_cannon.lore.4",
-                  "color": "white",
-                  "italic": false
-                },
-                {
-                  "translate": "new_year.snowball_cannon.lore.5",
-                  "color": "white",
-                  "italic": false
-                }
+                [
+                  {
+                    "text": "2 ",
+                    "italic": false,
+                    "color": "aqua",
+                    "type": "text"
+                  },
+                  {
+                    "translate": "new_year.snowball_cannon.cold_damage",
+                    "color": "aqua",
+                    "italic": false
+                  }
+                ],
+                [
+                  {
+                    "text": "20 ",
+                    "italic": false,
+                    "color": "aqua",
+                    "type": "text"
+                  },
+                  {
+                    "translate": "shoot_speed",
+                    "color": "aqua",
+                    "italic": false
+                  },
+                  {
+                    "translate": "new_year.snowball_cannon.in_burst",
+                    "color": "aqua",
+                    "italic": false
+                  }
+                ],
+                [
+                  {
+                    "text": "6 ",
+                    "italic": false,
+                    "color": "aqua",
+                    "type": "text"
+                  },
+                  {
+                    "translate": "shoot_all_use",
+                    "color": "aqua",
+                    "italic": false
+                  }
+                ]
               ]
             },
             {

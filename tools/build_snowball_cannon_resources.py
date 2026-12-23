@@ -54,7 +54,9 @@ def table(path, pools):
 def main():
     ru = {
         'new_year.snowball_cannon': 'Снегопушка',
-        'new_year.snowball_cannon.lore.1': 'Стреляет очередью снежков',
+        'new_year.snowball_cannon.lore.1': 'Очень быстро стреляет замораживающими снежками',
+        'new_year.snowball_cannon.cold_damage': 'Урон холодом',
+        'new_year.snowball_cannon.in_burst': ' (в очереди)',
         'new_year.snowball_cannon.lore.2': 'Снежки наносят 2 урона холодом и добавляют 1 холод',
         'new_year.snowball_cannon.lore.3': 'Расходует 1 блок снега за очередь',
         'new_year.snowball_cannon.lore.4': 'Вторая снегопушка удваивает выстрелы',
@@ -70,7 +72,9 @@ def main():
     }
     en = {
         'new_year.snowball_cannon': 'Snowball Cannon',
-        'new_year.snowball_cannon.lore.1': 'Fires bursts of snowballs',
+        'new_year.snowball_cannon.lore.1': 'Rapidly fires freezing snowballs',
+        'new_year.snowball_cannon.cold_damage': 'Freezing damage',
+        'new_year.snowball_cannon.in_burst': ' (within a burst)',
         'new_year.snowball_cannon.lore.2': 'Snowballs deal 2 freezing damage and add 1 cold',
         'new_year.snowball_cannon.lore.3': 'Consumes 1 snow block per burst',
         'new_year.snowball_cannon.lore.4': 'A second cannon doubles the shots',
@@ -89,15 +93,24 @@ def main():
         original = load(path)
         for key, value in values.items():
             if key in original and original[key] != value:
-                raise ValueError(f'Existing translation must not be repurposed: {key}')
+                # This item description rewrite was explicitly requested by the author.
+                old_description = 'Стреляет очередью снежков' if locale == 'ru_ru' else 'Fires bursts of snowballs'
+                if key != 'new_year.snowball_cannon.lore.1' or original[key] != old_description:
+                    raise ValueError(f'Existing translation must not be repurposed: {key}')
         write(path, {**original, **values})
         write(OVERLAY / f'assets/minecraft/lang/{locale}.json', values)
 
+    pine = load(RES / 'data/lbc/loot_table/item_defs/lbc/razorpine__f3061d7a21bb.json')
+    pine_lore = next(fn['lore'] for fn in pine['pools'][0]['entries'][0]['modifier'] if fn['type'] == 'minecraft:set_lore')
+    def stat(number, key):
+        return [{'text': str(number) + ' ', 'italic': False, 'color': 'aqua', 'type': 'text'}, text(key, 'aqua')]
     cannon = item('skywars2:snowball_cannon', components={
         'minecraft:item_model': 'lbc:snowball_cannon', 'minecraft:tooltip_style': 'lbc:tier_a',
         'minecraft:custom_name': text('new_year.snowball_cannon', 'aqua'),
-        'minecraft:lore': [[text('type', 'aqua'), text('shooter', 'aqua')]]
-            + [text(f'new_year.snowball_cannon.lore.{i}') for i in range(1, 6)]})
+        'minecraft:lore': [copy.deepcopy(pine_lore[0]), text('new_year.snowball_cannon.lore.1'),
+            stat(2, 'new_year.snowball_cannon.cold_damage'),
+            stat(20, 'shoot_speed') + [text('new_year.snowball_cannon.in_burst', 'aqua')],
+            stat(6, 'shoot_all_use')]})
     cannon['modifier'].append({'type': 'minecraft:set_custom_data',
                               'tag': '{snowball_cannon:1,shooter:1,craftusable:1,transformable:1}'})
     table('lbc/loot_table/new_year/snowball_cannon', [[cannon]])

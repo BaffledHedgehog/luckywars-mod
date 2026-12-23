@@ -45,7 +45,7 @@
   "case_new_year.lore": "Праздничные награды Пандоры",
   "key_new_year": "Новогодний ключ Пандоры",
   "new_year.snowball_cannon": "Снегопушка",
-  "new_year.snowball_cannon.lore.1": "Стреляет очередью снежков",
+  "new_year.snowball_cannon.lore.1": "Очень быстро стреляет замораживающими снежками",
   "new_year.snowball_cannon.lore.2": "Снежки наносят 2 урона холодом и добавляют 1 холод",
   "new_year.snowball_cannon.lore.3": "Расходует 1 блок снега за очередь",
   "new_year.snowball_cannon.lore.4": "Вторая снегопушка удваивает выстрелы",
@@ -57,5 +57,7 @@
   "new_year.snowman_kit.lore.2": "64 снежка",
   "new_year.christmas_snowman_egg": "Яйцо призыва союзного снеговика",
   "new_year.christmas_snowman_egg.lore": "Снеговик атакует ближайшего вражеского игрока или злого моба",
-  "new_year.christmas_snowman": "Снеговик"
+  "new_year.christmas_snowman": "Снеговик",
+  "new_year.snowball_cannon.cold_damage": "Урон холодом",
+  "new_year.snowball_cannon.in_burst": " (в очереди)"
 }

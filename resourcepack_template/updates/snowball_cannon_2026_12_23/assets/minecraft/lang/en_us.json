@@ -1,6 +1,8 @@
 {
   "new_year.snowball_cannon": "Snowball Cannon",
-  "new_year.snowball_cannon.lore.1": "Fires bursts of snowballs",
+  "new_year.snowball_cannon.lore.1": "Rapidly fires freezing snowballs",
+  "new_year.snowball_cannon.cold_damage": "Freezing damage",
+  "new_year.snowball_cannon.in_burst": " (within a burst)",
   "new_year.snowball_cannon.lore.2": "Snowballs deal 2 freezing damage and add 1 cold",
   "new_year.snowball_cannon.lore.3": "Consumes 1 snow block per burst",
   "new_year.snowball_cannon.lore.4": "A second cannon doubles the shots",

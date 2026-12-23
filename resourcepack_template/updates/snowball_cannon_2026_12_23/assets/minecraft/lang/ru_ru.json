@@ -1,6 +1,8 @@
 {
   "new_year.snowball_cannon": "Снегопушка",
-  "new_year.snowball_cannon.lore.1": "Стреляет очередью снежков",
+  "new_year.snowball_cannon.lore.1": "Очень быстро стреляет замораживающими снежками",
+  "new_year.snowball_cannon.cold_damage": "Урон холодом",
+  "new_year.snowball_cannon.in_burst": " (в очереди)",
   "new_year.snowball_cannon.lore.2": "Снежки наносят 2 урона холодом и добавляют 1 холод",
   "new_year.snowball_cannon.lore.3": "Расходует 1 блок снега за очередь",
   "new_year.snowball_cannon.lore.4": "Вторая снегопушка удваивает выстрелы",
