@@ -50,6 +50,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.ScoreHolder;
@@ -217,13 +218,10 @@ public final class LbcIceWand {
     private boolean validOwner(ServerPlayer owner,Level level){return game.playing()&&game.stage()!=GameController.Stage.ENDING&&owner.isAlive()
             &&!owner.isRemoved()&&game.canUseGameplayItems(owner)&&owner.level()==level&&level==game.maps().level();}
     private void impact(IceShot shot,HitResult result){
-        var at=result.getLocation();
-        var crystalAt=result instanceof net.minecraft.world.phys.BlockHitResult wall?at.add(wall.getDirection().getUnitVec3().scale(.01)):at;
-        impact(shot,at,crystalAt,result instanceof net.minecraft.world.phys.BlockHitResult wall?wall:null);
+        impact(shot,result.getLocation(),result instanceof BlockHitResult wall?wall:null);
     }
-    public void impact(IceShot shot,Vec3 at){impact(shot,at,at);}
-    private void impact(IceShot shot,Vec3 at,Vec3 crystalAt){impact(shot,at,crystalAt,null);}
-    private void impact(IceShot shot,Vec3 at,Vec3 crystalAt,net.minecraft.world.phys.BlockHitResult wall){
+    public void impact(IceShot shot,Vec3 at){impact(shot,at,null);}
+    private void impact(IceShot shot,Vec3 at,BlockHitResult wall){
         if(!shots.contains(shot)||!(shot.getOwner() instanceof ServerPlayer owner))return;
         if(valid(shot)&&((ServerLevel)shot.level()).hasChunkAt(BlockPos.containing(at))
                 &&!game.items().magic().suppressedAt((ServerLevel)shot.level(),at)){
@@ -235,7 +233,7 @@ public final class LbcIceWand {
             for(var target:targets(level,at,3))if(target(owner,target)){
                 target.hurtServer(level,damage,IMPACT_DAMAGE);cold(owner,shot.hand,shot.initiatingStack,target,cause);
             }
-            spawnCrystal(owner,shot.hand,shot.initiatingStack,crystalAt,wall,cause);
+            spawnCrystal(owner,shot.hand,shot.initiatingStack,at,wall,cause);
             particles(level,at,30,.1);LbcOverload.sound(owner,at,"minecraft:entity.player.hurt_freeze",1,0,0);
         }
         remove(shot);
@@ -254,10 +252,13 @@ public final class LbcIceWand {
         return spawnCrystal(owner,hand,stack,impact,null,null);
     }
     private Crystal spawnCrystal(ServerPlayer owner,InteractionHand hand,ItemStack stack,Vec3 impact,
-                                 net.minecraft.world.phys.BlockHitResult wall,LbcIndirectKills.Owner cause){
-        var level=owner.level();var start=BlockPos.containing(impact);BlockPos candidate=null;Direction face=null;
-        if(wall!=null){var cell=wall.getBlockPos().relative(wall.getDirection());
-            if(level.hasChunkAt(cell)&&level.getBlockState(cell).is(AIRS)){candidate=cell;face=wall.getDirection().getOpposite();}}
+                                 BlockHitResult wall,LbcIndirectKills.Owner cause){
+        var level=owner.level();
+        var start=wall==null?BlockPos.containing(impact):wall.getBlockPos().relative(wall.getDirection());
+        BlockPos candidate=null;Direction face=null;
+        if(wall!=null&&level.hasChunkAt(start)&&level.getBlockState(start).is(AIRS)){
+            candidate=start;face=wall.getDirection().getOpposite();
+        }
         for(int distance=1;distance<=2&&candidate==null;distance++)for(var direction:FACES){
             var cell=distance==1?start:start.relative(direction);
             var support=start.relative(direction,distance);
@@ -266,18 +267,19 @@ public final class LbcIceWand {
             }
         }
         if(candidate==null)return null;
-        boolean attached=wall!=null&&candidate.equals(wall.getBlockPos().relative(wall.getDirection()));
-        var at=!attached?Vec3.atCenterOf(candidate):wall.getLocation().add(wall.getDirection().getUnitVec3().scale(.5));
+        // A slab can be hit halfway inside its block. Anchor both actors to the barrier cell.
+        var at=Vec3.atCenterOf(candidate);
         if(game.items().magic().suppressedAt(level,at))return null;
         float yaw=switch(face){case EAST->90;case WEST->-90;case SOUTH->180;default->0;};
         float pitch=face==Direction.DOWN?0:face==Direction.UP?180:90;
         var display=display(owner,at,CRYSTAL_MODEL,yaw,pitch,0);display.entityTags().add("ice_crystal");
+        // The interaction must be hit before the barrier on every exposed face.
         var hitbox=new Interaction(EntityTypes.INTERACTION,level);hitbox.setWidth(1.2f);hitbox.setHeight(1.2f);
         hitbox.setPos(at.add(0,-.6,0));hitbox.entityTags().addAll(List.of("magic","ice_crystal","skywars2.ice_crystal","rc_able"));game.items().markCurrentItemEpoch(hitbox);
         var key=new BlockKey(level,candidate.immutable());var crystal=new Crystal(owner,hand,stack,display,hitbox,game.items().epoch(),key,cause);
         crystals.add(crystal);actors.put(display,crystal);actors.put(hitbox,crystal);
         barriers.computeIfAbsent(key,k->new Barrier(game.maps().snapshot(level,k.pos))).owners.add(crystal);
-        level.setBlock(candidate,Blocks.BARRIER.defaultBlockState(),FLAGS);
+        if(!level.setBlock(candidate,Blocks.BARRIER.defaultBlockState(),FLAGS)){remove(crystal);return null;}
         game.items().timeStop().prepareFrozen(display);game.items().timeStop().prepareFrozen(hitbox);
         if(!level.addFreshEntity(display)||display.isRemoved()||!level.addFreshEntity(hitbox)||hitbox.isRemoved()){remove(crystal);return null;}
         return crystal;
@@ -335,6 +337,11 @@ public final class LbcIceWand {
         var level=owner.level();
         var victims=targets(level,center,50).stream().filter(e->game.items().frost().isFrozen(e)).toList();
         var ledger=game.items().indirectKills();
+        // The native friendship check reads the captured cause after damage attribution wraps WildSource.
+        if(cause!=null&&!cause.friendlyFire()){
+            cause=new LbcIndirectKills.Owner(cause.player(),cause.order(),true,cause.projectile(),
+                    cause.enchantmentWeapon(),cause.weaponAction());
+        }
         for(var victim:victims){
             var splash=ledger.captureDamage(new WildSource(holder(level,DamageTypes.FREEZE),owner,owner),cause);
             var direct=ledger.captureDamage(new WildSource(holder(level,DamageTypes.ARROW),owner,owner),cause);

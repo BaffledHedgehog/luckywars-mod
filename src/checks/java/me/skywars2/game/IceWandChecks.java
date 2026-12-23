@@ -9,9 +9,11 @@ import me.skywars2.game.world.maps.MapManager;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -33,10 +35,15 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
@@ -149,6 +156,56 @@ public final class IceWandChecks {
             shot=service.spawn(owner,InteractionHand.MAIN_HAND,stack);shot.setPos(at.add(0,1,-2));shot.setDeltaMovement(new Vec3(0,0,1.5));for(int i=0;i<3&&!shot.isRemoved();i++)shot.tick();require(shot.isRemoved()&&shot.display.isRemoved()&&service.snapshot().size()==1,"real native block first contact gives one terminal and one air-side crystal");clear();for(int x=-1;x<=1;x++)for(int y=0;y<=3;y++)block(origin.offset(x,y,0),Blocks.AIR);
             owner.setYRot(0);owner.setXRot(0);
         }
+        void crystalAlignment(){
+            var slab=Blocks.STONE_SLAB.defaultBlockState();
+            crystalAlignment(slab.setValue(SlabBlock.TYPE,SlabType.BOTTOM),Direction.UP,new Vec3(.9,.5,.9),.9);
+            crystalAlignment(slab.setValue(SlabBlock.TYPE,SlabType.TOP),Direction.DOWN,new Vec3(.9,.5,.9),.1);
+            crystalAlignment(Blocks.STONE.defaultBlockState(),Direction.NORTH,new Vec3(.9,.9,0),.1);
+            home();
+        }
+        void crystalAlignment(BlockState supportState,Direction outward,Vec3 localImpact,double attackHeight){
+            home();
+            var level=owner.level();
+            var support=origin.above(3);
+            var cell=support.relative(outward);
+            var center=Vec3.atCenterOf(cell);
+            level.setBlock(support,supportState,Block.UPDATE_CLIENTS);
+            block(cell,Blocks.AIR);
+
+            var surface=Vec3.atLowerCornerOf(support).add(localImpact);
+            var normal=outward.getUnitVec3();
+            var from=surface.add(normal.scale(2.25));
+            var shot=service.spawn(owner,InteractionHand.MAIN_HAND,loot("ice_wand"));
+            shot.setPos(from);
+            shot.setDeltaMovement(normal.scale(-1.5));
+            shot.setNoGravity(true);
+            var clip=level.clip(new ClipContext(from,surface.subtract(normal.scale(.25)),
+                    ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,shot));
+            require(clip.getType()==HitResult.Type.BLOCK&&clip.getBlockPos().equals(support)&&clip.getDirection()==outward
+                    &&clip.getLocation().distanceToSqr(surface)<1e-12,"native shape clip reaches the specified surface of "+supportState);
+            for(int i=0;i<4&&!shot.isRemoved();i++)level.tickNonPassenger(shot);
+            require(shot.isRemoved()&&shot.display.isRemoved()&&service.snapshot().size()==1,"native impact places one crystal on "+supportState);
+            var crystal=service.snapshot().getFirst();
+            require(crystal.center().equals(center)&&crystal.hitbox.position().equals(center.add(0,-.6,0))
+                    &&level.getBlockState(cell).is(Blocks.BARRIER)&&service.crystalAt(level,cell)==crystal.hitbox
+                    &&service.crystalAt(level,support)==null,"display, interaction and barrier share one cell on "+supportState);
+
+            var eye=Vec3.atLowerCornerOf(cell).add(-2,attackHeight,.1);
+            move(owner,eye.add(0,-owner.getEyeHeight(),0));
+            owner.setYRot(-90);
+            owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            var aim=eye.add(3,0,0);
+            var barrierHit=level.clip(new ClipContext(eye,aim,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,owner));
+            var entityHit=crystal.hitbox.getBoundingBox().clip(eye,aim);
+            require(barrierHit.getType()==HitResult.Type.BLOCK&&barrierHit.getBlockPos().equals(cell)&&entityHit.isPresent()
+                    &&eye.distanceToSqr(entityHit.get())<eye.distanceToSqr(barrierHit.getLocation()),
+                    "native interaction is targetable ahead of the barrier near its opposite edge on "+supportState);
+            owner.connection.handleAttack(new ServerboundAttackPacket(crystal.hitbox.getId()));
+            require(crystal.removed&&crystal.display.isRemoved()&&crystal.hitbox.isRemoved()
+                    &&level.getBlockState(cell).isAir()&&service.crystalAt(level,cell)==null
+                    &&level.getBlockState(support).equals(supportState),"native attack packet restores the crystal cell on "+supportState);
+            block(support,Blocks.AIR);
+        }
         void impact(){
             var p=at.add(0,0,0);var friend=cow(p);game.server().getScoreboard().addPlayerToTeam(friend.getScoreboardName(),team);var role=cow(p.add(1,0,0));role.entityTags().add("strict_map_object");move(other,p.add(-1,0,0));reset(other);
             var shot=service.spawn(owner,InteractionHand.MAIN_HAND,loot("ice_wand"));shot.setPos(p);service.impact(shot,p);near(friend.getHealth(),995,"actual5 FREEZE");require(friend.freeze==1&&friend.lastFreeze==5&&friend.noKnockback&&friend.getDeltaMovement().equals(Vec3.ZERO)&&friend.author==owner&&game.items().frost().cold(friend)==10,"single native impact call/no knockback/owner/+10 cold");require(other.getHealth()==1000&&role.freeze==0&&game.items().frost().cold(other)==0,"allied player and technical role protected; friendly mob eligible");clear();
@@ -196,7 +253,7 @@ public final class IceWandChecks {
             game.server().getScoreboard().removePlayerTeam(team);game.config().offhandWands=offhand;game.config().lbcSkills=skills;saved.restore(game);otherSaved.restore(game);game.players().save();game.items().magic().flushCleansing();
         }
     }
-    public static void run(GameController game){try(var f=new Fixture(game)){f.init();f.presentation();f.flight();f.impact();f.crystals();f.trial();f.shatter();f.boundaries();}SkyWars2.LOGGER.info("[check] PASS ice-wand (native actors/input/crafting/trial; explicit manual boundary ticks)");}
+    public static void run(GameController game){try(var f=new Fixture(game)){f.init();f.presentation();f.flight();f.crystalAlignment();f.impact();f.crystals();f.trial();f.shatter();f.boundaries();}SkyWars2.LOGGER.info("[check] PASS ice-wand (native actors/input/crafting/trial, slab and edge impacts and attack packets; explicit manual boundary ticks)");}
     private static PlayerState stopSaved;
     private static String stopEpoch;
     private static LbcIceWand.IceShot stopShot;
