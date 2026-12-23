@@ -23,7 +23,13 @@ public final class SantaContractChecks {
     public static void run(GameController game){
         var service=new LbcSantaContract(game);
         try(var fixture=new ElementalGrimoireChecks.Fixture(game)){
+            // Keep the full 80-block path in the resident center, independent of the random spawn island.
+            var originLevel=fixture.owner.level();
+            // Fixture preparation only: runtime flights still never load terrain synchronously.
+            for(int x=-3;x<=3;x++)for(int z=-1;z<=0;z++)originLevel.getChunk(x,z);
+            fixture.owner.teleportTo(originLevel,.5,Math.min(240,originLevel.getMaxY()-40),.5,Set.of(),0,0,true);
             fixture.initialize();var p=fixture.owner;var level=p.level();var before=entities(game);
+            var random=me.skywars2.game.match.checkpoints.MatchRandomState.capture(level.getRandom());
             var floor=BlockPos.containing(p.position()).below(5);var old=level.getBlockState(floor);
             var advancement=game.server().getAdvancements().get(Identifier.parse("lbc:true_advancements/event/new_year/santa_contract"));
             require(advancement!=null,"canonical accepted-use advancement exists");
@@ -47,6 +53,7 @@ public final class SantaContractChecks {
                 game.items().timeStop().begin(level,40);
                 try{require(!service.use(p,InteractionHand.MAIN_HAND)&&stack.getCount()==2,"dimension freeze admission");}
                 finally{game.items().timeStop().end(level);}
+                soundRange(game,p,canonical.getFirst(),Vec3.atBottomCenterOf(floor.above()));
                 require(service.use(p,InteractionHand.MAIN_HAND)&&stack.getCount()==1&&service.count()==1,"one correct right-click consumes one token");
                 require(p.getAdvancements().getOrStartProgress(advancement).isDone(),"one valid use awards advancement");
                 var family=service.snapshot();require(family.size()==8,"one boat, Santa and six donkeys");var boat=family.getFirst();
@@ -63,10 +70,12 @@ public final class SantaContractChecks {
                 var start=boat.position();game.items().timeStop().begin(level,40);
                 try{for(int i=0;i<20;i++)service.advance();require(boat.position().equals(start),"frozen dimension never advances flight clock");}
                 finally{game.items().timeStop().end(level);}
-                for(int i=0;i<150;i++)service.advance();require(service.count()==1&&boat.position().distanceTo(target.add(0,40,0))<.8,"native family follows actual midpoint clock");
-                for(int i=150;i<299;i++)service.advance();require(service.count()==1&&!boat.isRemoved(),"flight remains alive through tick299");
+                level.getRandom().setSeed(20261223L);
+                var gifts=new GiftFlightProbe(service,boat);
+                for(int i=0;i<150;i++)gifts.advance();require(service.count()==1&&boat.position().distanceTo(target.add(0,40,0))<.8,"native family follows actual midpoint clock");
+                for(int i=150;i<299;i++)gifts.advance();require(service.count()==1&&!boat.isRemoved(),"flight remains alive through tick299: boat="+boat.position()+", removal="+boat.getRemovalReason()+", gifts="+gifts.seen.size());
                 fixture.recording.packets.clear();
-                service.advance();require(family.stream().allMatch(Entity::isRemoved),"tick300 explosion finale removes sleigh family");
+                gifts.advance();gifts.verify();require(family.stream().allMatch(Entity::isRemoved),"tick300 explosion finale removes sleigh family");
                 require(fixture.recording.packets.stream().filter(net.minecraft.network.protocol.game.ClientboundExplodePacket.class::isInstance).count()==7,
                         "seven actual native explosion packets, one per donkey and Santa");
                 require(service.snapshot().stream().allMatch(Display.ItemDisplay.class::isInstance),"released presents remain after sleigh finale");
@@ -90,9 +99,53 @@ public final class SantaContractChecks {
                 var fresh=entities(game);fresh.removeAll(before);fresh.forEach(Entity::discard);
                 for(var entry:criteria.entrySet())if(entry.getValue())p.getAdvancements().award(advancement,entry.getKey());else p.getAdvancements().revoke(advancement,entry.getKey());
                 p.getStats().setValue(p,net.minecraft.stats.Stats.ITEM_USED.get(LbcSantaContract.TOKEN),oldStat);
+                random.restore(level.getRandom());
             }
         }
-        SkyWars2.LOGGER.info("[check] PASS santa-contract (canonical native token, no-target/freeze refusal, one-use advancement, boat/drowned/six donkey leashes, actual 300-step target-centered flight/freeze/finale, late presents, four native payloads, author-independent lifetime/reset cleanup)");
+        SkyWars2.LOGGER.info("[check] PASS santa-contract (native block input, spell reforge, sound minimum gain through100/none beyond, sevenfold mean gift rate with four-block disk scatter, actual 300-step flight/freeze/finale, late presents, four native payloads, author-independent lifetime/reset cleanup)");
+    }
+    private static final class GiftFlightProbe {
+        final LbcSantaContract service;final Entity boat;final Set<UUID> seen=new HashSet<>();
+        int ticks,quadrants,lastBirth=-2;boolean consecutive;double widest;long total,peak;
+        GiftFlightProbe(LbcSantaContract service,Entity boat){this.service=service;this.boat=boat;}
+        void advance(){
+            long start=System.nanoTime();service.advance();long elapsed=System.nanoTime()-start;total+=elapsed;peak=Math.max(peak,elapsed);
+            int births=0;
+            for(var entity:service.snapshot())if(entity instanceof Display.ItemDisplay&&seen.add(entity.getUUID())){
+                births++;var offset=entity.position().subtract(boat.position());double radius=offset.horizontalDistance();
+                require(radius<=4+1e-8,"every actual new gift starts inside horizontal radius4");
+                require(Math.abs(offset.y+LbcSantaContract.giftStep(1))<1e-8,"scatter preserves launch height and native falling clock");
+                widest=Math.max(widest,radius);quadrants|=1<<((offset.x>=0?1:0)+(offset.z>=0?2:0));
+            }
+            require(births<=1,"smooth per-tick spawning, not seven stacked gifts every five ticks");
+            if(births>0){consecutive|=lastBirth==ticks-1;lastBirth=ticks;}ticks++;
+        }
+        void verify(){
+            require(ticks==300&&seen.size()>=170&&seen.size()<=250,"native seeded flight produces around210 gifts instead of30");
+            require(consecutive&&quadrants==15&&widest>3.5,"actual drops cover full disk and consecutive active ticks");
+            SkyWars2.LOGGER.info("[check] Santa flight: {} gifts/300 active ticks, max scatter={} blocks, total={} ms, peak={} ms",seen.size(),widest,total/1e6,peak/1e6);
+        }
+    }
+    private static void soundRange(GameController game,net.minecraft.server.level.ServerPlayer owner,ItemStack canonical,Vec3 origin){
+        var viewer=Objects.requireNonNull(game.server().getPlayerList().getPlayer(me.skywars2.game.GameChecks.offlineUuid("TestBeta")));
+        var saved=new me.skywars2.game.GameChecks.WandThirdPlayerState(viewer,game.items().mana());
+        var held=owner.getMainHandItem();var service=new LbcSantaContract(game);
+        try(var client=new me.skywars2.game.RegenerationBeltChecks.ScheduledClient(game,viewer)){
+            for(double distance:new double[]{60,100,100.5}){
+                viewer.setPos(origin.add(distance,0,0));client.packets().clear();
+                owner.setItemInHand(InteractionHand.MAIN_HAND,canonical.copy());
+                require(service.use(owner,InteractionHand.MAIN_HAND),"actual contract cast for native sound range probe");
+                var heard=client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSoundPacket.class::isInstance)
+                        .map(net.minecraft.network.protocol.game.ClientboundSoundPacket.class::cast)
+                        .filter(packet->packet.getSound().value().location().toString().equals("minecraft:lbcsounds.santa_contract")).toList();
+                require(heard.size()==(distance<=100?1:0),"listener sound selector includes100 and excludes100.5");
+                if(!heard.isEmpty()){
+                    var packet=heard.getFirst();var at=new Vec3(packet.getX(),packet.getY(),packet.getZ());
+                    require(packet.getVolume()==1&&packet.getPitch()==1&&at.distanceTo(viewer.position())>1.8&&at.distanceTo(viewer.position())<2.2,"native minimum-volume packet projects sound near distant listener");
+                }
+                service.stop();
+            }
+        }finally{service.stop();owner.setItemInHand(InteractionHand.MAIN_HAND,held);saved.restore(game);}
     }
     private static void blockInput(GameController game,net.minecraft.server.level.ServerPlayer p,ItemStack canonical){
         var level=p.level();var at=p.blockPosition().below(2);var above=at.above();

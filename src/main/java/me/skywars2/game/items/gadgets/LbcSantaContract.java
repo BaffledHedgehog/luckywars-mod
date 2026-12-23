@@ -81,7 +81,7 @@ public final class LbcSantaContract {
         if(!spawnFamily(flight)){cleanup(flight,false);return false;}
         flights.add(flight);p.awardStat(Stats.ITEM_USED.get(stack.getItem()));stack.consume(1,p);p.getInventory().setChanged();
         game.items().mana().award(p,"lbc:true_advancements/event/new_year/santa_contract");
-        LbcOverload.sound(p.level(),target,"minecraft:lbcsounds.santa_contract",1,1,128,0);
+        LbcOverload.sound(p.level(),target,"minecraft:lbcsounds.santa_contract",1,1,100,1);
         return true;
     }
     private boolean insert(Flight f,Entity body,Vec3 at){
@@ -108,6 +108,9 @@ public final class LbcSantaContract {
         return true;
     }
     private void gift(Flight f,Vec3 at){
+        var random=f.level.getRandom();
+        double angle=random.nextDouble()*2*Math.PI,radius=4*Math.sqrt(random.nextDouble());
+        at=at.add(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
         var display=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,f.level);display.setItemStack(new ItemStack(Items.CHEST));
         display.setItemTransform(ItemDisplayContext.FIXED);display.setPosRotInterpolationDuration(1);
         if(insert(f,display,at)){f.family.remove(display);f.gifts.add(new Gift(display));}
@@ -131,7 +134,8 @@ public final class LbcSantaContract {
                 if(!available){cleanup(f,false);flights.remove(f);continue;}
                 var boat=f.family.get(0);boat.setPos(at);boat.setDeltaMovement(Vec3.ZERO);
                 for(int i=0;i<6;i++){var donkey=f.family.get(i+2);donkey.setPos(at.add(donkeyOffset(f,i)));donkey.setDeltaMovement(Vec3.ZERO);}
-                if(f.age%5==0&&f.level.getRandom().nextBoolean())gift(f,at);
+                // 0.7 per tick is seven times the former 0.5 every five ticks, without clustered bursts.
+                if(f.level.getRandom().nextInt(10)<7)gift(f,at);
                 if(f.age>=DURATION){finishFamily(f,true);f.ended=true;}
             }
             for(var g:List.copyOf(f.gifts)){
