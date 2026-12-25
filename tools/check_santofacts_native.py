@@ -33,12 +33,16 @@ def digest_tree(directory):
 
 
 def main():
+    global WORK, SERVER
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts",type=Path,required=True)
     parser.add_argument("--suite",nargs="*",default=["santofacts-native","mana-levelups","build-manager","cases-native"])
     parser.add_argument("--production-smoke",action="store_true")
     parser.add_argument("--production-only",action="store_true")
+    parser.add_argument("--work",type=Path,default=WORK)
     args=parser.parse_args();low_priority()
+    WORK=args.work.resolve();SERVER=WORK/"server"
+    WORK.relative_to((ROOT/"build/verification").resolve());WORK.mkdir(parents=True,exist_ok=True)
     SERVER.resolve().relative_to((ROOT/"build/verification").resolve())
     import smoke_game_cycle as cycle
     cycle.SERVER=SERVER;cycle.OUT=WORK

@@ -130,7 +130,7 @@ def run(mode):
             threading.Thread(target=watch,daemon=True).start()
         process.wait()
     print('Exit',process.returncode,flush=True)
-def capture():
+def capture(target_hwnd=None):
     from PIL import Image
     u=ctypes.WinDLL('user32');g=ctypes.WinDLL('gdi32');ptr=ctypes.c_void_p
     u.GetWindowDC.restype=ptr;g.CreateCompatibleDC.restype=ptr;g.CreateCompatibleBitmap.restype=ptr;g.SelectObject.restype=ptr
@@ -142,11 +142,29 @@ def capture():
         title=ctypes.create_unicode_buffer(512);u.GetWindowTextW(ptr(hwnd),title,512)
         pid=ctypes.c_ulong();u.GetWindowThreadProcessId(ptr(hwnd),ctypes.byref(pid))
         target=int((OUT/'client-pid.txt').read_text())
-        if pid.value==target and u.IsWindowVisible(ptr(hwnd)):found.append((hwnd,title.value))
+        if pid.value==target:
+            bounds=(ctypes.c_long*4)();u.GetWindowRect(ptr(hwnd),bounds)
+            # SDL may expose tiny auxiliary windows before the real game view.
+            if bounds[2]-bounds[0]>=800 and bounds[3]-bounds[1]>=200:
+                found.append((hwnd,title.value))
         return True
-    u.EnumWindows(enum,0)
+    if target_hwnd is not None:
+        # A verified desktop-placement handle identifies the real SDL game view
+        # even when another desktop cloaks it or exposes auxiliary windows first.
+        pid=ctypes.c_ulong();u.GetWindowThreadProcessId(ptr(target_hwnd),ctypes.byref(pid))
+        assert pid.value==int((OUT/'client-pid.txt').read_text()),'Capture handle is not owned by this fixture'
+        bounds=(ctypes.c_long*4)();u.GetWindowRect(ptr(target_hwnd),bounds)
+        if bounds[2]-bounds[0]>=800 and bounds[3]-bounds[1]>=200:
+            found.append((target_hwnd,'Owned Minecraft view'))
+        else:
+            u.EnumWindows(enum,0)
+    else:
+        u.EnumWindows(enum,0)
     assert found,'No owned client window'
-    hwnd=ptr(found[0][0]);rect=(ctypes.c_long*4)();u.GetWindowRect(hwnd,rect);w,h=rect[2]-rect[0],rect[3]-rect[1]
+    def area(entry):
+        rect=(ctypes.c_long*4)();u.GetWindowRect(ptr(entry[0]),rect)
+        return (rect[2]-rect[0])*(rect[3]-rect[1])
+    hwnd=ptr(max(found,key=area)[0]);rect=(ctypes.c_long*4)();u.GetWindowRect(hwnd,rect);w,h=rect[2]-rect[0],rect[3]-rect[1]
     dc=ptr(u.GetWindowDC(hwnd));memory=ptr(g.CreateCompatibleDC(dc));bitmap=ptr(g.CreateCompatibleBitmap(dc,w,h));previous=ptr(g.SelectObject(memory,bitmap));assert u.PrintWindow(hwnd,memory,2)
     info=bytearray(40);import struct;struct.pack_into('IiiHHIIiiII',info,0,40,w,-h,1,32,0,0,0,0,0,0)
     buffer=ctypes.create_string_buffer(w*h*4);assert g.GetDIBits(memory,bitmap,0,h,buffer,(ctypes.c_char*40).from_buffer(info),0)

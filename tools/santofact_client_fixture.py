@@ -49,9 +49,16 @@ def prepare():
             label=json.dumps({"text":shape,"color":"white"})
             commands.append(f"summon minecraft:text_display {x} {y-.9} 0.1 "+'{billboard:"center",background:0,shadow:1b,text:'+label+'}')
     commands.append('summon minecraft:item_display 6 4 0 {billboard:"center",brightness:{sky:15,block:15},item_display:"gui",transformation:{scale:[2.5f,2.5f,2.5f]},item:{id:"minecraft:hopper",count:1,components:{"minecraft:item_model":"lbc:new_drop"}}}')
+    for column,kind in enumerate(["kit","sound","cage","rare","pandora","halloween","santa"]):
+        x=(column-3)*2.2
+        commands.append(f'summon minecraft:item_display {x} 1.8 2 '+
+            '{billboard:"center",brightness:{sky:15,block:15},item_display:"gui",transformation:{scale:[1.4f,1.4f,1.4f]},item:{id:"minecraft:tripwire_hook",count:1,components:{"minecraft:item_model":"lbc:case_key_'+kind+'"}}}')
+        label=json.dumps({"text":kind,"color":"white"})
+        commands.append(f'summon minecraft:text_display {x} 0.65 2.1 '+
+            '{billboard:"center",background:0,shadow:1b,text:'+label+'}')
     commands.extend(['tp @a 1 2.8 13 180 -3',f'tag @a add {tag}','say SANTOFACTS_RENDER_READY'])
     write(functions/"setup.mcfunction","\n".join(commands)+"\n")
-    write(OUT/"options.txt",'resourcePacks:["vanilla","file/santofacts"]\nmaxFps:20\nrenderDistance:3\nsimulationDistance:3\npauseOnLostFocus:false\nfullscreen:false\noverrideWidth:1280\noverrideHeight:720\nhideGui:true\ntutorialStep:none\nsoundCategory_master:0.0\nlang:en_us\n')
+    write(OUT/"options.txt",'resourcePacks:["vanilla","file/santofacts"]\nmaxFps:20\nrenderDistance:3\nsimulationDistance:5\npauseOnLostFocus:false\nfullscreen:false\noverrideWidth:1280\noverrideHeight:720\nhideGui:true\ntutorialStep:none\nsoundCategory_master:0.0\nlang:en_us\n')
     shutil.copytree(world,OUT/"world-before-client")
     print("Prepared private vanilla scene; no JVM launched",flush=True)
 
@@ -83,7 +90,7 @@ def run():
             else:raise TimeoutError("Client fixture did not finish setup")
             time.sleep(8)
             for index in range(2):
-                capture.capture()
+                capture.capture(process.desktop_placement["hwnd"])
                 shutil.copyfile(OUT/"literal-minecraft-window.png",EVIDENCE/f"santofacts-render-{index}.png")
                 time.sleep(1.3)
             capture.close_client();process.wait(timeout=45)
@@ -102,5 +109,8 @@ def run():
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("mode",choices=["prepare","client"])
+    parser.add_argument("--out",type=Path,default=OUT)
+    parser.add_argument("--evidence",type=Path,default=EVIDENCE)
     options=parser.parse_args()
+    OUT=options.out.resolve();EVIDENCE=options.evidence.resolve();EVIDENCE.mkdir(parents=True,exist_ok=True)
     prepare() if options.mode=="prepare" else run()
