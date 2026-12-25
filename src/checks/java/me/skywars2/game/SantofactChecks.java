@@ -160,10 +160,11 @@ public final class SantofactChecks {
         p.newYearDrops="[]";p.newYearUpgradePending="";var input=baseline();NewYearDrops.grant(p,input);
         var gui=menu(f,GameMenus.Page.CASES);gui.click(5,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         var first=dialog(f);require(first.columns()==2,"next free case slot opens native two-column upgrader");
-        var pick=action(first,"pick",0);click(f,pick);
+        click(f,action(first,"inputs",0));
+        var pick=action(dialog(f),"pick",0);click(f,pick);
         int packetCount=f.client.packets().size();click(f,pick);require(f.client.packets().size()==packetCount,"stale nonce cannot change selection");
-        click(f,action(dialog(f),"target",0));
-        var offer=dialog(f);require(offer.common().body().stream().filter(ItemBody.class::isInstance).count()==1,"target never includes a future artifact icon/effects");
+        click(f,action(dialog(f),"targets",0));click(f,action(dialog(f),"target",0));
+        var offer=dialog(f);require(offer.common().body().stream().noneMatch(ItemBody.class::isInstance),"target has no header or future artifact icon/effects");
         var roll=action(offer,"roll",0);String inventory=p.newYearDrops;
         f.audience.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(roll,Optional.empty()));
         require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"foreign authenticated connection cannot use owner capability");
@@ -172,7 +173,8 @@ public final class SantofactChecks {
         Files.createDirectory(temporary);
         try{click(f,roll);require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"failed acceptance restores input and exact journal");}
         finally{Files.deleteIfExists(temporary);}
-        service.open(f.owner);click(f,action(dialog(f),"pick",0));click(f,action(dialog(f),"target",0));roll=action(dialog(f),"roll",0);
+        service.open(f.owner);click(f,action(dialog(f),"inputs",0));click(f,action(dialog(f),"pick",0));
+        click(f,action(dialog(f),"targets",0));click(f,action(dialog(f),"target",0));roll=action(dialog(f),"roll",0);
         double chance=SantofactMath.chance(1,2);long seed=0;
         while((RandomSource.create(seed).nextDouble()<chance)!=success&&seed<10000)seed++;
         require(seed<10000,"bounded deterministic native outcome control");f.owner.getRandom().setSeed(seed);click(f,roll);
@@ -181,7 +183,7 @@ public final class SantofactChecks {
         require((pending.output()!=null)==success&&pending.targetQuality()==2,"committed hidden output uses requested quality and actual chance");
         require(PlayerStore.load().get(f.owner.getUUID()).newYearUpgradePending.equals(p.newYearUpgradePending),"accepted debit and frozen outcome survive native disk reload");
         String committed=p.newYearUpgradePending;click(f,roll);require(p.newYearUpgradePending.equals(committed),"double click cannot reroll committed outcome");
-        require(dialog(f).common().body().stream().filter(ItemBody.class::isInstance).count()==1,"animation still contains only dumpster icon");
+        require(dialog(f).common().body().stream().noneMatch(ItemBody.class::isInstance),"animation has no unwanted header item");
         service.left(f.owner);service.joined(f.owner);
         require(p.newYearUpgradePending.equals(committed),"rejoin preserves hidden accepted outcome exactly");
         for(int i=0;i<39;i++)service.tick();

@@ -5,7 +5,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:spruce_sapling",
+          "name": "minecraft:chest",
           "modifier": [
             {
               "entity": "this",

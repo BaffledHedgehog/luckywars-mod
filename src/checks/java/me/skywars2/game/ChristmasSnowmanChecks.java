@@ -72,7 +72,7 @@ public final class ChristmasSnowmanChecks {
             game.config().ranked=false;game.config().vanillaKits=true;profile.kit=0;
             for(var criterion:advancement.value().criteria().keySet())owner.getAdvancements().revoke(advancement,criterion);
             game.menus().openDebug(owner);owner.entityTags().remove("skywars2.debug_perks");
-            game.menus().open(owner,me.skywars2.game.gui.GameMenus.Page.VANILLA_KITS);
+            game.menus().open(owner,me.skywars2.game.gui.GameMenus.Page.VANILLA_KITS_NEXT);
             require(game.canUseMenus(owner)&&!game.debugPerks(owner),"real ordinary GUI gate context");
             require(!me.skywars2.game.gui.OriginalGuiDesign.unlocked(owner,"swrg",3000,24,profile,game.config()),"achievement locks normal kit25");
             int before=f.base.recording.packets.size();click(owner,eu.pb4.sgui.api.ClickType.MOUSE_RIGHT);
@@ -82,7 +82,7 @@ public final class ChristmasSnowmanChecks {
                     &&chat.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
                     &&text.getKey().equals("lbc.adv.event.new_year.snowball_cannon.lore")),"locked right click explains actual achievement in chat");
             for(var criterion:advancement.value().criteria().keySet())owner.getAdvancements().award(advancement,criterion);
-            game.menus().open(owner,me.skywars2.game.gui.GameMenus.Page.VANILLA_KITS);click(owner,eu.pb4.sgui.api.ClickType.MOUSE_LEFT);
+            game.menus().open(owner,me.skywars2.game.gui.GameMenus.Page.VANILLA_KITS_NEXT);click(owner,eu.pb4.sgui.api.ClickType.MOUSE_LEFT);
             require(profile.kit==25,"real GUI callback selects unlocked ordinary kit");
             owner.closeContainer();owner.getInventory().clearContent();game.events().giveKit(owner);
             require(owner.getInventory().countItem(LbcChristmasSnowman.EGG)==8&&owner.getInventory().countItem(Items.SNOWBALL)==64,"actual match kit grant supplies8 eggs and64 snowballs");
@@ -97,6 +97,6 @@ public final class ChristmasSnowmanChecks {
     }
     private static void click(net.minecraft.server.level.ServerPlayer owner,eu.pb4.sgui.api.ClickType type){
         var gui=(eu.pb4.sgui.api.gui.SimpleGui)eu.pb4.sgui.api.SguiUtils.getCurrentGui(owner);
-        java.util.Objects.requireNonNull(gui.getGuiElement(24)).getGuiCallback().click(24,type,net.minecraft.world.inventory.ContainerInput.PICKUP,gui);
+        java.util.Objects.requireNonNull(gui.getGuiElement(0)).getGuiCallback().click(0,type,net.minecraft.world.inventory.ContainerInput.PICKUP,gui);
     }
 }

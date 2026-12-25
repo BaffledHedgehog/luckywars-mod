@@ -1633,6 +1633,12 @@
         "gate": "lbc:true_advancements/event/new_year/father_frost_staff",
         "owned": false,
         "literal": "minecraft:repeating_command_block[minecraft:item_model=\"lbc:locked\"]"
+      },
+      {
+        "slot": 2,
+        "gate": "lbc:true_advancements/event/new_year/father_frost_staff",
+        "owned": false,
+        "modifier": "swrg:locked/father_frost_staff"
       }
     ],
     "7500": [
@@ -1945,6 +1951,35 @@
         "components": {
           "minecraft:enchantment_glint_override": true
         }
+      }
+    ],
+    "swrg:locked/father_frost_staff": [
+      {
+        "function": "minecraft:set_name",
+        "entity": "this",
+        "name": [
+          {
+            "translate": "gui.locked",
+            "color": "red",
+            "bold": true,
+            "italic": false
+          }
+        ]
+      },
+      {
+        "function": "minecraft:set_lore",
+        "mode": "replace_all",
+        "entity": "this",
+        "lore": [
+          {
+            "translate": "gui.for_open",
+            "color": "red"
+          },
+          {
+            "translate": "lbc.adv.event.new_year.father_frost_staff",
+            "color": "red"
+          }
+        ]
       }
     ]
   },

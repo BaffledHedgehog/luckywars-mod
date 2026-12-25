@@ -24,34 +24,33 @@ public final class ChristmasDonkeyChecks {
     }
     public static void tick(GameController game){
         if(running==null)return;var fixture=running;
-        try{if(!fixture.begun){fixture.begin();fixture.begun=true;return;}if(!fixture.step())return;running=null;fixture.close();SkyWars2.LOGGER.info("[check] PASS christmas-donkey (registered canonical egg, real skill selection/grant, max horse attributes, saddle/chest, native charged-jump mixin, actual40 active ticks with Time Stop pause, expiry/coast/landing release)");}
+        try{if(!fixture.begun){fixture.begin();fixture.begun=true;return;}if(!fixture.step())return;running=null;fixture.close();SkyWars2.LOGGER.info("[check] PASS christmas-donkey (registered canonical egg, ordinary kit grant with skills disabled, max horse attributes, saddle/chest, native charged-jump mixin, actual40 active ticks with Time Stop pause, expiry/coast/landing release)");}
         catch(Throwable error){running=null;try{fixture.close();}catch(Throwable cleanup){error.addSuppressed(cleanup);}SkyWars2.LOGGER.error("[check] FAIL christmas-donkey",error);}
     }
     private static final class Fixture implements AutoCloseable {
         final GameController game;final ServerPlayer owner;final RegenerationBeltChecks.Snapshot saved;
         final RegenerationBeltChecks.ScheduledClient client;
-        final Vec3 at;final boolean savedSkills;Donkey donkey;Vec3 start;int started,phase;boolean stopped,begun;
+        final Vec3 at;final boolean savedSkills,savedKits;Donkey donkey;Vec3 start;int started,phase;boolean stopped,begun;
         Fixture(GameController game){
             this.game=game;owner=Objects.requireNonNull(game.server().getPlayerList().getPlayer(GameChecks.offlineUuid("TestAlpha")));
             require(game.playing()&&game.canUseGameplayItems(owner),"active ordinary player");
             require(!game.items().timeStop().stopped(owner.level()),"exclusive unstopped world");
-            saved=new RegenerationBeltChecks.Snapshot(game,owner);savedSkills=game.config().lbcSkills;at=new Vec3(owner.getX(),owner.level().getMaxY()-8,owner.getZ());
+            saved=new RegenerationBeltChecks.Snapshot(game,owner);savedSkills=game.config().lbcSkills;savedKits=game.config().vanillaKits;at=new Vec3(owner.getX(),owner.level().getMaxY()-8,owner.getZ());
             client=new RegenerationBeltChecks.ScheduledClient(game,owner);
         }
         int remaining(){return game.items().mana().score(donkey,"sprint_timer").get();}
         void begin(){
             var loot=game.lbc().rollTable(owner.level(),owner.position(),owner,"lbc:kit/christmas_donkey");
-            require(loot.size()==1&&loot.getFirst().is(LbcChristmasDonkey.EGG)&&loot.getFirst().getCount()==1,"one registered skill egg");
+            require(loot.size()==1&&loot.getFirst().is(LbcChristmasDonkey.EGG)&&loot.getFirst().getCount()==1,"one registered kit egg");
             require(Identifier.parse("lbc:christmas_donkey").equals(loot.getFirst().get(DataComponents.ITEM_MODEL)),"authored model");
-            game.config().lbcSkills=true;
+            game.config().lbcSkills=false;game.config().vanillaKits=true;
             var profile=game.players().get(owner.getUUID());
             profile.lbcUnlocks.add("lbc:true_advancements/event/new_year/santa_contract");profile.lbcChallengeKit=0;
-            game.lbc().restoreSelection(owner,0,37,new int[0],new int[0]);
-            require(profile.lbcSkill==37,"unlocked ordinary skill37 accepted through real selection gate");
-            owner.getInventory().clearContent();game.lbc().apply(owner,false);
+            profile.kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.CHRISTMAS_DONKEY;profile.lbcSkill=0;
+            owner.getInventory().clearContent();game.events().giveKit(owner);
             int eggs=0;for(int slot=0;slot<owner.getInventory().getContainerSize();slot++)
                 if(owner.getInventory().getItem(slot).is(LbcChristmasDonkey.EGG))eggs+=owner.getInventory().getItem(slot).getCount();
-            require(eggs==1,"ordinary skill application grants exactly one physical donkey egg");
+            require(eggs==1,"ordinary kit grant gives one physical egg even with skills disabled");
             owner.stopRiding();owner.teleportTo(owner.level(),at.x,at.y,at.z,Set.of(),0,-20,true);
             client.acknowledge();
             require(game.items().christmasDonkey().spawn(owner,at.add(2,0,0)),"real native egg body publication");
@@ -88,7 +87,8 @@ public final class ChristmasDonkeyChecks {
             if(stopped){game.items().timeStop().end(owner.level());stopped=false;}
             owner.stopRiding();
             if(donkey!=null){for(var passenger:donkey.getPassengers())passenger.discard();donkey.discard();}
-            game.config().lbcSkills=savedSkills;saved.restore(game);saved.restoreAttributes();saved.restoreUse();
+            game.config().lbcSkills=savedSkills;game.config().vanillaKits=savedKits;
+            saved.restore(game);saved.restoreAttributes();saved.restoreUse();
             client.close();
         }
     }

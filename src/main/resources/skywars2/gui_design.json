@@ -5392,9 +5392,32 @@
           "slot": 25,
           "sources": [
             {
-              "itemModifier": "swrg:select",
-              "sourceLine": 52,
+              "sourceLootTable": "swrg:gui/page/3000/christmas_donkey",
+              "sourceLine": 0,
               "condition": null
+            }
+          ],
+          "unlockConditions": {
+            "tags": [],
+            "advancements": {
+              "lbc:true_advancements/event/new_year/santa_contract": true
+            }
+          },
+          "lockedVariants": [
+            {
+              "item": "minecraft:repeating_command_block",
+              "components": {
+                "minecraft:item_model": "lbc:locked"
+              },
+              "conditions": {
+                "tags": [],
+                "advancements": {
+                  "lbc:true_advancements/event/new_year/santa_contract": false
+                }
+              },
+              "modifiers": [
+                "swrg:locked/new_year_santa_contract"
+              ]
             }
           ]
         }
@@ -33587,6 +33610,49 @@
               {
                 "literalComponent": {
                   "translate": "lbc.adv.event.new_year.snowball_cannon",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          }
+        ]
+      }
+    },
+    {
+      "modifierId": "swrg:locked/new_year_santa_contract",
+      "sourceComponentBindings": {
+        "name": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.locked",
+                  "color": "red",
+                  "bold": true,
+                  "italic": false
+                }
+              }
+            ]
+          }
+        ],
+        "lore": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.for_open",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          },
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "lbc.adv.event.new_year.santa_contract",
                   "color": "red"
                 }
               }

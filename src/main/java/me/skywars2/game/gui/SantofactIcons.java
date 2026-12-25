@@ -55,9 +55,15 @@ public final class SantofactIcons {
         return stack;
     }
     public static ItemStack upgrader() {
+        return upgrader(false);
+    }
+    public static ItemStack upgrader(boolean empty) {
         var stack=new ItemStack(Items.HOPPER);
         stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:new_drop"));
-        stack.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.upgrader.name").withStyle(ChatFormatting.GREEN));
+        stack.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.upgrader.name")
+                .withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false)));
+        if(empty)stack.set(DataComponents.LORE,new ItemLore(List.of(Component.translatable("skywars2.upgrader.empty")
+                .withStyle(style -> style.withColor(ChatFormatting.RED).withItalic(false)))));
         return stack;
     }
 }

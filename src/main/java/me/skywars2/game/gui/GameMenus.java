@@ -72,7 +72,7 @@ public final class GameMenus {
     }
 
     public void open(ServerPlayer player) {
-        open(player, Page.HUB);
+        open(player, Page.HUB, false);
     }
 
     public GameBuilds builds() {
@@ -125,6 +125,9 @@ public final class GameMenus {
 
     private Menu open(ServerPlayer player, Page page, boolean debug) {
         debug = debug && GameController.operator(player);
+        // A gallery visit must not permanently unlock ordinary lobby selections.
+        // Internal gallery navigation retains its explicit Menu.debug context.
+        if (!debug) player.entityTags().remove("skywars2.debug_perks");
         if (controller.runeRestarting())
             return null;
         if (controller.items().shooters().stunned(player))
@@ -152,7 +155,7 @@ public final class GameMenus {
             case HUB -> renderHub(gui, player, profile);
             case SETTINGS -> renderSettings(gui, player, profile);
             case MAPS -> renderMaps(gui, player);
-            case VANILLA_KITS -> renderKits(gui, player, profile);
+            case VANILLA_KITS, VANILLA_KITS_NEXT -> renderKits(gui, player, profile);
             case VANILLA_SKILLS -> renderSkills(gui, player, profile);
             case KEY_SHOP -> renderKeyShop(gui, player, profile);
             case STATS -> renderStats(gui, player, profile);
@@ -346,19 +349,21 @@ public final class GameMenus {
     }
 
     private void renderKits(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
-        for (int id = 1; id <= 25; id++) {
+        boolean next = gui.page == Page.VANILLA_KITS_NEXT;
+        for (int id = next ? 25 : 1; id <= (next ? me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX : 24); id++) {
             int kit = id;
             int sourceSlot = id - 1;
             if (id == 19)
                 continue;
             ItemStack stack = OriginalGuiDesign.button(player, "swrg", 3000, sourceSlot, p, config);
-            original(gui, player, sourceSlot, stack, null, List.of(), () -> {
+            original(gui, player, next ? id - 25 : sourceSlot, stack, null, List.of(), () -> {
                 if (!OriginalGuiDesign.unlocked(player, "swrg", 3000, sourceSlot, p, config)) {
                     switch (sourceSlot) {
                         case 21 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.eat_halloween_food.lore"));
                         case 22 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.halloween_mace.lore"));
                         case 23 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.upgraded_wind_wand.lore"));
                         case 24 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.new_year.snowball_cannon.lore"));
+                        case 25 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.new_year.santa_contract.lore"));
                         default -> {}
                     }
                     return;
@@ -367,14 +372,16 @@ public final class GameMenus {
                 players.save();
                 if (debugAccess(player) && controller.playing())
                     controller.events().giveDebugKit(player);
-                open(player, Page.VANILLA_KITS);
+                open(player, gui.page);
             }, p.kit == kit && OriginalGuiDesign.unlocked(player, "swrg", 3000, sourceSlot, p, config));
         }
-        originalTable(gui, player, 26, "swrg:gui/reset", null, List.of(), () -> {
+        originalTable(gui, player, 25, "swrg:gui/reset", null, List.of(), () -> {
             p.kit = 0;
             players.save();
-            open(player, Page.VANILLA_KITS);
+            open(player, gui.page);
         });
+        originalTable(gui, player, 26, next ? "swrg:gui/back" : "swrg:gui/next", null, List.of(),
+                () -> open(player, next ? Page.VANILLA_KITS : Page.VANILLA_KITS_NEXT));
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
     }
 
@@ -411,6 +418,15 @@ public final class GameMenus {
         for (int slot = 0; slot < 15; slot++) {
             int purchase = slot;
             ItemStack stack = OriginalGuiDesign.button(player, "swrg", 6000, slot, p, config);
+            String keyModel = switch (slot / 3) {
+                case 0 -> "lbc:case_key_kit";
+                case 1 -> "lbc:case_key_sound";
+                case 2 -> "lbc:case_key_cage";
+                case 3 -> "lbc:case_key_rare";
+                default -> config.eventNewYear ? "lbc:case_key_santa"
+                        : config.eventHalloween ? "lbc:case_key_halloween" : "lbc:case_key_pandora";
+            };
+            stack.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.parse(keyModel));
             original(gui, player, slot, stack, null, List.of(), () -> {
                 int key = purchase / 3;
                 int tier = purchase % 3;
@@ -706,6 +722,8 @@ public final class GameMenus {
                         controller.items().cosmetics().refreshSuffixes(List.of(player));
                     open(player, gui.page);
                 };
+            if (value > 0 && !allowed && gate != null)
+                click = () -> describeUnlock(player, gate);
             if (slot == 18)
                 click = () -> open(player, page == 7310 ? Page.COSMETIC_SUFFIXES : Page.COSMETICS);
             if (slot == 26 && page == 7300)
@@ -741,7 +759,7 @@ public final class GameMenus {
             case HUB -> "skywars2.gui.title.hub";
             case SETTINGS -> "skywars2.gui.title.settings";
             case MAPS -> "skywars2.gui.title.maps";
-            case VANILLA_KITS -> "skywars2.gui.title.vanilla_kits";
+            case VANILLA_KITS, VANILLA_KITS_NEXT -> "skywars2.gui.title.vanilla_kits";
             case VANILLA_SKILLS -> "skywars2.gui.title.vanilla_skills";
             case KEY_SHOP -> "skywars2.gui.title.key_shop";
             case STATS -> "skywars2.gui.title.stats";
@@ -787,7 +805,8 @@ public final class GameMenus {
                             open(player, Page.CASES);
                     });
         }
-        original(gui,player,5,SantofactIcons.upgrader(),null,List.of(),()->newDrop.open(player));
+        boolean empty = !newDrop.hasInputs(player);
+        original(gui,player,5,SantofactIcons.upgrader(empty),null,List.of(),()->newDrop.open(player));
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
     }
 
@@ -1016,7 +1035,7 @@ public final class GameMenus {
 
     private static boolean observerPage(Page page) {
         return switch (page) {
-            case HUB, VANILLA_KITS, VANILLA_SKILLS, KEY_SHOP, STATS,
+            case HUB, VANILLA_KITS, VANILLA_KITS_NEXT, VANILLA_SKILLS, KEY_SHOP, STATS,
                     LBC_KITS, LBC_SKILLS, LBC_TRINKETS, LBC_LEVELUPS, LBC_CHALLENGE, SANTOFACTS,
                     COSMETICS, CASES, COSMETIC_SOUNDS, COSMETIC_CAGES, COSMETIC_SUFFIXES,
                     COSMETIC_SUFFIXES_NEXT, COSMETIC_WINS, COSMETIC_KILLS, PERSONAL_SETTINGS ->
@@ -1043,7 +1062,8 @@ public final class GameMenus {
         COSMETIC_WINS, COSMETIC_KILLS,
         CASES,
         BEDWARS,
-        SANTOFACTS
+        SANTOFACTS,
+        VANILLA_KITS_NEXT
     }
 
     private final class Menu extends SimpleGui {

@@ -166,9 +166,11 @@ public final class GameBuilds {
 
     private void apply(ServerPlayer player, Build build) {
         var p = players.get(player.getUUID()); var config = game.config();
-        p.kit = vanilla(player, p, config, 3000, build.kit, 24);
+        int kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(build.kit,build.lbcSkill);
+        p.kit = vanilla(player, p, config, 3000, kit, me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX);
         p.skill = vanilla(player, p, config, 4000, build.skill, 13);
-        game.lbc().restoreSelection(player, build.lbcKit, build.lbcSkill,
+        game.lbc().restoreSelection(player, build.lbcKit,
+                me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedSkill(build.lbcSkill),
                 build.levelups == null ? new int[0] : build.levelups, build.trinkets == null ? new int[0] : build.trinkets);
         game.lbc().restoreSantofacts(player,build.santofacts);
         p.lbcChallengeKit = build.challengeKit == 1 && game.lbc().challengeRewardAvailable(player) ? 1 : 0;
@@ -214,10 +216,12 @@ public final class GameBuilds {
 
     private List<Row> rows(ServerPlayer player, Build build) {
         var rows = new ArrayList<Row>();
-        if (build.kit > 0) add(rows, OriginalGuiDesign.button(player, "swrg", 3000, build.kit - 1), 1, false);
+        int kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(build.kit,build.lbcSkill);
+        if (kit > 0) add(rows, OriginalGuiDesign.button(player, "swrg", 3000, kit - 1), 1, false);
         if (build.skill > 0) add(rows, OriginalGuiDesign.button(player, "swrg", 4000, build.skill - 1), 1, false);
         if (build.lbcKit > 0) add(rows, game.lbc().preview(player, LbcLoadouts.Kind.KITS, build.lbcKit), 1, false);
-        if (build.lbcSkill > 0) add(rows, game.lbc().preview(player, LbcLoadouts.Kind.SKILLS, build.lbcSkill), 1, false);
+        int lbcSkill=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedSkill(build.lbcSkill);
+        if (lbcSkill > 0) add(rows, game.lbc().preview(player, LbcLoadouts.Kind.SKILLS, lbcSkill), 1, false);
         if (build.levelups != null) for (int id : build.levelups) if (id != 0)
             add(rows, game.lbc().preview(player, LbcLoadouts.Kind.LEVELUPS, id), 1, false);
         var counts = new LinkedHashMap<Integer, Integer>();

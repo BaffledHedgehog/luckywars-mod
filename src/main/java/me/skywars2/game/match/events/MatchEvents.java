@@ -273,6 +273,8 @@ public final class MatchEvents {
             }
         }
         if (profile.kit == 25) controller.lbc().grantTable(player,"swrg:game/kit/christmas_snowman");
+        if (profile.kit == me.skywars2.game.gui.loadouts.VanillaKitSelections.CHRISTMAS_DONKEY)
+            controller.lbc().grantTable(player,"lbc:kit/christmas_donkey");
         if (profile.kit == 11) player.giveExperienceLevels(20);
         if (profile.kit == 12 || profile.kit == 18 || profile.kit == 22) {
             controller.lbc().grantTable(player,"swrg:game/kit/" + (profile.kit == 22 ? "halloween_pies" : profile.kit));

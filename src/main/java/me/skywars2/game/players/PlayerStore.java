@@ -335,6 +335,9 @@ public final class PlayerStore {
             dropRequestOverrides = normalizedRequests;
             lbcKit = Math.max(0, lbcKit);
             lbcSkill = Math.max(0, lbcSkill);
+            // Move the former donkey skill without granting ownership or replacing a chosen kit.
+            kit = me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(kit,lbcSkill);
+            lbcSkill = me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedSkill(lbcSkill);
             lbcTrinket = Math.max(0, lbcTrinket);
             lbcChallenge = Math.max(0, lbcChallenge);
             lbcChallengeProgress = Math.clamp(lbcChallengeProgress, 0, 19);

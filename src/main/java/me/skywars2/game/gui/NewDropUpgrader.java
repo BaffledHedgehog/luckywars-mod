@@ -78,6 +78,24 @@ public final class NewDropUpgrader {
     }
     public void open(ServerPlayer player){show(player,0,null,Double.NaN);}
 
+    private List<NewYearDrops.Drop> inputs(ServerPlayer player) {
+        return NewYearDrops.read(game.players().get(player.getUUID())).stream()
+                .filter(d->NewYearDrops.ARTIFACT.equals(d.kind())).toList();
+    }
+    public boolean hasInputs(ServerPlayer player){return !inputs(player).isEmpty();}
+
+    private static PlainMessage help() {
+        return new PlainMessage(Component.translatable("skywars2.upgrader.help")
+                .withStyle(style->style.withColor(ChatFormatting.AQUA).withItalic(false)),310);
+    }
+    private static PlainMessage emptyMessage() {
+        return new PlainMessage(Component.translatable("skywars2.upgrader.empty")
+                .withStyle(style->style.withColor(ChatFormatting.RED).withItalic(false)),310);
+    }
+    private static ActionButton close(Session session) {
+        return button(Component.translatable("skywars2.upgrader.back"),null,action(session,"close",0));
+    }
+
     private void show(ServerPlayer player,int page,NewYearDrops.Drop input,double target){
         if(!allowed(player))return;
         var profile=game.players().get(player.getUUID());
@@ -85,43 +103,63 @@ public final class NewDropUpgrader {
             if(!profile.newYearUpgradePending.isEmpty()) {
                 active.add(player.getUUID());showProgress(player,readPending(player));return;
             }
-            var all=NewYearDrops.read(profile).stream().filter(d->NewYearDrops.ARTIFACT.equals(d.kind())).toList();
+            var all=inputs(player);
             page=Math.clamp(page,0,Math.max(0,(all.size()-1)/PAGE_SIZE));
             var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
             if(input!=null && !input.equals(NewYearDrops.find(profile,input.id()))){input=null;target=Double.NaN;}
             var session=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,input,target);
             sessions.put(player,session);
             var body=new ArrayList<DialogBody>();
-            body.add(new ItemBody(ItemStackTemplate.fromNonEmptyStack(SantofactIcons.upgrader(),1),Optional.empty(),false,true,32,32));
-            body.add(new PlainMessage(Component.translatable("skywars2.upgrader.help"),310));
-            body.add(new PlainMessage(Component.translatable("skywars2.upgrader.hidden_stats").withStyle(ChatFormatting.GRAY),310));
+            body.add(help());
             var actions=new ArrayList<ActionButton>();
-            for(int row=0;row<PAGE_SIZE;row++) {
-                if(row<visible.size()) {
-                    var drop=visible.get(row);
-                    var label=Component.translatable("skywars2.upgrader.input_option",page*PAGE_SIZE+row+1,
-                            SantofactIcons.number(drop.artifact().quality()));
-                    if(input!=null && drop.id().equals(input.id()))label.withStyle(ChatFormatting.GOLD);
-                    actions.add(button(label,Component.translatable("skywars2.upgrader.select_input"),action(session,"pick",row)));
-                } else actions.add(button(Component.literal(" "),null,null));
-                if(row<4) {
-                    double desired=input==null?0:row==3?1000:SantofactMath.target(input.artifact().quality(),new int[]{2,5,10}[row]);
-                    Component mode=row==3?Component.translatable("skywars2.upgrader.maximum"):
-                            Component.translatable("skywars2.upgrader.multiplier",new int[]{2,5,10}[row]);
-                    Component label=input==null?mode:Component.translatable("skywars2.upgrader.target",mode,
-                            SantofactIcons.number(desired),SantofactIcons.number(100*SantofactMath.chance(input.artifact().quality(),desired)));
-                    if(Double.compare(target,desired)==0)label=label.copy().withStyle(ChatFormatting.GOLD);
-                    actions.add(button(label,Component.translatable("skywars2.upgrader.hidden_stats"),input==null?null:action(session,"target",row)));
-                } else if(row==4)actions.add(button(Component.translatable("skywars2.upgrader.reserved",31),null,null));
-                else actions.add(button(Component.literal(" "),null,null));
+            if(all.isEmpty())body.add(emptyMessage());
+            else {
+                Component chosen=input==null?Component.translatable("skywars2.upgrader.choose_input")
+                        :Component.translatable("skywars2.upgrader.selected_input",SantofactIcons.number(input.artifact().quality()));
+                actions.add(button(chosen,null,action(session,"inputs",0)));
+                Component desired=Component.translatable("skywars2.upgrader.choose_output");
+                if(input!=null&&Double.isFinite(target))desired=Component.translatable("skywars2.upgrader.selected_output",
+                        SantofactIcons.number(target),SantofactIcons.number(100*SantofactMath.chance(input.artifact().quality(),target)));
+                actions.add(button(desired,null,input==null?null:action(session,"targets",0)));
+                if(input!=null&&Double.isFinite(target))actions.add(button(Component.translatable("skywars2.upgrader.confirm"),
+                        Component.translatable("skywars2.upgrader.consumed"),action(session,"roll",0)));
             }
-            actions.add(button(Component.translatable("skywars2.santofact.previous"),null,page>0?action(session,"page",page-1):null));
-            actions.add(button(Component.translatable("skywars2.santofact.next"),null,(page+1)*PAGE_SIZE<all.size()?action(session,"page",page+1):null));
-            actions.add(button(Component.translatable("skywars2.upgrader.back"),null,action(session,"back",0)));
-            actions.add(button(Component.translatable("skywars2.upgrader.confirm"),Component.translatable("skywars2.upgrader.consumed"),
-                    input!=null&&Double.isFinite(target)?action(session,"roll",0):null));
+            actions.add(close(session));
             player.openDialog(Holder.direct(new MultiActionDialog(common(body),actions,Optional.empty(),2)));
         } catch(RuntimeException invalid){failure(player,invalid);}
+    }
+
+    /** Separate selectors keep the left/right overview compact without fake grid buttons. */
+    private void showInputs(ServerPlayer player,Session previous,int requestedPage) {
+        var all=inputs(player);
+        if(all.isEmpty()){show(player,0,null,Double.NaN);return;}
+        int page=Math.clamp(requestedPage,0,(all.size()-1)/PAGE_SIZE);
+        var visible=List.copyOf(all.subList(page*PAGE_SIZE,Math.min((page+1)*PAGE_SIZE,all.size())));
+        var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,previous.input(),previous.target());
+        sessions.put(player,next);var actions=new ArrayList<ActionButton>();
+        for(int row=0;row<visible.size();row++)actions.add(button(Component.translatable("skywars2.upgrader.input_option",
+                page*PAGE_SIZE+row+1,SantofactIcons.number(visible.get(row).artifact().quality())),null,action(next,"pick",row)));
+        if(page>0)actions.add(button(Component.translatable("skywars2.santofact.previous"),null,action(next,"input_page",page-1)));
+        if((page+1)*PAGE_SIZE<all.size())actions.add(button(Component.translatable("skywars2.santofact.next"),null,action(next,"input_page",page+1)));
+        actions.add(button(Component.translatable("skywars2.upgrader.overview"),null,action(next,"page",page)));
+        actions.add(close(next));
+        player.openDialog(Holder.direct(new MultiActionDialog(common(List.of(help())),actions,Optional.empty(),1)));
+    }
+    private void showTargets(ServerPlayer player,Session previous) {
+        if(previous.input()==null)return;
+        var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),previous.page(),previous.visible(),previous.input(),previous.target());
+        sessions.put(player,next);var actions=new ArrayList<ActionButton>();
+        for(int mode=0;mode<4;mode++) {
+            double quality=previous.input().artifact().quality();
+            double target=mode==3?1000:SantofactMath.target(quality,new int[]{2,5,10}[mode]);
+            Component label=mode==3?Component.translatable("skywars2.upgrader.maximum")
+                    :Component.translatable("skywars2.upgrader.multiplier",new int[]{2,5,10}[mode]);
+            actions.add(button(Component.translatable("skywars2.upgrader.target",label,SantofactIcons.number(target),
+                    SantofactIcons.number(100*SantofactMath.chance(quality,target))),null,action(next,"target",mode)));
+        }
+        actions.add(button(Component.translatable("skywars2.upgrader.overview"),null,action(next,"page",previous.page())));
+        actions.add(close(next));
+        player.openDialog(Holder.direct(new MultiActionDialog(common(List.of(help())),actions,Optional.empty(),1)));
     }
 
     public void click(ServerPlayer player,Identifier id){
@@ -137,6 +175,9 @@ public final class NewDropUpgrader {
         final int index;
         try{index=Integer.parseInt(path[3]);}catch(NumberFormatException invalid){return;}
         switch(path[2]) {
+            case "inputs" -> showInputs(player,session,session.page());
+            case "input_page" -> {if(index>=0)showInputs(player,session,index);}
+            case "targets" -> showTargets(player,session);
             case "pick" -> {if(index>=0&&index<session.visible().size())show(player,session.page(),session.visible().get(index),Double.NaN);}
             case "target" -> {
                 if(session.input()==null||index<0||index>3)return;
@@ -144,7 +185,7 @@ public final class NewDropUpgrader {
                 show(player,session.page(),session.input(),index==3?1000:SantofactMath.target(quality,new int[]{2,5,10}[index]));
             }
             case "page" -> {if(index>=0)show(player,index,session.input(),session.target());}
-            case "back" -> {sessions.remove(player);game.menus().open(player,GameMenus.Page.CASES);}
+            case "close", "back" -> {sessions.remove(player);player.closeContainer();}
             case "roll" -> {if(index==0)attempt(player,session);}
             default -> { }
         }
@@ -240,10 +281,8 @@ public final class NewDropUpgrader {
         }
         String gauge="["+"|".repeat(pending.phase()/4)+".".repeat(10-pending.phase()/4)+"]";
         player.openDialog(Holder.direct(new MultiActionDialog(common(List.of(
-                new ItemBody(ItemStackTemplate.fromNonEmptyStack(SantofactIcons.upgrader(),1),Optional.empty(),false,true,48,48),
-                new PlainMessage(Component.translatable("skywars2.upgrader.rolling",gauge),310),
-                new PlainMessage(Component.translatable("skywars2.upgrader.hidden_stats"),310))),
-                List.of(button(Component.translatable("skywars2.upgrader.back"),null,action(viewer,"back",0))),Optional.empty(),1)));
+                new PlainMessage(Component.translatable("skywars2.upgrader.rolling",gauge),310))),
+                List.of(close(viewer)),Optional.empty(),1)));
     }
     private void present(ServerPlayer player,NewYearDrops.Drop result) {
         player.sendSystemMessage(Component.translatable(result==null?"skywars2.upgrader.lost":"skywars2.upgrader.success"));
@@ -260,7 +299,7 @@ public final class NewDropUpgrader {
         sessions.put(player,next);
         player.openDialog(Holder.direct(new MultiActionDialog(common(body),
                 List.of(button(Component.translatable("skywars2.upgrader.again"),null,action(next,"page",0)),
-                        button(Component.translatable("skywars2.upgrader.back"),null,action(next,"back",0))),Optional.empty(),2)));
+                        close(next)),Optional.empty(),2)));
     }
     private static void failure(ServerPlayer player,Exception failure){
         System.err.println("New Drop retained committed inventory: "+failure.getClass().getSimpleName());
