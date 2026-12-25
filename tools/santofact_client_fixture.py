@@ -1,4 +1,4 @@
-"""Literal vanilla 26.3 rendering of four tinted crystals and animated New Drop."""
+"""Literal vanilla 26.3 rendering of tinted crystal sprites, New Drop and shop keys."""
 from pathlib import Path
 import argparse
 import json
@@ -63,9 +63,9 @@ def prepare():
     print("Prepared private vanilla scene; no JVM launched",flush=True)
 
 
-def run():
+def run(heap_mb=1024):
     args=json.loads((SEED/"java-args.json").read_text(encoding="utf-8"))
-    args=["-Xmx1024m" if s.startswith("-Xmx") else "-Xms64m" if s.startswith("-Xms") else s for s in args]
+    args=[f"-Xmx{heap_mb}m" if s.startswith("-Xmx") else "-Xms64m" if s.startswith("-Xms") else s for s in args]
     assets=Path(os.environ["APPDATA"])/"FreesmLauncher/assets"
     # Only the captured native classpath/JVM settings are reused, no login data.
     assert not any("accessToken" in arg for arg in args)
@@ -110,7 +110,8 @@ def run():
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("mode",choices=["prepare","client"])
     parser.add_argument("--out",type=Path,default=OUT)
+    parser.add_argument("--heap-mb",type=int,choices=range(384,1025),default=1024,metavar="384..1024")
     parser.add_argument("--evidence",type=Path,default=EVIDENCE)
     options=parser.parse_args()
     OUT=options.out.resolve();EVIDENCE=options.evidence.resolve();EVIDENCE.mkdir(parents=True,exist_ok=True)
-    prepare() if options.mode=="prepare" else run()
+    prepare() if options.mode=="prepare" else run(options.heap_mb)

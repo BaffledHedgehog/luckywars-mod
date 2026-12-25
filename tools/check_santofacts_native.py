@@ -40,6 +40,7 @@ def main():
     parser.add_argument("--production-smoke",action="store_true")
     parser.add_argument("--production-only",action="store_true")
     parser.add_argument("--work",type=Path,default=WORK)
+    parser.add_argument("--heap-mb",type=int,choices=range(384,1025),default=1024,metavar="384..1024")
     args=parser.parse_args();low_priority()
     WORK=args.work.resolve();SERVER=WORK/"server"
     WORK.relative_to((ROOT/"build/verification").resolve());WORK.mkdir(parents=True,exist_ok=True)
@@ -80,7 +81,7 @@ def main():
     class NativeServer(cycle.Server):
         def __init__(self,name):
             self.lines=[];self.condition=threading.Condition();self.log=(WORK/(name+".log")).open("w",encoding="utf-8")
-            self.process=subprocess.Popen([str(cycle.JAVA),"-Xms64m","-Xmx1024m","-jar","fabric-server-launch.jar","nogui"],
+            self.process=subprocess.Popen([str(cycle.JAVA),"-Xms64m",f"-Xmx{args.heap_mb}m","-jar","fabric-server-launch.jar","nogui"],
                 cwd=SERVER,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                 encoding="utf-8",errors="replace",bufsize=1,creationflags=subprocess.CREATE_NO_WINDOW)
             threading.Thread(target=self.read,daemon=True).start()
