@@ -85,7 +85,11 @@ def install(qualification):
                 record("cancelled-main-jar-changed")
                 return
             try:
-                with lock_path.open("r+b") as world_lock:
+                # A restored server may never have created its vanilla lock yet.
+                # Creating this generated guard also excludes a concurrent first
+                # world open; append mode preserves an existing lock's contents.
+                with lock_path.open("a+b") as world_lock:
+                    world_lock.seek(0)
                     msvcrt.locking(world_lock.fileno(), msvcrt.LK_NBLCK, 1)
                     try:
                         # Minecraft holds this world's session.lock for its entire
