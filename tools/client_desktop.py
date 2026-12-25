@@ -74,7 +74,11 @@ def launch_on_second_desktop(command, **kwargs):
                     view = pyvda.AppView(hwnd=hwnd)
                     win32gui.ShowWindow(hwnd, win32con.SW_HIDE)
                     view.move(target)
-                    if str(view.desktop.id) != str(target.id):
+                    # The shell can expose the new view before assigning its
+                    # desktop ID. Treat that short registration gap as pending;
+                    # constructing VirtualDesktop(None) raises a generic error.
+                    desktop_id = view.desktop_id
+                    if desktop_id is None or str(desktop_id) != str(target.id):
                         continue
                 except (OSError, COMError):
                     continue
