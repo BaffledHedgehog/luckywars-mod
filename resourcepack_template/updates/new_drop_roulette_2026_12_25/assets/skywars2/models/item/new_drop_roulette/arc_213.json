@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"gui_light":"front","textures":{"layer":"skywars2:item/new_drop_roulette/arc"},"display":{"gui":{"scale":[4,4,1],"translation":[32,-32,0]}},"elements":[{"from":[-2,-2,8.01],"to":[18,18,8.01],"shade":false,"faces":{"south":{"uv":[5.0,9.043478260869565,6.0,9.73913043478261],"texture":"#layer"}}}]}

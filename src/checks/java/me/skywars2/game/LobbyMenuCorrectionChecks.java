@@ -67,7 +67,8 @@ public final class LobbyMenuCorrectionChecks {
             ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.encode(buffer,packet);
             var result=(MultiActionDialog)ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
             require(result.actions().stream().allMatch(b->!b.button().label().getString().isBlank()),"no blank buttons in any native dialog");
-            require(result.common().body().stream().noneMatch(ItemBody.class::isInstance),"no unwanted header item in selection dialogs");
+            require(result.common().body().stream().filter(ItemBody.class::isInstance).map(ItemBody.class::cast)
+                    .allMatch(b->me.skywars2.game.gui.NewDropRoulette.MODEL.equals(b.item().get(DataComponents.ITEM_MODEL))),"only roulette canvas, no unwanted header item in selection dialogs");
             require(result.common().body().stream().filter(PlainMessage.class::isInstance).map(PlainMessage.class::cast)
                     .noneMatch(b->b.contents().getContents() instanceof TranslatableContents text&&text.getKey().equals("skywars2.upgrader.hidden_stats")),"removed unwanted hidden-stats/shape paragraph");
             return result;

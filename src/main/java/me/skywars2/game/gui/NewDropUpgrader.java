@@ -28,6 +28,7 @@ import net.minecraft.server.dialog.CommonButtonData;
 import net.minecraft.server.dialog.CommonDialogData;
 import net.minecraft.server.dialog.DialogAction;
 import net.minecraft.server.dialog.MultiActionDialog;
+import net.minecraft.server.dialog.NoticeDialog;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.DialogBody;
 import net.minecraft.server.dialog.body.PlainMessage;
@@ -44,13 +45,14 @@ public final class NewDropUpgrader {
     private final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
     private final Set<UUID> active=new LinkedHashSet<>();
     private final Map<UUID,Decoded> pendingCache=new HashMap<>();
+    private final Map<ServerPlayer,NewDropRoulette.Frame> renderedFrames=new WeakHashMap<>();
     private record Decoded(String source,Pending pending) {}
     public record Pending(int version,String token,String input,double inputQuality,double targetQuality,
                           NewYearDrops.Drop output,int phase) {
         public Pending {
             UUID.fromString(token);UUID.fromString(input);
             SantofactMath.chance(inputQuality,targetQuality);
-            if(version!=1 || phase<0 || phase>=40 || output!=null &&
+            if((version!=1 && version!=2) || phase<0 || phase>=NewDropRoulette.duration(version) || output!=null &&
                     (!NewYearDrops.ARTIFACT.equals(output.kind()) || Math.abs(output.artifact().quality()-targetQuality)>1e-7))
                 throw new IllegalArgumentException("Malformed committed upgrade; retain for repair");
         }
@@ -111,6 +113,11 @@ public final class NewDropUpgrader {
             sessions.put(player,session);
             var body=new ArrayList<DialogBody>();
             body.add(help());
+            if(input!=null&&Double.isFinite(target)) {
+                body.add(NewDropRoulette.body(new NewDropRoulette.Frame(
+                        NewDropRoulette.sector(SantofactMath.chance(input.artifact().quality(),target)),0)));
+                body.add(rouletteCaption(input.artifact().quality(),target));
+            }
             var actions=new ArrayList<ActionButton>();
             if(all.isEmpty())body.add(emptyMessage());
             else {
@@ -185,7 +192,7 @@ public final class NewDropUpgrader {
                 show(player,session.page(),session.input(),index==3?1000:SantofactMath.target(quality,new int[]{2,5,10}[index]));
             }
             case "page" -> {if(index>=0)show(player,index,session.input(),session.target());}
-            case "close", "back" -> {sessions.remove(player);player.closeContainer();}
+            case "close", "back" -> {sessions.remove(player);renderedFrames.remove(player);player.closeContainer();}
             case "roll" -> {if(index==0)attempt(player,session);}
             default -> { }
         }
@@ -206,7 +213,7 @@ public final class NewDropUpgrader {
             var result=success?NewYearDrops.Drop.artifact(Santofact.generate(new Random(player.getRandom().nextLong()),
                     session.target(),trait->SantofactIcons.supported(player,trait)).withUniqueIdentity()):null;
             NewYearDrops.replace(profile,session.input().id(),null);
-            writePending(player,new Pending(1,session.token(),session.input().id(),session.input().artifact().quality(),
+            writePending(player,new Pending(2,session.token(),session.input().id(),session.input().artifact().quality(),
                     session.target(),result,0));
             game.players().saveAtomic();
         } catch(IOException|RuntimeException failure){before.restore();pendingCache.remove(player.getUUID());failure(player,failure);return;}
@@ -221,7 +228,7 @@ public final class NewDropUpgrader {
         if(!game.players().get(player.getUUID()).newYearUpgradePending.isEmpty())active.add(player.getUUID());
     }
     public void left(ServerPlayer player) {
-        active.remove(player.getUUID());pendingCache.remove(player.getUUID());sessions.remove(player);
+        active.remove(player.getUUID());pendingCache.remove(player.getUUID());sessions.remove(player);renderedFrames.remove(player);
     }
     private Pending readPending(ServerPlayer player) {
         String source=game.players().get(player.getUUID()).newYearUpgradePending;
@@ -250,11 +257,12 @@ public final class NewDropUpgrader {
             try {
                 var pending=readPending(player);
                 if(pending==null){active.remove(id);continue;}
-                if(pending.phase()<39) {
-                    var next=new Pending(1,pending.token(),pending.input(),pending.inputQuality(),pending.targetQuality(),
+                if(pending.phase()<NewDropRoulette.duration(pending.version())-1) {
+                    var next=new Pending(pending.version(),pending.token(),pending.input(),pending.inputQuality(),pending.targetQuality(),
                             pending.output(),pending.phase()+1);
                     writePending(player,next);
-                    if(next.phase()%8==0 && sessions.containsKey(player) && allowed(player))showProgress(player,next);
+                    if(sessions.containsKey(player) && allowed(player)
+                            && !NewDropRoulette.frame(next).equals(renderedFrames.get(player)))showProgress(player,next);
                     continue;
                 }
                 if(pending.output()!=null)NewYearDrops.grant(profile,pending.output());
@@ -268,7 +276,7 @@ public final class NewDropUpgrader {
             }
             // A failed dialog projection must never undo an already durable payout.
             if(settled!=null) {
-                try {present(player,settled.output());}
+                try {present(player,settled);}
                 catch(RuntimeException failure){failure(player,failure);}
             }
         }
@@ -279,15 +287,25 @@ public final class NewDropUpgrader {
             viewer=new Session(UUID.randomUUID().toString(),game.items().epoch(),0,List.of(),null,Double.NaN);
             sessions.put(player,viewer);
         }
-        String gauge="["+"|".repeat(pending.phase()/4)+".".repeat(10-pending.phase()/4)+"]";
-        player.openDialog(Holder.direct(new MultiActionDialog(common(List.of(
-                new PlainMessage(Component.translatable("skywars2.upgrader.rolling",gauge),310))),
-                List.of(close(viewer)),Optional.empty(),1)));
+        var frame=NewDropRoulette.frame(pending);
+        player.openDialog(Holder.direct(new NoticeDialog(common(List.of(
+                NewDropRoulette.body(frame),rouletteCaption(pending.inputQuality(),pending.targetQuality()),
+                new PlainMessage(Component.translatable("skywars2.upgrader.spinning")
+                        .withStyle(ChatFormatting.AQUA),310))),close(viewer))));
+        renderedFrames.put(player,frame);
     }
-    private void present(ServerPlayer player,NewYearDrops.Drop result) {
+    private static PlainMessage rouletteCaption(double input,double target) {
+        return new PlainMessage(Component.translatable("skywars2.upgrader.roulette_chance",
+                SantofactIcons.number(100*SantofactMath.chance(input,target)))
+                .withStyle(style->style.withColor(ChatFormatting.GOLD).withItalic(false)),310);
+    }
+    private void present(ServerPlayer player,Pending pending) {
+        var result=pending.output();
+        renderedFrames.remove(player);
         player.sendSystemMessage(Component.translatable(result==null?"skywars2.upgrader.lost":"skywars2.upgrader.success"));
         if(!allowed(player)||!sessions.containsKey(player))return;
         var body=new ArrayList<DialogBody>();
+        body.add(NewDropRoulette.body(NewDropRoulette.frame(pending)));
         body.add(new PlainMessage(Component.translatable(result==null?"skywars2.upgrader.lost":"skywars2.upgrader.success"),310));
         if(result!=null) {
             var stack=SantofactIcons.artifact(result);var text=stack.getHoverName().copy();

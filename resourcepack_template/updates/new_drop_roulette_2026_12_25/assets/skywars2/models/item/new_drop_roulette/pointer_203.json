@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"gui_light":"front","textures":{"layer":"skywars2:item/new_drop_roulette/pointer"},"display":{"gui":{"scale":[4,4,1],"translation":[32,-32,0]}},"elements":[{"from":[-2,-2,8.02],"to":[18,18,8.02],"shade":false,"faces":{"south":{"uv":[11.0,8.347826086956522,12.0,9.043478260869565],"texture":"#layer"}}}]}

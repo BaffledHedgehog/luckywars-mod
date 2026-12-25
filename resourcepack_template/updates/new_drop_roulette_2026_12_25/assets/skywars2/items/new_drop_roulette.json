@@ -1,0 +1,5081 @@
+{
+  "oversized_in_gui": true,
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "skywars2:item/new_drop_roulette/base"
+      },
+      {
+        "type": "minecraft:range_dispatch",
+        "property": "minecraft:custom_model_data",
+        "index": 0,
+        "fallback": {
+          "type": "minecraft:model",
+          "model": "skywars2:item/new_drop_roulette/arc_0"
+        },
+        "entries": [
+          {
+            "threshold": 0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_0"
+            }
+          },
+          {
+            "threshold": 1,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_1"
+            }
+          },
+          {
+            "threshold": 2,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_2"
+            }
+          },
+          {
+            "threshold": 3,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_3"
+            }
+          },
+          {
+            "threshold": 4,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_4"
+            }
+          },
+          {
+            "threshold": 5,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_5"
+            }
+          },
+          {
+            "threshold": 6,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_6"
+            }
+          },
+          {
+            "threshold": 7,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_7"
+            }
+          },
+          {
+            "threshold": 8,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_8"
+            }
+          },
+          {
+            "threshold": 9,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_9"
+            }
+          },
+          {
+            "threshold": 10,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_10"
+            }
+          },
+          {
+            "threshold": 11,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_11"
+            }
+          },
+          {
+            "threshold": 12,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_12"
+            }
+          },
+          {
+            "threshold": 13,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_13"
+            }
+          },
+          {
+            "threshold": 14,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_14"
+            }
+          },
+          {
+            "threshold": 15,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_15"
+            }
+          },
+          {
+            "threshold": 16,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_16"
+            }
+          },
+          {
+            "threshold": 17,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_17"
+            }
+          },
+          {
+            "threshold": 18,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_18"
+            }
+          },
+          {
+            "threshold": 19,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_19"
+            }
+          },
+          {
+            "threshold": 20,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_20"
+            }
+          },
+          {
+            "threshold": 21,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_21"
+            }
+          },
+          {
+            "threshold": 22,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_22"
+            }
+          },
+          {
+            "threshold": 23,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_23"
+            }
+          },
+          {
+            "threshold": 24,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_24"
+            }
+          },
+          {
+            "threshold": 25,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_25"
+            }
+          },
+          {
+            "threshold": 26,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_26"
+            }
+          },
+          {
+            "threshold": 27,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_27"
+            }
+          },
+          {
+            "threshold": 28,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_28"
+            }
+          },
+          {
+            "threshold": 29,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_29"
+            }
+          },
+          {
+            "threshold": 30,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_30"
+            }
+          },
+          {
+            "threshold": 31,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_31"
+            }
+          },
+          {
+            "threshold": 32,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_32"
+            }
+          },
+          {
+            "threshold": 33,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_33"
+            }
+          },
+          {
+            "threshold": 34,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_34"
+            }
+          },
+          {
+            "threshold": 35,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_35"
+            }
+          },
+          {
+            "threshold": 36,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_36"
+            }
+          },
+          {
+            "threshold": 37,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_37"
+            }
+          },
+          {
+            "threshold": 38,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_38"
+            }
+          },
+          {
+            "threshold": 39,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_39"
+            }
+          },
+          {
+            "threshold": 40,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_40"
+            }
+          },
+          {
+            "threshold": 41,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_41"
+            }
+          },
+          {
+            "threshold": 42,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_42"
+            }
+          },
+          {
+            "threshold": 43,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_43"
+            }
+          },
+          {
+            "threshold": 44,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_44"
+            }
+          },
+          {
+            "threshold": 45,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_45"
+            }
+          },
+          {
+            "threshold": 46,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_46"
+            }
+          },
+          {
+            "threshold": 47,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_47"
+            }
+          },
+          {
+            "threshold": 48,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_48"
+            }
+          },
+          {
+            "threshold": 49,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_49"
+            }
+          },
+          {
+            "threshold": 50,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_50"
+            }
+          },
+          {
+            "threshold": 51,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_51"
+            }
+          },
+          {
+            "threshold": 52,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_52"
+            }
+          },
+          {
+            "threshold": 53,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_53"
+            }
+          },
+          {
+            "threshold": 54,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_54"
+            }
+          },
+          {
+            "threshold": 55,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_55"
+            }
+          },
+          {
+            "threshold": 56,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_56"
+            }
+          },
+          {
+            "threshold": 57,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_57"
+            }
+          },
+          {
+            "threshold": 58,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_58"
+            }
+          },
+          {
+            "threshold": 59,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_59"
+            }
+          },
+          {
+            "threshold": 60,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_60"
+            }
+          },
+          {
+            "threshold": 61,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_61"
+            }
+          },
+          {
+            "threshold": 62,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_62"
+            }
+          },
+          {
+            "threshold": 63,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_63"
+            }
+          },
+          {
+            "threshold": 64,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_64"
+            }
+          },
+          {
+            "threshold": 65,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_65"
+            }
+          },
+          {
+            "threshold": 66,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_66"
+            }
+          },
+          {
+            "threshold": 67,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_67"
+            }
+          },
+          {
+            "threshold": 68,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_68"
+            }
+          },
+          {
+            "threshold": 69,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_69"
+            }
+          },
+          {
+            "threshold": 70,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_70"
+            }
+          },
+          {
+            "threshold": 71,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_71"
+            }
+          },
+          {
+            "threshold": 72,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_72"
+            }
+          },
+          {
+            "threshold": 73,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_73"
+            }
+          },
+          {
+            "threshold": 74,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_74"
+            }
+          },
+          {
+            "threshold": 75,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_75"
+            }
+          },
+          {
+            "threshold": 76,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_76"
+            }
+          },
+          {
+            "threshold": 77,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_77"
+            }
+          },
+          {
+            "threshold": 78,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_78"
+            }
+          },
+          {
+            "threshold": 79,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_79"
+            }
+          },
+          {
+            "threshold": 80,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_80"
+            }
+          },
+          {
+            "threshold": 81,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_81"
+            }
+          },
+          {
+            "threshold": 82,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_82"
+            }
+          },
+          {
+            "threshold": 83,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_83"
+            }
+          },
+          {
+            "threshold": 84,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_84"
+            }
+          },
+          {
+            "threshold": 85,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_85"
+            }
+          },
+          {
+            "threshold": 86,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_86"
+            }
+          },
+          {
+            "threshold": 87,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_87"
+            }
+          },
+          {
+            "threshold": 88,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_88"
+            }
+          },
+          {
+            "threshold": 89,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_89"
+            }
+          },
+          {
+            "threshold": 90,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_90"
+            }
+          },
+          {
+            "threshold": 91,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_91"
+            }
+          },
+          {
+            "threshold": 92,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_92"
+            }
+          },
+          {
+            "threshold": 93,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_93"
+            }
+          },
+          {
+            "threshold": 94,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_94"
+            }
+          },
+          {
+            "threshold": 95,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_95"
+            }
+          },
+          {
+            "threshold": 96,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_96"
+            }
+          },
+          {
+            "threshold": 97,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_97"
+            }
+          },
+          {
+            "threshold": 98,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_98"
+            }
+          },
+          {
+            "threshold": 99,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_99"
+            }
+          },
+          {
+            "threshold": 100,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_100"
+            }
+          },
+          {
+            "threshold": 101,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_101"
+            }
+          },
+          {
+            "threshold": 102,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_102"
+            }
+          },
+          {
+            "threshold": 103,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_103"
+            }
+          },
+          {
+            "threshold": 104,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_104"
+            }
+          },
+          {
+            "threshold": 105,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_105"
+            }
+          },
+          {
+            "threshold": 106,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_106"
+            }
+          },
+          {
+            "threshold": 107,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_107"
+            }
+          },
+          {
+            "threshold": 108,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_108"
+            }
+          },
+          {
+            "threshold": 109,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_109"
+            }
+          },
+          {
+            "threshold": 110,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_110"
+            }
+          },
+          {
+            "threshold": 111,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_111"
+            }
+          },
+          {
+            "threshold": 112,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_112"
+            }
+          },
+          {
+            "threshold": 113,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_113"
+            }
+          },
+          {
+            "threshold": 114,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_114"
+            }
+          },
+          {
+            "threshold": 115,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_115"
+            }
+          },
+          {
+            "threshold": 116,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_116"
+            }
+          },
+          {
+            "threshold": 117,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_117"
+            }
+          },
+          {
+            "threshold": 118,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_118"
+            }
+          },
+          {
+            "threshold": 119,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_119"
+            }
+          },
+          {
+            "threshold": 120,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_120"
+            }
+          },
+          {
+            "threshold": 121,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_121"
+            }
+          },
+          {
+            "threshold": 122,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_122"
+            }
+          },
+          {
+            "threshold": 123,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_123"
+            }
+          },
+          {
+            "threshold": 124,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_124"
+            }
+          },
+          {
+            "threshold": 125,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_125"
+            }
+          },
+          {
+            "threshold": 126,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_126"
+            }
+          },
+          {
+            "threshold": 127,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_127"
+            }
+          },
+          {
+            "threshold": 128,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_128"
+            }
+          },
+          {
+            "threshold": 129,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_129"
+            }
+          },
+          {
+            "threshold": 130,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_130"
+            }
+          },
+          {
+            "threshold": 131,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_131"
+            }
+          },
+          {
+            "threshold": 132,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_132"
+            }
+          },
+          {
+            "threshold": 133,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_133"
+            }
+          },
+          {
+            "threshold": 134,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_134"
+            }
+          },
+          {
+            "threshold": 135,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_135"
+            }
+          },
+          {
+            "threshold": 136,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_136"
+            }
+          },
+          {
+            "threshold": 137,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_137"
+            }
+          },
+          {
+            "threshold": 138,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_138"
+            }
+          },
+          {
+            "threshold": 139,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_139"
+            }
+          },
+          {
+            "threshold": 140,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_140"
+            }
+          },
+          {
+            "threshold": 141,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_141"
+            }
+          },
+          {
+            "threshold": 142,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_142"
+            }
+          },
+          {
+            "threshold": 143,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_143"
+            }
+          },
+          {
+            "threshold": 144,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_144"
+            }
+          },
+          {
+            "threshold": 145,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_145"
+            }
+          },
+          {
+            "threshold": 146,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_146"
+            }
+          },
+          {
+            "threshold": 147,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_147"
+            }
+          },
+          {
+            "threshold": 148,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_148"
+            }
+          },
+          {
+            "threshold": 149,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_149"
+            }
+          },
+          {
+            "threshold": 150,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_150"
+            }
+          },
+          {
+            "threshold": 151,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_151"
+            }
+          },
+          {
+            "threshold": 152,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_152"
+            }
+          },
+          {
+            "threshold": 153,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_153"
+            }
+          },
+          {
+            "threshold": 154,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_154"
+            }
+          },
+          {
+            "threshold": 155,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_155"
+            }
+          },
+          {
+            "threshold": 156,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_156"
+            }
+          },
+          {
+            "threshold": 157,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_157"
+            }
+          },
+          {
+            "threshold": 158,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_158"
+            }
+          },
+          {
+            "threshold": 159,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_159"
+            }
+          },
+          {
+            "threshold": 160,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_160"
+            }
+          },
+          {
+            "threshold": 161,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_161"
+            }
+          },
+          {
+            "threshold": 162,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_162"
+            }
+          },
+          {
+            "threshold": 163,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_163"
+            }
+          },
+          {
+            "threshold": 164,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_164"
+            }
+          },
+          {
+            "threshold": 165,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_165"
+            }
+          },
+          {
+            "threshold": 166,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_166"
+            }
+          },
+          {
+            "threshold": 167,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_167"
+            }
+          },
+          {
+            "threshold": 168,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_168"
+            }
+          },
+          {
+            "threshold": 169,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_169"
+            }
+          },
+          {
+            "threshold": 170,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_170"
+            }
+          },
+          {
+            "threshold": 171,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_171"
+            }
+          },
+          {
+            "threshold": 172,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_172"
+            }
+          },
+          {
+            "threshold": 173,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_173"
+            }
+          },
+          {
+            "threshold": 174,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_174"
+            }
+          },
+          {
+            "threshold": 175,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_175"
+            }
+          },
+          {
+            "threshold": 176,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_176"
+            }
+          },
+          {
+            "threshold": 177,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_177"
+            }
+          },
+          {
+            "threshold": 178,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_178"
+            }
+          },
+          {
+            "threshold": 179,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_179"
+            }
+          },
+          {
+            "threshold": 180,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_180"
+            }
+          },
+          {
+            "threshold": 181,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_181"
+            }
+          },
+          {
+            "threshold": 182,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_182"
+            }
+          },
+          {
+            "threshold": 183,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_183"
+            }
+          },
+          {
+            "threshold": 184,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_184"
+            }
+          },
+          {
+            "threshold": 185,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_185"
+            }
+          },
+          {
+            "threshold": 186,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_186"
+            }
+          },
+          {
+            "threshold": 187,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_187"
+            }
+          },
+          {
+            "threshold": 188,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_188"
+            }
+          },
+          {
+            "threshold": 189,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_189"
+            }
+          },
+          {
+            "threshold": 190,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_190"
+            }
+          },
+          {
+            "threshold": 191,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_191"
+            }
+          },
+          {
+            "threshold": 192,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_192"
+            }
+          },
+          {
+            "threshold": 193,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_193"
+            }
+          },
+          {
+            "threshold": 194,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_194"
+            }
+          },
+          {
+            "threshold": 195,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_195"
+            }
+          },
+          {
+            "threshold": 196,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_196"
+            }
+          },
+          {
+            "threshold": 197,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_197"
+            }
+          },
+          {
+            "threshold": 198,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_198"
+            }
+          },
+          {
+            "threshold": 199,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_199"
+            }
+          },
+          {
+            "threshold": 200,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_200"
+            }
+          },
+          {
+            "threshold": 201,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_201"
+            }
+          },
+          {
+            "threshold": 202,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_202"
+            }
+          },
+          {
+            "threshold": 203,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_203"
+            }
+          },
+          {
+            "threshold": 204,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_204"
+            }
+          },
+          {
+            "threshold": 205,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_205"
+            }
+          },
+          {
+            "threshold": 206,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_206"
+            }
+          },
+          {
+            "threshold": 207,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_207"
+            }
+          },
+          {
+            "threshold": 208,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_208"
+            }
+          },
+          {
+            "threshold": 209,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_209"
+            }
+          },
+          {
+            "threshold": 210,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_210"
+            }
+          },
+          {
+            "threshold": 211,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_211"
+            }
+          },
+          {
+            "threshold": 212,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_212"
+            }
+          },
+          {
+            "threshold": 213,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_213"
+            }
+          },
+          {
+            "threshold": 214,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_214"
+            }
+          },
+          {
+            "threshold": 215,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_215"
+            }
+          },
+          {
+            "threshold": 216,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_216"
+            }
+          },
+          {
+            "threshold": 217,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_217"
+            }
+          },
+          {
+            "threshold": 218,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_218"
+            }
+          },
+          {
+            "threshold": 219,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_219"
+            }
+          },
+          {
+            "threshold": 220,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_220"
+            }
+          },
+          {
+            "threshold": 221,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_221"
+            }
+          },
+          {
+            "threshold": 222,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_222"
+            }
+          },
+          {
+            "threshold": 223,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_223"
+            }
+          },
+          {
+            "threshold": 224,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_224"
+            }
+          },
+          {
+            "threshold": 225,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_225"
+            }
+          },
+          {
+            "threshold": 226,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_226"
+            }
+          },
+          {
+            "threshold": 227,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_227"
+            }
+          },
+          {
+            "threshold": 228,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_228"
+            }
+          },
+          {
+            "threshold": 229,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_229"
+            }
+          },
+          {
+            "threshold": 230,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_230"
+            }
+          },
+          {
+            "threshold": 231,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_231"
+            }
+          },
+          {
+            "threshold": 232,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_232"
+            }
+          },
+          {
+            "threshold": 233,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_233"
+            }
+          },
+          {
+            "threshold": 234,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_234"
+            }
+          },
+          {
+            "threshold": 235,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_235"
+            }
+          },
+          {
+            "threshold": 236,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_236"
+            }
+          },
+          {
+            "threshold": 237,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_237"
+            }
+          },
+          {
+            "threshold": 238,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_238"
+            }
+          },
+          {
+            "threshold": 239,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_239"
+            }
+          },
+          {
+            "threshold": 240,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_240"
+            }
+          },
+          {
+            "threshold": 241,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_241"
+            }
+          },
+          {
+            "threshold": 242,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_242"
+            }
+          },
+          {
+            "threshold": 243,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_243"
+            }
+          },
+          {
+            "threshold": 244,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_244"
+            }
+          },
+          {
+            "threshold": 245,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_245"
+            }
+          },
+          {
+            "threshold": 246,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_246"
+            }
+          },
+          {
+            "threshold": 247,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_247"
+            }
+          },
+          {
+            "threshold": 248,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_248"
+            }
+          },
+          {
+            "threshold": 249,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_249"
+            }
+          },
+          {
+            "threshold": 250,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_250"
+            }
+          },
+          {
+            "threshold": 251,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_251"
+            }
+          },
+          {
+            "threshold": 252,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_252"
+            }
+          },
+          {
+            "threshold": 253,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_253"
+            }
+          },
+          {
+            "threshold": 254,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_254"
+            }
+          },
+          {
+            "threshold": 255,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_255"
+            }
+          },
+          {
+            "threshold": 256,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_256"
+            }
+          },
+          {
+            "threshold": 257,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_257"
+            }
+          },
+          {
+            "threshold": 258,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_258"
+            }
+          },
+          {
+            "threshold": 259,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_259"
+            }
+          },
+          {
+            "threshold": 260,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_260"
+            }
+          },
+          {
+            "threshold": 261,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_261"
+            }
+          },
+          {
+            "threshold": 262,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_262"
+            }
+          },
+          {
+            "threshold": 263,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_263"
+            }
+          },
+          {
+            "threshold": 264,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_264"
+            }
+          },
+          {
+            "threshold": 265,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_265"
+            }
+          },
+          {
+            "threshold": 266,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_266"
+            }
+          },
+          {
+            "threshold": 267,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_267"
+            }
+          },
+          {
+            "threshold": 268,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_268"
+            }
+          },
+          {
+            "threshold": 269,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_269"
+            }
+          },
+          {
+            "threshold": 270,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_270"
+            }
+          },
+          {
+            "threshold": 271,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_271"
+            }
+          },
+          {
+            "threshold": 272,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_272"
+            }
+          },
+          {
+            "threshold": 273,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_273"
+            }
+          },
+          {
+            "threshold": 274,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_274"
+            }
+          },
+          {
+            "threshold": 275,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_275"
+            }
+          },
+          {
+            "threshold": 276,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_276"
+            }
+          },
+          {
+            "threshold": 277,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_277"
+            }
+          },
+          {
+            "threshold": 278,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_278"
+            }
+          },
+          {
+            "threshold": 279,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_279"
+            }
+          },
+          {
+            "threshold": 280,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_280"
+            }
+          },
+          {
+            "threshold": 281,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_281"
+            }
+          },
+          {
+            "threshold": 282,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_282"
+            }
+          },
+          {
+            "threshold": 283,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_283"
+            }
+          },
+          {
+            "threshold": 284,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_284"
+            }
+          },
+          {
+            "threshold": 285,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_285"
+            }
+          },
+          {
+            "threshold": 286,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_286"
+            }
+          },
+          {
+            "threshold": 287,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_287"
+            }
+          },
+          {
+            "threshold": 288,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_288"
+            }
+          },
+          {
+            "threshold": 289,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_289"
+            }
+          },
+          {
+            "threshold": 290,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_290"
+            }
+          },
+          {
+            "threshold": 291,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_291"
+            }
+          },
+          {
+            "threshold": 292,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_292"
+            }
+          },
+          {
+            "threshold": 293,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_293"
+            }
+          },
+          {
+            "threshold": 294,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_294"
+            }
+          },
+          {
+            "threshold": 295,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_295"
+            }
+          },
+          {
+            "threshold": 296,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_296"
+            }
+          },
+          {
+            "threshold": 297,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_297"
+            }
+          },
+          {
+            "threshold": 298,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_298"
+            }
+          },
+          {
+            "threshold": 299,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_299"
+            }
+          },
+          {
+            "threshold": 300,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_300"
+            }
+          },
+          {
+            "threshold": 301,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_301"
+            }
+          },
+          {
+            "threshold": 302,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_302"
+            }
+          },
+          {
+            "threshold": 303,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_303"
+            }
+          },
+          {
+            "threshold": 304,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_304"
+            }
+          },
+          {
+            "threshold": 305,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_305"
+            }
+          },
+          {
+            "threshold": 306,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_306"
+            }
+          },
+          {
+            "threshold": 307,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_307"
+            }
+          },
+          {
+            "threshold": 308,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_308"
+            }
+          },
+          {
+            "threshold": 309,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_309"
+            }
+          },
+          {
+            "threshold": 310,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_310"
+            }
+          },
+          {
+            "threshold": 311,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_311"
+            }
+          },
+          {
+            "threshold": 312,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_312"
+            }
+          },
+          {
+            "threshold": 313,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_313"
+            }
+          },
+          {
+            "threshold": 314,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_314"
+            }
+          },
+          {
+            "threshold": 315,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_315"
+            }
+          },
+          {
+            "threshold": 316,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_316"
+            }
+          },
+          {
+            "threshold": 317,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_317"
+            }
+          },
+          {
+            "threshold": 318,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_318"
+            }
+          },
+          {
+            "threshold": 319,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_319"
+            }
+          },
+          {
+            "threshold": 320,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_320"
+            }
+          },
+          {
+            "threshold": 321,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_321"
+            }
+          },
+          {
+            "threshold": 322,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_322"
+            }
+          },
+          {
+            "threshold": 323,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_323"
+            }
+          },
+          {
+            "threshold": 324,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_324"
+            }
+          },
+          {
+            "threshold": 325,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_325"
+            }
+          },
+          {
+            "threshold": 326,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_326"
+            }
+          },
+          {
+            "threshold": 327,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_327"
+            }
+          },
+          {
+            "threshold": 328,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_328"
+            }
+          },
+          {
+            "threshold": 329,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_329"
+            }
+          },
+          {
+            "threshold": 330,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_330"
+            }
+          },
+          {
+            "threshold": 331,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_331"
+            }
+          },
+          {
+            "threshold": 332,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_332"
+            }
+          },
+          {
+            "threshold": 333,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_333"
+            }
+          },
+          {
+            "threshold": 334,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_334"
+            }
+          },
+          {
+            "threshold": 335,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_335"
+            }
+          },
+          {
+            "threshold": 336,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_336"
+            }
+          },
+          {
+            "threshold": 337,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_337"
+            }
+          },
+          {
+            "threshold": 338,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_338"
+            }
+          },
+          {
+            "threshold": 339,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_339"
+            }
+          },
+          {
+            "threshold": 340,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_340"
+            }
+          },
+          {
+            "threshold": 341,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_341"
+            }
+          },
+          {
+            "threshold": 342,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_342"
+            }
+          },
+          {
+            "threshold": 343,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_343"
+            }
+          },
+          {
+            "threshold": 344,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_344"
+            }
+          },
+          {
+            "threshold": 345,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_345"
+            }
+          },
+          {
+            "threshold": 346,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_346"
+            }
+          },
+          {
+            "threshold": 347,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_347"
+            }
+          },
+          {
+            "threshold": 348,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_348"
+            }
+          },
+          {
+            "threshold": 349,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_349"
+            }
+          },
+          {
+            "threshold": 350,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_350"
+            }
+          },
+          {
+            "threshold": 351,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_351"
+            }
+          },
+          {
+            "threshold": 352,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_352"
+            }
+          },
+          {
+            "threshold": 353,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_353"
+            }
+          },
+          {
+            "threshold": 354,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_354"
+            }
+          },
+          {
+            "threshold": 355,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_355"
+            }
+          },
+          {
+            "threshold": 356,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_356"
+            }
+          },
+          {
+            "threshold": 357,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_357"
+            }
+          },
+          {
+            "threshold": 358,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_358"
+            }
+          },
+          {
+            "threshold": 359,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_359"
+            }
+          },
+          {
+            "threshold": 360,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/arc_360"
+            }
+          }
+        ]
+      },
+      {
+        "type": "minecraft:range_dispatch",
+        "property": "minecraft:custom_model_data",
+        "index": 1,
+        "fallback": {
+          "type": "minecraft:model",
+          "model": "skywars2:item/new_drop_roulette/pointer_0"
+        },
+        "entries": [
+          {
+            "threshold": 0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_0"
+            }
+          },
+          {
+            "threshold": 1,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_1"
+            }
+          },
+          {
+            "threshold": 2,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_2"
+            }
+          },
+          {
+            "threshold": 3,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_3"
+            }
+          },
+          {
+            "threshold": 4,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_4"
+            }
+          },
+          {
+            "threshold": 5,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_5"
+            }
+          },
+          {
+            "threshold": 6,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_6"
+            }
+          },
+          {
+            "threshold": 7,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_7"
+            }
+          },
+          {
+            "threshold": 8,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_8"
+            }
+          },
+          {
+            "threshold": 9,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_9"
+            }
+          },
+          {
+            "threshold": 10,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_10"
+            }
+          },
+          {
+            "threshold": 11,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_11"
+            }
+          },
+          {
+            "threshold": 12,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_12"
+            }
+          },
+          {
+            "threshold": 13,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_13"
+            }
+          },
+          {
+            "threshold": 14,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_14"
+            }
+          },
+          {
+            "threshold": 15,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_15"
+            }
+          },
+          {
+            "threshold": 16,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_16"
+            }
+          },
+          {
+            "threshold": 17,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_17"
+            }
+          },
+          {
+            "threshold": 18,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_18"
+            }
+          },
+          {
+            "threshold": 19,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_19"
+            }
+          },
+          {
+            "threshold": 20,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_20"
+            }
+          },
+          {
+            "threshold": 21,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_21"
+            }
+          },
+          {
+            "threshold": 22,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_22"
+            }
+          },
+          {
+            "threshold": 23,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_23"
+            }
+          },
+          {
+            "threshold": 24,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_24"
+            }
+          },
+          {
+            "threshold": 25,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_25"
+            }
+          },
+          {
+            "threshold": 26,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_26"
+            }
+          },
+          {
+            "threshold": 27,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_27"
+            }
+          },
+          {
+            "threshold": 28,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_28"
+            }
+          },
+          {
+            "threshold": 29,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_29"
+            }
+          },
+          {
+            "threshold": 30,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_30"
+            }
+          },
+          {
+            "threshold": 31,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_31"
+            }
+          },
+          {
+            "threshold": 32,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_32"
+            }
+          },
+          {
+            "threshold": 33,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_33"
+            }
+          },
+          {
+            "threshold": 34,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_34"
+            }
+          },
+          {
+            "threshold": 35,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_35"
+            }
+          },
+          {
+            "threshold": 36,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_36"
+            }
+          },
+          {
+            "threshold": 37,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_37"
+            }
+          },
+          {
+            "threshold": 38,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_38"
+            }
+          },
+          {
+            "threshold": 39,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_39"
+            }
+          },
+          {
+            "threshold": 40,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_40"
+            }
+          },
+          {
+            "threshold": 41,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_41"
+            }
+          },
+          {
+            "threshold": 42,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_42"
+            }
+          },
+          {
+            "threshold": 43,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_43"
+            }
+          },
+          {
+            "threshold": 44,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_44"
+            }
+          },
+          {
+            "threshold": 45,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_45"
+            }
+          },
+          {
+            "threshold": 46,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_46"
+            }
+          },
+          {
+            "threshold": 47,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_47"
+            }
+          },
+          {
+            "threshold": 48,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_48"
+            }
+          },
+          {
+            "threshold": 49,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_49"
+            }
+          },
+          {
+            "threshold": 50,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_50"
+            }
+          },
+          {
+            "threshold": 51,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_51"
+            }
+          },
+          {
+            "threshold": 52,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_52"
+            }
+          },
+          {
+            "threshold": 53,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_53"
+            }
+          },
+          {
+            "threshold": 54,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_54"
+            }
+          },
+          {
+            "threshold": 55,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_55"
+            }
+          },
+          {
+            "threshold": 56,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_56"
+            }
+          },
+          {
+            "threshold": 57,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_57"
+            }
+          },
+          {
+            "threshold": 58,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_58"
+            }
+          },
+          {
+            "threshold": 59,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_59"
+            }
+          },
+          {
+            "threshold": 60,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_60"
+            }
+          },
+          {
+            "threshold": 61,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_61"
+            }
+          },
+          {
+            "threshold": 62,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_62"
+            }
+          },
+          {
+            "threshold": 63,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_63"
+            }
+          },
+          {
+            "threshold": 64,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_64"
+            }
+          },
+          {
+            "threshold": 65,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_65"
+            }
+          },
+          {
+            "threshold": 66,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_66"
+            }
+          },
+          {
+            "threshold": 67,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_67"
+            }
+          },
+          {
+            "threshold": 68,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_68"
+            }
+          },
+          {
+            "threshold": 69,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_69"
+            }
+          },
+          {
+            "threshold": 70,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_70"
+            }
+          },
+          {
+            "threshold": 71,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_71"
+            }
+          },
+          {
+            "threshold": 72,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_72"
+            }
+          },
+          {
+            "threshold": 73,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_73"
+            }
+          },
+          {
+            "threshold": 74,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_74"
+            }
+          },
+          {
+            "threshold": 75,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_75"
+            }
+          },
+          {
+            "threshold": 76,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_76"
+            }
+          },
+          {
+            "threshold": 77,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_77"
+            }
+          },
+          {
+            "threshold": 78,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_78"
+            }
+          },
+          {
+            "threshold": 79,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_79"
+            }
+          },
+          {
+            "threshold": 80,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_80"
+            }
+          },
+          {
+            "threshold": 81,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_81"
+            }
+          },
+          {
+            "threshold": 82,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_82"
+            }
+          },
+          {
+            "threshold": 83,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_83"
+            }
+          },
+          {
+            "threshold": 84,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_84"
+            }
+          },
+          {
+            "threshold": 85,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_85"
+            }
+          },
+          {
+            "threshold": 86,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_86"
+            }
+          },
+          {
+            "threshold": 87,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_87"
+            }
+          },
+          {
+            "threshold": 88,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_88"
+            }
+          },
+          {
+            "threshold": 89,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_89"
+            }
+          },
+          {
+            "threshold": 90,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_90"
+            }
+          },
+          {
+            "threshold": 91,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_91"
+            }
+          },
+          {
+            "threshold": 92,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_92"
+            }
+          },
+          {
+            "threshold": 93,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_93"
+            }
+          },
+          {
+            "threshold": 94,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_94"
+            }
+          },
+          {
+            "threshold": 95,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_95"
+            }
+          },
+          {
+            "threshold": 96,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_96"
+            }
+          },
+          {
+            "threshold": 97,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_97"
+            }
+          },
+          {
+            "threshold": 98,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_98"
+            }
+          },
+          {
+            "threshold": 99,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_99"
+            }
+          },
+          {
+            "threshold": 100,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_100"
+            }
+          },
+          {
+            "threshold": 101,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_101"
+            }
+          },
+          {
+            "threshold": 102,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_102"
+            }
+          },
+          {
+            "threshold": 103,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_103"
+            }
+          },
+          {
+            "threshold": 104,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_104"
+            }
+          },
+          {
+            "threshold": 105,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_105"
+            }
+          },
+          {
+            "threshold": 106,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_106"
+            }
+          },
+          {
+            "threshold": 107,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_107"
+            }
+          },
+          {
+            "threshold": 108,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_108"
+            }
+          },
+          {
+            "threshold": 109,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_109"
+            }
+          },
+          {
+            "threshold": 110,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_110"
+            }
+          },
+          {
+            "threshold": 111,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_111"
+            }
+          },
+          {
+            "threshold": 112,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_112"
+            }
+          },
+          {
+            "threshold": 113,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_113"
+            }
+          },
+          {
+            "threshold": 114,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_114"
+            }
+          },
+          {
+            "threshold": 115,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_115"
+            }
+          },
+          {
+            "threshold": 116,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_116"
+            }
+          },
+          {
+            "threshold": 117,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_117"
+            }
+          },
+          {
+            "threshold": 118,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_118"
+            }
+          },
+          {
+            "threshold": 119,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_119"
+            }
+          },
+          {
+            "threshold": 120,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_120"
+            }
+          },
+          {
+            "threshold": 121,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_121"
+            }
+          },
+          {
+            "threshold": 122,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_122"
+            }
+          },
+          {
+            "threshold": 123,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_123"
+            }
+          },
+          {
+            "threshold": 124,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_124"
+            }
+          },
+          {
+            "threshold": 125,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_125"
+            }
+          },
+          {
+            "threshold": 126,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_126"
+            }
+          },
+          {
+            "threshold": 127,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_127"
+            }
+          },
+          {
+            "threshold": 128,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_128"
+            }
+          },
+          {
+            "threshold": 129,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_129"
+            }
+          },
+          {
+            "threshold": 130,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_130"
+            }
+          },
+          {
+            "threshold": 131,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_131"
+            }
+          },
+          {
+            "threshold": 132,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_132"
+            }
+          },
+          {
+            "threshold": 133,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_133"
+            }
+          },
+          {
+            "threshold": 134,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_134"
+            }
+          },
+          {
+            "threshold": 135,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_135"
+            }
+          },
+          {
+            "threshold": 136,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_136"
+            }
+          },
+          {
+            "threshold": 137,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_137"
+            }
+          },
+          {
+            "threshold": 138,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_138"
+            }
+          },
+          {
+            "threshold": 139,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_139"
+            }
+          },
+          {
+            "threshold": 140,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_140"
+            }
+          },
+          {
+            "threshold": 141,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_141"
+            }
+          },
+          {
+            "threshold": 142,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_142"
+            }
+          },
+          {
+            "threshold": 143,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_143"
+            }
+          },
+          {
+            "threshold": 144,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_144"
+            }
+          },
+          {
+            "threshold": 145,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_145"
+            }
+          },
+          {
+            "threshold": 146,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_146"
+            }
+          },
+          {
+            "threshold": 147,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_147"
+            }
+          },
+          {
+            "threshold": 148,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_148"
+            }
+          },
+          {
+            "threshold": 149,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_149"
+            }
+          },
+          {
+            "threshold": 150,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_150"
+            }
+          },
+          {
+            "threshold": 151,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_151"
+            }
+          },
+          {
+            "threshold": 152,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_152"
+            }
+          },
+          {
+            "threshold": 153,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_153"
+            }
+          },
+          {
+            "threshold": 154,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_154"
+            }
+          },
+          {
+            "threshold": 155,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_155"
+            }
+          },
+          {
+            "threshold": 156,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_156"
+            }
+          },
+          {
+            "threshold": 157,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_157"
+            }
+          },
+          {
+            "threshold": 158,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_158"
+            }
+          },
+          {
+            "threshold": 159,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_159"
+            }
+          },
+          {
+            "threshold": 160,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_160"
+            }
+          },
+          {
+            "threshold": 161,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_161"
+            }
+          },
+          {
+            "threshold": 162,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_162"
+            }
+          },
+          {
+            "threshold": 163,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_163"
+            }
+          },
+          {
+            "threshold": 164,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_164"
+            }
+          },
+          {
+            "threshold": 165,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_165"
+            }
+          },
+          {
+            "threshold": 166,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_166"
+            }
+          },
+          {
+            "threshold": 167,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_167"
+            }
+          },
+          {
+            "threshold": 168,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_168"
+            }
+          },
+          {
+            "threshold": 169,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_169"
+            }
+          },
+          {
+            "threshold": 170,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_170"
+            }
+          },
+          {
+            "threshold": 171,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_171"
+            }
+          },
+          {
+            "threshold": 172,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_172"
+            }
+          },
+          {
+            "threshold": 173,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_173"
+            }
+          },
+          {
+            "threshold": 174,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_174"
+            }
+          },
+          {
+            "threshold": 175,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_175"
+            }
+          },
+          {
+            "threshold": 176,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_176"
+            }
+          },
+          {
+            "threshold": 177,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_177"
+            }
+          },
+          {
+            "threshold": 178,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_178"
+            }
+          },
+          {
+            "threshold": 179,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_179"
+            }
+          },
+          {
+            "threshold": 180,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_180"
+            }
+          },
+          {
+            "threshold": 181,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_181"
+            }
+          },
+          {
+            "threshold": 182,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_182"
+            }
+          },
+          {
+            "threshold": 183,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_183"
+            }
+          },
+          {
+            "threshold": 184,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_184"
+            }
+          },
+          {
+            "threshold": 185,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_185"
+            }
+          },
+          {
+            "threshold": 186,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_186"
+            }
+          },
+          {
+            "threshold": 187,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_187"
+            }
+          },
+          {
+            "threshold": 188,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_188"
+            }
+          },
+          {
+            "threshold": 189,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_189"
+            }
+          },
+          {
+            "threshold": 190,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_190"
+            }
+          },
+          {
+            "threshold": 191,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_191"
+            }
+          },
+          {
+            "threshold": 192,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_192"
+            }
+          },
+          {
+            "threshold": 193,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_193"
+            }
+          },
+          {
+            "threshold": 194,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_194"
+            }
+          },
+          {
+            "threshold": 195,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_195"
+            }
+          },
+          {
+            "threshold": 196,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_196"
+            }
+          },
+          {
+            "threshold": 197,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_197"
+            }
+          },
+          {
+            "threshold": 198,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_198"
+            }
+          },
+          {
+            "threshold": 199,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_199"
+            }
+          },
+          {
+            "threshold": 200,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_200"
+            }
+          },
+          {
+            "threshold": 201,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_201"
+            }
+          },
+          {
+            "threshold": 202,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_202"
+            }
+          },
+          {
+            "threshold": 203,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_203"
+            }
+          },
+          {
+            "threshold": 204,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_204"
+            }
+          },
+          {
+            "threshold": 205,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_205"
+            }
+          },
+          {
+            "threshold": 206,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_206"
+            }
+          },
+          {
+            "threshold": 207,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_207"
+            }
+          },
+          {
+            "threshold": 208,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_208"
+            }
+          },
+          {
+            "threshold": 209,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_209"
+            }
+          },
+          {
+            "threshold": 210,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_210"
+            }
+          },
+          {
+            "threshold": 211,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_211"
+            }
+          },
+          {
+            "threshold": 212,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_212"
+            }
+          },
+          {
+            "threshold": 213,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_213"
+            }
+          },
+          {
+            "threshold": 214,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_214"
+            }
+          },
+          {
+            "threshold": 215,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_215"
+            }
+          },
+          {
+            "threshold": 216,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_216"
+            }
+          },
+          {
+            "threshold": 217,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_217"
+            }
+          },
+          {
+            "threshold": 218,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_218"
+            }
+          },
+          {
+            "threshold": 219,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_219"
+            }
+          },
+          {
+            "threshold": 220,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_220"
+            }
+          },
+          {
+            "threshold": 221,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_221"
+            }
+          },
+          {
+            "threshold": 222,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_222"
+            }
+          },
+          {
+            "threshold": 223,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_223"
+            }
+          },
+          {
+            "threshold": 224,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_224"
+            }
+          },
+          {
+            "threshold": 225,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_225"
+            }
+          },
+          {
+            "threshold": 226,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_226"
+            }
+          },
+          {
+            "threshold": 227,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_227"
+            }
+          },
+          {
+            "threshold": 228,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_228"
+            }
+          },
+          {
+            "threshold": 229,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_229"
+            }
+          },
+          {
+            "threshold": 230,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_230"
+            }
+          },
+          {
+            "threshold": 231,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_231"
+            }
+          },
+          {
+            "threshold": 232,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_232"
+            }
+          },
+          {
+            "threshold": 233,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_233"
+            }
+          },
+          {
+            "threshold": 234,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_234"
+            }
+          },
+          {
+            "threshold": 235,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_235"
+            }
+          },
+          {
+            "threshold": 236,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_236"
+            }
+          },
+          {
+            "threshold": 237,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_237"
+            }
+          },
+          {
+            "threshold": 238,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_238"
+            }
+          },
+          {
+            "threshold": 239,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_239"
+            }
+          },
+          {
+            "threshold": 240,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_240"
+            }
+          },
+          {
+            "threshold": 241,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_241"
+            }
+          },
+          {
+            "threshold": 242,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_242"
+            }
+          },
+          {
+            "threshold": 243,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_243"
+            }
+          },
+          {
+            "threshold": 244,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_244"
+            }
+          },
+          {
+            "threshold": 245,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_245"
+            }
+          },
+          {
+            "threshold": 246,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_246"
+            }
+          },
+          {
+            "threshold": 247,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_247"
+            }
+          },
+          {
+            "threshold": 248,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_248"
+            }
+          },
+          {
+            "threshold": 249,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_249"
+            }
+          },
+          {
+            "threshold": 250,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_250"
+            }
+          },
+          {
+            "threshold": 251,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_251"
+            }
+          },
+          {
+            "threshold": 252,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_252"
+            }
+          },
+          {
+            "threshold": 253,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_253"
+            }
+          },
+          {
+            "threshold": 254,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_254"
+            }
+          },
+          {
+            "threshold": 255,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_255"
+            }
+          },
+          {
+            "threshold": 256,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_256"
+            }
+          },
+          {
+            "threshold": 257,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_257"
+            }
+          },
+          {
+            "threshold": 258,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_258"
+            }
+          },
+          {
+            "threshold": 259,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_259"
+            }
+          },
+          {
+            "threshold": 260,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_260"
+            }
+          },
+          {
+            "threshold": 261,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_261"
+            }
+          },
+          {
+            "threshold": 262,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_262"
+            }
+          },
+          {
+            "threshold": 263,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_263"
+            }
+          },
+          {
+            "threshold": 264,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_264"
+            }
+          },
+          {
+            "threshold": 265,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_265"
+            }
+          },
+          {
+            "threshold": 266,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_266"
+            }
+          },
+          {
+            "threshold": 267,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_267"
+            }
+          },
+          {
+            "threshold": 268,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_268"
+            }
+          },
+          {
+            "threshold": 269,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_269"
+            }
+          },
+          {
+            "threshold": 270,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_270"
+            }
+          },
+          {
+            "threshold": 271,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_271"
+            }
+          },
+          {
+            "threshold": 272,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_272"
+            }
+          },
+          {
+            "threshold": 273,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_273"
+            }
+          },
+          {
+            "threshold": 274,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_274"
+            }
+          },
+          {
+            "threshold": 275,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_275"
+            }
+          },
+          {
+            "threshold": 276,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_276"
+            }
+          },
+          {
+            "threshold": 277,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_277"
+            }
+          },
+          {
+            "threshold": 278,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_278"
+            }
+          },
+          {
+            "threshold": 279,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_279"
+            }
+          },
+          {
+            "threshold": 280,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_280"
+            }
+          },
+          {
+            "threshold": 281,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_281"
+            }
+          },
+          {
+            "threshold": 282,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_282"
+            }
+          },
+          {
+            "threshold": 283,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_283"
+            }
+          },
+          {
+            "threshold": 284,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_284"
+            }
+          },
+          {
+            "threshold": 285,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_285"
+            }
+          },
+          {
+            "threshold": 286,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_286"
+            }
+          },
+          {
+            "threshold": 287,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_287"
+            }
+          },
+          {
+            "threshold": 288,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_288"
+            }
+          },
+          {
+            "threshold": 289,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_289"
+            }
+          },
+          {
+            "threshold": 290,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_290"
+            }
+          },
+          {
+            "threshold": 291,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_291"
+            }
+          },
+          {
+            "threshold": 292,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_292"
+            }
+          },
+          {
+            "threshold": 293,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_293"
+            }
+          },
+          {
+            "threshold": 294,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_294"
+            }
+          },
+          {
+            "threshold": 295,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_295"
+            }
+          },
+          {
+            "threshold": 296,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_296"
+            }
+          },
+          {
+            "threshold": 297,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_297"
+            }
+          },
+          {
+            "threshold": 298,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_298"
+            }
+          },
+          {
+            "threshold": 299,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_299"
+            }
+          },
+          {
+            "threshold": 300,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_300"
+            }
+          },
+          {
+            "threshold": 301,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_301"
+            }
+          },
+          {
+            "threshold": 302,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_302"
+            }
+          },
+          {
+            "threshold": 303,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_303"
+            }
+          },
+          {
+            "threshold": 304,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_304"
+            }
+          },
+          {
+            "threshold": 305,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_305"
+            }
+          },
+          {
+            "threshold": 306,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_306"
+            }
+          },
+          {
+            "threshold": 307,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_307"
+            }
+          },
+          {
+            "threshold": 308,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_308"
+            }
+          },
+          {
+            "threshold": 309,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_309"
+            }
+          },
+          {
+            "threshold": 310,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_310"
+            }
+          },
+          {
+            "threshold": 311,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_311"
+            }
+          },
+          {
+            "threshold": 312,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_312"
+            }
+          },
+          {
+            "threshold": 313,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_313"
+            }
+          },
+          {
+            "threshold": 314,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_314"
+            }
+          },
+          {
+            "threshold": 315,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_315"
+            }
+          },
+          {
+            "threshold": 316,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_316"
+            }
+          },
+          {
+            "threshold": 317,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_317"
+            }
+          },
+          {
+            "threshold": 318,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_318"
+            }
+          },
+          {
+            "threshold": 319,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_319"
+            }
+          },
+          {
+            "threshold": 320,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_320"
+            }
+          },
+          {
+            "threshold": 321,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_321"
+            }
+          },
+          {
+            "threshold": 322,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_322"
+            }
+          },
+          {
+            "threshold": 323,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_323"
+            }
+          },
+          {
+            "threshold": 324,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_324"
+            }
+          },
+          {
+            "threshold": 325,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_325"
+            }
+          },
+          {
+            "threshold": 326,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_326"
+            }
+          },
+          {
+            "threshold": 327,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_327"
+            }
+          },
+          {
+            "threshold": 328,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_328"
+            }
+          },
+          {
+            "threshold": 329,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_329"
+            }
+          },
+          {
+            "threshold": 330,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_330"
+            }
+          },
+          {
+            "threshold": 331,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_331"
+            }
+          },
+          {
+            "threshold": 332,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_332"
+            }
+          },
+          {
+            "threshold": 333,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_333"
+            }
+          },
+          {
+            "threshold": 334,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_334"
+            }
+          },
+          {
+            "threshold": 335,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_335"
+            }
+          },
+          {
+            "threshold": 336,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_336"
+            }
+          },
+          {
+            "threshold": 337,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_337"
+            }
+          },
+          {
+            "threshold": 338,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_338"
+            }
+          },
+          {
+            "threshold": 339,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_339"
+            }
+          },
+          {
+            "threshold": 340,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_340"
+            }
+          },
+          {
+            "threshold": 341,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_341"
+            }
+          },
+          {
+            "threshold": 342,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_342"
+            }
+          },
+          {
+            "threshold": 343,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_343"
+            }
+          },
+          {
+            "threshold": 344,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_344"
+            }
+          },
+          {
+            "threshold": 345,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_345"
+            }
+          },
+          {
+            "threshold": 346,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_346"
+            }
+          },
+          {
+            "threshold": 347,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_347"
+            }
+          },
+          {
+            "threshold": 348,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_348"
+            }
+          },
+          {
+            "threshold": 349,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_349"
+            }
+          },
+          {
+            "threshold": 350,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_350"
+            }
+          },
+          {
+            "threshold": 351,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_351"
+            }
+          },
+          {
+            "threshold": 352,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_352"
+            }
+          },
+          {
+            "threshold": 353,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_353"
+            }
+          },
+          {
+            "threshold": 354,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_354"
+            }
+          },
+          {
+            "threshold": 355,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_355"
+            }
+          },
+          {
+            "threshold": 356,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_356"
+            }
+          },
+          {
+            "threshold": 357,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_357"
+            }
+          },
+          {
+            "threshold": 358,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_358"
+            }
+          },
+          {
+            "threshold": 359,
+            "model": {
+              "type": "minecraft:model",
+              "model": "skywars2:item/new_drop_roulette/pointer_359"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

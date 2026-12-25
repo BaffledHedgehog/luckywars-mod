@@ -16,6 +16,7 @@ import me.skywars2.SkyWars2;
 import me.skywars2.game.gui.GameMenus;
 import me.skywars2.game.gui.LbcCases;
 import me.skywars2.game.gui.NewDropUpgrader;
+import me.skywars2.game.gui.NewDropRoulette;
 import me.skywars2.game.gui.SantofactIcons;
 import me.skywars2.game.gui.loadouts.LbcLoadouts;
 import me.skywars2.game.match.checkpoints.MatchValueSnapshot;
@@ -28,6 +29,9 @@ import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.MultiActionDialog;
+import net.minecraft.server.dialog.Dialog;
+import net.minecraft.server.dialog.NoticeDialog;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.ItemBody;
 import net.minecraft.util.RandomSource;
@@ -50,14 +54,25 @@ public final class SantofactChecks {
                         new Santofact.Effect(trait("mana_regeneration"),1,1),
                         new Santofact.Effect(trait("armor"),1,-1)),1));
     }
-    private static MultiActionDialog dialog(WoolBucketChecks.Fixture f) {
+    private static Dialog nativeDialog(WoolBucketChecks.Fixture f) {
         var packet=f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
                 .map(ClientboundShowDialogPacket.class::cast).toList().getLast();
         var buffer=Unpooled.buffer();
         try {
             ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.encode(buffer,packet);
-            return (MultiActionDialog)ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
+            return ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
         } finally {buffer.release();}
+    }
+    private static MultiActionDialog dialog(WoolBucketChecks.Fixture f) {return (MultiActionDialog)nativeDialog(f);}
+    private static NewDropRoulette.Frame wheel(Dialog dialog) {
+        var canvases=dialog.common().body().stream().filter(ItemBody.class::isInstance).map(ItemBody.class::cast).toList();
+        require(canvases.size()==1,"one roulette canvas and no unknown output/header item");
+        var canvas=canvases.getFirst();
+        require(canvas.width()==80&&canvas.height()==80&&!canvas.showTooltip(),"native canvas has real layout height and no item tooltip");
+        require(NewDropRoulette.MODEL.equals(canvas.item().get(DataComponents.ITEM_MODEL)),"canvas uses scoped roulette model");
+        var data=canvas.item().get(DataComponents.CUSTOM_MODEL_DATA);
+        require(data.strings().isEmpty()&&data.flags().isEmpty()&&data.colors().isEmpty(),"no output stats, shape, color or outcome in canvas payload");
+        return new NewDropRoulette.Frame(data.getFloat(0).intValue(),data.getFloat(1).intValue());
     }
     private static Identifier action(MultiActionDialog dialog,String verb,int index) {
         return dialog.actions().stream().flatMap(b->b.action().stream()).filter(StaticAction.class::isInstance)
@@ -164,7 +179,7 @@ public final class SantofactChecks {
         var pick=action(dialog(f),"pick",0);click(f,pick);
         int packetCount=f.client.packets().size();click(f,pick);require(f.client.packets().size()==packetCount,"stale nonce cannot change selection");
         click(f,action(dialog(f),"targets",0));click(f,action(dialog(f),"target",0));
-        var offer=dialog(f);require(offer.common().body().stream().noneMatch(ItemBody.class::isInstance),"target has no header or future artifact icon/effects");
+        var offer=dialog(f);require(wheel(offer).sector()==NewDropRoulette.sector(SantofactMath.chance(1,2)),"preview sector corresponds to exact quoted odds");
         var roll=action(offer,"roll",0);String inventory=p.newYearDrops;
         f.audience.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(roll,Optional.empty()));
         require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"foreign authenticated connection cannot use owner capability");
@@ -183,11 +198,33 @@ public final class SantofactChecks {
         require((pending.output()!=null)==success&&pending.targetQuality()==2,"committed hidden output uses requested quality and actual chance");
         require(PlayerStore.load().get(f.owner.getUUID()).newYearUpgradePending.equals(p.newYearUpgradePending),"accepted debit and frozen outcome survive native disk reload");
         String committed=p.newYearUpgradePending;click(f,roll);require(p.newYearUpgradePending.equals(committed),"double click cannot reroll committed outcome");
-        require(dialog(f).common().body().stream().noneMatch(ItemBody.class::isInstance),"animation has no unwanted header item");
+        require(pending.version()==2&&NewDropRoulette.duration(pending.version())==100,"new wheel has five-second timeline");
+        require(wheel(nativeDialog(f)).equals(NewDropRoulette.frame(pending)),"real animation packet carries initial frame");
+        int previous=0,previousDelta=360;
+        for(int phase=0;phase<100;phase++) {
+            var step=new NewDropUpgrader.Pending(2,pending.token(),pending.input(),1,2,pending.output(),phase);
+            int angle=NewDropRoulette.frame(step).pointer();
+            if(phase>0){int delta=Math.floorMod(angle-previous,360);require(delta<=previousDelta+1,"monotone eased deceleration with pixel rounding");previousDelta=delta;}
+            previous=angle;
+        }
+        var frames=new java.util.HashSet<NewDropRoulette.Frame>();
+        int advances=0;
+        for(;advances<12;advances++){service.tick();frames.add(wheel(nativeDialog(f)));}
+        require(frames.size()>=10,"server delivers changing native frames at tick cadence");
+        var rolling=(NoticeDialog)nativeDialog(f);
+        require(rolling.onCancel().equals(rolling.action().action()),"Escape and Close use the same authenticated cancellation action");
+        click(f,((ClickEvent.Custom)((StaticAction)rolling.onCancel().orElseThrow()).value()).id());
+        int afterClose=f.client.packets().size();service.tick();advances++;
+        require(f.client.packets().size()==afterClose,"closed wheel stays closed while journal continues");
+        String resumed=p.newYearUpgradePending;
         service.left(f.owner);service.joined(f.owner);
-        require(p.newYearUpgradePending.equals(committed),"rejoin preserves hidden accepted outcome exactly");
-        for(int i=0;i<39;i++)service.tick();
-        require(NewYearDrops.read(p).isEmpty(),"no output becomes owned before 40 animation advances");
+        require(p.newYearUpgradePending.equals(resumed),"rejoin preserves hidden accepted outcome and current phase exactly");
+        service.open(f.owner);
+        require(wheel(nativeDialog(f)).equals(NewDropRoulette.frame(JSON.fromJson(resumed,NewDropUpgrader.Pending.class))),"reopen resumes current angle without a new roll");
+        for(;advances<99;advances++)service.tick();
+        require(NewYearDrops.read(p).isEmpty(),"no output becomes owned before 100 animation advances");
+        var stop=wheel(nativeDialog(f));
+        require((stop.pointer()<stop.sector())==success,"final marker stops in gold exactly for the committed successful outcome");
         Files.createDirectory(temporary);
         try{service.tick();require(!p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).isEmpty(),"settlement IO failure retains frozen attempt without award/refund");}
         finally{Files.deleteIfExists(temporary);}
@@ -196,6 +233,11 @@ public final class SantofactChecks {
         if(success)require(NewYearDrops.read(p).getFirst().equals(pending.output())&&!pending.output().id().equals(input.id()),"exact frozen new stats/shape/color awarded without reroll");
         String settled=p.newYearDrops;service.joined(f.owner);service.tick();click(f,roll);
         require(settled.equals(p.newYearDrops),"settled receipt never pays twice after reconnect/replay");
+        // A pending journal written by the previous release must still settle after tick 40.
+        p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(1,UUID.randomUUID().toString(),input.id(),1,2,null,38));
+        service.joined(f.owner);service.tick();
+        require(!p.newYearUpgradePending.isEmpty(),"legacy journal reaches phase39 without early settlement");
+        service.tick();require(p.newYearUpgradePending.isEmpty()&&settled.equals(p.newYearDrops),"legacy40-tick journal is completed once with no reroll");
         f.owner.closeContainer();service.left(f.owner);
     }
     public static void run(GameController game) {
@@ -214,6 +256,6 @@ public final class SantofactChecks {
                 game.cases().onLeave(f.owner);f.owner.closeContainer();stage.set(game,oldStage);ready.setBoolean(game,oldReady);
             }
         } catch(Exception error){throw new IllegalStateException("Santofact native fixture",error);}
-        SkyWars2.LOGGER.info("[check] PASS santofacts-native (native attributes/mana/shared slots, collection pages, Santa frozen payouts, native dialog codec/auth/nonces, hidden targets, durable debit/40-step outcome, rejoin/replay and checked disk rollback)");
+        SkyWars2.LOGGER.info("[check] PASS santofacts-native (native attributes/mana/shared slots, collection pages, Santa frozen payouts, native dialog codec/auth/nonces, hidden targets, durable debit/100-tick eased roulette, exact final gold boundary, legacy40-tick compatibility, rejoin/replay and checked disk rollback)");
     }
 }
