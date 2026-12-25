@@ -103,5 +103,6 @@
   "skywars2.kit.christmas_donkey.name": "Christmas Donkey",
   "skywars2.kit.christmas_donkey.lore": "1 Christmas donkey spawn egg",
   "skywars2.upgrader.spinning": "Spinning\u2026",
-  "skywars2.upgrader.roulette_chance": "Gold zone \u2014 success: %s%%"
+  "skywars2.upgrader.roulette_chance": "Gold zone \u2014 success: %s%%",
+  "skywars2.case.new_year_drop_request": "New Year Drop Request"
 }

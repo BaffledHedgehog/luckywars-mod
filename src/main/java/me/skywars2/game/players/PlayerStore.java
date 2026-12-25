@@ -331,7 +331,7 @@ public final class PlayerStore {
             revokedLegacyUnlocks=normalizedRevokes;legacyUnlocks.removeAll(revokedLegacyUnlocks);
             Set<String> normalizedRequests = new HashSet<>();
             if (dropRequestOverrides != null) for (String id : dropRequestOverrides)
-                if (id != null && id.matches("[1-3]")) normalizedRequests.add(id);
+                if (me.skywars2.game.items.loot.LbcDropRequests.validId(id)) normalizedRequests.add(id);
             dropRequestOverrides = normalizedRequests;
             lbcKit = Math.max(0, lbcKit);
             lbcSkill = Math.max(0, lbcSkill);

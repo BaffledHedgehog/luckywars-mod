@@ -1,0 +1,25 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:item_defs/minecraft/stick__39e535bd5a2d"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/drop_request_1"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/drop_request_2"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/drop_request_3"
+        }
+      ]
+    }
+  ]
+}

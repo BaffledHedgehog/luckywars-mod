@@ -39,7 +39,7 @@ public final class LbcSourceUnlocks {
                 case "swrg.sound" -> 13; default -> 20; };
             for (int n = 1; n <= max; n++) if (key.equals(prefix + n)) return true;
         }
-        return key.matches("swrg:rewards/(?:suffix_(?:[1-9]|1[0-9]|2[0-6])|drop_[1-3](?:_requested)?|turnir/(?:trophy[1-3]|killer))");
+        return LbcDropRequests.requestFlag(key) || key.matches("swrg:rewards/(?:suffix_(?:[1-9]|1[0-9]|2[0-6])|turnir/(?:trophy[1-3]|killer))");
     }
 
     public static boolean has(ServerPlayer player, PlayerStore.Profile profile, String key) {
@@ -55,8 +55,8 @@ public final class LbcSourceUnlocks {
     public static boolean importLegacy(ServerPlayer player, PlayerStore.Profile profile) {
         boolean changed = false;
         for (String key : universe()) {
-            if (key.matches("swrg:rewards/drop_[1-3]_requested")
-                    && profile.dropRequestOverrides.contains(key.substring("swrg:rewards/drop_".length(), "swrg:rewards/drop_".length()+1))) continue;
+            String requestId = LbcDropRequests.fulfilledId(key);
+            if (requestId != null && profile.dropRequestOverrides.contains(requestId)) continue;
             if (has(player, profile, key)) changed |= profile.legacyUnlocks.add(key);
         }
         return changed;
@@ -101,7 +101,8 @@ public final class LbcSourceUnlocks {
         for (int n=1;n<=11;n++) keys.add("swrg.skill"+n);
         for (int n=1;n<=13;n++) keys.add("swrg.sound"+n);
         for (int n=1;n<=26;n++) keys.add("swrg:rewards/suffix_"+n);
-        for (int n=1;n<=3;n++) { keys.add("swrg:rewards/drop_"+n); keys.add("swrg:rewards/drop_"+n+"_requested"); keys.add("swrg:rewards/turnir/trophy"+n); }
+        for (int n=1;n<=LbcDropRequests.MAX_ID;n++) { keys.add(LbcDropRequests.earnedKey(n)); keys.add(LbcDropRequests.fulfilledKey(n)); }
+        for (int n=1;n<=3;n++) keys.add("swrg:rewards/turnir/trophy"+n);
         keys.add("swrg:rewards/turnir/killer");
         return keys;
     }

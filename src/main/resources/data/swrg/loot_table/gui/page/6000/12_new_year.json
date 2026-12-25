@@ -40,7 +40,7 @@
               "name": {
                 "translate": "key_new_year",
                 "italic": false,
-                "color": "#9c6894"
+                "color": "aqua"
               },
               "type": "minecraft:set_name"
             },

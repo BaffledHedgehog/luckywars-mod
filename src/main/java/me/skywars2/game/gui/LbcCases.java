@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import me.skywars2.game.GameController;
 import me.skywars2.game.entities.drones.LbcFpvDrone;
 import me.skywars2.game.gui.loadouts.LbcSourceUnlocks;
+import me.skywars2.game.items.loot.LbcDropRequests;
 import me.skywars2.game.items.wands.LbcFartus;
 import me.skywars2.game.match.checkpoints.MatchValueSnapshot;
 import me.skywars2.game.players.PlayerStore;
@@ -70,6 +71,9 @@ public final class LbcCases {
         var before = new MatchValueSnapshot(profile);
         try {
             LbcSourceUnlocks.importLegacy(player, profile);
+            // Old case4 tables remain immutable for accepted seed-based journal replay.
+            // New openings use live catalogs which retire Halloween request IDs1..3.
+            String root = kind == 4 ? (game.config().eventNewYear ? "case4/select_new_year" : "case4/select_active") : ROOTS[kind];
             var strip = new ArrayList<Token>(27);
             for (int n = 0; n < 27; n++) {
                 if(kind==4 && game.config().eventNewYear && player.getRandom().nextBoolean()) {
@@ -80,7 +84,7 @@ public final class LbcCases {
                     var token=new Token("skywars2:santofact",seed,0,"santofact",0,0,reward);
                     icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>()).put(token,SantofactIcons.artifact(reward));
                     strip.add(token);
-                } else strip.add(draw(player, "swrg:gui/roll/" + ROOTS[kind]).getFirst());
+                } else strip.add(draw(player, "swrg:gui/roll/" + root).getFirst());
             }
             compensate(player, profile, strip, kind);
             // Q24: both source ownership filters and their native compensation draws
@@ -300,7 +304,7 @@ public final class LbcCases {
             compensateFamily(player,profile,strip,"rewardsound",4,false);
         }
         if(kind==4) {
-            // Source legendary step removes suffix26 AND all three drop entitlements before one insert.
+            // Source legendary step removes suffix26 AND owned manual-request entitlements before one insert.
             for(int tier=1;tier<=4;tier++)replaceOwned(player,profile,strip,"suffix",tier,true);
         }
         icons.get(player.getUUID()).keySet().retainAll(strip);
@@ -333,7 +337,7 @@ public final class LbcCases {
             case "rewardbar" -> range(n,20,n<=16?1:n<=19?3:4);
             case "rewardsound" -> range(n,13,n<=7?1:n<=10?2:n==11?3:4);
             case "suffix" -> range(n,26,n<=16?1:n<=22?2:n<=25?3:4);
-            case "drop" -> range(n,3,4);
+            case "drop" -> range(n,LbcDropRequests.MAX_ID,4);
             case "rewardcoin" -> range(n,4,n);
             default -> throw new IllegalStateException("Unknown case token family "+family);
         };
@@ -346,7 +350,7 @@ public final class LbcCases {
             case "rewardbar" -> "swrg.bars"+token.value();
             case "rewardsound" -> "swrg.sound"+token.value();
             case "suffix" -> "swrg:rewards/suffix_"+token.value();
-            case "drop" -> "swrg:rewards/drop_"+token.value();
+            case "drop" -> LbcDropRequests.earnedKey(token.value());
             default -> "";
         };
     }

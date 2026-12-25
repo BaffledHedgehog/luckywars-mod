@@ -195,7 +195,7 @@ public final class OfflineAdvancementCommands {
         if (profile == null || !LbcSourceUnlocks.caseAdvancement(flag.id())) return progress;
         boolean granted = profile.legacyUnlocks.contains(key);
         boolean revoked = profile.revokedLegacyUnlocks.contains(key);
-        for (int id = 1; id <= 3; id++)
+        for (int id = 1; id <= LbcDropRequests.MAX_ID; id++)
             if (key.equals(LbcDropRequests.fulfilledKey(id)) && profile.dropRequestOverrides.contains(Integer.toString(id)))
                 revoked = !granted;
         for (String criterion : flag.value().criteria().keySet()) {
@@ -209,7 +209,7 @@ public final class OfflineAdvancementCommands {
         if (profile == null || !LbcSourceUnlocks.valid(key)) return false;
         boolean changed = done ? profile.legacyUnlocks.add(key) : profile.legacyUnlocks.remove(key);
         if (done) changed |= profile.revokedLegacyUnlocks.remove(key);
-        for (int id = 1; id <= 3; id++)
+        for (int id = 1; id <= LbcDropRequests.MAX_ID; id++)
             if (key.equals(LbcDropRequests.fulfilledKey(id))) changed |= profile.dropRequestOverrides.add(Integer.toString(id));
         return changed;
     }

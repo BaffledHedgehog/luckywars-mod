@@ -219,6 +219,11 @@ public final class LobbyMenuCorrectionChecks {
                     season==2?"case_key_santa":season==1?"case_key_halloween":"case_key_pandora");
             for(int slot=0;slot<15;slot++)require(Identifier.parse("lbc:"+models.get(slot/3)).equals(
                     gui(f).getGuiElement(slot).getItemStack().get(DataComponents.ITEM_MODEL)),"all shop key tiers use separate native generated models: "+slot);
+            if(season==2)for(int slot=12;slot<=14;slot++) {
+                var name=gui(f).getGuiElement(slot).getItemStack().getHoverName();
+                require(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.AQUA).equals(name.getStyle().getColor())
+                        &&!name.getStyle().isItalic(),"all three North key names are aqua and non-italic");
+            }
             for(int tier=0;tier<3;tier++) {
                 var usual=gui(f).getGuiElement(tier).getItemStack().get(DataComponents.LORE).lines().getFirst();
                 var seasonal=gui(f).getGuiElement(12+tier).getItemStack().get(DataComponents.LORE).lines();

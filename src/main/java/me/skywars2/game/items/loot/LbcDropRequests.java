@@ -29,8 +29,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Util;
 
-/** Administration of the three source manual prizes, using their original completion flags. */
+/** Legacy and New Year manual prizes share the same earned/completed administration. */
 public final class LbcDropRequests {
+    public static final int FIRST_NEW_YEAR_ID = 4;
+    public static final int MAX_ID = 6;
     private LbcDropRequests() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -49,15 +51,33 @@ public final class LbcDropRequests {
                                         : game.players().knownProfiles().values().stream().map(p -> p.username)
                                                 .filter(LbcDropRequests::validName).distinct().sorted().toList(), builder);
                             })
-                            .then(Commands.argument("id", IntegerArgumentType.integer(1, 3))
+                            .then(Commands.argument("id", IntegerArgumentType.integer(1, MAX_ID))
                                     .executes(ctx -> mark(ctx.getSource(), StringArgumentType.getString(ctx, "name"),
                                             IntegerArgumentType.getInteger(ctx, "id"), made)))));
         }
         SkyWarsCommandTree.add(dispatcher, request);
     }
 
+    public static boolean validId(String id) {
+        if (id == null) return false;
+        for (int n=1;n<=MAX_ID;n++) if (id.equals(Integer.toString(n))) return true;
+        return false;
+    }
+
+    public static boolean requestFlag(String key) {
+        if (key == null) return false;
+        for (int id=1;id<=MAX_ID;id++)
+            if (key.equals(earnedKey(id)) || key.equals(fulfilledKey(id))) return true;
+        return false;
+    }
+
+    public static String fulfilledId(String key) {
+        for (int id=1;id<=MAX_ID;id++) if (fulfilledKey(id).equals(key)) return Integer.toString(id);
+        return null;
+    }
+
     public static String earnedKey(int id) {
-        if (id < 1 || id > 3) throw new IllegalArgumentException("Request ID must be 1, 2 or 3");
+        if (id < 1 || id > MAX_ID) throw new IllegalArgumentException("Request ID is outside the registered catalog");
         return "swrg:rewards/drop_" + id;
     }
 
@@ -65,7 +85,7 @@ public final class LbcDropRequests {
 
     public static List<Integer> pending(PlayerStore.Profile profile) {
         var result = new ArrayList<Integer>();
-        for (int id = 1; id <= 3; id++)
+        for (int id = 1; id <= MAX_ID; id++)
             if (profile.legacyUnlocks.contains(earnedKey(id)) && !profile.legacyUnlocks.contains(fulfilledKey(id))) result.add(id);
         return List.copyOf(result);
     }
@@ -87,7 +107,7 @@ public final class LbcDropRequests {
     private record SavedRequests(SavedAdvancements files, Map<String, AdvancementRequirements> requirements) {
         static SavedRequests of(MinecraftServer server) {
             var requirements = new LinkedHashMap<String, AdvancementRequirements>();
-            for (int id = 1; id <= 3; id++) {
+            for (int id = 1; id <= MAX_ID; id++) {
                 for (String key : List.of(earnedKey(id), fulfilledKey(id))) {
                     var flag = server.getAdvancements().get(Identifier.parse(key));
                     if (flag != null) requirements.put(key, flag.value().requirements());
@@ -110,7 +130,7 @@ public final class LbcDropRequests {
 
     private static boolean importSaved(PlayerStore.Profile profile, Set<String> flags) {
         boolean changed = false;
-        for (int id = 1; id <= 3; id++) {
+        for (int id = 1; id <= MAX_ID; id++) {
             if (flags.contains(earnedKey(id))) changed |= profile.legacyUnlocks.add(earnedKey(id));
             if (!profile.dropRequestOverrides.contains(Integer.toString(id)) && flags.contains(fulfilledKey(id)))
                 changed |= profile.legacyUnlocks.add(fulfilledKey(id));

@@ -107,7 +107,7 @@ public final class CaseCosmeticChecks {
         profile.dropRequestOverrides.add("2");var image=new MatchValueSnapshot(profile);
         profile.dropRequestOverrides.clear();profile.legacyUnlocks.add(LbcDropRequests.fulfilledKey(2));image.restore();
         require(profile.dropRequestOverrides.equals(Set.of("2"))&&LbcDropRequests.pending(profile).equals(List.of(1,2,3)),"canonical whole-profile replay includes explicit unmade authority and original flags");
-        require(!LbcSourceUnlocks.valid("swrg:rewards/drop_4")&&!LbcSourceUnlocks.valid("swrg:rewards/drop_4_requested"),"unknown request flags rejected");
+        require(!LbcSourceUnlocks.valid("swrg:rewards/drop_7")&&!LbcSourceUnlocks.valid("swrg:rewards/drop_7_requested"),"unknown request flags rejected");
         UUID id=UUID.randomUUID();profile.username="KnownPlayer";var profiles=new LinkedHashMap<UUID,PlayerStore.Profile>();profiles.put(id,profile);
         require(LbcDropRequests.resolve(profiles,"knownplayer").equals(id),"offline canonical name resolution");
         for(String name:List.of("UnknownPlayer","@a","../players","")){
