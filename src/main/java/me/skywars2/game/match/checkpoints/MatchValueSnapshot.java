@@ -134,6 +134,10 @@ public final class MatchValueSnapshot {
         target.fovEffects = source.fovEffects;
         target.modeScroll = source.modeScroll;
         target.casePending = source.casePending;
+        target.newYearDrops = source.newYearDrops;
+        target.newYearUpgradeReceipt = source.newYearUpgradeReceipt;
+        target.newYearUpgradePending = source.newYearUpgradePending;
+        target.santofactSlots = source.santofactSlots.clone();
         target.savedBuilds = source.savedBuilds;
         target.lbcKit = source.lbcKit;
         target.lbcSkill = source.lbcSkill;

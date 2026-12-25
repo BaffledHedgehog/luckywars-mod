@@ -1,0 +1,224 @@
+"""Author native voxel crystal icons and an animated vanilla-texture New Drop icon.
+
+No raster resampling, shader replacement, font editing or external asset downloads.
+"""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import shutil
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+OVERLAY = ROOT / "resourcepack_template/updates/santofacts_2026_12_25"
+FACES = ("north", "south", "east", "west", "up", "down")
+
+
+def cube(start, end, texture="crystal", tint=True, rotation=None):
+    faces = {face: {"texture": "#" + texture, "uv": [0, 0, 16, 16]} for face in FACES}
+    if tint:
+        for value in faces.values():
+            value["tintindex"] = 0
+    result = {"from": start, "to": end, "faces": faces}
+    if rotation:
+        result["rotation"] = rotation
+    return result
+
+
+def model(elements, textures, rotation=(30, 225, 0)):
+    return {"ambientocclusion": False, "gui_light": "side", "textures": textures, "elements": elements,
+            "display": {"gui": {"rotation": list(rotation), "translation": [0, 0, 0], "scale": [.8, .8, .8]},
+                        "ground": {"translation": [0, 2, 0], "scale": [.3, .3, .3]},
+                        "fixed": {"scale": [.6, .6, .6]}}}
+
+
+def sphere():
+    # Emit only exposed voxel faces; internal coincident faces make stripes in
+    # native item rendering when the stepped layers overlap.
+    cells = {(x, y, z) for x in range(2, 14, 2) for y in range(2, 14, 2) for z in range(2, 14, 2)
+             if (x + 1 - 8)**2 + (y + 1 - 8)**2 + (z + 1 - 8)**2 <= 36}
+    offsets = {"north": (0, 0, -2), "south": (0, 0, 2), "east": (2, 0, 0),
+               "west": (-2, 0, 0), "up": (0, 2, 0), "down": (0, -2, 0)}
+    parts = []
+    for x, y, z in sorted(cells):
+        part = cube([x, y, z], [x + 2, y + 2, z + 2])
+        part["faces"] = {face: value for face, value in part["faces"].items()
+                         if tuple(a + b for a, b in zip((x, y, z), offsets[face])) not in cells}
+        if part["faces"]:
+            parts.append(part)
+    return parts
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+
+
+RU = {
+    "skywars2.upgrader.rolling": "Апгрейд: %s",
+    "skywars2.santofact.name": "Новогодний артефакт",
+    "skywars2.santofact.collection": "Сантофакты",
+    "skywars2.santofact.quality": "Качество: %s / 1000",
+    "skywars2.santofact.effect": "%s: %s",
+    "skywars2.santofact.received": "Получен Сантофакт! Качество: %s",
+    "skywars2.santofact.stat.mana": "Начальная мана",
+    "skywars2.santofact.stat.maximum_mana": "Максимальная мана",
+    "skywars2.santofact.stat.mana_regeneration": "Регенерация маны",
+    "skywars2.santofact.previous": "Предыдущая страница",
+    "skywars2.santofact.next": "Следующая страница",
+    "skywars2.santofact.shared_slots": "Следующий слот: %s из %s. Общий лимит улучшений",
+    "skywars2.santofact.saved_build": "Сантофакт, качество %s",
+    "skywars2.upgrader.name": "Новый дроп!",
+    "skywars2.upgrader.help": "Слева — ваш вклад, справа — желаемый результат. При неудаче вклад пропадает!",
+    "skywars2.upgrader.hidden_stats": "Характеристики, форма и цвет результата неизвестны до успеха.",
+    "skywars2.upgrader.input_option": "%s. Сантофакт · Q %s",
+    "skywars2.upgrader.select_input": "Выбрать этот предмет для улучшения",
+    "skywars2.upgrader.maximum": "МАКС",
+    "skywars2.upgrader.multiplier": "x%s",
+    "skywars2.upgrader.target": "%s · Q %s · шанс %s%%",
+    "skywars2.upgrader.reserved": "Ещё %s вид дропа зарезервирован",
+    "skywars2.upgrader.back": "К кейсам",
+    "skywars2.upgrader.confirm": "Апгрейд!",
+    "skywars2.upgrader.consumed": "Вклад расходуется при любом исходе. Повторный клик не повторит попытку.",
+    "skywars2.upgrader.lost": "Неудача. Вклад пропал.",
+    "skywars2.upgrader.success": "Успех! Новый Сантофакт добавлен в коллекцию.",
+    "skywars2.upgrader.again": "Ещё попытка",
+    "skywars2.upgrader.pack": "Сантофакты и Новый дроп",
+}
+EN = {
+    "skywars2.upgrader.rolling": "Upgrading: %s",
+    "skywars2.santofact.name": "New Year Artifact",
+    "skywars2.santofact.collection": "Santofacts",
+    "skywars2.santofact.quality": "Quality: %s / 1000",
+    "skywars2.santofact.effect": "%s: %s",
+    "skywars2.santofact.received": "Santofact received! Quality: %s",
+    "skywars2.santofact.stat.mana": "Starting mana",
+    "skywars2.santofact.stat.maximum_mana": "Maximum mana",
+    "skywars2.santofact.stat.mana_regeneration": "Mana regeneration",
+    "skywars2.santofact.previous": "Previous page",
+    "skywars2.santofact.next": "Next page",
+    "skywars2.santofact.shared_slots": "Next slot: %s of %s. Shared character upgrade limit",
+    "skywars2.santofact.saved_build": "Santofact, quality %s",
+    "skywars2.upgrader.name": "New Drop!",
+    "skywars2.upgrader.help": "Your input is on the left; choose the desired output on the right. Failure destroys the input!",
+    "skywars2.upgrader.hidden_stats": "Output stats, shape and color remain unknown until success.",
+    "skywars2.upgrader.input_option": "%s. Santofact · Q %s",
+    "skywars2.upgrader.select_input": "Choose this input item",
+    "skywars2.upgrader.maximum": "MAX",
+    "skywars2.upgrader.multiplier": "x%s",
+    "skywars2.upgrader.target": "%s · Q %s · chance %s%%",
+    "skywars2.upgrader.reserved": "%s more drop types reserved",
+    "skywars2.upgrader.back": "Back to cases",
+    "skywars2.upgrader.confirm": "Upgrade!",
+    "skywars2.upgrader.consumed": "The input is consumed on either outcome. Repeated clicks cannot repeat this attempt.",
+    "skywars2.upgrader.lost": "Failed. The input was destroyed.",
+    "skywars2.upgrader.success": "Success! Your new Santofact is in the collection.",
+    "skywars2.upgrader.again": "Another attempt",
+    "skywars2.upgrader.pack": "Santofacts and New Drop",
+}
+
+
+def merge_language(path, additions):
+    """Append missing flat keys without reserializing the authored translations."""
+    if not path.exists():
+        write(path, additions)
+        return
+    raw = path.read_bytes()
+    bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
+    text = raw.decode("utf-8-sig")
+    existing = json.loads(text)
+    for key, value in additions.items():
+        if key in existing and existing[key] != value:
+            raise RuntimeError("Existing translation differs; preserving it: " + key)
+    missing = {key: value for key, value in additions.items() if key not in existing}
+    if not missing:
+        return
+    newline = "\r\n" if "\r\n" in text else "\n"
+    stripped = text.rstrip()
+    assert stripped.endswith("}")
+    prefix = stripped[:-1].rstrip() + ("," if existing else "")
+    lines = ["  " + json.dumps(key) + ": " + json.dumps(value, ensure_ascii=True) for key, value in missing.items()]
+    result = prefix + newline + ("," + newline).join(lines) + newline + "}" + newline
+    assert json.loads(result) == existing | additions
+    path.write_bytes(bom + result.encode("utf-8"))
+
+
+def protected(pack):
+    return {str(p.relative_to(pack)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (pack / "assets").rglob("*") if p.is_file()
+            and ("shaders" in p.parts or "font" in p.parts)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pack", type=Path, help="Add only generated model/translation files to this local authored pack")
+    parser.add_argument("--server-languages", action="store_true")
+    parser.add_argument("--update-owned-models", action="store_true", help="Replace only this feature's five known new model/item IDs")
+    parser.add_argument("--zip", type=Path)
+    args = parser.parse_args()
+    crystal = {"crystal": "minecraft:block/white_concrete", "particle": "minecraft:block/white_concrete"}
+    forms = {
+        "cube": model([cube([3, 3, 3], [13, 13, 13])], crystal),
+        "rhombus": model([cube([4, 4, 5], [12, 12, 11], rotation={
+            "origin": [8, 8, 8], "axis": "z", "angle": 45, "rescale": True})], crystal, (12, 18, 0)),
+        "sphere": model(sphere(), crystal),
+        "rod": model([cube([6, 1, 6], [10, 15, 10], rotation={
+            "origin": [8, 8, 8], "axis": "z", "angle": 22.5, "rescale": False})], crystal),
+    }
+    for name, value in forms.items():
+        write(OVERLAY / f"assets/lbc/models/item/santofact_{name}.json", value)
+        write(OVERLAY / f"assets/lbc/items/santofact_{name}.json", {"model": {
+            "type": "minecraft:model", "model": f"lbc:item/santofact_{name}",
+            "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}]}})
+    # Original voxel interpretation of the dumpster/legs joke. Sculk and portal
+    # sprites animate on the client through vanilla .mcmeta, with no server tick traffic.
+    bin_parts = [cube([3, 2, 3], [13, 11, 13], "metal", False),
+                 cube([2, 11, 2], [14, 12, 14], "metal", False,
+                      {"origin": [8, 11, 3], "axis": "x", "angle": -22.5, "rescale": False}),
+                 cube([4, 11, 4], [12, 12, 12], "animated", False),
+                 cube([5, 12, 5], [7, 18, 7], "cloth", False),
+                 cube([9, 12, 7], [11, 18, 9], "cloth", False),
+                 cube([4, 17, 4], [7, 20, 7], "boots", False),
+                 cube([8, 17, 6], [11, 20, 9], "boots", False),
+                 cube([5, 5, 2.8], [11, 8, 3.2], "glow", False),
+                 cube([5, 5, 12.8], [11, 8, 13.2], "glow", False),
+                 cube([2.8, 5, 5], [3.2, 8, 11], "glow", False),
+                 cube([12.8, 5, 5], [13.2, 8, 11], "glow", False)]
+    write(OVERLAY / "assets/lbc/models/item/new_drop.json", model(bin_parts, {
+        "metal": "minecraft:block/weathered_copper", "animated": "minecraft:block/sculk",
+        "cloth": "minecraft:block/blue_wool", "boots": "minecraft:block/black_concrete",
+        "glow": "minecraft:block/nether_portal", "particle": "minecraft:block/weathered_copper"}))
+    write(OVERLAY / "assets/lbc/items/new_drop.json", {"model": {"type": "minecraft:model", "model": "lbc:item/new_drop"}})
+    for lang, values in (("ru_ru", RU), ("en_us", EN)):
+        write(OVERLAY / f"assets/minecraft/lang/{lang}.json", values)
+        if args.server_languages:
+            merge_language(ROOT / f"src/main/resources/assets/skywars2/lang/{lang}.json", values)
+    if args.pack:
+        pack = args.pack.resolve()
+        assert (pack / "pack.mcmeta").is_file()
+        before = protected(pack)
+        for src in (OVERLAY / "assets/lbc").rglob("*.json"):
+            dest = pack / src.relative_to(OVERLAY)
+            own_name = src.stem in {"new_drop", "santofact_cube", "santofact_rhombus", "santofact_sphere", "santofact_rod"}
+            if dest.exists() and dest.read_bytes() != src.read_bytes() and not (args.update_owned_models and own_name):
+                raise RuntimeError("Existing model differs; preserving it: " + str(dest))
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+        for lang, values in (("ru_ru", RU), ("en_us", EN)):
+            merge_language(pack / f"assets/minecraft/lang/{lang}.json", values)
+        assert protected(pack) == before
+        metadata = json.loads((pack / "pack.mcmeta").read_text(encoding="utf-8-sig"))["pack"]
+        metadata["description"] = {"translate": "skywars2.upgrader.pack", "fallback": "Santofacts / New Drop"}
+        write(OVERLAY / "pack.mcmeta", {"pack": metadata})
+        print("Additive local pack merge PASS; protected shaders/fonts:", len(before))
+    if args.zip:
+        assert (OVERLAY / "pack.mcmeta").is_file(), "Use --pack to inherit the actual supported pack format"
+        args.zip.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(args.zip, "w", zipfile.ZIP_DEFLATED) as z:
+            for src in sorted(OVERLAY.rglob("*")):
+                if src.is_file(): z.write(src, src.relative_to(OVERLAY).as_posix())
+    print("Authored four tintable crystal models and animated New Drop model")
+
+
+if __name__ == "__main__":
+    main()

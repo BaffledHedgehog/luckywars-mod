@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "traits": [
+    {
+      "key": "attack_damage",
+      "sourceLevelup": 33,
+      "utility": 1
+    },
+    {
+      "key": "armor",
+      "sourceLevelup": 34,
+      "utility": 0.8
+    },
+    {
+      "key": "armor_toughness",
+      "sourceLevelup": 35,
+      "utility": 0.65
+    },
+    {
+      "key": "jump_strength",
+      "sourceLevelup": 36,
+      "utility": 0.45
+    },
+    {
+      "key": "fall_damage_multiplier",
+      "sourceLevelup": 37,
+      "utility": 0.45
+    },
+    {
+      "key": "movement_speed",
+      "sourceLevelup": 38,
+      "utility": 0.9
+    },
+    {
+      "key": "entity_interaction_range",
+      "sourceLevelup": 39,
+      "utility": 0.7
+    },
+    {
+      "key": "block_interaction_range",
+      "sourceLevelup": 40,
+      "utility": 0.5
+    },
+    {
+      "key": "block_break_speed",
+      "sourceLevelup": 41,
+      "utility": 0.45
+    },
+    {
+      "key": "knockback_resistance",
+      "sourceLevelup": 42,
+      "utility": 0.65
+    },
+    {
+      "key": "max_health",
+      "sourceLevelup": 43,
+      "utility": 0.9
+    },
+    {
+      "key": "step_height",
+      "sourceLevelup": 44,
+      "utility": 0.35
+    },
+    {
+      "key": "attack_knockback",
+      "attribute": "minecraft:attack_knockback",
+      "base": 0.5,
+      "operation": "add_value",
+      "utility": 0.35
+    },
+    {
+      "key": "attack_speed",
+      "attribute": "minecraft:attack_speed",
+      "base": 1,
+      "operation": "add_value",
+      "utility": 0.9
+    },
+    {
+      "key": "burning_time",
+      "attribute": "minecraft:burning_time",
+      "base": -0.25,
+      "operation": "add_multiplied_total",
+      "utility": 0.35
+    },
+    {
+      "key": "explosion_knockback_resistance",
+      "attribute": "minecraft:explosion_knockback_resistance",
+      "base": 0.2,
+      "operation": "add_value",
+      "utility": 0.4
+    },
+    {
+      "key": "luck",
+      "attribute": "minecraft:luck",
+      "base": 1,
+      "operation": "add_value",
+      "utility": 0.25
+    },
+    {
+      "key": "movement_efficiency",
+      "attribute": "minecraft:movement_efficiency",
+      "base": 0.5,
+      "operation": "add_value",
+      "utility": 0.35
+    },
+    {
+      "key": "safe_fall_distance",
+      "attribute": "minecraft:safe_fall_distance",
+      "base": 4,
+      "operation": "add_value",
+      "utility": 0.3
+    },
+    {
+      "key": "scale",
+      "attribute": "minecraft:scale",
+      "base": 0.25,
+      "operation": "add_value",
+      "utility": 0.15
+    },
+    {
+      "key": "sneaking_speed",
+      "attribute": "minecraft:sneaking_speed",
+      "base": 0.3,
+      "operation": "add_value",
+      "utility": 0.3
+    },
+    {
+      "key": "mining_efficiency",
+      "attribute": "minecraft:mining_efficiency",
+      "base": 1,
+      "operation": "add_value",
+      "utility": 0.4
+    },
+    {
+      "key": "oxygen_bonus",
+      "attribute": "minecraft:oxygen_bonus",
+      "base": 1,
+      "operation": "add_value",
+      "utility": 0.2
+    },
+    {
+      "key": "submerged_mining_speed",
+      "attribute": "minecraft:submerged_mining_speed",
+      "base": 0.2,
+      "operation": "add_value",
+      "utility": 0.25
+    },
+    {
+      "key": "water_movement_efficiency",
+      "attribute": "minecraft:water_movement_efficiency",
+      "base": 0.2,
+      "operation": "add_value",
+      "utility": 0.3
+    },
+    {
+      "key": "sweeping_damage_ratio",
+      "attribute": "minecraft:sweeping_damage_ratio",
+      "base": 0.2,
+      "operation": "add_value",
+      "utility": 0.6
+    },
+    {
+      "key": "gravity",
+      "attribute": "minecraft:gravity",
+      "base": -0.02,
+      "operation": "add_value",
+      "utility": 0.35
+    },
+    {
+      "key": "mana",
+      "resource": "mana",
+      "base": 1500,
+      "utility": 0.75,
+      "basis": "existing initial mana/max-mana perk layer"
+    },
+    {
+      "key": "maximum_mana",
+      "resource": "maximum",
+      "base": 1500,
+      "utility": 0.8,
+      "basis": "levelup 17 maximum bonus"
+    },
+    {
+      "key": "mana_regeneration",
+      "resource": "regeneration",
+      "base": 5,
+      "utility": 1,
+      "basis": "single-resource levelup 2"
+    }
+  ],
+  "newYearEntries": [
+    {
+      "id": "santofact",
+      "enabled": true
+    },
+    {
+      "id": "reserved_01",
+      "enabled": false
+    },
+    {
+      "id": "reserved_02",
+      "enabled": false
+    },
+    {
+      "id": "reserved_03",
+      "enabled": false
+    },
+    {
+      "id": "reserved_04",
+      "enabled": false
+    },
+    {
+      "id": "reserved_05",
+      "enabled": false
+    },
+    {
+      "id": "reserved_06",
+      "enabled": false
+    },
+    {
+      "id": "reserved_07",
+      "enabled": false
+    },
+    {
+      "id": "reserved_08",
+      "enabled": false
+    },
+    {
+      "id": "reserved_09",
+      "enabled": false
+    },
+    {
+      "id": "reserved_10",
+      "enabled": false
+    },
+    {
+      "id": "reserved_11",
+      "enabled": false
+    },
+    {
+      "id": "reserved_12",
+      "enabled": false
+    },
+    {
+      "id": "reserved_13",
+      "enabled": false
+    },
+    {
+      "id": "reserved_14",
+      "enabled": false
+    },
+    {
+      "id": "reserved_15",
+      "enabled": false
+    },
+    {
+      "id": "reserved_16",
+      "enabled": false
+    },
+    {
+      "id": "reserved_17",
+      "enabled": false
+    },
+    {
+      "id": "reserved_18",
+      "enabled": false
+    },
+    {
+      "id": "reserved_19",
+      "enabled": false
+    },
+    {
+      "id": "reserved_20",
+      "enabled": false
+    },
+    {
+      "id": "reserved_21",
+      "enabled": false
+    },
+    {
+      "id": "reserved_22",
+      "enabled": false
+    },
+    {
+      "id": "reserved_23",
+      "enabled": false
+    },
+    {
+      "id": "reserved_24",
+      "enabled": false
+    },
+    {
+      "id": "reserved_25",
+      "enabled": false
+    },
+    {
+      "id": "reserved_26",
+      "enabled": false
+    },
+    {
+      "id": "reserved_27",
+      "enabled": false
+    },
+    {
+      "id": "reserved_28",
+      "enabled": false
+    },
+    {
+      "id": "reserved_29",
+      "enabled": false
+    },
+    {
+      "id": "reserved_30",
+      "enabled": false
+    },
+    {
+      "id": "reserved_31",
+      "enabled": false
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "pack": {
+    "min_format": [
+      97,
+      1
+    ],
+    "max_format": [
+      97,
+      1
+    ],
+    "description": {
+      "translate": "skywars2.upgrader.pack",
+      "fallback": "Santofacts / New Drop"
+    }
+  }
+}

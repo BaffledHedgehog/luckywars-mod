@@ -216,7 +216,8 @@ public final class CaseCosmeticChecks {
             require(profile().keys[k]==1&&cases.hasPending(owner),"actual case GUI accepts one matching debit "+k);accepted=pending();require(accepted.kind()==k&&accepted.phase()==3&&accepted.timer()==0&&accepted.strip().size()==27&&!accepted.paid(),"source accepted phase3 finite27 strip");
             require(accepted.version()==2&&accepted.payout()!=null,"accepted result and key debit share the durable transaction");
             if(k==0)for(var token:accepted.strip()){String unlock=LbcCases.unlock(token);if(!unlock.isEmpty())grant(owner,unlock);}
-            if(k>0)require(accepted.strip().stream().allMatch(t->t.family().equals("rewardcoin")),"all-owned native same-rarity compensation, no unowned redraw "+k);
+            if(k>0)require(accepted.strip().stream().allMatch(t->t.family().equals("rewardcoin")
+                    || k==4&&game.config().eventNewYear&&t.seasonal()!=null),"all-owned legacy same-rarity compensation preserves accumulating Santa artifacts "+k);
             startingStrip=accepted.strip();stale.click(k,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);gui().click(k,ClickType.MOUSE_DOUBLE_CLICK,ContainerInput.PICKUP_ALL);require(profile().keys[k]==1&&pending().equals(accepted),"stale/double click cannot debit or reroll accepted session");
             var state=MatchRandomState.capture(level.getRandom());long expected=level.getRandom().nextLong();state.restore(level.getRandom());for(int i=0;i<8;i++){var view=cases.renderView(owner);require(view.strip().size()==9&&view.winnerSlot()==2&&view.page()==5100+100*k,"native source nine-card frame/Slot2 mapping");}require(level.getRandom().nextLong()==expected,"render consumes no gameplay RNG");state.restore(level.getRandom());
             for(int i=0;i<9;i++)require(ItemStack.matches(gui().getGuiElement(9+i).getItemStack(),cases.renderView(owner).strip().get(i)),"actual GUI copies native visible source slot "+i);
@@ -240,7 +241,10 @@ public final class CaseCosmeticChecks {
             if(current.paid()&&!checkedPaid){
                 require(current.phase()==25&&normalized!=null,"fixed normalized payout precedes source award25");checkedPaid=true;var payout=current.payout();
                 require(profile().coins==coinsBefore+payout.coins()&&profile().memcoins==memBefore+payout.memcoins(),"single exact native wallet payout");
-                if(!payout.unlock().isEmpty())require(profile().legacyUnlocks.contains(payout.unlock())&&LbcSourceUnlocks.has(owner,profile(),payout.unlock()),"durable award projects actual source ownership");
+                if(payout.unlock().startsWith("new_year_drop:")) {
+                    var drop=JSON.fromJson(payout.unlock().substring("new_year_drop:".length()),me.skywars2.game.players.NewYearDrops.Drop.class);
+                    require(drop.equals(me.skywars2.game.players.NewYearDrops.find(profile(),drop.id())),"durable Santa payout owns the frozen artifact");
+                } else if(!payout.unlock().isEmpty())require(profile().legacyUnlocks.contains(payout.unlock())&&LbcSourceUnlocks.has(owner,profile(),payout.unlock()),"durable award projects actual source ownership");
                 if(payout.message().startsWith("reward.")){
                     var winner=cases.renderView(owner).strip().get(2);String name=winner.getHoverName().getString();
                     if(payout.coins()>0||payout.memcoins()>0)

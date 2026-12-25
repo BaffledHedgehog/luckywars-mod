@@ -773,6 +773,7 @@ public final class GameController {
         items.stand().joined(player);
         givePendingBalanceRewards(player);
         cases.onJoin(player);
+        if(menus!=null)menus.newDrop().joined(player);
         items.cosmetics().refreshSuffixes(List.of(player));
         me.skywars2.game.presentation.PlayerDeathPresentation.joined(player);
     }
@@ -787,6 +788,7 @@ public final class GameController {
         carpetBots.forget(player);
         items.cosmetics().nameplates().forget(player);
         cases.onLeave(player);
+        if(menus!=null)menus.newDrop().left(player);
         vanity.leaving(player);
         if(vanity.busy())return;
         CombatLogout.forfeit(this,player);
@@ -1178,6 +1180,7 @@ public final class GameController {
         lifetimeTicks++;
         // Accepted case sessions also advance in lobby/postgame; menu refresh never ticks them.
         cases.tick();
+        if(menus!=null)menus.newDrop().tick();
         if (inventoryLocked()) for (ServerPlayer player : online()) enforceLobbyInventory(player);
         if (!supernovaMapTransition() || !supernovaPaused()) maps.tick();
         developerTools.tick();

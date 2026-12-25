@@ -1,0 +1,217 @@
+package me.skywars2.game;
+
+import com.google.gson.Gson;
+import eu.pb4.sgui.api.ClickType;
+import eu.pb4.sgui.api.SguiUtils;
+import eu.pb4.sgui.api.gui.SimpleGui;
+import io.netty.buffer.Unpooled;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.UUID;
+import me.skywars2.SkyWars2;
+import me.skywars2.game.gui.GameMenus;
+import me.skywars2.game.gui.LbcCases;
+import me.skywars2.game.gui.NewDropUpgrader;
+import me.skywars2.game.gui.SantofactIcons;
+import me.skywars2.game.gui.loadouts.LbcLoadouts;
+import me.skywars2.game.match.checkpoints.MatchValueSnapshot;
+import me.skywars2.game.players.NewYearDrops;
+import me.skywars2.game.players.PlayerStore;
+import me.skywars2.game.skills.levelups.Santofact;
+import me.skywars2.game.skills.levelups.SantofactMath;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.dialog.MultiActionDialog;
+import net.minecraft.server.dialog.action.StaticAction;
+import net.minecraft.server.dialog.body.ItemBody;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.inventory.ContainerInput;
+
+/** Real native loadout, SGui, authenticated dialog packets, journals and disk failures. */
+public final class SantofactChecks {
+    private static final Gson JSON=new Gson();
+    private SantofactChecks() {}
+    private static void require(boolean value,String reason) {
+        if(!value)throw new IllegalStateException("Santofacts: "+reason);
+    }
+    private static Santofact.Trait trait(String key) {
+        return Santofact.traits().stream().filter(t->t.key().equals(key)).findFirst().orElseThrow();
+    }
+    private static NewYearDrops.Drop baseline() {
+        return NewYearDrops.Drop.artifact(new Santofact(UUID.randomUUID().toString(),1,"cube",0x36d5f3,
+                List.of(new Santofact.Effect(trait("attack_damage"),1,1),
+                        new Santofact.Effect(trait("mana_regeneration"),1,1),
+                        new Santofact.Effect(trait("armor"),1,-1)),1));
+    }
+    private static MultiActionDialog dialog(WoolBucketChecks.Fixture f) {
+        var packet=f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
+                .map(ClientboundShowDialogPacket.class::cast).toList().getLast();
+        var buffer=Unpooled.buffer();
+        try {
+            ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.encode(buffer,packet);
+            return (MultiActionDialog)ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
+        } finally {buffer.release();}
+    }
+    private static Identifier action(MultiActionDialog dialog,String verb,int index) {
+        return dialog.actions().stream().flatMap(b->b.action().stream()).filter(StaticAction.class::isInstance)
+                .map(StaticAction.class::cast).map(a->((ClickEvent.Custom)a.value()).id())
+                .filter(id->id.getPath().endsWith("/"+verb+"/"+index)).findFirst().orElseThrow();
+    }
+    private static void click(WoolBucketChecks.Fixture f,Identifier id) {
+        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
+    }
+    private static SimpleGui menu(WoolBucketChecks.Fixture f,GameMenus.Page page) {
+        f.game.menus().open(f.owner,page);
+        require(SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui,"real SGui opened");
+        return (SimpleGui)SguiUtils.getCurrentGui(f.owner);
+    }
+    private static void storage(PlayerStore.Profile p) {
+        p.newYearDrops="[]";
+        var a=baseline();NewYearDrops.grant(p,a);
+        var future=new NewYearDrops.Drop(UUID.randomUUID().toString(),"reserved_01","{\"opaque\":123}");
+        NewYearDrops.grant(p,future);
+        String encoded=p.newYearDrops;
+        var checkpoint=new MatchValueSnapshot(p);p.santofactSlots[0]=a.id();
+        NewYearDrops.replace(p,a.id(),null);p.newYearUpgradePending="changed";
+        checkpoint.restore();
+        require(p.newYearDrops.equals(encoded)&&p.santofactSlots[0]==null&&p.newYearUpgradePending.isEmpty(),
+                "typed rollback independently restores inventory, shared slots and accepted attempt");
+        require(NewYearDrops.read(p).equals(List.of(a,future)),"typed inventory roundtrip preserves unknown future kinds");
+        boolean rejected=false;try{NewYearDrops.grant(p,a);}catch(IllegalStateException|IllegalArgumentException expected){rejected=true;}
+        require(rejected&&p.newYearDrops.equals(encoded),"duplicate identity never duplicates or compensates");
+        p.newYearDrops="broken";rejected=false;
+        try{NewYearDrops.read(p);}catch(RuntimeException expected){rejected=true;}
+        require(rejected&&p.newYearDrops.equals("broken"),"malformed data retained for repair, no reroll/reset");
+        p.newYearDrops=encoded;
+    }
+    private static void perks(WoolBucketChecks.Fixture f) {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var mana=game.items().mana();
+        game.config().lbcLevelups=true;game.config().lbcLevelupLimit=2;game.config().ranked=true;
+        game.lbc().clear(f.owner);mana.resetResources(f.owner);
+        p.newYearDrops="[]";Arrays.fill(p.levelups,0);Arrays.fill(p.santofactSlots,null);p.lbcLevelupSlot=0;
+        var a=baseline();NewYearDrops.grant(p,a);
+        require(game.lbc().selectSantofact(f.owner,a.id())&&p.levelups[0]==0&&a.id().equals(p.santofactSlots[0]),"ordinary shared slot selects owned artifact");
+        require(!game.lbc().selectSantofact(f.owner,a.id()),"one owned item cannot be equipped twice");
+        double damage=f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE),armor=f.owner.getAttributeValue(Attributes.ARMOR);
+        game.lbc().apply(f.owner,false);
+        require(Math.abs(f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage-.8)<1e-8,"pure-perk native damage basis");
+        require(f.owner.getAttribute(Attributes.ARMOR).getModifiers().stream().anyMatch(m->m.id().toString().startsWith("skywars2:santofact/")&&m.amount()==-4),"native inverse armor modifier, even when vanilla clamps its final value");
+        require(mana.baseRegen(f.owner)==15,"artifact mana regen shares ordinary resource layer");
+        game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==15,"reapplying never stacks artifact resources");
+        p.santofactSlots[1]=a.id();game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==15,"malformed duplicate slots do not stack");
+        game.lbc().clear(f.owner);p.santofactSlots[1]=null;p.levelups[1]=32;mana.resetResources(f.owner);
+        game.lbc().apply(f.owner,false);require(mana.get(f.owner)==0&&mana.maximum(f.owner)==0&&mana.baseRegen(f.owner)==0,"Nulla remains final over artifact resource bonuses");
+        game.lbc().clear(f.owner);p.levelups[1]=0;mana.resetResources(f.owner);game.config().lbcLevelups=false;
+        game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==10&&Math.abs(f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage)<1e-8,"disabled ordinary upgrades disable artifacts too");
+        game.config().lbcLevelups=true;p.lbcLevelupSlot=0;
+        require(game.lbc().select(f.owner,LbcLoadouts.Kind.LEVELUPS,8100,1)&&p.santofactSlots[0]==null,"ordinary perk overwrites artifact in the same slot");
+        p.lbcLevelupSlot=0;require(game.lbc().selectSantofact(f.owner,a.id())&&p.levelups[0]==0,"artifact overwrites ordinary perk");
+        game.config().lbcLevelupLimit=1;Arrays.fill(p.levelups,0);Arrays.fill(p.santofactSlots,null);
+        game.lbc().restoreSantofacts(f.owner,new String[]{UUID.randomUUID().toString(),a.id(),a.id()});
+        require(a.id().equals(p.santofactSlots[0])&&p.santofactSlots[1]==null&&NewYearDrops.read(p).size()==1,"saved build only restores currently owned IDs within ordinary cap");
+        game.lbc().clear(f.owner);Arrays.fill(p.levelups,0);Arrays.fill(p.santofactSlots,null);game.config().lbcLevelups=false;
+    }
+    private static void collection(WoolBucketChecks.Fixture f) {
+        var p=f.game.players().get(f.owner.getUUID());p.newYearDrops="[]";
+        for(int i=0;i<20;i++)NewYearDrops.grant(p,baseline());
+        var gui=menu(f,GameMenus.Page.SANTOFACTS);
+        require(gui.getGuiElement(17)!=null&&gui.getGuiElement(26)!=null,"collection has 18 real items and next page");
+        gui.click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        gui=(SimpleGui)SguiUtils.getCurrentGui(f.owner);
+        require(gui.getGuiElement(0)!=null&&gui.getGuiElement(1)!=null&&gui.getGuiElement(25)!=null,"second collection page has remaining owned items and previous");
+        f.owner.closeContainer();
+    }
+    private static void cases(WoolBucketChecks.Fixture f) {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var cases=game.cases();
+        game.config().eventNewYear=true;p.newYearDrops="[]";p.casePending="";int total=0,artifacts=0;LbcCases.Token chosen=null;
+        for(int n=0;n<12;n++) {
+            p.keys[4]=1;require(cases.open(f.owner,4),"Santa native opening accepted");
+            var pending=JSON.fromJson(p.casePending,LbcCases.Pending.class);
+            for(var token:pending.strip()) {
+                total++;if(token.seasonal()!=null){artifacts++;chosen=token;
+                    require(token.family().equals("santofact")&&token.seasonal().artifact().effects().size()==3,"frozen procedural token bypasses ordinary compensation");}
+            }
+            String image=p.casePending;cases.onLeave(f.owner);cases.onJoin(f.owner);
+            require(image.equals(p.casePending),"accepted Santa strip rehydrates without reroll");
+            p.casePending="";cases.onLeave(f.owner);
+        }
+        require(artifacts>total*.35&&artifacts<total*.65,"Santa 50 percent branch across 324 actual native cards");
+        require(chosen!=null,"Santa contains artifact rewards");
+        var payout=new LbcCases.Payout("new_year_drop:"+JSON.toJson(chosen.seasonal()),0,0,"skywars2.santofact.received",true);
+        p.casePending=JSON.toJson(new LbcCases.Pending(2,4,java.util.Collections.nCopies(27,chosen),24,0,payout,false));
+        int coins=p.coins,memcoins=p.memcoins;cases.onJoin(f.owner);cases.tick();
+        require(NewYearDrops.find(p,chosen.seasonal().id()).equals(chosen.seasonal())&&p.coins==coins&&p.memcoins==memcoins,"artifact payout accumulates with no currency conversion");
+        String owned=p.newYearDrops;cases.onLeave(f.owner);cases.onJoin(f.owner);cases.tick();
+        require(p.newYearDrops.equals(owned),"paid Santa journal never grants again on rejoin");
+        p.casePending="";cases.onLeave(f.owner);
+        game.config().eventNewYear=false;p.keys[4]=1;require(cases.open(f.owner,4),"ordinary case4 still opens");
+        require(JSON.fromJson(p.casePending,LbcCases.Pending.class).strip().stream().noneMatch(t->t.seasonal()!=null),"seasonal artifacts restricted to New Year Santa");
+        p.casePending="";cases.onLeave(f.owner);
+    }
+    private static void upgrader(WoolBucketChecks.Fixture f,boolean success) throws Exception {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
+        p.newYearDrops="[]";p.newYearUpgradePending="";var input=baseline();NewYearDrops.grant(p,input);
+        var gui=menu(f,GameMenus.Page.CASES);gui.click(5,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        var first=dialog(f);require(first.columns()==2,"next free case slot opens native two-column upgrader");
+        var pick=action(first,"pick",0);click(f,pick);
+        int packetCount=f.client.packets().size();click(f,pick);require(f.client.packets().size()==packetCount,"stale nonce cannot change selection");
+        click(f,action(dialog(f),"target",0));
+        var offer=dialog(f);require(offer.common().body().stream().filter(ItemBody.class::isInstance).count()==1,"target never includes a future artifact icon/effects");
+        var roll=action(offer,"roll",0);String inventory=p.newYearDrops;
+        f.audience.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(roll,Optional.empty()));
+        require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"foreign authenticated connection cannot use owner capability");
+        // The native atomic-temp path is deliberately made an empty directory, then removed.
+        Path temporary=Path.of("config/luckywars/players.json.tmp");require(!Files.exists(temporary),"exclusive absent atomic-temp path");
+        Files.createDirectory(temporary);
+        try{click(f,roll);require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"failed acceptance restores input and exact journal");}
+        finally{Files.deleteIfExists(temporary);}
+        service.open(f.owner);click(f,action(dialog(f),"pick",0));click(f,action(dialog(f),"target",0));roll=action(dialog(f),"roll",0);
+        double chance=SantofactMath.chance(1,2);long seed=0;
+        while((RandomSource.create(seed).nextDouble()<chance)!=success&&seed<10000)seed++;
+        require(seed<10000,"bounded deterministic native outcome control");f.owner.getRandom().setSeed(seed);click(f,roll);
+        require(NewYearDrops.find(p,input.id())==null&&!p.newYearUpgradePending.isEmpty(),"accepted attempt durably consumes input before animation");
+        var pending=JSON.fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
+        require((pending.output()!=null)==success&&pending.targetQuality()==2,"committed hidden output uses requested quality and actual chance");
+        require(PlayerStore.load().get(f.owner.getUUID()).newYearUpgradePending.equals(p.newYearUpgradePending),"accepted debit and frozen outcome survive native disk reload");
+        String committed=p.newYearUpgradePending;click(f,roll);require(p.newYearUpgradePending.equals(committed),"double click cannot reroll committed outcome");
+        require(dialog(f).common().body().stream().filter(ItemBody.class::isInstance).count()==1,"animation still contains only dumpster icon");
+        service.left(f.owner);service.joined(f.owner);
+        require(p.newYearUpgradePending.equals(committed),"rejoin preserves hidden accepted outcome exactly");
+        for(int i=0;i<39;i++)service.tick();
+        require(NewYearDrops.read(p).isEmpty(),"no output becomes owned before 40 animation advances");
+        Files.createDirectory(temporary);
+        try{service.tick();require(!p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).isEmpty(),"settlement IO failure retains frozen attempt without award/refund");}
+        finally{Files.deleteIfExists(temporary);}
+        service.joined(f.owner);service.tick();
+        require(p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).size()==(success?1:0),"success grants exactly one new artifact; failure loses input");
+        if(success)require(NewYearDrops.read(p).getFirst().equals(pending.output())&&!pending.output().id().equals(input.id()),"exact frozen new stats/shape/color awarded without reroll");
+        String settled=p.newYearDrops;service.joined(f.owner);service.tick();click(f,roll);
+        require(settled.equals(p.newYearDrops),"settled receipt never pays twice after reconnect/replay");
+        f.owner.closeContainer();service.left(f.owner);
+    }
+    public static void run(GameController game) {
+        try(var f=new WoolBucketChecks.Fixture(game,false)) {
+            var profileImage=new MatchValueSnapshot(game.players().get(f.owner.getUUID()));
+            var stage=GameController.class.getDeclaredField("stage");stage.setAccessible(true);
+            var ready=GameController.class.getDeclaredField("lobbyReady");ready.setAccessible(true);
+            var oldStage=game.stage();boolean oldReady=ready.getBoolean(game);
+            try {
+                f.prepareParticipants();stage.set(game,GameController.Stage.LOBBY);ready.setBoolean(game,true);
+                var p=game.players().get(f.owner.getUUID());p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
+                Arrays.fill(p.santofactSlots,null);storage(p);perks(f);collection(f);cases(f);
+                upgrader(f,true);upgrader(f,false);
+            } finally {
+                game.lbc().clear(f.owner);profileImage.restore();game.menus().newDrop().left(f.owner);
+                game.cases().onLeave(f.owner);f.owner.closeContainer();stage.set(game,oldStage);ready.setBoolean(game,oldReady);
+            }
+        } catch(Exception error){throw new IllegalStateException("Santofact native fixture",error);}
+        SkyWars2.LOGGER.info("[check] PASS santofacts-native (native attributes/mana/shared slots, collection pages, Santa frozen payouts, native dialog codec/auth/nonces, hidden targets, durable debit/40-step outcome, rejoin/replay and checked disk rollback)");
+    }
+}

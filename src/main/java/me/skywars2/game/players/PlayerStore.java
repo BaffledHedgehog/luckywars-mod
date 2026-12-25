@@ -252,6 +252,13 @@ public final class PlayerStore {
         // Immutable typed LbcCases.Pending serialized as one scalar. MatchValueSnapshot
         // already captures Strings exactly, including offline profiles; no ItemStack/NBT here.
         public String casePending = "";
+        /** Accumulating seasonal rewards; unknown future kinds retain their opaque payloads. */
+        public String newYearDrops = "[]";
+        public String newYearUpgradeReceipt = "";
+        /** Accepted input debit and frozen outcome; output is not owned until settlement. */
+        public String newYearUpgradePending = "";
+        /** Shares the exact twelve ordinary levelup slots, never an additional equipment budget. */
+        public String[] santofactSlots = new String[12];
         // Immutable serialized personal presets; parsed only during build-manager actions.
         // A scalar also participates in the existing exact match-profile checkpoint.
         public String savedBuilds = "";
@@ -277,6 +284,7 @@ public final class PlayerStore {
                 copy.keys = keys == null ? null : keys.clone();
                 copy.trinkets = trinkets == null ? null : trinkets.clone();
                 copy.levelups = levelups == null ? null : levelups.clone();
+                copy.santofactSlots = santofactSlots == null ? null : santofactSlots.clone();
                 copy.legacyUnlocks = copyUnlocks(legacyUnlocks);
                 copy.revokedLegacyUnlocks = copyUnlocks(revokedLegacyUnlocks);
                 copy.dropRequestOverrides = copyUnlocks(dropRequestOverrides);
@@ -308,6 +316,10 @@ public final class PlayerStore {
             cage = Math.max(0, cage);
             killEffect = Math.clamp(killEffect, 0, 3);
             if (casePending == null) casePending = "";
+            if (newYearDrops == null) newYearDrops = "[]";
+            if (newYearUpgradeReceipt == null) newYearUpgradeReceipt = "";
+            if (newYearUpgradePending == null) newYearUpgradePending = "";
+            santofactSlots = santofactSlots == null ? new String[12] : java.util.Arrays.copyOf(santofactSlots, 12);
             if (savedBuilds == null) savedBuilds = "";
             Set<String> normalizedLegacy = new HashSet<>();
             if (legacyUnlocks != null) for (String unlock : legacyUnlocks)

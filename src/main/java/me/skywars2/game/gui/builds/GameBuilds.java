@@ -40,7 +40,12 @@ public final class GameBuilds {
     private record Session(String token, int saveSlot, String epoch) {}
     public record Build(String name, int kit, int skill, int lbcKit, int lbcSkill,
                  int challenge, int challengeKit, int[] levelups, int[] trinkets,
-                 int sound, int cage, int suffix, int winEffect, int killEffect) {}
+                 int sound, int cage, int suffix, int winEffect, int killEffect, String[] santofacts) {
+        public Build(String name,int kit,int skill,int lbcKit,int lbcSkill,int challenge,int challengeKit,
+                     int[] levelups,int[] trinkets,int sound,int cage,int suffix,int winEffect,int killEffect) {
+            this(name,kit,skill,lbcKit,lbcSkill,challenge,challengeKit,levelups,trinkets,sound,cage,suffix,winEffect,killEffect,null);
+        }
+    }
 
     public GameBuilds(GameController game, PlayerStore players) { this.game = game; this.players = players; }
 
@@ -151,7 +156,7 @@ public final class GameBuilds {
     private Build capture(ServerPlayer player, String name) {
         var p = players.get(player.getUUID());
         return new Build(name, p.kit, p.skill, p.lbcKit, p.lbcSkill, p.lbcChallenge, p.lbcChallengeKit,
-                p.levelups.clone(), p.trinkets.clone(), p.killSound, p.cage, p.suffix, p.winEffect, p.killEffect);
+                p.levelups.clone(), p.trinkets.clone(), p.killSound, p.cage, p.suffix, p.winEffect, p.killEffect,p.santofactSlots.clone());
     }
 
     private static int vanilla(ServerPlayer player, PlayerStore.Profile p, GameConfig config, int page, int id, int max) {
@@ -165,6 +170,7 @@ public final class GameBuilds {
         p.skill = vanilla(player, p, config, 4000, build.skill, 13);
         game.lbc().restoreSelection(player, build.lbcKit, build.lbcSkill,
                 build.levelups == null ? new int[0] : build.levelups, build.trinkets == null ? new int[0] : build.trinkets);
+        game.lbc().restoreSantofacts(player,build.santofacts);
         p.lbcChallengeKit = build.challengeKit == 1 && game.lbc().challengeRewardAvailable(player) ? 1 : 0;
         p.lbcChallenge = build.challenge == 1 && !game.lbc().challengeRewardAvailable(player)
                 && game.lbc().hasUnlock(player, "lbc:true_advancements/legends/academy/root") ? 1 : 0;
@@ -190,6 +196,11 @@ public final class GameBuilds {
     private Component preview(ServerPlayer player, Build build) {
         var result = Component.empty();
         for (var row : rows(player, build)) result.append(row.label()).append("\n");
+        if(build.santofacts!=null)for(var id:build.santofacts)if(id!=null) {
+            var drop=me.skywars2.game.players.NewYearDrops.find(players.get(player.getUUID()),id);
+            if(drop!=null && me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(drop.kind()))
+                result.append(Component.translatable("skywars2.santofact.saved_build",me.skywars2.game.gui.SantofactIcons.number(drop.artifact().quality()))).append("\n");
+        }
         return result;
     }
 

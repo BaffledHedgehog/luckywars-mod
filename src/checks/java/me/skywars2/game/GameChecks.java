@@ -1557,6 +1557,7 @@ public final class GameChecks {
                                 case "cinema-rewind" -> {AbsoluteCinemaChecks.runRewind(game);return;}
                                 case "bridge-builder-rewind" -> {BridgeBuilderChecks.runRewind(game);return;}
                                 case "bridge-builder-bedwars" -> {BridgeBuilderChecks.runBedwars(game);return;}
+                                case "santofacts-native" -> {SantofactChecks.run(game);return;}
                                 case "cases-native" -> {CaseCosmeticChecks.runCases(game);return;}
                                 case "cosmetics-native" -> {CaseCosmeticChecks.runCosmetics(game);return;}
                                 case "draw-fireworks" -> {CaseCosmeticChecks.runFireworks(game,true);return;}

@@ -44,6 +44,7 @@ public final class GameMenus {
     private final PlayerStore players;
     private final MapManager maps;
     private final GameBuilds builds;
+    private final NewDropUpgrader newDrop;
     private final java.util.Map<UUID, Integer> mapPages = new java.util.HashMap<>();
     private final java.util.Map<UUID, java.util.EnumMap<Page, Integer>> perkPages = new java.util.HashMap<>();
 
@@ -59,6 +60,7 @@ public final class GameMenus {
         this.players = players;
         this.maps = maps;
         this.builds = new GameBuilds(controller, players);
+        this.newDrop = new NewDropUpgrader(controller);
     }
 
     private static Component t(String key, Object... args) {
@@ -76,6 +78,7 @@ public final class GameMenus {
     public GameBuilds builds() {
         return builds;
     }
+    public NewDropUpgrader newDrop() { return newDrop; }
 
     /**
      * Keep the real chest's native lid, opener count and positional audio with the
@@ -161,6 +164,7 @@ public final class GameMenus {
                     COSMETIC_WINS, COSMETIC_KILLS ->
                 renderCosmeticDetails(gui, player, profile);
             case CASES -> renderCases(gui, player, profile);
+            case SANTOFACTS -> renderSantofacts(gui,player,profile);
             case BEDWARS -> renderBedwarsTeams(gui, player);
         }
         // Render before changing the live menu. Keep its container ID during
@@ -524,12 +528,18 @@ public final class GameMenus {
                 open(player, Page.HUB);
         });
         if (page == Page.LBC_CHALLENGE) {
+            // The first levelup page is full; its next page retains the original navigation.
             // Сброс награды независим от активного испытания и обычных перков.
             originalTable(gui, player, 25, "lbc:gui/page/12000/reset_challenge_perks", null, List.of(), () -> {
                 if (controller.lbc().selectChallenge(player, 25))
                     open(player, page);
             });
             return;
+        }
+        if(page==Page.LBC_LEVELUPS && sourcePage==8100) {
+            var icon=new ItemStack(Items.AMETHYST_SHARD);
+            icon.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.collection"));
+            original(gui,player,17,icon,null,List.of(),()->open(player,Page.SANTOFACTS));
         }
         originalTable(gui, player, 25, "swrg:gui/reset",
                 null, List.of(), () -> {
@@ -549,6 +559,7 @@ public final class GameMenus {
                         }
                         case LBC_LEVELUPS -> {
                             java.util.Arrays.fill(p.levelups, 0);
+                            java.util.Arrays.fill(p.santofactSlots, null);
                             p.lbcLevelupSlot = 0;
                         }
                         default -> throw new IllegalArgumentException("Not an LBC selector page: " + page);
@@ -738,6 +749,7 @@ public final class GameMenus {
             case LBC_SKILLS -> "skywars2.gui.title.lbc_skills";
             case LBC_TRINKETS -> "skywars2.gui.title.lbc_trinkets";
             case LBC_LEVELUPS -> "skywars2.gui.title.lbc_levelups";
+            case SANTOFACTS -> "skywars2.santofact.collection";
             case LBC_CHALLENGE -> "skywars2.gui.title.lbc_challenge";
             case COSMETICS -> "skywars2.gui.title.cosmetics";
             case PERSONAL_SETTINGS -> "skywars2.gui.title.personal_settings";
@@ -775,7 +787,40 @@ public final class GameMenus {
                             open(player, Page.CASES);
                     });
         }
+        original(gui,player,5,SantofactIcons.upgrader(),null,List.of(),()->newDrop.open(player));
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
+    }
+
+    private void renderSantofacts(Menu gui,ServerPlayer player,PlayerStore.Profile profile) {
+        var all=me.skywars2.game.players.NewYearDrops.read(profile).stream()
+                .filter(d->me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(d.kind())).toList();
+        var pages=perkPages.computeIfAbsent(player.getUUID(),ignored->new java.util.EnumMap<>(Page.class));
+        int page=Math.clamp(pages.getOrDefault(Page.SANTOFACTS,0),0,Math.max(0,(all.size()-1)/18));
+        pages.put(Page.SANTOFACTS,page);
+        for(int slot=0;slot<18 && page*18+slot<all.size();slot++) {
+            var drop=all.get(page*18+slot);var icon=SantofactIcons.artifact(drop);
+            for(var id:profile.santofactSlots)if(drop.id().equals(id))icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,true);
+            original(gui,player,slot,icon,null,List.of(),()->{
+                if(controller.lbc().selectSantofact(player,drop.id())) {
+                    if(debugAccess(player)&&controller.playing())controller.lbc().refreshDebugSelection(player,LbcLoadouts.Kind.LEVELUPS);
+                    open(player,Page.SANTOFACTS);
+                }
+            });
+        }
+        originalTable(gui,player,18,"swrg:gui/back",null,List.of(),()->{
+            pages.put(Page.LBC_LEVELUPS,1);open(player,Page.LBC_LEVELUPS);
+        });
+        if(page>0)originalTable(gui,player,25,"swrg:gui/back",null,List.of(),()->{
+            pages.put(Page.SANTOFACTS,page-1);open(player,Page.SANTOFACTS);
+        });
+        if((page+1)*18<all.size())originalTable(gui,player,26,"swrg:gui/next",null,List.of(),()->{
+            pages.put(Page.SANTOFACTS,page+1);open(player,Page.SANTOFACTS);
+        });
+        var info=new ItemStack(Items.PAPER);
+        info.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.shared_slots",
+                Math.floorMod(profile.lbcLevelupSlot,Math.clamp(config.lbcLevelupLimit,1,profile.levelups.length))+1,
+                Math.clamp(config.lbcLevelupLimit,1,profile.levelups.length)));
+        original(gui,player,22,info,null,List.of(),null);
     }
 
     private void renderBedwarsTeams(Menu gui, ServerPlayer player) {
@@ -972,7 +1017,7 @@ public final class GameMenus {
     private static boolean observerPage(Page page) {
         return switch (page) {
             case HUB, VANILLA_KITS, VANILLA_SKILLS, KEY_SHOP, STATS,
-                    LBC_KITS, LBC_SKILLS, LBC_TRINKETS, LBC_LEVELUPS, LBC_CHALLENGE,
+                    LBC_KITS, LBC_SKILLS, LBC_TRINKETS, LBC_LEVELUPS, LBC_CHALLENGE, SANTOFACTS,
                     COSMETICS, CASES, COSMETIC_SOUNDS, COSMETIC_CAGES, COSMETIC_SUFFIXES,
                     COSMETIC_SUFFIXES_NEXT, COSMETIC_WINS, COSMETIC_KILLS, PERSONAL_SETTINGS ->
                 true;
@@ -997,7 +1042,8 @@ public final class GameMenus {
         COSMETIC_SOUNDS, COSMETIC_CAGES, COSMETIC_SUFFIXES, COSMETIC_SUFFIXES_NEXT,
         COSMETIC_WINS, COSMETIC_KILLS,
         CASES,
-        BEDWARS
+        BEDWARS,
+        SANTOFACTS
     }
 
     private final class Menu extends SimpleGui {

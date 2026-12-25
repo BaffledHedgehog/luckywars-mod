@@ -16,11 +16,13 @@ import me.skywars2.game.GameController;
 public abstract class BuildDialogMixin {
     @Inject(method = "handleCustomClickAction", at = @At("HEAD"), cancellable = true)
     private void skywars2$build(ServerboundCustomClickActionPacket packet, CallbackInfo ci) {
-        if (!packet.id().getNamespace().equals("skywars2") || !packet.id().getPath().startsWith("build/")) return;
+        if (!packet.id().getNamespace().equals("skywars2") ||
+                !(packet.id().getPath().startsWith("build/") || packet.id().getPath().startsWith("new_drop/"))) return;
         var game = SkyWars2.game();
         if (game != null && (Object) this instanceof ServerGamePacketListenerImpl connection) {
             PacketUtils.ensureRunningOnSameThread(packet, connection, game.server().packetProcessor());
-            game.menus().builds().click(connection.player, packet.id(), packet.payload());
+            if(packet.id().getPath().startsWith("new_drop/"))game.menus().newDrop().click(connection.player,packet.id());
+            else game.menus().builds().click(connection.player, packet.id(), packet.payload());
         }
         ci.cancel();
     }

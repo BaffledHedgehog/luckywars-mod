@@ -44,7 +44,12 @@ public final class LbcCases {
     public LbcCases(GameController game) { this.game = game; }
 
     /** Complete native token descriptor; no serialized ItemStack/NBT or live server references. */
-    public record Token(String table, long seed, int output, String family, int value, int tier) {}
+    public record Token(String table, long seed, int output, String family, int value, int tier,
+                        me.skywars2.game.players.NewYearDrops.Drop seasonal) {
+        public Token(String table,long seed,int output,String family,int value,int tier) {
+            this(table,seed,output,family,value,tier,null);
+        }
+    }
     public record Payout(String unlock, int coins, int memcoins, String message, boolean manualClaim) {}
     public record Pending(int version, int kind, List<Token> strip, int phase, int timer,
                    Payout payout, boolean paid) {
@@ -66,7 +71,17 @@ public final class LbcCases {
         try {
             LbcSourceUnlocks.importLegacy(player, profile);
             var strip = new ArrayList<Token>(27);
-            for (int n = 0; n < 27; n++) strip.add(draw(player, "swrg:gui/roll/" + ROOTS[kind]).getFirst());
+            for (int n = 0; n < 27; n++) {
+                if(kind==4 && game.config().eventNewYear && player.getRandom().nextBoolean()) {
+                    long seed=player.getRandom().nextLong();
+                    var artifact=me.skywars2.game.skills.levelups.Santofact.drop(new java.util.Random(seed),
+                            trait->SantofactIcons.supported(player,trait)).withUniqueIdentity();
+                    var reward=me.skywars2.game.players.NewYearDrops.Drop.artifact(artifact);
+                    var token=new Token("skywars2:santofact",seed,0,"santofact",0,0,reward);
+                    icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>()).put(token,SantofactIcons.artifact(reward));
+                    strip.add(token);
+                } else strip.add(draw(player, "swrg:gui/roll/" + ROOTS[kind]).getFirst());
+            }
             compensate(player, profile, strip, kind);
             // Q24: both source ownership filters and their native compensation draws
             // belong to acceptance. Future unlock changes cannot alter this opening.
@@ -193,6 +208,7 @@ public final class LbcCases {
 
     /** Delayed rollback login already restored canonical ownership; never import future tags. */
     public void restored(ServerPlayer player) {
+        if(game.menus()!=null)game.menus().newDrop().joined(player);
         active.remove(player.getUUID()); icons.remove(player.getUUID()); decoded.remove(player.getUUID());
         LbcSourceUnlocks.publish(player,profile(player));
         if (hasPending(player)) { hydrate(player,read(player)); active.add(player.getUUID()); }
@@ -264,6 +280,12 @@ public final class LbcCases {
         // Deterministic native replay only on cache construction, never on animation/render ticks.
         var cached=icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>());
         for(Token token:pending.strip())if(!cached.containsKey(token)) {
+            if(token.seasonal()!=null) {
+                if(!token.family().equals("santofact") || !token.table().equals("skywars2:santofact"))
+                    throw new IllegalStateException("Invalid frozen seasonal token; preserve journal");
+                cached.put(token,SantofactIcons.artifact(token.seasonal()));
+                continue;
+            }
             var replay=materialize(player,token.table(),token.seed());
             if(token.output()<0||token.output()>=replay.size()||!token.equals(replay.get(token.output())))
                 throw new IllegalStateException("Committed token differs from registered source; do not reroll");
@@ -329,12 +351,18 @@ public final class LbcCases {
         };
     }
     private static Payout normalize(Token token,int kind) {
+        if(token.seasonal()!=null)return new Payout("new_year_drop:"+JSON.toJson(token.seasonal()),0,0,"skywars2.santofact.received",false);
         if(token.family().equals("rewardcoin"))return new Payout("",kind==4?0:COINS[token.value()],kind==4?COINS[token.value()]:0,kind==4?"reward.memcoin":"reward.coin",false);
         String message=switch(token.family()) { case "rewardkit" -> "reward.kit";case "rewardskill" -> "reward.skill";
             case "rewardbar" -> "reward.bar";case "rewardsound" -> "reward.sound";case "suffix" -> "new_suffix";case "drop" -> "new_drop_request";default -> throw new IllegalStateException(); };
         return new Payout(unlock(token),0,0,message,token.family().equals("drop"));
     }
     private static void apply(PlayerStore.Profile profile,Payout payout) {
+        if(payout.unlock().startsWith("new_year_drop:")) {
+            me.skywars2.game.players.NewYearDrops.grant(profile,JSON.fromJson(payout.unlock().substring("new_year_drop:".length()),
+                    me.skywars2.game.players.NewYearDrops.Drop.class));
+            return;
+        }
         profile.coins=Math.addExact(profile.coins,payout.coins());
         profile.memcoins=Math.addExact(profile.memcoins,payout.memcoins());
         if(!payout.unlock().isEmpty()) {
@@ -344,6 +372,11 @@ public final class LbcCases {
         }
     }
     private void announce(ServerPlayer player,Payout payout,Token winner) {
+        if(winner.seasonal()!=null) {
+            player.sendSystemMessage(Component.translatable("skywars2.santofact.received",
+                    SantofactIcons.number(winner.seasonal().artifact().quality())));
+            return;
+        }
         if(payout.message().startsWith("reward."))player.sendSystemMessage(OriginalGuiDesign.sourceMessage(payout.message(),player,profile(player),game.config(),icons.get(player.getUUID()).get(winner)));
         else if(payout.manualClaim())player.sendSystemMessage(Component.translatable("new_drop_request").withStyle(net.minecraft.ChatFormatting.RED,net.minecraft.ChatFormatting.BOLD));
         else player.sendSystemMessage(Component.translatable("new_suffix").append(icons.get(player.getUUID()).get(winner).getHoverName()));

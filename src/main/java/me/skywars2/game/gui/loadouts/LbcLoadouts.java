@@ -279,6 +279,7 @@ public final class LbcLoadouts {
         profile.lbcKit = selectableId(player, Kind.KITS, kit);
         changeSkill(player, profile, selectableId(player, Kind.SKILLS, skill));
         java.util.Arrays.fill(profile.levelups, 0); java.util.Arrays.fill(profile.trinkets, 0);
+        java.util.Arrays.fill(profile.santofactSlots,null);
         int used = 0; var seen = new java.util.HashSet<Integer>();
         for (int id : levelups) if (used < Math.min(config.lbcLevelupLimit, profile.levelups.length)
                 && selectableId(player, Kind.LEVELUPS, id) != 0 && seen.add(id)) profile.levelups[used++] = id;
@@ -442,12 +443,41 @@ public final class LbcLoadouts {
                 for (int selected : profile.levelups) if (selected == entry.id) return false;
                 int slotIndex = Math.floorMod(profile.lbcLevelupSlot, config.lbcLevelupLimit);
                 profile.levelups[slotIndex] = entry.id;
+                profile.santofactSlots[slotIndex] = null;
                 profile.lbcLevelupSlot = (slotIndex + 1) % config.lbcLevelupLimit;
             }
         }
         players.saveDeferred();
         if(kind==Kind.SKILLS){inventoryChanged(player);reconcileReactiveSkills(player);game.selectedSkillChanged(player);}
         return true;
+    }
+
+    public boolean selectSantofact(ServerPlayer player,String id) {
+        if(!game.canUseMenus(player))return false;
+        var profile=players.get(player.getUUID());
+        var drop=me.skywars2.game.players.NewYearDrops.find(profile,id);
+        if(drop==null || !me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(drop.kind()))return false;
+        for(var selected:profile.santofactSlots)if(id.equals(selected))return false;
+        int limit=Math.clamp(config.lbcLevelupLimit,1,profile.levelups.length);
+        int slot=Math.floorMod(profile.lbcLevelupSlot,limit);
+        profile.levelups[slot]=0;profile.santofactSlots[slot]=id;
+        profile.lbcLevelupSlot=(slot+1)%limit;
+        players.saveDeferred();return true;
+    }
+
+    /** Build restoration grants no inventory: only currently owned artifact identities fit empty shared slots. */
+    public void restoreSantofacts(ServerPlayer player,String[] ids) {
+        if(ids==null)return;
+        var profile=players.get(player.getUUID());var seen=new java.util.HashSet<String>();
+        int limit=Math.clamp(config.lbcLevelupLimit,1,profile.levelups.length);
+        for(var id:ids) {
+            if(id==null || !seen.add(id))continue;
+            var drop=me.skywars2.game.players.NewYearDrops.find(profile,id);
+            if(drop==null || !me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(drop.kind()))continue;
+            for(int slot=0;slot<limit;slot++)if(profile.levelups[slot]==0 && profile.santofactSlots[slot]==null) {
+                profile.santofactSlots[slot]=id;profile.lbcLevelupSlot=(slot+1)%limit;break;
+            }
+        }
     }
 
     public boolean selected(PlayerStore.Profile profile, Kind kind, int page, int slot) {
@@ -597,6 +627,8 @@ public final class LbcLoadouts {
         }
         resolvedLevelups.applyRandomStats(player);
         LbcManaLevelups.apply(game, player, LbcResolvedLevelups.ids(effective));
+        me.skywars2.game.skills.levelups.SantofactEffects.apply(game,player,profile,
+                config.lbcLevelupLimit,config.lbcLevelups,LbcResolvedLevelups.contains(effective,32));
         game.items().projectileLevelups().reconcile(player);
     }
 
@@ -672,6 +704,7 @@ public final class LbcLoadouts {
         game.items().projectileLevelups().clear(player.getUUID());
         resolvedLevelups.deactivate(player);
         LbcManaLevelups.clear(game,player);
+        me.skywars2.game.skills.levelups.SantofactEffects.clear(player);
         pendingInventorySkills.remove(player.getUUID());
         LbcRandomStatLevelup.clear(player);
         if (resistanceOwners.remove(player.getUUID(), player)) player.removeEffect(MobEffects.RESISTANCE);

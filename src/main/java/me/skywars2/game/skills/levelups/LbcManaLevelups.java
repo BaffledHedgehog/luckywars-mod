@@ -30,6 +30,7 @@ public final class LbcManaLevelups {
         mana.score(player,"levelup_manaregen_delta").set(after.regeneration()-before.regeneration());
     }
     public static void clear(GameController game,ServerPlayer player){
+        // The ledger also owns procedural character-upgrade contributions.
         var mana=game.items().mana();int amount=mana.hudValue(player,"levelup_mana_delta");
         int maximum=mana.hudValue(player,"levelup_manamax_delta"),regeneration=mana.hudValue(player,"levelup_manaregen_delta");
         if(amount!=0)mana.set(player,mana.get(player)-amount);
@@ -37,6 +38,17 @@ public final class LbcManaLevelups {
         if(regeneration!=0)mana.baseRegen(player,mana.baseRegen(player)-regeneration);
         resetLedger(game,player);
     }
+    /** Procedural character upgrades share the ordinary reversible resource layer. */
+    public static void contribute(GameController game,ServerPlayer player,Values delta){
+        var mana=game.items().mana();
+        mana.set(player,Math.addExact(mana.get(player),delta.mana()));
+        mana.maximum(player,Math.addExact(mana.maximum(player),delta.maximum()));
+        mana.baseRegen(player,Math.addExact(mana.baseRegen(player),delta.regeneration()));
+        mana.score(player,"levelup_mana_delta").set(Math.addExact(mana.hudValue(player,"levelup_mana_delta"),delta.mana()));
+        mana.score(player,"levelup_manamax_delta").set(Math.addExact(mana.hudValue(player,"levelup_manamax_delta"),delta.maximum()));
+        mana.score(player,"levelup_manaregen_delta").set(Math.addExact(mana.hudValue(player,"levelup_manaregen_delta"),delta.regeneration()));
+    }
+
     /** An explicit full resource reset drops the old layer without debiting the new base. */
     public static void resetLedger(GameController game,ServerPlayer player){
         var mana=game.items().mana();
