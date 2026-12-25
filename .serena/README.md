@@ -7,6 +7,26 @@ than complete large classes. Editing remains with the normal repository tools.
 
 ## Local installation
 
+The restored Windows environment uses `%USERPROFILE%/.codex/mcp/serena/` for
+the private Python environment, state, dedicated JDTLS 1.58.0 and Java workspace.
+Machine paths are in ignored `project.local.yml` and Codex configuration; they
+are not shared source settings. The default index covers production and the
+shared media protocol, with the restored native compile classpath. Checks remain
+available to the separate native and semantic-refactor workflows.
+
+`../DEV_SHELL.bat` activates Java 25, the relocated development Python environment
+and the JDT refactor variables. Development tools live in
+`%LOCALAPPDATA%/LuckyWars/tools/development/`. Read
+`agent_notes/CURRENT_GOAL_STATE.md` and `agent_notes/WORKSPACE_RECOVERY_2026_12_25.md`
+for the current paths, verification evidence and limitations. The restored MCP
+connection was checked with actual symbol, body, definition and reference requests.
+Reopen the Codex session after registration if the tools are absent.
+
+The installation paths and IDE refresh helper below are preserved references
+from the previous PC. Do not execute those old paths on a restored machine.
+
+## Previous machine installation reference
+
 Codex server name: `luckywars_codebase`, stdio transport, explicit project path.
 Its registration is in `C:/Users/yarik_temp/.codex/config.toml`; unrelated Codex
 settings are preserved. `codex mcp get luckywars_codebase` shows its configuration.
