@@ -380,8 +380,8 @@ public final class GameMenus {
             players.save();
             open(player, gui.page);
         });
-        originalTable(gui, player, 26, next ? "swrg:gui/back" : "swrg:gui/next", null, List.of(),
-                () -> open(player, next ? Page.VANILLA_KITS : Page.VANILLA_KITS_NEXT));
+        if (!next) originalTable(gui, player, 26, "swrg:gui/next", null, List.of(),
+                () -> open(player, Page.VANILLA_KITS_NEXT));
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, next ? Page.VANILLA_KITS : Page.HUB));
     }
 

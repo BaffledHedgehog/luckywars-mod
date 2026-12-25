@@ -101,11 +101,9 @@ public final class LobbyMenuCorrectionChecks {
         open(f,GameMenus.Page.VANILLA_KITS);
         require(gui(f).getGuiElement(25)!=null&&gui(f).getGuiElement(26)!=null&&gui(f).getGuiElement(24)!=null,"first-page slot24 occupied, reset25 and next26");
         click(f,26,ClickType.MOUSE_LEFT);
-        require(gui(f).getGuiElement(0)!=null&&gui(f).getGuiElement(1)==null,"only donkey at second-page slot0");
+        require(gui(f).getGuiElement(0)!=null&&gui(f).getGuiElement(1)==null&&gui(f).getGuiElement(26)==null,"donkey at second-page slot0, no bottom-right arrow without page3");
         click(f,18,ClickType.MOUSE_LEFT);
         require(gui(f).getGuiElement(24)!=null&&gui(f).getTitle().getString().equals(Component.translatable("skywars2.gui.title.vanilla_kits").getString()),"second-page left Back returns to first kit page, not hub");
-        click(f,26,ClickType.MOUSE_LEFT);click(f,26,ClickType.MOUSE_LEFT);
-        require(gui(f).getGuiElement(24)!=null,"second-page bottom-right Back also returns to first kit page");
         var locked=gui(f).getGuiElement(24).getItemStack();
         require(Identifier.parse("lbc:locked").equals(locked.get(DataComponents.ITEM_MODEL)),"first-page Snowman retains shared achievement source lock");
         click(f,24,ClickType.MOUSE_LEFT);require(p.kit==0,"unranked unearned Snowman selection rejected");
@@ -247,6 +245,6 @@ public final class LobbyMenuCorrectionChecks {
                 stage.set(game,previous);ready.setBoolean(game,previousReady);
             }
         } catch(Exception failure){throw new IllegalStateException("Lobby menu native fixture",failure);}
-        SkyWars2.LOGGER.info("[check] PASS lobby-menu-corrections (actual ordinary/debug chest boundaries, unranked/earned/ranked kit gates, paged Snowman24/Donkey0, both Back arrows/reset/native grant, shared locked victory lore/RMB, Santa chest, inert empty/stale entry, seasonal quantities/purchases, compact native dialog codec/auth and seven shop key models)");
+        SkyWars2.LOGGER.info("[check] PASS lobby-menu-corrections (actual ordinary/debug chest boundaries, unranked/earned/ranked kit gates, paged Snowman24/Donkey0, single Back arrow/last-page empty slot/reset/native grant, shared locked victory lore/RMB, Santa chest, inert empty/stale entry, seasonal quantities/purchases, compact native dialog codec/auth and seven shop key models)");
     }
 }
