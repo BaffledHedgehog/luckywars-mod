@@ -20,8 +20,11 @@ CHECKS = re.compile(
     r"(?:\$[^/]*)?\.class\Z"
 )
 VALIDATION_CONFIG = "skywars2.validation.mixins.json"
-# This fixture helper intentionally has no command/scenario of its own.
-FIXTURE_HELPERS = {"me/skywars2/game/items/phone/TikTokCheckFields.class"}
+# These fixture helpers intentionally have no command/scenario of their own.
+FIXTURE_HELPERS = {
+    "me/skywars2/game/items/phone/TikTokCheckFields.class",
+    "me/skywars2/game/world/chess/ChessClockTestAccess.class",
+}
 TEST_ENTRYPOINTS = {
     "skywars2:map-editing": ["me.skywars2.game.MapAuthoringBackend"],
     "skywars2:test-checks": ["me.skywars2.game.NativeCheckBackend"],
