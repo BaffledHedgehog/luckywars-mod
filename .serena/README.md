@@ -22,6 +22,27 @@ for the current paths, verification evidence and limitations. The restored MCP
 connection was checked with actual symbol, body, definition and reference requests.
 Reopen the Codex session after registration if the tools are absent.
 
+Multiple Codex windows share one loopback Serena backend and one Java index.
+The stdio command remains `run-low-priority.py`; it now relays MCP messages to
+`127.0.0.1:38763/mcp`, starting the backend under a Windows startup lock when
+needed. Each connection keeps its own MCP session. Closing a connection leaves
+the backend available to other windows. Backend CPU and disk priorities remain
+low; the local Java index heap is bounded at 768 MB. No processor caps are used.
+
+Reproducible launcher sources are `tools/serena_shared_launcher.py`,
+`tools/serena_shared_service.py` and `tools/check_serena_shared.py`. Install them
+in the private Serena directory as `run-low-priority.py`, `run-service.py` and
+`check-shared-service.py` respectively. Existing Codex arguments are unchanged.
+The optional `SERENA_LAUNCHER_HOME` overrides that private directory. The local
+`shared-service.json` records PID and creation time; `shared-service.log` holds
+backend startup diagnostics. Do not copy these runtime files into the repository.
+
+The local check opens two simultaneous stdio connections, compares available
+tools, looks up a native Java symbol through both and checks that closing one
+does not stop the other. Run it with the private Serena Python environment.
+Its explicit `--consolidate` migration mode stops only verified old Serena trees;
+normal checks and connections never stop IDE, game or other Java processes.
+
 The installation paths and IDE refresh helper below are preserved references
 from the previous PC. Do not execute those old paths on a restored machine.
 
