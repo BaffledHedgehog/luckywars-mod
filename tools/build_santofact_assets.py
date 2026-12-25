@@ -1,4 +1,4 @@
-"""Author native crystals and editable 16x16 generated item icon templates.
+"""Author tintable flat crystals and editable 16x16 generated item icon templates.
 
 No raster resampling, shader replacement, font editing or external asset downloads.
 """
@@ -13,43 +13,6 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 OVERLAY = ROOT / "resourcepack_template/updates/santofacts_2026_12_25"
-FACES = ("north", "south", "east", "west", "up", "down")
-
-
-def cube(start, end, texture="crystal", tint=True, rotation=None):
-    faces = {face: {"texture": "#" + texture, "uv": [0, 0, 16, 16]} for face in FACES}
-    if tint:
-        for value in faces.values():
-            value["tintindex"] = 0
-    result = {"from": start, "to": end, "faces": faces}
-    if rotation:
-        result["rotation"] = rotation
-    return result
-
-
-def model(elements, textures, rotation=(30, 225, 0)):
-    return {"ambientocclusion": False, "gui_light": "side", "textures": textures, "elements": elements,
-            "display": {"gui": {"rotation": list(rotation), "translation": [0, 0, 0], "scale": [.8, .8, .8]},
-                        "ground": {"translation": [0, 2, 0], "scale": [.3, .3, .3]},
-                        "fixed": {"scale": [.6, .6, .6]}}}
-
-
-def sphere():
-    # Emit only exposed voxel faces; internal coincident faces make stripes in
-    # native item rendering when the stepped layers overlap.
-    cells = {(x, y, z) for x in range(2, 14, 2) for y in range(2, 14, 2) for z in range(2, 14, 2)
-             if (x + 1 - 8)**2 + (y + 1 - 8)**2 + (z + 1 - 8)**2 <= 36}
-    offsets = {"north": (0, 0, -2), "south": (0, 0, 2), "east": (2, 0, 0),
-               "west": (-2, 0, 0), "up": (0, 2, 0), "down": (0, -2, 0)}
-    parts = []
-    for x, y, z in sorted(cells):
-        part = cube([x, y, z], [x + 2, y + 2, z + 2])
-        part["faces"] = {face: value for face, value in part["faces"].items()
-                         if tuple(a + b for a, b in zip((x, y, z), offsets[face])) not in cells}
-        if part["faces"]:
-            parts.append(part)
-    return parts
-
 
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -200,49 +163,68 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pack", type=Path, help="Add only generated model/translation files to this local authored pack")
     parser.add_argument("--server-languages", action="store_true")
-    parser.add_argument("--update-owned-models", action="store_true", help="Replace only this feature's five known new model/item IDs")
+    parser.add_argument("--update-owned-models", action="store_true", help="Replace only this feature's generated model/item JSON")
+    parser.add_argument("--crystals-only", action="store_true", help="Generate/merge only the four flat Santofact sprites and their models")
     parser.add_argument("--zip", type=Path)
     args = parser.parse_args()
-    crystal = {"crystal": "minecraft:block/white_concrete", "particle": "minecraft:block/white_concrete"}
     forms = {
-        "cube": model([cube([3, 3, 3], [13, 13, 13])], crystal),
-        "rhombus": model([cube([4, 4, 5], [12, 12, 11], rotation={
-            "origin": [8, 8, 8], "axis": "z", "angle": 45, "rescale": True})], crystal, (12, 18, 0)),
-        "sphere": model(sphere(), crystal),
-        "rod": model([cube([6, 1, 6], [10, 15, 10], rotation={
-            "origin": [8, 8, 8], "axis": "z", "angle": 22.5, "rescale": False})], crystal),
+        "rhombus": [
+            "................", ".......##.......", "......#hh#......", ".....#hllm#.....",
+            "....#hllmmm#....", "...#hllmmmms#...", "..#hllmmmmsss#..", ".#hllmmmmsssss#.",
+            ".#hllmmmssssss#.", "..#lmmmssssss#..", "...#mmssssss#...", "....#ssssss#....",
+            ".....#ssss#.....", "......#ss#......", ".......##.......", "................"],
+        "cube": [
+            "................", "................", "..############..", "..#hhhhhhllll#..",
+            "..#hllllllllm#..", "..#hlllllllmm#..", "..#hllllllmmm#..", "..#llllllmmmm#..",
+            "..#lllllmmmmm#..", "..#llllmmmmms#..", "..#lllmmmmmss#..", "..#llmmmmmsss#..",
+            "..#lsssssssss#..", "..############..", "................", "................"],
+        "sphere": [
+            "................", "......####......", "....##hlll##....", "...#hhllllmm#...",
+            "..#hhllllmmmm#..", "..#hllllmmmmm#..", ".#hllllmmmmsss#.", ".#llllmmmmssss#.",
+            ".#lllmmmmsssss#.", ".#llmmmmssssss#.", "..#mmmmssssss#..", "..#mmmsssssss#..",
+            "...#ssssssss#...", "....##ssss##....", "......####......", "................"],
+        "rod": [
+            "................", "................", "..........###...", ".........#hlm#..",
+            "........#hllms#.", ".......#hllms#..", "......#hllms#...", ".....#hllms#....",
+            "....#hllms#.....", "...#hllms#......", "..#hllms#.......", ".#hllms#........",
+            "..#lms#.........", "...###..........", "................", "................"],
     }
-    for name, value in forms.items():
-        write(OVERLAY / f"assets/lbc/models/item/santofact_{name}.json", value)
+    palette={".":(0,0,0,0),"#":(80,80,80,255),"s":(125,125,125,255),
+             "m":(185,185,185,255),"l":(225,225,225,255),"h":(255,255,255,255)}
+    for name,rows in forms.items():
+        generated_icon("santofact_"+name,rows,palette)
         write(OVERLAY / f"assets/lbc/items/santofact_{name}.json", {"model": {
             "type": "minecraft:model", "model": f"lbc:item/santofact_{name}",
             "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}]}})
-    generated_icon("new_drop", [
-        "................", "....###..###....", "....#BB..#BB....", "....#BB..#BB....",
-        "....#BB..#BB....", "...############.", "...#GGGGGGGGGG#.", "....#gggggggg#..",
-        "....#ggppppgg#..", "....#ggppppgg#..", "....#gggggggg#..", "....#gGgggGgg#..",
-        "....#gGgggGgg#..", "....##########..", ".....##....##...", "................"],
-        {".": (0,0,0,0), "#": (22,30,30,255), "B": (77,108,172,255),
-         "G": (75,151,113,255), "g": (51,113,83,255), "p": (185,93,226,255)})
-    key_rows = ["................", "....#####.......", "...#kkkkk#......", "..#kk...kk#.....",
-                "..#kk...kk#.....", "..#kk...kk#.....", "...#kkkkk#......", "....##kk#.......",
-                ".....#kk#.......", ".....#kk###.....", ".....#kkkk#.....", ".....#kk###.....",
-                ".....#kk#.......", ".....####.......", "................", "................"]
-    key_colors = {"kit": (244,206,75,255), "sound": (71,213,220,255), "cage": (214,226,235,255),
-                  "rare": (166,110,239,255), "pandora": (235,112,198,255),
-                  "halloween": (242,140,51,255), "santa": (232,76,77,255)}
-    for kind, color in key_colors.items():
-        generated_icon("case_key_" + kind, key_rows, {".": (0,0,0,0), "#": (33,28,40,255), "k": color})
-    for lang, values in (("ru_ru", RU), ("en_us", EN)):
-        write(OVERLAY / f"assets/minecraft/lang/{lang}.json", values)
-        if args.server_languages:
-            merge_language(ROOT / f"src/main/resources/assets/skywars2/lang/{lang}.json", values)
+    if not args.crystals_only:
+        generated_icon("new_drop", [
+            "................", "....###..###....", "....#BB..#BB....", "....#BB..#BB....",
+            "....#BB..#BB....", "...############.", "...#GGGGGGGGGG#.", "....#gggggggg#..",
+            "....#ggppppgg#..", "....#ggppppgg#..", "....#gggggggg#..", "....#gGgggGgg#..",
+            "....#gGgggGgg#..", "....##########..", ".....##....##...", "................"],
+            {".": (0,0,0,0), "#": (22,30,30,255), "B": (77,108,172,255),
+             "G": (75,151,113,255), "g": (51,113,83,255), "p": (185,93,226,255)})
+        key_rows = ["................", "....#####.......", "...#kkkkk#......", "..#kk...kk#.....",
+                    "..#kk...kk#.....", "..#kk...kk#.....", "...#kkkkk#......", "....##kk#.......",
+                    ".....#kk#.......", ".....#kk###.....", ".....#kkkk#.....", ".....#kk###.....",
+                    ".....#kk#.......", ".....####.......", "................", "................"]
+        key_colors = {"kit": (244,206,75,255), "sound": (71,213,220,255), "cage": (214,226,235,255),
+                      "rare": (166,110,239,255), "pandora": (235,112,198,255),
+                      "halloween": (242,140,51,255), "santa": (232,76,77,255)}
+        for kind, color in key_colors.items():
+            generated_icon("case_key_" + kind, key_rows, {".": (0,0,0,0), "#": (33,28,40,255), "k": color})
+        for lang, values in (("ru_ru", RU), ("en_us", EN)):
+            write(OVERLAY / f"assets/minecraft/lang/{lang}.json", values)
+            if args.server_languages:
+                merge_language(ROOT / f"src/main/resources/assets/skywars2/lang/{lang}.json", values)
     if args.pack:
         pack = args.pack.resolve()
         assert (pack / "pack.mcmeta").is_file()
         before = protected(pack)
         for src in (OVERLAY / "assets/lbc").rglob("*"):
             if not src.is_file() or src.suffix not in {".json", ".png"}:
+                continue
+            if args.crystals_only and src.stem not in {"santofact_"+name for name in forms}:
                 continue
             dest = pack / src.relative_to(OVERLAY)
             own_name = src.stem in {"new_drop", "santofact_cube", "santofact_rhombus", "santofact_sphere", "santofact_rod"} or src.stem.startswith("case_key_")
@@ -253,7 +235,7 @@ def main():
                 raise RuntimeError("Existing model differs; preserving it: " + str(dest))
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dest)
-        for lang, values in (("ru_ru", RU), ("en_us", EN)):
+        for lang, values in (() if args.crystals_only else (("ru_ru", RU), ("en_us", EN))):
             merge_language(pack / f"assets/minecraft/lang/{lang}.json", values)
         assert protected(pack) == before
         metadata = json.loads((pack / "pack.mcmeta").read_text(encoding="utf-8-sig"))["pack"]
@@ -266,7 +248,7 @@ def main():
         with zipfile.ZipFile(args.zip, "w", zipfile.ZIP_DEFLATED) as z:
             for src in sorted(OVERLAY.rglob("*")):
                 if src.is_file(): z.write(src, src.relative_to(OVERLAY).as_posix())
-    print("Authored four tintable crystals, generated 16x16 New Drop and seven editable key textures")
+    print("Authored four tintable flat 16x16 crystals; New Drop and key templates remain editable")
 
 
 if __name__ == "__main__":

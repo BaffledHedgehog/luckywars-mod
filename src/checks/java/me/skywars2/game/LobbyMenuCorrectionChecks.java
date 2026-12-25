@@ -99,17 +99,22 @@ public final class LobbyMenuCorrectionChecks {
         open(f,GameMenus.Page.LBC_KITS);
         require(!game.lbc().select(f.owner,LbcLoadouts.Kind.KITS,9000,0)&&p.lbcKit==0,"unearned LBC kit cannot be selected");
         open(f,GameMenus.Page.VANILLA_KITS);
-        require(gui(f).getGuiElement(25)!=null&&gui(f).getGuiElement(26)!=null&&gui(f).getGuiElement(24)==null,"reset moved left, next bottom-right and Snowman moved off first page");
+        require(gui(f).getGuiElement(25)!=null&&gui(f).getGuiElement(26)!=null&&gui(f).getGuiElement(24)!=null,"first-page slot24 occupied, reset25 and next26");
         click(f,26,ClickType.MOUSE_LEFT);
-        var locked=gui(f).getGuiElement(0).getItemStack();
-        require(Identifier.parse("lbc:locked").equals(locked.get(DataComponents.ITEM_MODEL)),"second-page Snowman uses shared achievement source lock");
-        click(f,0,ClickType.MOUSE_LEFT);require(p.kit==0,"unranked unearned Snowman selection rejected");
+        require(gui(f).getGuiElement(0)!=null&&gui(f).getGuiElement(1)==null,"only donkey at second-page slot0");
+        click(f,18,ClickType.MOUSE_LEFT);
+        require(gui(f).getGuiElement(24)!=null&&gui(f).getTitle().getString().equals(Component.translatable("skywars2.gui.title.vanilla_kits").getString()),"second-page left Back returns to first kit page, not hub");
+        click(f,26,ClickType.MOUSE_LEFT);click(f,26,ClickType.MOUSE_LEFT);
+        require(gui(f).getGuiElement(24)!=null,"second-page bottom-right Back also returns to first kit page");
+        var locked=gui(f).getGuiElement(24).getItemStack();
+        require(Identifier.parse("lbc:locked").equals(locked.get(DataComponents.ITEM_MODEL)),"first-page Snowman retains shared achievement source lock");
+        click(f,24,ClickType.MOUSE_LEFT);require(p.kit==0,"unranked unearned Snowman selection rejected");
         p.kit=25;f.owner.getInventory().clearContent();game.events().giveKit(f.owner);
         require(f.owner.getInventory().countItem(LbcChristmasSnowman.EGG)==0,"stale unauthorized selection never grants a kit");
-        p.kit=0;game.config().ranked=true;open(f,GameMenus.Page.VANILLA_KITS_NEXT);click(f,0,ClickType.MOUSE_LEFT);
+        p.kit=0;game.config().ranked=true;open(f,GameMenus.Page.VANILLA_KITS);click(f,24,ClickType.MOUSE_LEFT);
         require(p.kit==25,"ranked intentionally retains source perk bypass");
         click(f,25,ClickType.MOUSE_LEFT);require(p.kit==0,"new reset slot clears selected kit");
-        game.config().ranked=false;progress(f,snow,true);open(f,GameMenus.Page.VANILLA_KITS_NEXT);click(f,0,ClickType.MOUSE_LEFT);
+        game.config().ranked=false;progress(f,snow,true);open(f,GameMenus.Page.VANILLA_KITS);click(f,24,ClickType.MOUSE_LEFT);
         require(p.kit==25,"actual achievement permits the same native selection");
         f.owner.getInventory().clearContent();game.events().giveKit(f.owner);
         require(f.owner.getInventory().countItem(LbcChristmasSnowman.EGG)==8&&f.owner.getInventory().countItem(Items.SNOWBALL)==64,"earned Snowman still grants authored8 eggs64 snowballs");
@@ -139,9 +144,9 @@ public final class LobbyMenuCorrectionChecks {
         game.config().ranked=false;game.config().vanillaKits=true;game.config().lbcSkills=false;
         p.kit=0;p.lbcSkill=0;p.lbcUnlocks.remove(gate);progress(f,gate,false);
         open(f,GameMenus.Page.VANILLA_KITS_NEXT);
-        require(gui(f).getGuiElement(1)!=null,"donkey is second ordinary kit on holiday page");
-        click(f,1,ClickType.MOUSE_LEFT);require(p.kit==0,"donkey kit respects missing Santa-contract advancement");
-        progress(f,gate,true);open(f,GameMenus.Page.VANILLA_KITS_NEXT);click(f,1,ClickType.MOUSE_LEFT);
+        require(gui(f).getGuiElement(0)!=null,"donkey is at second-page slot0");
+        click(f,0,ClickType.MOUSE_LEFT);require(p.kit==0,"donkey kit respects missing Santa-contract advancement");
+        progress(f,gate,true);open(f,GameMenus.Page.VANILLA_KITS_NEXT);click(f,0,ClickType.MOUSE_LEFT);
         require(p.kit==26&&p.lbcSkill==0,"earned donkey selects an ordinary kit, not a skill");
         f.owner.getInventory().clearContent();game.events().giveKit(f.owner);
         require(f.owner.getInventory().countItem(me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey.EGG)==1,"ordinary spawn grants one donkey egg with skills disabled");
@@ -168,6 +173,14 @@ public final class LobbyMenuCorrectionChecks {
         } finally {java.nio.file.Files.deleteIfExists(file);java.nio.file.Files.deleteIfExists(directory);}
         p.kit=0;f.owner.getInventory().clearContent();
     }
+    private static boolean quietSince(WoolBucketChecks.Fixture f,int before) {
+        // SGui must acknowledge predicted cursor/slot changes even for an inert
+        // button. Only inventory synchronization is allowed, never dialogs/sound/chat.
+        var acknowledgements=java.util.Set.of("ClientboundContainerSetContentPacket","ClientboundContainerSetSlotPacket",
+                "ClientboundContainerSetDataPacket","ClientboundSetCursorItemPacket","ClientboundSetPlayerInventoryPacket");
+        return f.client.packets().subList(before,f.client.packets().size()).stream()
+                .allMatch(packet->acknowledgements.contains(packet.getClass().getSimpleName()));
+    }
     private static void iconsAndDialogs(WoolBucketChecks.Fixture f) {
         var game=f.game;var p=game.players().get(f.owner.getUUID());
         game.config().eventNewYear=true;p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
@@ -177,10 +190,19 @@ public final class LobbyMenuCorrectionChecks {
         require(!icon.getHoverName().getStyle().isItalic(),"New Drop name is non-italic");
         var hint=icon.get(DataComponents.LORE).lines().getFirst();
         require(!hint.getStyle().isItalic()&&hint.getStyle().getColor().equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.RED)),"empty-input hint red and non-italic");
-        click(f,5,ClickType.MOUSE_LEFT);var empty=dialog(f);
-        require(empty.actions().size()==1,"empty upgrader has only Close, no empty/reserved input buttons");
-        dialogClick(f,"close",0);
+        var emptyGui=gui(f);String beforeInventory=p.newYearDrops,beforePending=p.newYearUpgradePending;
+        int beforeEmptyClick=f.client.packets().size();
+        for(var type:List.of(ClickType.MOUSE_LEFT,ClickType.MOUSE_RIGHT,ClickType.MOUSE_LEFT_SHIFT,ClickType.MOUSE_RIGHT_SHIFT))click(f,5,type);
+        require(gui(f)==emptyGui&&quietSince(f,beforeEmptyClick)&&p.newYearDrops.equals(beforeInventory)
+                &&p.newYearUpgradePending.equals(beforePending),"empty NewDrop button is entirely inert: no dialog, sound, message or journal mutation");
+        var reserved=new NewYearDrops.Drop(java.util.UUID.randomUUID().toString(),"reserved_01","{\"opaque\":123}");
+        NewYearDrops.grant(p,reserved);open(f,GameMenus.Page.CASES);int beforeReserved=f.client.packets().size();click(f,5,ClickType.MOUSE_LEFT);
+        require(quietSince(f,beforeReserved),"unsupported reserved drops do not make NewDrop clickable");
+        NewYearDrops.replace(p,reserved.id(),null);
         var drop=NewYearDrops.Drop.artifact(Santofact.generate(new Random(5),1,t->SantofactIcons.supported(f.owner,t)));
+        NewYearDrops.grant(p,drop);open(f,GameMenus.Page.CASES);
+        NewYearDrops.replace(p,drop.id(),null);int beforeStale=f.client.packets().size();click(f,5,ClickType.MOUSE_LEFT);
+        require(quietSince(f,beforeStale),"stale enabled entry rechecks current inventory before sound or navigation");
         NewYearDrops.grant(p,drop);open(f,GameMenus.Page.CASES);
         var ownedLore=gui(f).getGuiElement(5).getItemStack().get(DataComponents.LORE);
         require(ownedLore==null||ownedLore.lines().isEmpty(),"empty hint removed when an owned input exists");
@@ -199,6 +221,15 @@ public final class LobbyMenuCorrectionChecks {
                     season==2?"case_key_santa":season==1?"case_key_halloween":"case_key_pandora");
             for(int slot=0;slot<15;slot++)require(Identifier.parse("lbc:"+models.get(slot/3)).equals(
                     gui(f).getGuiElement(slot).getItemStack().get(DataComponents.ITEM_MODEL)),"all shop key tiers use separate native generated models: "+slot);
+            for(int tier=0;tier<3;tier++) {
+                var usual=gui(f).getGuiElement(tier).getItemStack().get(DataComponents.LORE).lines().getFirst();
+                var seasonal=gui(f).getGuiElement(12+tier).getItemStack().get(DataComponents.LORE).lines();
+                require(seasonal.size()==4&&seasonal.getFirst().getString().equals(usual.getString()),"North/Pandora/Jack all show the authored1/5/10 count, preserving hint, price and balance");
+                int amount=new int[]{1,5,10}[tier],price=new int[]{100,400,750}[tier];
+                int keys=p.keys[4],coins=p.coins;p.memcoins=10000;
+                click(f,12+tier,ClickType.MOUSE_LEFT);
+                require(p.keys[4]==keys+amount&&p.memcoins==10000-price&&p.coins==coins,"displayed seasonal quantity matches actual purchase without price changes");
+            }
         }
         f.owner.closeContainer();
     }
@@ -216,6 +247,6 @@ public final class LobbyMenuCorrectionChecks {
                 stage.set(game,previous);ready.setBoolean(game,previousReady);
             }
         } catch(Exception failure){throw new IllegalStateException("Lobby menu native fixture",failure);}
-        SkyWars2.LOGGER.info("[check] PASS lobby-menu-corrections (actual ordinary/debug chest boundaries, unranked/earned/ranked kit gates, paged Snowman/reset/native grant, shared locked victory lore/RMB, Santa chest, empty-state styling, compact native dialog codec/auth and seven shop key models)");
+        SkyWars2.LOGGER.info("[check] PASS lobby-menu-corrections (actual ordinary/debug chest boundaries, unranked/earned/ranked kit gates, paged Snowman24/Donkey0, both Back arrows/reset/native grant, shared locked victory lore/RMB, Santa chest, inert empty/stale entry, seasonal quantities/purchases, compact native dialog codec/auth and seven shop key models)");
     }
 }

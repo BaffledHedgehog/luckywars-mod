@@ -11,6 +11,13 @@
               "entity": "this",
               "lore": [
                 {
+                  "nbt": "page6000.s2.Lore[0]",
+                  "storage": "swrg:lang",
+                  "interpret": true,
+                  "source": "storage",
+                  "type": "nbt"
+                },
+                {
                   "nbt": "page6000.s14.Lore[0]",
                   "storage": "swrg:lang",
                   "interpret": true,

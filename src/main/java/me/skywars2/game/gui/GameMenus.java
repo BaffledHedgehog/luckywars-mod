@@ -350,13 +350,13 @@ public final class GameMenus {
 
     private void renderKits(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
         boolean next = gui.page == Page.VANILLA_KITS_NEXT;
-        for (int id = next ? 25 : 1; id <= (next ? me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX : 24); id++) {
+        for (int id = next ? 26 : 1; id <= (next ? me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX : 25); id++) {
             int kit = id;
             int sourceSlot = id - 1;
             if (id == 19)
                 continue;
             ItemStack stack = OriginalGuiDesign.button(player, "swrg", 3000, sourceSlot, p, config);
-            original(gui, player, next ? id - 25 : sourceSlot, stack, null, List.of(), () -> {
+            original(gui, player, next ? id - 26 : sourceSlot, stack, null, List.of(), () -> {
                 if (!OriginalGuiDesign.unlocked(player, "swrg", 3000, sourceSlot, p, config)) {
                     switch (sourceSlot) {
                         case 21 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.eat_halloween_food.lore"));
@@ -382,7 +382,7 @@ public final class GameMenus {
         });
         originalTable(gui, player, 26, next ? "swrg:gui/back" : "swrg:gui/next", null, List.of(),
                 () -> open(player, next ? Page.VANILLA_KITS : Page.VANILLA_KITS_NEXT));
-        originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
+        originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, next ? Page.VANILLA_KITS : Page.HUB));
     }
 
     private void renderSkills(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
@@ -806,7 +806,15 @@ public final class GameMenus {
                     });
         }
         boolean empty = !newDrop.hasInputs(player);
-        original(gui,player,5,SantofactIcons.upgrader(empty),null,List.of(),()->newDrop.open(player));
+        var upgrader = new GuiElementBuilder(SantofactIcons.upgrader(empty));
+        if (!empty) upgrader.setCallback((index, type, action, source) -> {
+            // Recheck the live inventory before sound or navigation: an old menu
+            // must also stay inert if its last eligible input was removed.
+            if (!newDrop.hasInputs(player) || !controller.canUseMenus(player)) return;
+            playOriginalClick(player);
+            newDrop.open(player);
+        });
+        gui.setSlot(5, upgrader.build());
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
     }
 

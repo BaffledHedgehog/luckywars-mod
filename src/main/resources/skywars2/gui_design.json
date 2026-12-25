@@ -7354,6 +7354,14 @@
                   {
                     "terms": [
                       {
+                        "storagePath": "page6000.s0.Lore[0]"
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
                         "storagePath": "page6000.s12.Lore[0]"
                       }
                     ],
@@ -7389,6 +7397,14 @@
                   }
                 ],
                 "lore": [
+                  {
+                    "terms": [
+                      {
+                        "storagePath": "page6000.s0.Lore[0]"
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
                   {
                     "terms": [
                       {
@@ -7440,6 +7456,14 @@
                   {
                     "terms": [
                       {
+                        "storagePath": "page6000.s1.Lore[0]"
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
                         "storagePath": "page6000.s13.Lore[0]"
                       }
                     ],
@@ -7475,6 +7499,14 @@
                   }
                 ],
                 "lore": [
+                  {
+                    "terms": [
+                      {
+                        "storagePath": "page6000.s1.Lore[0]"
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
                   {
                     "terms": [
                       {
@@ -7526,6 +7558,14 @@
                   {
                     "terms": [
                       {
+                        "storagePath": "page6000.s2.Lore[0]"
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
                         "storagePath": "page6000.s14.Lore[0]"
                       }
                     ],
@@ -7561,6 +7601,14 @@
                   }
                 ],
                 "lore": [
+                  {
+                    "terms": [
+                      {
+                        "storagePath": "page6000.s2.Lore[0]"
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
                   {
                     "terms": [
                       {
