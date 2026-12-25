@@ -131,6 +131,17 @@ def run(mode):
         process.wait()
     print('Exit',process.returncode,flush=True)
 def capture(target_hwnd=None):
+    user=ctypes.WinDLL('user32');ptr=ctypes.c_void_p
+    user.SetThreadDpiAwarenessContext.argtypes=[ptr];user.SetThreadDpiAwarenessContext.restype=ptr
+    # PrintWindow produces physical pixels; a DPI-virtualized rectangle crops them.
+    previous=user.SetThreadDpiAwarenessContext(ptr(-4));assert previous
+    try:
+        return _capture(target_hwnd)
+    finally:
+        assert user.SetThreadDpiAwarenessContext(previous)
+
+
+def _capture(target_hwnd=None):
     from PIL import Image
     u=ctypes.WinDLL('user32');g=ctypes.WinDLL('gdi32');ptr=ctypes.c_void_p
     u.GetWindowDC.restype=ptr;g.CreateCompatibleDC.restype=ptr;g.CreateCompatibleBitmap.restype=ptr;g.SelectObject.restype=ptr
