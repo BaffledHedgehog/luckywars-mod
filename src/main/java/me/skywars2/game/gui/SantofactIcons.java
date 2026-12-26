@@ -72,7 +72,9 @@ public final class SantofactIcons {
             if(!trait.resource().isEmpty())amount=me.skywars2.game.skills.levelups.SantofactEffects.resourceAmount(amount);
             boolean percent=!trait.operation().equals("add_value");
             String delta=(amount>=0?"+":"")+number(percent?amount*100:amount)+(percent?"%":"");
-            lore.add(Component.translatable("skywars2.santofact.perk_effect",label,delta)
+            // A client may still have the preceding manual pack loaded. Keep the
+            // effect arguments visible even before its new translation is reloaded.
+            lore.add(Component.translatableWithFallback("skywars2.santofact.perk_effect","> %s: %s",label,delta)
                     .withStyle(style->style.withColor(ChatFormatting.GRAY).withItalic(false)));
         }
         lore.add(Component.translatable("skywars2.santofact.quality",

@@ -51,8 +51,13 @@ final class NewDropGuiChecks {
         return new NewDropRoulette.Frame(sector,pointer);
     }
     private static Dialog dialog(WoolBucketChecks.Fixture f) {
-        return f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
-                .map(ClientboundShowDialogPacket.class::cast).toList().getLast().dialog().value();
+        var packet=f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
+                .map(ClientboundShowDialogPacket.class::cast).toList().getLast();
+        var buffer=io.netty.buffer.Unpooled.buffer();
+        try {
+            ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.encode(buffer,packet);
+            return ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
+        } finally {buffer.release();}
     }
     private static void click(WoolBucketChecks.Fixture f,String verb,int index) {
         var id=actions(dialog(f)).filter(a->a.getPath().endsWith("/"+verb+"/"+index)).findFirst()
@@ -91,6 +96,19 @@ final class NewDropGuiChecks {
                 &&click.id().getPath().endsWith("/pick/0")).findFirst().orElseThrow();
         require(firstIcon.getStyle().getHoverEvent() instanceof HoverEvent.ShowText hover
                 &&hover.value().getString().lines().count()==7,"owned artifact hover contains name, quality, all three bonuses and both real statistic rows");
+        var hover=((HoverEvent.ShowText)firstIcon.getStyle().getHoverEvent()).value();
+        var effects=components(hover).filter(c->c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                &&text.getKey().equals("skywars2.santofact.perk_effect")).toList();
+        require(effects.size()==3,"native hover retains three independently translatable effect lines");
+        for(var effect:effects) {
+            var text=(net.minecraft.network.chat.contents.TranslatableContents)effect.getContents();
+            require("> %s: %s".equals(text.getFallback())&&text.getArgs().length==2,
+                    "native dialog codec preserves fallback, attribute label and signed amount");
+            var missing=Component.translatableWithFallback("skywars2.fixture.missing_effect_translation",text.getFallback(),text.getArgs());
+            require(missing.getString().startsWith("> ")&&missing.getString().contains(": ")
+                    &&missing.getString().contains(text.getArgs()[1].toString()),
+                    "a client without the new pack translation still sees its effect value");
+        }
         click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==4,"click adds green source border and enables all four right icons");
         export(f,"selected");
         click(f,"target",3);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,
