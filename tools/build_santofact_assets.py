@@ -208,11 +208,28 @@ def main():
                     "..#kk...kk#.....", "..#kk...kk#.....", "...#kkkkk#......", "....##kk#.......",
                     ".....#kk#.......", ".....#kk###.....", ".....#kkkk#.....", ".....#kk###.....",
                     ".....#kk#.......", ".....####.......", "................", "................"]
-        key_colors = {"kit": (244,206,75,255), "sound": (71,213,220,255), "cage": (214,226,235,255),
-                      "rare": (166,110,239,255), "pandora": (235,112,198,255),
-                      "halloween": (242,140,51,255), "santa": (232,76,77,255)}
+        key_colors = {"classic": (244,206,75,255), "kits": (71,213,220,255), "skills": (214,226,235,255),
+                      "cosmetics": (166,110,239,255), "north": (232,76,77,255)}
         for kind, color in key_colors.items():
-            generated_icon("case_key_" + kind, key_rows, {".": (0,0,0,0), "#": (33,28,40,255), "k": color})
+            for count in (1,5,10):
+                name = f"{kind}_x{count}"
+                texture = OVERLAY / f"assets/minecraft/textures/item/{name}.png"
+                if not texture.exists():
+                    pixel_texture(texture, key_rows, {".": (0,0,0,0), "#": (33,28,40,255), "k": color})
+                write(OVERLAY / f"assets/lbc/models/item/{name}.json", {
+                    "parent": "minecraft:item/generated", "textures": {"layer0": f"minecraft:item/{name}"}})
+                write(OVERLAY / f"assets/lbc/items/{name}.json", {
+                    "model": {"type": "minecraft:model", "model": f"lbc:item/{name}"}})
+        # Stable aliases for old menu items, without the misleading placeholder PNGs.
+        aliases = {"kit": "classic_x1", "sound": "kits_x1", "cage": "skills_x1",
+                   "rare": "cosmetics_x1", "santa": "north_x1",
+                   "pandora": "unknown_key_x1", "halloween": "halloween_key_x1"}
+        for kind, original in aliases.items():
+            name = "case_key_" + kind
+            write(OVERLAY / f"assets/lbc/models/item/{name}.json", {
+                "parent": "minecraft:item/generated", "textures": {"layer0": f"minecraft:item/{original}"}})
+            write(OVERLAY / f"assets/lbc/items/{name}.json", {
+                "model": {"type": "minecraft:model", "model": f"lbc:item/{name}"}})
         for lang, values in (("ru_ru", RU), ("en_us", EN)):
             write(OVERLAY / f"assets/minecraft/lang/{lang}.json", values)
             if args.server_languages:
@@ -221,13 +238,15 @@ def main():
         pack = args.pack.resolve()
         assert (pack / "pack.mcmeta").is_file()
         before = protected(pack)
-        for src in (OVERLAY / "assets/lbc").rglob("*"):
+        for src in (OVERLAY / "assets").rglob("*"):
             if not src.is_file() or src.suffix not in {".json", ".png"}:
                 continue
+            if src.relative_to(OVERLAY).parts[:3] == ("assets", "minecraft", "lang"):
+                continue  # Language members are merged separately below.
             if args.crystals_only and src.stem not in {"santofact_"+name for name in forms}:
                 continue
             dest = pack / src.relative_to(OVERLAY)
-            own_name = src.stem in {"new_drop", "santofact_cube", "santofact_rhombus", "santofact_sphere", "santofact_rod"} or src.stem.startswith("case_key_")
+            own_name = src.stem in {"new_drop", "santofact_cube", "santofact_rhombus", "santofact_sphere", "santofact_rod"} or src.stem.startswith(("case_key_", "classic_x", "kits_x", "skills_x", "cosmetics_x", "north_x"))
             if src.suffix == ".png" and dest.exists() and dest.read_bytes() != src.read_bytes():
                 print("Preserved edited texture:", dest.name)
                 continue

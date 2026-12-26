@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "lbc:item/case_key_cage"
+    "layer0": "minecraft:item/skills_x1"
   }
 }

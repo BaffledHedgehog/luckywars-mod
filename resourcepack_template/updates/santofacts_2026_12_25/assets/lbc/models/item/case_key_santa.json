@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "lbc:item/case_key_santa"
+    "layer0": "minecraft:item/north_x1"
   }
 }

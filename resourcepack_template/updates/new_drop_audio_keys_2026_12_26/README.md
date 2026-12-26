@@ -24,14 +24,19 @@ still needs an in-game audition.
 
 Pandora uses its original `minecraft:item/unknown_key` art; Jack uses its original
 `minecraft:item/halloween_key` art. Editable exact copies are alongside those
-original PNGs in `assets/minecraft/textures/item/`:
+quantity PNGs in `assets/minecraft/textures/item/`:
 
 - `unknown_key_x1.png`, `unknown_key_x5.png`, `unknown_key_x10.png`
 - `halloween_key_x1.png`, `halloween_key_x5.png`, `halloween_key_x10.png`
 
 Each shop quantity has its own generated model/item definition referencing its
-PNG. Original item definitions, models, PNGs and old placeholder files are
-preserved. Existing repainted quantity textures are preserved on tool reruns.
+PNG. Original art is retained in the quantity files. Duplicate base PNGs were
+retired; old item/model IDs now reference `_x1`. All seven misleading
+`case_key_*.png` placeholders were retired after comparison with their generated
+originals. Old model identities remain compatible aliases. The four ordinary key
+families now use `classic_x<n>`, `kits_x<n>`, `skills_x<n>`, `cosmetics_x<n>`, and
+the North key uses `north_x<n>`, in the same Minecraft item texture directory.
+Existing repainted quantity textures are preserved on tool reruns.
 
 Rebuild with `tools/build_new_drop_audio.py --help`, supplying the three local
 source recordings, intended manual pack and report destination explicitly.

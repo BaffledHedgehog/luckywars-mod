@@ -419,15 +419,15 @@ public final class GameMenus {
             int purchase = slot;
             ItemStack stack = OriginalGuiDesign.button(player, "swrg", 6000, slot, p, config);
             String keyModel = switch (slot / 3) {
-                case 0 -> "lbc:case_key_kit";
-                case 1 -> "lbc:case_key_sound";
-                case 2 -> "lbc:case_key_cage";
-                case 3 -> "lbc:case_key_rare";
-                default -> config.eventNewYear ? "lbc:case_key_santa"
-                        : (config.eventHalloween ? "lbc:halloween_key" : "lbc:unknown_key")
-                                + "_x" + new int[] {1,5,10}[slot%3];
+                case 0 -> "classic";
+                case 1 -> "kits";
+                case 2 -> "skills";
+                case 3 -> "cosmetics";
+                default -> config.eventNewYear ? "north"
+                        : config.eventHalloween ? "halloween_key" : "unknown_key";
             };
-            stack.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.parse(keyModel));
+            stack.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.parse(
+                    "lbc:" + keyModel + "_x" + new int[] {1,5,10}[slot%3]));
             original(gui, player, slot, stack, null, List.of(), () -> {
                 int key = purchase / 3;
                 int tier = purchase % 3;
