@@ -1,0 +1,109 @@
+package me.skywars2.game;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.stream.Stream;
+import me.skywars2.game.gui.NewDropCanvas;
+import me.skywars2.game.gui.NewDropRoulette;
+import me.skywars2.game.gui.SantofactIcons;
+import me.skywars2.game.players.NewYearDrops;
+import me.skywars2.game.skills.levelups.Santofact;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.dialog.Dialog;
+import net.minecraft.server.dialog.SimpleDialog;
+import net.minecraft.server.dialog.action.StaticAction;
+import net.minecraft.server.dialog.body.PlainMessage;
+
+/** Native component hit targets, tooltips, stable selection and bounded inventory windows. */
+final class NewDropGuiChecks {
+    private NewDropGuiChecks() {}
+    private static void require(boolean value,String reason) {
+        if(!value)throw new IllegalStateException("New Drop GUI: "+reason);
+    }
+    static Stream<Component> components(Component component) {
+        return Stream.concat(Stream.of(component),component.getSiblings().stream().flatMap(NewDropGuiChecks::components));
+    }
+    static Stream<Component> contents(Dialog dialog) {
+        return dialog.common().body().stream().filter(PlainMessage.class::isInstance)
+                .map(PlainMessage.class::cast).map(PlainMessage::contents).flatMap(NewDropGuiChecks::components);
+    }
+    static Stream<Identifier> actions(Dialog dialog) {
+        var text=contents(dialog).map(c->c.getStyle().getClickEvent()).filter(ClickEvent.Custom.class::isInstance)
+                .map(ClickEvent.Custom.class::cast).map(ClickEvent.Custom::id);
+        var buttons=dialog instanceof SimpleDialog simple?simple.mainActions().stream()
+                .flatMap(b->b.action().stream()).filter(StaticAction.class::isInstance).map(StaticAction.class::cast)
+                .map(a->((ClickEvent.Custom)a.value()).id()):Stream.<Identifier>empty();
+        return Stream.concat(text,buttons).distinct();
+    }
+    static NewDropRoulette.Frame wheel(Dialog dialog) {
+        String text=dialog.common().body().stream().filter(PlainMessage.class::isInstance)
+                .map(PlainMessage.class::cast).map(b->b.contents().getString()).reduce("",String::concat);
+        require(text.chars().filter(c->c==0xE400).count()==1,"exactly one center wheel");
+        int sector=text.chars().filter(c->c>=0xE500&&c<=0xE668).findFirst().orElseThrow()-0xE500;
+        int pointer=text.chars().filter(c->c>=0xE700&&c<0xE868).findFirst().orElseThrow()-0xE700;
+        return new NewDropRoulette.Frame(sector,pointer);
+    }
+    private static Dialog dialog(WoolBucketChecks.Fixture f) {
+        return f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
+                .map(ClientboundShowDialogPacket.class::cast).toList().getLast().dialog().value();
+    }
+    private static void click(WoolBucketChecks.Fixture f,String verb,int index) {
+        var id=actions(dialog(f)).filter(a->a.getPath().endsWith("/"+verb+"/"+index)).findFirst()
+                .orElseThrow(()->new IllegalStateException("Missing action "+verb+"/"+index+": "+actions(dialog(f)).toList()));
+        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
+    }
+    private static long count(Dialog dialog,String verb) {
+        return actions(dialog).filter(a->a.getPath().contains("/"+verb+"/")).count();
+    }
+    private static long borders(Dialog dialog) {
+        return dialog.common().body().stream().filter(PlainMessage.class::isInstance).map(PlainMessage.class::cast)
+                .mapToLong(b->b.contents().getString().chars().filter(c->c==0xE111).count()).sum();
+    }
+    static void export(WoolBucketChecks.Fixture f,String name) {
+        try {
+            var json=Dialog.DIRECT_CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,dialog(f)).getOrThrow();
+            java.nio.file.Files.writeString(java.nio.file.Path.of("../gui-"+name+".json"),json.toString());
+        } catch(java.io.IOException error) {throw new IllegalStateException("GUI evidence export",error);}
+    }
+    static void run(WoolBucketChecks.Fixture f) {
+        var p=f.game.players().get(f.owner.getUUID());var service=f.game.menus().newDrop();
+        p.newYearDrops="[]";p.newYearUpgradePending="";
+        var owned=new ArrayList<NewYearDrops.Drop>();
+        for(int i=0;i<73;i++) {
+            var drop=NewYearDrops.Drop.artifact(Santofact.generate(new Random(900+i),i==0?1000:1,
+                    t->SantofactIcons.supported(f.owner,t)));
+            owned.add(drop);NewYearDrops.grant(p,drop);
+        }
+        String before=p.newYearDrops;service.open(f.owner);var first=dialog(f);
+        export(f,"idle");
+        require(count(first,"pick")==NewDropCanvas.PAGE_SIZE&&count(first,"target")==0&&count(first,"roll")==0,
+                "bounded18-icon left inventory and disabled targets before selection");
+        require(wheel(first).sector()==0&&borders(first)==0,"neutral center wheel and no selected item initially");
+        require(count(first,"inputs")==0&&count(first,"targets")==0,"no separate selection pages");
+        var firstIcon=contents(first).filter(c->c.getStyle().getClickEvent() instanceof ClickEvent.Custom click
+                &&click.id().getPath().endsWith("/pick/0")).findFirst().orElseThrow();
+        require(firstIcon.getStyle().getHoverEvent() instanceof HoverEvent.ShowText hover
+                &&hover.value().getString().lines().count()==5,"owned artifact hover contains name, quality and all three bonuses");
+        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==4,"click adds green source border and enables all four right icons");
+        export(f,"selected");
+        click(f,"target",3);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,
+                "one selected target at quality cap even when all modes produce1000");
+        require(wheel(dialog(f)).sector()==288,"same quality80percent preview remains exact");
+        export(f,"ready");
+        click(f,"page",1);require(count(dialog(f),"pick")==NewDropCanvas.PAGE_SIZE&&borders(dialog(f))==1&&count(dialog(f),"roll")==1,
+                "inventory window scroll keeps source and selected upgrade on same canvas");
+        click(f,"page",2);click(f,"page",3);click(f,"page",4);require(count(dialog(f),"pick")==1,"last inventory window draws no empty item buttons");
+        export(f,"last");
+        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"roll")==0,"new input clears only target selection");
+        click(f,"page",3);click(f,"page",2);click(f,"page",1);click(f,"page",0);require(count(dialog(f),"pick")==NewDropCanvas.PAGE_SIZE,"arbitrary collection remains reachable backwards");
+        require(p.newYearDrops.equals(before)&&p.newYearUpgradePending.isEmpty(),"selection and navigation never consume or roll inventory");
+        service.left(f.owner);p.newYearDrops="[]";
+    }
+}

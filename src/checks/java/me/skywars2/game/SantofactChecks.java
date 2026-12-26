@@ -28,7 +28,6 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.dialog.NoticeDialog;
 import net.minecraft.core.component.DataComponents;
@@ -63,22 +62,15 @@ public final class SantofactChecks {
             return ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
         } finally {buffer.release();}
     }
-    private static MultiActionDialog dialog(WoolBucketChecks.Fixture f) {return (MultiActionDialog)nativeDialog(f);}
+    private static Dialog dialog(WoolBucketChecks.Fixture f) {return nativeDialog(f);}
     private static NewDropRoulette.Frame wheel(Dialog dialog) {
-        var canvases=dialog.common().body().stream().filter(ItemBody.class::isInstance).map(ItemBody.class::cast).toList();
-        require(canvases.size()==1,"one roulette canvas and no unknown output/header item");
-        var canvas=canvases.getFirst();
-        require(canvas.width()==80&&canvas.height()==80&&!canvas.showTooltip(),"native canvas has real layout height and no item tooltip");
-        require(NewDropRoulette.MODEL.equals(canvas.item().get(DataComponents.ITEM_MODEL)),"canvas uses scoped roulette model");
-        var data=canvas.item().get(DataComponents.CUSTOM_MODEL_DATA);
-        require(data.strings().isEmpty()&&data.flags().isEmpty()&&data.colors().isEmpty(),"no output stats, shape, color or outcome in canvas payload");
-        return new NewDropRoulette.Frame(data.getFloat(0).intValue(),data.getFloat(1).intValue());
+        return NewDropGuiChecks.wheel(dialog);
     }
-    private static Identifier action(MultiActionDialog dialog,String verb,int index) {
-        return dialog.actions().stream().flatMap(b->b.action().stream()).filter(StaticAction.class::isInstance)
-                .map(StaticAction.class::cast).map(a->((ClickEvent.Custom)a.value()).id())
-                .filter(id->id.getPath().endsWith("/"+verb+"/"+index)).findFirst().orElseThrow();
+    private static Identifier action(Dialog dialog,String verb,int index) {
+        return NewDropGuiChecks.actions(dialog).filter(id->id.getPath().endsWith("/"+verb+"/"+index))
+                .findFirst().orElseThrow();
     }
+
     private static void click(WoolBucketChecks.Fixture f,Identifier id) {
         f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
     }
@@ -174,11 +166,10 @@ public final class SantofactChecks {
         var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
         p.newYearDrops="[]";p.newYearUpgradePending="";var input=baseline();NewYearDrops.grant(p,input);
         var gui=menu(f,GameMenus.Page.CASES);gui.click(5,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
-        var first=dialog(f);require(first.columns()==2,"next free case slot opens native two-column upgrader");
-        click(f,action(first,"inputs",0));
+        var first=dialog(f);require(first instanceof NoticeDialog,"next free case slot opens native icon canvas with fixed Close footer");
         var pick=action(dialog(f),"pick",0);click(f,pick);
         int packetCount=f.client.packets().size();click(f,pick);require(f.client.packets().size()==packetCount,"stale nonce cannot change selection");
-        click(f,action(dialog(f),"targets",0));click(f,action(dialog(f),"target",0));
+        click(f,action(dialog(f),"target",0));
         var offer=dialog(f);require(wheel(offer).sector()==NewDropRoulette.sector(SantofactMath.chance(1,2)),"preview sector corresponds to exact quoted odds");
         var roll=action(offer,"roll",0);String inventory=p.newYearDrops;
         f.audience.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(roll,Optional.empty()));
@@ -186,10 +177,13 @@ public final class SantofactChecks {
         // The native atomic-temp path is deliberately made an empty directory, then removed.
         Path temporary=Path.of("config/luckywars/players.json.tmp");require(!Files.exists(temporary),"exclusive absent atomic-temp path");
         Files.createDirectory(temporary);
-        try{click(f,roll);require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"failed acceptance restores input and exact journal");}
+        try{
+            click(f,roll);require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"failed acceptance restores input and exact journal");
+            require(!action(dialog(f),"roll",0).equals(roll),"failed save refreshes the open canvas with a new usable capability");
+        }
         finally{Files.deleteIfExists(temporary);}
-        service.open(f.owner);click(f,action(dialog(f),"inputs",0));click(f,action(dialog(f),"pick",0));
-        click(f,action(dialog(f),"targets",0));click(f,action(dialog(f),"target",0));roll=action(dialog(f),"roll",0);
+        service.open(f.owner);click(f,action(dialog(f),"pick",0));
+        click(f,action(dialog(f),"target",0));roll=action(dialog(f),"roll",0);
         double chance=SantofactMath.chance(1,2);long seed=0;
         while((RandomSource.create(seed).nextDouble()<chance)!=success&&seed<10000)seed++;
         require(seed<10000,"bounded deterministic native outcome control");f.owner.getRandom().setSeed(seed);click(f,roll);
@@ -200,6 +194,8 @@ public final class SantofactChecks {
         String committed=p.newYearUpgradePending;click(f,roll);require(p.newYearUpgradePending.equals(committed),"double click cannot reroll committed outcome");
         require(pending.version()==2&&NewDropRoulette.duration(pending.version())==100,"new wheel has five-second timeline");
         require(wheel(nativeDialog(f)).equals(NewDropRoulette.frame(pending)),"real animation packet carries initial frame");
+        NewDropGuiChecks.export(f,"spinning");
+        require(NewDropGuiChecks.actions(nativeDialog(f)).noneMatch(id->id.getPath().contains("/pick/")||id.getPath().contains("/target/")||id.getPath().contains("/roll/")),"committed canvas disables all input/target/roll actions");
         int previous=0,previousDelta=360;
         for(int phase=0;phase<100;phase++) {
             var step=new NewDropUpgrader.Pending(2,pending.token(),pending.input(),1,2,pending.output(),phase);
@@ -210,6 +206,7 @@ public final class SantofactChecks {
         var frames=new java.util.HashSet<NewDropRoulette.Frame>();
         int advances=0;
         for(;advances<12;advances++){service.tick();frames.add(wheel(nativeDialog(f)));}
+        NewDropGuiChecks.export(f,"spinning-mid");
         require(frames.size()>=10,"server delivers changing native frames at tick cadence");
         var rolling=(NoticeDialog)nativeDialog(f);
         require(rolling.onCancel().equals(rolling.action().action()),"Escape and Close use the same authenticated cancellation action");
@@ -249,7 +246,7 @@ public final class SantofactChecks {
             try {
                 f.prepareParticipants();stage.set(game,GameController.Stage.LOBBY);ready.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
-                Arrays.fill(p.santofactSlots,null);storage(p);perks(f);collection(f);cases(f);
+                Arrays.fill(p.santofactSlots,null);storage(p);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
                 upgrader(f,true);upgrader(f,false);
             } finally {
                 game.lbc().clear(f.owner);profileImage.restore();game.menus().newDrop().left(f.owner);

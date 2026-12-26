@@ -28,7 +28,8 @@ import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.dialog.MultiActionDialog;
+import net.minecraft.server.dialog.Dialog;
+import net.minecraft.server.dialog.SimpleDialog;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.ItemBody;
 import net.minecraft.server.dialog.body.PlainMessage;
@@ -59,14 +60,14 @@ public final class LobbyMenuCorrectionChecks {
             else f.owner.getAdvancements().revoke(advancement,criterion);
         }
     }
-    private static MultiActionDialog dialog(WoolBucketChecks.Fixture f) {
+    private static Dialog dialog(WoolBucketChecks.Fixture f) {
         var packet=f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
                 .map(ClientboundShowDialogPacket.class::cast).toList().getLast();
         var buffer=Unpooled.buffer();
         try {
             ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.encode(buffer,packet);
-            var result=(MultiActionDialog)ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
-            require(result.actions().stream().allMatch(b->!b.button().label().getString().isBlank()),"no blank buttons in any native dialog");
+            var result=ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
+            require(((SimpleDialog)result).mainActions().stream().allMatch(b->!b.button().label().getString().isBlank()),"no blank buttons in any native dialog");
             require(result.common().body().stream().filter(ItemBody.class::isInstance).map(ItemBody.class::cast)
                     .allMatch(b->me.skywars2.game.gui.NewDropRoulette.MODEL.equals(b.item().get(DataComponents.ITEM_MODEL))),"only roulette canvas, no unwanted header item in selection dialogs");
             require(result.common().body().stream().filter(PlainMessage.class::isInstance).map(PlainMessage.class::cast)
@@ -75,8 +76,7 @@ public final class LobbyMenuCorrectionChecks {
         } finally {buffer.release();}
     }
     private static void dialogClick(WoolBucketChecks.Fixture f,String verb,int index) {
-        var id=dialog(f).actions().stream().flatMap(b->b.action().stream()).filter(StaticAction.class::isInstance)
-                .map(StaticAction.class::cast).map(a->((ClickEvent.Custom)a.value()).id())
+        var id=NewDropGuiChecks.actions(dialog(f))
                 .filter(key->key.getPath().endsWith("/"+verb+"/"+index)).findFirst().orElseThrow();
         f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
     }
@@ -205,12 +205,12 @@ public final class LobbyMenuCorrectionChecks {
         var ownedLore=gui(f).getGuiElement(5).getItemStack().get(DataComponents.LORE);
         require(ownedLore==null||ownedLore.lines().isEmpty(),"empty hint removed when an owned input exists");
         click(f,5,ClickType.MOUSE_LEFT);var main=dialog(f);
-        require(main.columns()==2,"compact input-left and output-right overview");
+        require(main instanceof net.minecraft.server.dialog.NoticeDialog,"single icon canvas has pinned Close footer");
         var help=(PlainMessage)main.common().body().getFirst();
         require(help.contents().getStyle().getColor().equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.AQUA))&&!help.contents().getStyle().isItalic(),"requested help paragraph aqua and non-italic");
-        dialogClick(f,"inputs",0);dialogClick(f,"pick",0);dialogClick(f,"targets",0);
-        require(dialog(f).actions().size()==6,"target selector offers only four real modes, overview and Close");
-        dialogClick(f,"target",0);require(dialog(f).actions().size()==4,"ready overview has two selectors, Upgrade and Close");
+        dialogClick(f,"pick",0);
+        require(((SimpleDialog)dialog(f)).mainActions().size()==1&&NewDropGuiChecks.actions(dialog(f)).filter(id->id.getPath().contains("/target/")).count()==4,"four real target icons and only Close footer before choosing mode");
+        dialogClick(f,"target",0);require(((SimpleDialog)dialog(f)).mainActions().size()==2,"ready canvas has only Upgrade and Close footer");
         dialogClick(f,"close",0);
         for(int season=0;season<3;season++) {
             game.config().eventNewYear=season==2;game.config().eventHalloween=season==1;
