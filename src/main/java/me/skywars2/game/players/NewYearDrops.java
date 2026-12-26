@@ -73,6 +73,9 @@ public final class NewYearDrops {
         }
         for (int i=0;i<profile.santofactSlots.length;i++)
             if (inputId.equals(profile.santofactSlots[i])) profile.santofactSlots[i]=null;
+        // Saved loadouts reference the same owned identity. Retire that identity
+        // in the debit transaction too; a failed save restores all three together.
+        me.skywars2.game.gui.builds.GameBuilds.removeSantofact(profile,inputId);
         write(profile, values);
     }
     private static void write(PlayerStore.Profile profile, List<Drop> values) {

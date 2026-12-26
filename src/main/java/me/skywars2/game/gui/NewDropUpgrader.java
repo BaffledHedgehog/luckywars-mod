@@ -76,7 +76,22 @@ public final class NewDropUpgrader {
         return new CommonDialogData(Component.translatable("skywars2.upgrader.name"),Optional.empty(),
                 true,false,DialogAction.NONE,body,List.of());
     }
-    public void open(ServerPlayer player){show(player,0,null,Double.NaN);}
+    public void open(ServerPlayer player){
+        if(!allowed(player))return;
+        if(!hasInputs(player)&&game.players().get(player.getUUID()).newYearUpgradePending.isEmpty()) {
+            returnToCases(player);return;
+        }
+        NewDropAudio.opening(player);show(player,0,null,Double.NaN);
+    }
+
+    private void closeViewer(ServerPlayer player) {
+        sessions.remove(player);renderedFrames.remove(player);NewDropAudio.stopMoving(player);
+        player.connection.send(ClientboundClearDialogPacket.INSTANCE);player.closeContainer();
+    }
+    private void returnToCases(ServerPlayer player) {
+        closeViewer(player);
+        if(allowed(player))game.menus().open(player,GameMenus.Page.CASES);
+    }
 
     private List<NewYearDrops.Drop> inputs(ServerPlayer player) {
         return NewYearDrops.read(game.players().get(player.getUUID())).stream()
@@ -107,6 +122,7 @@ public final class NewDropUpgrader {
                 active.add(player.getUUID());showProgress(player,readPending(player));return;
             }
             var all=inputs(player);
+            if(all.isEmpty()){returnToCases(player);return;}
             page=Math.clamp(page,0,Math.max(0,(all.size()-1)/PAGE_SIZE));
             var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
             if(input!=null && !input.equals(NewYearDrops.find(profile,input.id()))){input=null;target=Double.NaN;mode=-1;}
@@ -184,8 +200,10 @@ public final class NewDropUpgrader {
         // Closing a viewer never mutates the committed attempt and must still work
         // after a match transition or a temporary restriction on gameplay actions.
         if(path[2].equals("close")||path[2].equals("back")) {
-            sessions.remove(player);renderedFrames.remove(player);
-            player.connection.send(ClientboundClearDialogPacket.INSTANCE);player.closeContainer();return;
+            closeViewer(player);
+            finishPending(player);
+            if(!hasInputs(player)&&allowed(player))game.menus().open(player,GameMenus.Page.CASES);
+            return;
         }
         if(!allowed(player)||!game.items().epoch().equals(session.epoch()))return;
         if(!game.players().get(player.getUUID()).newYearUpgradePending.isEmpty()
@@ -225,6 +243,7 @@ public final class NewDropUpgrader {
             show(player,session.page(),session.input(),session.target(),session.mode());return;
         }
         // Projection is after the canonical commit; failure here must never refund a committed attempt.
+        NewDropAudio.stopMoving(player);
         sessions.put(player,new Session(UUID.randomUUID().toString(),session.epoch(),session.page(),session.visible(),session.input(),session.target(),session.mode()));
         active.add(player.getUUID());
         if(game.playing()&&game.menus().debugAccess(player))
@@ -237,6 +256,7 @@ public final class NewDropUpgrader {
         if(!game.players().get(player.getUUID()).newYearUpgradePending.isEmpty())active.add(player.getUUID());
     }
     public void left(ServerPlayer player) {
+        if(sessions.containsKey(player))NewDropAudio.stopAll(player);
         active.remove(player.getUUID());pendingCache.remove(player.getUUID());sessions.remove(player);renderedFrames.remove(player);
     }
     private Pending readPending(ServerPlayer player) {
@@ -254,15 +274,53 @@ public final class NewDropUpgrader {
         if(pending==null)pendingCache.remove(player.getUUID());
         else pendingCache.put(player.getUUID(),new Decoded(source,pending));
     }
+
+    /** Close/start finishes the already frozen outcome, without another draw or animation wait. */
+    private boolean finishPending(ServerPlayer player) {
+        try {
+            var pending=readPending(player);
+            return pending==null||settle(player,pending);
+        } catch(RuntimeException invalid) {failure(player,invalid);return false;}
+    }
+
+    /** Called before match mutations and loadout application. A failed save cancels this start. */
+    public boolean finishBeforeMatch() {
+        boolean complete=true;
+        for(var player:game.server().getPlayerList().getPlayers()) {
+            if(sessions.containsKey(player)||!game.players().get(player.getUUID()).newYearUpgradePending.isEmpty()) {
+                closeViewer(player);
+                if(!finishPending(player))complete=false;
+            }
+        }
+        return complete;
+    }
+
+    private boolean settle(ServerPlayer player,Pending pending) {
+        var profile=game.players().get(player.getUUID());var before=new MatchValueSnapshot(profile);
+        try {
+            if(pending.output()!=null)NewYearDrops.grant(profile,pending.output());
+            profile.newYearUpgradeReceipt=JSON.toJson(new Receipt(pending.token(),pending.input(),pending.inputQuality(),
+                    pending.targetQuality(),pending.output()!=null,pending.output()==null?"":pending.output().id()));
+            writePending(player,null);game.players().saveAtomic();active.remove(player.getUUID());
+        } catch(IOException|RuntimeException invalid) {
+            before.restore();pendingCache.remove(player.getUUID());active.remove(player.getUUID());
+            failure(player,invalid);return false;
+        }
+        // Presentation failure cannot refund or repeat an already durable payout.
+        try {present(player,pending);}catch(RuntimeException invalid){failure(player,invalid);}
+        return true;
+    }
     /** One service advance per game tick. UI refresh never advances or rerolls this journal. */
     public void tick() {
         for(var id:List.copyOf(active)) {
             var player=game.server().getPlayerList().getPlayer(id);
             if(player==null){active.remove(id);pendingCache.remove(id);continue;}
-            if(game.items().timeStop().stopped(player.level()))continue;
+            if(game.items().timeStop().stopped(player.level())) {
+                if(renderedFrames.remove(player)!=null)NewDropAudio.pause(player);
+                continue;
+            }
             var profile=game.players().get(id);
             var before=new MatchValueSnapshot(profile);
-            Pending settled=null;
             try {
                 var pending=readPending(player);
                 if(pending==null){active.remove(id);continue;}
@@ -274,19 +332,10 @@ public final class NewDropUpgrader {
                             && !NewDropRoulette.frame(next).equals(renderedFrames.get(player)))showProgress(player,next);
                     continue;
                 }
-                if(pending.output()!=null)NewYearDrops.grant(profile,pending.output());
-                profile.newYearUpgradeReceipt=JSON.toJson(new Receipt(pending.token(),pending.input(),pending.inputQuality(),
-                        pending.targetQuality(),pending.output()!=null,pending.output()==null?"":pending.output().id()));
-                writePending(player,null);game.players().saveAtomic();active.remove(id);
-                settled=pending;
-            } catch(IOException|RuntimeException failure) {
+                settle(player,pending);
+            } catch(RuntimeException failure) {
                 // A failed settlement keeps the committed outcome and debit, never a new roll.
                 before.restore();pendingCache.remove(id);active.remove(id);failure(player,failure);
-            }
-            // A failed dialog projection must never undo an already durable payout.
-            if(settled!=null) {
-                try {present(player,settled);}
-                catch(RuntimeException failure){failure(player,failure);}
             }
         }
     }
@@ -304,6 +353,7 @@ public final class NewDropUpgrader {
         body.set(0,new PlainMessage(Component.translatable("skywars2.upgrader.spinning").withStyle(ChatFormatting.AQUA)
                 .append("\n").append(rouletteCaption(pending.inputQuality(),pending.targetQuality()).contents()),NewDropCanvas.WIDTH));
         player.openDialog(Holder.direct(new NoticeDialog(common(body),close(viewer))));
+        NewDropAudio.wheel(player,renderedFrames.get(player),frame);
         renderedFrames.put(player,frame);
     }
     private static PlainMessage rouletteCaption(double input,double target) {
@@ -313,10 +363,14 @@ public final class NewDropUpgrader {
     }
     private void present(ServerPlayer player,Pending pending) {
         var result=pending.output();
+        NewDropAudio.stopMoving(player);
+        // Only a durably settled loss reaches this method; retries cannot replay it.
+        if(result==null)NewDropAudio.loss(player);
         renderedFrames.remove(player);
         player.sendSystemMessage(Component.translatable(result==null?"skywars2.upgrader.lost":"skywars2.upgrader.success"));
         if(!allowed(player)||!sessions.containsKey(player))return;
         var all=inputs(player);
+        if(all.isEmpty()){returnToCases(player);return;}
         int page=result==null?0:Math.max(0,all.indexOf(result)/PAGE_SIZE);
         var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
         var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,null,Double.NaN,-1);

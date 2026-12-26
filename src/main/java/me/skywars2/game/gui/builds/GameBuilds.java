@@ -8,6 +8,10 @@ import me.skywars2.game.gui.LbcCosmetics;
 import me.skywars2.game.gui.OriginalGuiDesign;
 import me.skywars2.game.players.PlayerStore;
 import me.skywars2.game.players.PlayerStore.Profile;
+import me.skywars2.game.players.NewYearDrops;
+import me.skywars2.game.gui.SantofactIcons;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemLore;
 
 import java.io.IOException;
 import java.util.*;
@@ -58,6 +62,23 @@ public final class GameBuilds {
         if (profile.savedBuilds == null || profile.savedBuilds.isBlank()) return new Build[SLOTS];
         var records = JSON.fromJson(profile.savedBuilds, Build[].class);
         return records == null ? new Build[SLOTS] : Arrays.copyOf(records, SLOTS);
+    }
+
+    /** Part of the caller's inventory transaction; preserves unknown saved-build fields. */
+    public static void removeSantofact(PlayerStore.Profile profile,String id) {
+        if(profile.savedBuilds==null||profile.savedBuilds.isBlank())return;
+        var builds=com.google.gson.JsonParser.parseString(profile.savedBuilds).getAsJsonArray();
+        boolean changed=false;
+        for(var build:builds) {
+            if(build.isJsonNull())continue;
+            var slots=build.getAsJsonObject().get("santofacts");
+            if(slots==null||slots.isJsonNull())continue;
+            var ids=slots.getAsJsonArray();
+            for(int i=0;i<ids.size();i++)if(!ids.get(i).isJsonNull()&&id.equals(ids.get(i).getAsString())) {
+                ids.set(i,com.google.gson.JsonNull.INSTANCE);changed=true;
+            }
+        }
+        if(changed)profile.savedBuilds=JSON.toJson(builds);
     }
 
     private Session session(ServerPlayer player, int saveSlot) {
@@ -156,7 +177,9 @@ public final class GameBuilds {
     private Build capture(ServerPlayer player, String name) {
         var p = players.get(player.getUUID());
         return new Build(name, p.kit, p.skill, p.lbcKit, p.lbcSkill, p.lbcChallenge, p.lbcChallengeKit,
-                p.levelups.clone(), p.trinkets.clone(), p.killSound, p.cage, p.suffix, p.winEffect, p.killEffect,p.santofactSlots.clone());
+                p.levelups.clone(), p.trinkets.clone(), p.killSound, p.cage, p.suffix, p.winEffect, p.killEffect,
+                Arrays.stream(p.santofactSlots).map(id->{var drop=NewYearDrops.find(p,id);
+                    return drop!=null&&NewYearDrops.ARTIFACT.equals(drop.kind())?id:null;}).toArray(String[]::new));
     }
 
     private static int vanilla(ServerPlayer player, PlayerStore.Profile p, GameConfig config, int page, int id, int max) {
@@ -197,16 +220,15 @@ public final class GameBuilds {
 
     private Component preview(ServerPlayer player, Build build) {
         var result = Component.empty();
-        for (var row : rows(player, build)) result.append(row.label()).append("\n");
-        if(build.santofacts!=null)for(var id:build.santofacts)if(id!=null) {
-            var drop=me.skywars2.game.players.NewYearDrops.find(players.get(player.getUUID()),id);
-            if(drop!=null && me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(drop.kind()))
-                result.append(Component.translatable("skywars2.santofact.saved_build",me.skywars2.game.gui.SantofactIcons.number(drop.artifact().quality()))).append("\n");
+        for (var row : rows(player, build)) {
+            result.append(row.label()).append("\n");
+            if(row.artifact)for(var line:row.item.getOrDefault(DataComponents.LORE,ItemLore.EMPTY).lines())
+                result.append(line.copy()).append("\n");
         }
         return result;
     }
 
-    private record Row(ItemStack item, int count, boolean trinket) {
+    private record Row(ItemStack item, int count, boolean trinket,boolean artifact) {
         Component label() {
             var label = Component.empty();
             if (trinket) label.append(Component.literal("x" + count + " ").withColor(0x55ff55));
@@ -224,6 +246,12 @@ public final class GameBuilds {
         if (lbcSkill > 0) add(rows, game.lbc().preview(player, LbcLoadouts.Kind.SKILLS, lbcSkill), 1, false);
         if (build.levelups != null) for (int id : build.levelups) if (id != 0)
             add(rows, game.lbc().preview(player, LbcLoadouts.Kind.LEVELUPS, id), 1, false);
+        var seen=new HashSet<String>();
+        if(build.santofacts!=null)for(var id:build.santofacts)if(id!=null&&seen.add(id)) {
+            var drop=NewYearDrops.find(players.get(player.getUUID()),id);
+            if(drop!=null&&NewYearDrops.ARTIFACT.equals(drop.kind()))
+                rows.add(new Row(SantofactIcons.artifact(player,drop),1,false,true));
+        }
         var counts = new LinkedHashMap<Integer, Integer>();
         if (build.trinkets != null) for (int id : build.trinkets) if (id != 0) counts.merge(id, 1, Integer::sum);
         counts.forEach((id, count) -> add(rows, game.lbc().preview(player, LbcLoadouts.Kind.TRINKETS, id), count, true));
@@ -231,7 +259,7 @@ public final class GameBuilds {
     }
 
     private static void add(List<Row> rows, ItemStack item, int count, boolean trinket) {
-        if (item != null && !item.isEmpty()) rows.add(new Row(item, count, trinket));
+        if (item != null && !item.isEmpty()) rows.add(new Row(item, count, trinket,false));
     }
 
     private static void failure(ServerPlayer player, Exception error) {

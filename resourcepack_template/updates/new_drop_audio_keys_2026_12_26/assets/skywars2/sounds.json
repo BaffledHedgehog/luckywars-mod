@@ -1,0 +1,29 @@
+{
+  "ui.new_drop.open": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/open",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "ui.new_drop.loss": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/loss",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "ui.new_drop.spin_tick": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_tick",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  }
+}

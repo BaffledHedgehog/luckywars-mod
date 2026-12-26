@@ -223,9 +223,13 @@ public final class LobbyMenuCorrectionChecks {
             game.config().eventNewYear=season==2;game.config().eventHalloween=season==1;
             open(f,GameMenus.Page.KEY_SHOP);
             var models=List.of("case_key_kit","case_key_sound","case_key_cage","case_key_rare",
-                    season==2?"case_key_santa":season==1?"case_key_halloween":"case_key_pandora");
-            for(int slot=0;slot<15;slot++)require(Identifier.parse("lbc:"+models.get(slot/3)).equals(
-                    gui(f).getGuiElement(slot).getItemStack().get(DataComponents.ITEM_MODEL)),"all shop key tiers use separate native generated models: "+slot);
+                    season==2?"case_key_santa":season==1?"halloween_key":"unknown_key");
+            for(int slot=0;slot<15;slot++) {
+                String suffix=slot>=12&&season!=2?"_x"+new int[]{1,5,10}[slot%3]:"";
+                require(Identifier.parse("lbc:"+models.get(slot/3)+suffix).equals(
+                        gui(f).getGuiElement(slot).getItemStack().get(DataComponents.ITEM_MODEL)),
+                        "shop preserves original Pandora/Jack art with quantity variants: "+slot);
+            }
             if(season==2)for(int slot=12;slot<=14;slot++) {
                 var name=gui(f).getGuiElement(slot).getItemStack().getHoverName();
                 require(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.AQUA).equals(name.getStyle().getColor())

@@ -39,6 +39,42 @@ public final class GameBuildChecks {
     private static void click(WoolBucketChecks.Fixture f,Identifier id,CompoundTag payload){
         f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.ofNullable(payload)));
     }
+    private static void santofacts(WoolBucketChecks.Fixture f) throws Exception {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());
+        p.newYearDrops="[]";Arrays.fill(p.santofactSlots,null);
+        game.config().lbcLevelups=true;game.config().lbcLevelupLimit=2;p.lbcLevelupSlot=1;
+        var drop=me.skywars2.game.players.NewYearDrops.Drop.artifact(
+                me.skywars2.game.skills.levelups.Santofact.generate(new Random(190),1,
+                        t->me.skywars2.game.gui.SantofactIcons.supported(f.owner,t)));
+        me.skywars2.game.players.NewYearDrops.grant(p,drop);
+        require(game.lbc().selectSantofact(f.owner,drop.id()),"owned artifact selected in second shared upgrade slot");
+        game.menus().builds().open(f.owner);click(f,id(dialog(f.client),0),null);
+        var save=dialog(f.client);
+        var icon=save.common().body().stream().filter(net.minecraft.server.dialog.body.ItemBody.class::isInstance)
+                .map(net.minecraft.server.dialog.body.ItemBody.class::cast).map(row->row.item().create())
+                .filter(stack->{var model=stack.get(net.minecraft.core.component.DataComponents.ITEM_MODEL);
+                    return model!=null&&model.getPath().startsWith("santofact_");}).findFirst().orElseThrow();
+        var lore=icon.get(net.minecraft.core.component.DataComponents.LORE).lines();
+        require(lore.size()==6,"save dialog shows real artifact icon with quality/effects/statistics hover");
+        var payload=new CompoundTag();payload.putString("build_name","Santa build");click(f,id(save,0),payload);
+        var saved=GameBuilds.read(p)[0];
+        require(Arrays.asList(saved.santofacts()).contains(drop.id()),"save retains exact owned artifact identity");
+        var hint=dialog(f.client).actions().getFirst().button().tooltip().orElseThrow().getString();
+        require(lore.stream().allMatch(line->hint.contains(line.getString())),"saved-build preview contains all artifact effects and quality");
+        Arrays.fill(p.levelups,0);Arrays.fill(p.santofactSlots,null);
+        click(f,id(dialog(f.client),0),null);
+        require(p.levelups[0]==1&&Arrays.asList(p.santofactSlots).contains(drop.id()),
+                "mixed ordinary/artifact build loads inside shared limit");
+        me.skywars2.game.players.NewYearDrops.replace(p,drop.id(),null);game.players().saveAtomic();
+        require(!p.savedBuilds.contains(drop.id())&&!Arrays.asList(p.santofactSlots).contains(drop.id()),
+                "loss removes identity from selected upgrades and saved builds atomically");
+        require(PlayerStore.load().get(f.owner.getUUID()).savedBuilds.equals(p.savedBuilds),
+                "cleaned saved build survives native disk reload");
+        game.menus().builds().open(f.owner);click(f,id(dialog(f.client),0),null);
+        require(Arrays.stream(p.santofactSlots).allMatch(Objects::isNull)&&p.levelups[0]==1,
+                "reloading saved build cannot resurrect lost artifact");
+        click(f,id(dialog(f.client),1),null);
+    }
     public static void run(GameController game){
         try(var f=new WoolBucketChecks.Fixture(game,false)){
             f.prepareParticipants();var stage=GameController.class.getDeclaredField("stage");stage.setAccessible(true);
@@ -76,10 +112,11 @@ public final class GameBuildChecks {
                 game.config().lbcTrinketLimit=1;game.config().lbcLevelupLimit=1;click(f,id(dialog(f.client),0),null);
                 require(p.trinkets[0]==1&&p.trinkets[1]==0&&p.levelups[0]==1&&p.levelups[1]==0,"live configured caps applied at load");
                 click(f,id(dialog(f.client),1),null);require(GameBuilds.read(p)[0]==null,"delete frees precisely the original personal slot");
+                santofacts(f);
                 var stale=id(dialog(f.client),0);stage.set(game,GameController.Stage.PLAYING);f.owner.closeContainer();
                 click(f,stale,null);require(GameBuilds.read(p)[0]==null,"a lobby-issued action cannot mutate a running non-debug match");
             }finally{stage.set(game,oldStage);ready.setBoolean(game,oldReady);}
-        }catch(ReflectiveOperationException error){throw new IllegalStateException("Build manager fixture",error);}
+        }catch(Exception error){throw new IllegalStateException("Build manager fixture",error);}
         me.skywars2.SkyWars2.LOGGER.info("[check] PASS build-manager (actual hub button/native dialog codec, authenticated input, personal nonce/replay, atomic disk reload, repeated trinkets/unique upgrades, live caps/delete and running-match denial)");
     }
 }

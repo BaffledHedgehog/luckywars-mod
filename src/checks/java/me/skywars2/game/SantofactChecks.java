@@ -127,6 +127,12 @@ public final class SantofactChecks {
         game.config().lbcLevelupLimit=1;Arrays.fill(p.levelups,0);Arrays.fill(p.santofactSlots,null);
         game.lbc().restoreSantofacts(f.owner,new String[]{UUID.randomUUID().toString(),a.id(),a.id()});
         require(a.id().equals(p.santofactSlots[0])&&p.santofactSlots[1]==null&&NewYearDrops.read(p).size()==1,"saved build only restores currently owned IDs within ordinary cap");
+        NewYearDrops.replace(p,a.id(),null);game.lbc().clear(f.owner);mana.resetResources(f.owner);
+        game.lbc().apply(f.owner,false);
+        require(p.santofactSlots[0]==null&&mana.baseRegen(f.owner)==10
+                &&Math.abs(f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage)<1e-8
+                &&!game.lbc().statisticsChoices(f.owner).containsKey(statCategory),
+                "consumed equipped artifact frees slot and grants no attribute/mana/statistics bonuses at loadout application");
         game.lbc().clear(f.owner);Arrays.fill(p.levelups,0);Arrays.fill(p.santofactSlots,null);game.config().lbcLevelups=false;
     }
     private static void collection(WoolBucketChecks.Fixture f) {
@@ -206,13 +212,20 @@ public final class SantofactChecks {
     }
     private static void upgrader(WoolBucketChecks.Fixture f,boolean success) throws Exception {
         var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
+        long opening=cues(f.client,"open"),losses=cues(f.client,"loss"),ticks=cues(f.client,"spin_tick");
+        long audience=cues(f.audience,null);
         p.newYearDrops="[]";p.newYearUpgradePending="";var input=baseline();NewYearDrops.grant(p,input);
+        p.santofactSlots[0]=input.id();
+        p.savedBuilds="[{\"name\":\"Santa fixture\",\"santofacts\":[\""+input.id()+"\"],\"futureField\":{\"kept\":true}}]";
+        String savedBuild=p.savedBuilds;
         var gui=menu(f,GameMenus.Page.CASES);gui.click(5,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         var first=dialog(f);require(first instanceof NoticeDialog,"next free case slot opens native icon canvas with fixed Close footer");
+        require(cues(f.client,"open")==opening+1,"actual Cases entry plays opening once to owner");
         var pick=action(dialog(f),"pick",0);click(f,pick);
         int packetCount=f.client.packets().size();click(f,pick);require(f.client.packets().size()==packetCount,"stale nonce cannot change selection");
         click(f,action(dialog(f),"target",0));
         var offer=dialog(f);require(wheel(offer).sector()==NewDropRoulette.sector(SantofactMath.chance(1,2)),"preview sector corresponds to exact quoted odds");
+        require(cues(f.client,"open")==opening+1&&cues(f.client,"spin_tick")==ticks,"selection and preview never replay opening or begin spin audio");
         var roll=action(offer,"roll",0);String inventory=p.newYearDrops;
         f.audience.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(roll,Optional.empty()));
         require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"foreign authenticated connection cannot use owner capability");
@@ -221,7 +234,9 @@ public final class SantofactChecks {
         Files.createDirectory(temporary);
         try{
             click(f,roll);require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"failed acceptance restores input and exact journal");
+            require(input.id().equals(p.santofactSlots[0])&&p.savedBuilds.equals(savedBuild),"failed debit restores equipped identity and every saved build exactly");
             require(!action(dialog(f),"roll",0).equals(roll),"failed save refreshes the open canvas with a new usable capability");
+            require(cues(f.client,"spin_tick")==ticks&&cues(f.client,"loss")==losses,"failed debit never starts spin or loss cues");
         }
         finally{Files.deleteIfExists(temporary);}
         service.open(f.owner);click(f,action(dialog(f),"pick",0));
@@ -230,11 +245,15 @@ public final class SantofactChecks {
         while((RandomSource.create(seed).nextDouble()<chance)!=success&&seed<10000)seed++;
         require(seed<10000,"bounded deterministic native outcome control");f.owner.getRandom().setSeed(seed);click(f,roll);
         require(NewYearDrops.find(p,input.id())==null&&!p.newYearUpgradePending.isEmpty(),"accepted attempt durably consumes input before animation");
+        require(p.santofactSlots[0]==null&&!p.savedBuilds.contains(input.id())
+                &&p.savedBuilds.contains("futureField")&&p.savedBuilds.contains("kept"),
+                "debit frees shared upgrade slot and removes saved references while preserving future build data");
         var pending=JSON.fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
         require((pending.output()!=null)==success&&pending.targetQuality()==2,"committed hidden output uses requested quality and actual chance");
         require(PlayerStore.load().get(f.owner.getUUID()).newYearUpgradePending.equals(p.newYearUpgradePending),"accepted debit and frozen outcome survive native disk reload");
         String committed=p.newYearUpgradePending;click(f,roll);require(p.newYearUpgradePending.equals(committed),"double click cannot reroll committed outcome");
         require(pending.version()==2&&NewDropRoulette.duration(pending.version())==100,"new wheel has five-second timeline");
+        require(cues(f.client,"spin_tick")==ticks+1,"committed wheel starts private ratchet cue");
         require(wheel(nativeDialog(f)).equals(NewDropRoulette.frame(pending)),"real animation packet carries initial frame");
         NewDropGuiChecks.export(f,"spinning");
         require(NewDropGuiChecks.actions(nativeDialog(f)).noneMatch(id->id.getPath().contains("/pick/")||id.getPath().contains("/target/")||id.getPath().contains("/roll/")),"committed canvas disables all input/target/roll actions");
@@ -250,11 +269,16 @@ public final class SantofactChecks {
         for(;advances<12;advances++){service.tick();frames.add(wheel(nativeDialog(f)));}
         NewDropGuiChecks.export(f,"spinning-mid");
         require(frames.size()>=10,"server delivers changing native frames at tick cadence");
+        require(cues(f.client,"spin_tick")>ticks+5,"moving pointer drives casino ticks");
+        String paused=p.newYearUpgradePending;long beforePause=cues(f.client,"spin_tick");
+        f.pause();try{service.tick();service.tick();require(p.newYearUpgradePending.equals(paused)
+                &&cues(f.client,"spin_tick")==beforePause,"Time Stop pauses both committed wheel and tick sequence");}
+        finally{f.thaw();}
         var rolling=(NoticeDialog)nativeDialog(f);
         require(rolling.onCancel().equals(rolling.action().action()),"Escape and Close use the same authenticated cancellation action");
-        click(f,((ClickEvent.Custom)((StaticAction)rolling.onCancel().orElseThrow()).value()).id());
-        int afterClose=f.client.packets().size();service.tick();advances++;
-        require(f.client.packets().size()==afterClose,"closed wheel stays closed while journal continues");
+        service.left(f.owner);
+        int afterClose=f.client.packets().size();service.tick();
+        require(f.client.packets().size()==afterClose,"disconnected viewer receives no wheel refresh while journal is suspended");
         String resumed=p.newYearUpgradePending;
         service.left(f.owner);service.joined(f.owner);
         require(p.newYearUpgradePending.equals(resumed),"rejoin preserves hidden accepted outcome and current phase exactly");
@@ -264,20 +288,75 @@ public final class SantofactChecks {
         require(NewYearDrops.read(p).isEmpty(),"no output becomes owned before 100 animation advances");
         var stop=wheel(nativeDialog(f));
         require((stop.pointer()<stop.sector())==success,"final marker stops in gold exactly for the committed successful outcome");
+        long heldTicks=cues(f.client,"spin_tick");service.open(f.owner);
+        require(cues(f.client,"spin_tick")==heldTicks,"reopening held final frame does not create another tick");
         Files.createDirectory(temporary);
         try{service.tick();require(!p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).isEmpty(),"settlement IO failure retains frozen attempt without award/refund");}
         finally{Files.deleteIfExists(temporary);}
+        require(cues(f.client,"loss")==losses,"loss cue waits for successful durable settlement");
         service.joined(f.owner);service.tick();
         require(p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).size()==(success?1:0),"success grants exactly one new artifact; failure loses input");
         if(success)require(NewYearDrops.read(p).getFirst().equals(pending.output())&&!pending.output().id().equals(input.id()),"exact frozen new stats/shape/color awarded without reroll");
         String settled=p.newYearDrops;service.joined(f.owner);service.tick();click(f,roll);
         require(settled.equals(p.newYearDrops),"settled receipt never pays twice after reconnect/replay");
+        require(cues(f.client,"loss")==losses+(success?0:1),"settled failed attempt plays violin once, success never does");
+        require(cues(f.audience,null)==audience,"nearby player receives no private upgrader sound packets");
         // A pending journal written by the previous release must still settle after tick 40.
         p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(1,UUID.randomUUID().toString(),input.id(),1,2,null,38));
         service.joined(f.owner);service.tick();
         require(!p.newYearUpgradePending.isEmpty(),"legacy journal reaches phase39 without early settlement");
         service.tick();require(p.newYearUpgradePending.isEmpty()&&settled.equals(p.newYearDrops),"legacy40-tick journal is completed once with no reroll");
         f.owner.closeContainer();service.left(f.owner);
+    }
+
+    private static long cues(RegenerationBeltChecks.ScheduledClient client,String name) {
+        return SmokeVolumeChecks.flatten(client.packets()).stream()
+                .filter(p->p instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound
+                        &&sound.getSound().value().location().toString().startsWith("skywars2:ui.new_drop.")
+                        &&(name==null||sound.getSound().value().location().getPath().equals("ui.new_drop."+name))).count();
+    }
+    private static void exhaustedNavigation(WoolBucketChecks.Fixture f) throws Exception {
+        var p=f.game.players().get(f.owner.getUUID());var service=f.game.menus().newDrop();
+        p.newYearDrops="[]";p.newYearUpgradePending="";service.left(f.owner);
+        long opening=cues(f.client,"open");service.open(f.owner);
+        require(SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui gui&&gui.getGuiElement(5)!=null
+                &&cues(f.client,"open")==opening,"exhausted direct opening returns Cases without playing intro");
+        var input=baseline();p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,
+                UUID.randomUUID().toString(),input.id(),1,2,null,99));
+        service.joined(f.owner);service.open(f.owner);long losses=cues(f.client,"loss");
+        service.tick();require(p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).isEmpty()
+                &&SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui gui&&gui.getGuiElement(5)!=null,
+                "last visible failed input automatically returns to Cases");
+        require(cues(f.client,"loss")==losses+1,"Cases return retains the one-shot private loss cue");
+        service.tick();require(cues(f.client,"loss")==losses+1,"settled receipt cannot replay loss cue");
+        p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,
+                UUID.randomUUID().toString(),input.id(),1,2,null,0));
+        service.joined(f.owner);service.open(f.owner);click(f,action(dialog(f),"close",0));
+        require(p.newYearUpgradePending.isEmpty()&&SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui,
+                "Escape/Close settles frozen loss immediately and returns Cases without animation wait");
+        f.owner.closeContainer();service.tick();
+        require(SguiUtils.getCurrentGui(f.owner)==null,"settlement respects an already closed viewer");
+        var result=NewYearDrops.Drop.artifact(Santofact.generate(new Random(117),2,
+                t->SantofactIcons.supported(f.owner,t)));
+        p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,
+                UUID.randomUUID().toString(),input.id(),1,2,result,0));
+        service.joined(f.owner);service.open(f.owner);click(f,action(dialog(f),"close",0));
+        require(p.newYearUpgradePending.isEmpty()&&NewYearDrops.find(p,result.id()).equals(result),
+                "closing also delivers exact frozen successful output immediately");
+        String awarded=p.newYearDrops;
+        p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,
+                UUID.randomUUID().toString(),input.id(),1,2,null,0));
+        service.joined(f.owner);service.open(f.owner);
+        Path temporary=Path.of("config/luckywars/players.json.tmp");Files.createDirectory(temporary);
+        try {
+            var begin=GameController.class.getDeclaredMethod("begin",List.class);begin.setAccessible(true);
+            var stage=f.game.stage();begin.invoke(f.game,List.of(f.owner,f.other));
+            require(f.game.stage()==stage&&!p.newYearUpgradePending.isEmpty()&&p.newYearDrops.equals(awarded),
+                    "actual game-start boundary rejects transition when frozen result cannot commit");
+        } finally {Files.deleteIfExists(temporary);}
+        require(service.finishBeforeMatch()&&p.newYearUpgradePending.isEmpty()&&p.newYearDrops.equals(awarded),
+                "match-start retry settles before loadout/statistics capture with no reroll");
+        service.left(f.owner);
     }
     public static void run(GameController game) {
         try(var f=new WoolBucketChecks.Fixture(game,false)) {
@@ -289,7 +368,7 @@ public final class SantofactChecks {
                 f.prepareParticipants();stage.set(game,GameController.Stage.LOBBY);ready.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
                 Arrays.fill(p.santofactSlots,null);storage(p);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
-                upgrader(f,true);upgrader(f,false);
+                upgrader(f,true);upgrader(f,false);exhaustedNavigation(f);
             } finally {
                 game.lbc().clear(f.owner);profileImage.restore();game.menus().newDrop().left(f.owner);
                 game.cases().onLeave(f.owner);f.owner.closeContainer();stage.set(game,oldStage);ready.setBoolean(game,oldReady);

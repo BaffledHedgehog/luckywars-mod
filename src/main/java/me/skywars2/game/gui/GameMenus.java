@@ -424,7 +424,8 @@ public final class GameMenus {
                 case 2 -> "lbc:case_key_cage";
                 case 3 -> "lbc:case_key_rare";
                 default -> config.eventNewYear ? "lbc:case_key_santa"
-                        : config.eventHalloween ? "lbc:case_key_halloween" : "lbc:case_key_pandora";
+                        : (config.eventHalloween ? "lbc:halloween_key" : "lbc:unknown_key")
+                                + "_x" + new int[] {1,5,10}[slot%3];
             };
             stack.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.parse(keyModel));
             original(gui, player, slot, stack, null, List.of(), () -> {
@@ -813,7 +814,6 @@ public final class GameMenus {
             // Recheck the live inventory before sound or navigation: an old menu
             // must also stay inert if its last eligible input was removed.
             if (!newDrop.hasInputs(player) || !controller.canUseMenus(player)) return;
-            playOriginalClick(player);
             newDrop.open(player);
         });
         gui.setSlot(5, upgrader.build());
