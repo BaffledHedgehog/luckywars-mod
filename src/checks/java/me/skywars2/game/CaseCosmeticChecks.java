@@ -210,7 +210,7 @@ public final class CaseCosmeticChecks {
             catch(java.io.IOException e){throw new IllegalStateException("Scoped checked-write failure",e);}finally{try{Files.deleteIfExists(temporary);}catch(java.io.IOException e){throw new IllegalStateException("Empty fixture temp directory cleanup",e);}}
             owner.closeContainer();
         }
-        void ownAll(int k){if(k==1)for(int i=1;i<=20;i++)grant(owner,"swrg.kit"+i);if(k==2)for(int i=1;i<=11;i++)grant(owner,"swrg.skill"+i);if(k==3){for(int i=1;i<=20;i++)grant(owner,"swrg.bars"+i);for(int i=1;i<=13;i++)grant(owner,"swrg.sound"+i);}if(k==4){for(int i=1;i<=26;i++)grant(owner,"swrg:rewards/suffix_"+i);for(int i=1;i<=3;i++)grant(owner,"swrg:rewards/drop_"+i);}}
+        void ownAll(int k){if(k==1)for(int i=1;i<=20;i++)grant(owner,"swrg.kit"+i);if(k==2)for(int i=1;i<=11;i++)grant(owner,"swrg.skill"+i);if(k==3){for(int i=1;i<=20;i++)grant(owner,"swrg.bars"+i);for(int i=1;i<=13;i++)grant(owner,"swrg.sound"+i);}if(k==4){for(int i=1;i<=26;i++)grant(owner,"swrg:rewards/suffix_"+i);for(int i=1;i<=LbcDropRequests.MAX_ID;i++)grant(owner,LbcDropRequests.earnedKey(i));}}
         void beginCase(int k){
             caseKind=k;clearOwnership(owner);if(k>0)ownAll(k);profile().keys[k]=2;coinsBefore=profile().coins;memBefore=profile().memcoins;keyBefore=2;menu(GameMenus.Page.CASES);var stale=gui();click(k);
             require(profile().keys[k]==1&&cases.hasPending(owner),"actual case GUI accepts one matching debit "+k);accepted=pending();require(accepted.kind()==k&&accepted.phase()==3&&accepted.timer()==0&&accepted.strip().size()==27&&!accepted.paid(),"source accepted phase3 finite27 strip");
