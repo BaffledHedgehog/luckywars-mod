@@ -1,0 +1,204 @@
+package me.skywars2.game;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParser;
+import eu.pb4.polymer.virtualentity.api.elements.EntityElement;
+import eu.pb4.sgui.api.ClickType;
+import eu.pb4.sgui.api.SguiUtils;
+import eu.pb4.sgui.api.gui.SimpleGui;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import me.skywars2.SkyWars2;
+import me.skywars2.game.gui.GameMenus;
+import me.skywars2.game.gui.LbcCases;
+import me.skywars2.game.gui.NewDropUpgrader;
+import me.skywars2.game.gui.LbcCosmetics;
+import me.skywars2.game.items.loot.LbcDropRequests;
+import me.skywars2.game.players.NewYearDrops;
+import me.skywars2.game.skills.levelups.SantofactMath;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.dialog.Dialog;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Counted rewards, entitlement boundaries and the real packet-only cage lifecycle. */
+public final class NewYearGiftChecks {
+    private static final Gson JSON=new Gson();
+    private static void require(boolean value,String why){if(!value)throw new IllegalStateException("New Year gift: "+why);}
+    private static SimpleGui gui(WoolBucketChecks.Fixture f){return (SimpleGui)SguiUtils.getCurrentGui(f.owner);}
+    private static Dialog dialog(WoolBucketChecks.Fixture f){
+        var packet=f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
+                .map(ClientboundShowDialogPacket.class::cast).toList().getLast();
+        var buffer=io.netty.buffer.Unpooled.buffer();
+        try{ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.encode(buffer,packet);
+            return ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();}
+        finally{buffer.release();}
+    }
+    private static void click(WoolBucketChecks.Fixture f,String verb,int index){
+        var id=NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().endsWith("/"+verb+"/"+index)).findFirst()
+                .orElseThrow(()->new IllegalStateException("Missing "+verb+"/"+index+": "+NewDropGuiChecks.actions(dialog(f)).toList()));
+        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
+    }
+    private static boolean target(WoolBucketChecks.Fixture f,int index){
+        return NewDropGuiChecks.actions(dialog(f)).anyMatch(a->a.getPath().endsWith("/target/"+index));
+    }
+    @SuppressWarnings("unchecked")
+    private static LbcCases.Token gift(WoolBucketChecks.Fixture f,long seed)throws Exception{
+        var method=LbcCases.class.getDeclaredMethod("materialize",net.minecraft.server.level.ServerPlayer.class,String.class,long.class);
+        method.setAccessible(true);
+        return ((List<LbcCases.Token>)method.invoke(f.game.cases(),f.owner,"lbc:new_year/gift_cage",seed)).getFirst();
+    }
+    private static void storageAndMenus(WoolBucketChecks.Fixture f)throws Exception{
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
+        p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";p.cage=0;
+        game.config().eventNewYear=false;game.menus().open(f.owner,GameMenus.Page.CASES);
+        require(gui(f).getGuiElement(5)==null,"off-event empty upgrader hidden");
+        game.config().eventNewYear=true;game.menus().open(f.owner,GameMenus.Page.CASES);
+        require(gui(f).getGuiElement(5)!=null,"during event empty hint remains");
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_CAGES);
+        var locked=gui(f).getGuiElement(22).getItemStack();
+        require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL)),"next slot22 has authored green lock");
+        require(locked.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                &&text.getKey().equals("gui.locked1"),"same ordinary locked title as Santofacts");
+        require(locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                &&text.getKey().equals("skywars2.new_year.from_santa"),"Santa source description");
+        require(!game.items().cosmetics().unlocked(f.owner,LbcCosmetics.Kind.CAGE,21),"no ranked/debug bypass for unowned counted cage");
+        var a=NewYearDrops.Drop.giftCage();var b=NewYearDrops.Drop.giftCage();
+        NewYearDrops.grant(p,a);NewYearDrops.grant(p,b);
+        require(!a.id().equals(b.id())&&a.quality()==500&&NewYearDrops.count(p,NewYearDrops.GIFT_CAGE)==2,"copies have independent identities and quality500");
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_CAGES);
+        require(gui(f).getGuiElement(22).getItemStack().getCount()==2,"owned cosmetic exposes accumulated count");
+        gui(f).click(22,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        require(p.cage==21&&game.items().cosmetics().unlocked(f.owner,LbcCosmetics.Kind.CAGE,21),"actual menu selects owned gift cage");
+        require(Boolean.TRUE.equals(gui(f).getGuiElement(22).getItemStack().get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE)),"shared selection renderer marks owned gift");
+        game.config().eventNewYear=false;game.menus().open(f.owner,GameMenus.Page.CASES);
+        require(gui(f).getGuiElement(5)!=null,"owned gift retains upgrader outside event");
+        f.owner.closeContainer();service.open(f.owner);
+        require(NewDropGuiChecks.actions(dialog(f)).filter(id->id.getPath().contains("/pick/")).count()==2,"each identical gift is a separate input cell");
+        click(f,"pick",0);require(target(f,4)&&target(f,5),"gift and request outputs coexist with artifact modes");
+        require(Math.abs(SantofactMath.chance(500,10000)-.8*501/10001)<1e-12,"request10000 exact odds, no1000 clamp");
+        for(int id=4;id<=6;id++){
+            var request=NewYearDrops.Drop.request(id);boolean rejected=false;
+            try{NewYearDrops.grant(p,request);}catch(IllegalArgumentException expected){rejected=true;}
+            require(rejected&&!request.depositable(),"requests never enter counted/deposit inventory");
+            NewYearDrops.receive(p,request);
+        }
+        service.left(f.owner);service.open(f.owner);click(f,"pick",0);
+        require(!target(f,5)&&target(f,4)&&LbcDropRequests.availableNewYear(f.owner,p).isEmpty(),"one request choice disappears after all three");
+        service.left(f.owner);
+        p.savedBuilds="[{\"name\":\"gift\",\"cage\":21,\"future\":7},{\"name\":\"other\",\"cage\":17}]";
+        NewYearDrops.replace(p,a.id(),null);require(p.cage==21,"remaining copy preserves equipped cage");
+        NewYearDrops.replace(p,b.id(),null);
+        var builds=JsonParser.parseString(p.savedBuilds).getAsJsonArray();
+        require(p.cage==0&&builds.get(0).getAsJsonObject().get("cage").getAsInt()==0
+                &&builds.get(0).getAsJsonObject().get("future").getAsInt()==7
+                &&builds.get(1).getAsJsonObject().get("cage").getAsInt()==17,"last deposit clears selected/saved gift only");
+    }
+    private static void payouts(WoolBucketChecks.Fixture f)throws Exception{
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var cases=game.cases();
+        p.newYearDrops="[]";p.casePending="";int coins=p.coins,memcoins=p.memcoins;
+        for(int n=0;n<2;n++){
+            var token=gift(f,501+n);require(token.seasonal()!=null&&token.seasonal().quality()==500,"native gift leaf freezes full reward");
+            var strip=new java.util.ArrayList<>(Collections.nCopies(27,token));
+            var compensate=LbcCases.class.getDeclaredMethod("compensate",net.minecraft.server.level.ServerPlayer.class,
+                    me.skywars2.game.players.PlayerStore.Profile.class,List.class,int.class);
+            compensate.setAccessible(true);compensate.invoke(cases,f.owner,p,strip,4);
+            require(strip.stream().allMatch(t->t.equals(token)),"owned gift copies survive native duplicate compensation");
+            var payout=new LbcCases.Payout("new_year_drop:"+JSON.toJson(token.seasonal()),0,0,"skywars2.new_year.received",true);
+            p.casePending=JSON.toJson(new LbcCases.Pending(2,4,Collections.nCopies(27,token),24,0,payout,false));
+            cases.onJoin(f.owner);cases.tick();
+            require(NewYearDrops.count(p,NewYearDrops.GIFT_CAGE)==n+1&&p.coins==coins&&p.memcoins==memcoins,"repeat gift pays copy, never coins");
+            cases.onLeave(f.owner);cases.onJoin(f.owner);cases.tick();
+            require(NewYearDrops.count(p,NewYearDrops.GIFT_CAGE)==n+1,"paid gift journal replay idempotent");
+            cases.onLeave(f.owner);p.casePending="";
+        }
+        // Accept an actual Q10000 offer, with the only remaining request identity6.
+        p.legacyUnlocks.remove(LbcDropRequests.earnedKey(6));
+        p.revokedLegacyUnlocks.add(LbcDropRequests.earnedKey(6));
+        me.skywars2.game.gui.loadouts.LbcSourceUnlocks.publish(f.owner,p);
+        var service=game.menus().newDrop();var input=NewYearDrops.read(p).getFirst();
+        service.open(f.owner);click(f,"pick",0);click(f,"target",5);
+        long seed=0;while(net.minecraft.util.RandomSource.create(seed).nextDouble()>=SantofactMath.chance(500,10000)&&seed<100000)seed++;
+        require(seed<100000,"bounded winning native RNG seed");f.owner.getRandom().setSeed(seed);click(f,"roll",0);
+        var pending=JSON.fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
+        require(pending!=null&&pending.targetQuality()==10000&&pending.output()!=null&&pending.output().requestId()==6
+                &&NewYearDrops.find(p,input.id())==null,"real action debits gift and freezes only unowned request6");
+        require(me.skywars2.game.players.PlayerStore.load().get(f.owner.getUUID()).newYearUpgradePending.equals(p.newYearUpgradePending),"accepted request journal survives disk reload");
+        require(game.menus().newDrop().finishBeforeMatch(),"start settles frozen request immediately");
+        require(p.newYearUpgradePending.isEmpty()&&p.legacyUnlocks.contains(LbcDropRequests.earnedKey(6))
+                &&NewYearDrops.count(p,NewYearDrops.GIFT_CAGE)==1&&NewYearDrops.read(p).stream().noneMatch(d->d.kind().equals(NewYearDrops.REQUEST)),"request is entitlement, not a counted reward");
+        require(game.menus().newDrop().finishBeforeMatch()&&NewYearDrops.read(p).size()==1,"repeated start cannot grant twice");
+        // A failed last-copy debit must restore ownership, current selection and saved builds together.
+        p.cage=21;p.savedBuilds="[{\"name\":\"gift\",\"cage\":21}]";
+        String inventory=p.newYearDrops,builds=p.savedBuilds;
+        service.open(f.owner);click(f,"pick",0);click(f,"target",4);
+        var temporary=java.nio.file.Path.of("config/luckywars/players.json.tmp");java.nio.file.Files.createDirectory(temporary);
+        try{click(f,"roll",0);require(p.newYearDrops.equals(inventory)&&p.cage==21&&p.savedBuilds.equals(builds)&&p.newYearUpgradePending.isEmpty(),"failed final-copy debit atomically restores inventory/cage/builds");}
+        finally{java.nio.file.Files.deleteIfExists(temporary);service.left(f.owner);}
+    }
+    private static void scene(WoolBucketChecks.Fixture f){
+        var game=f.game;var p=game.players().get(f.owner.getUUID());p.cage=21;
+        var feet=BlockPos.containing(f.home);f.move(f.owner,Vec3.atBottomCenterOf(feet));
+        for(int y=-2;y<=4;y++)for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)f.set(feet.offset(x,y,z),Blocks.AIR.defaultBlockState());
+        for(int y=-1;y<=3;y++)for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)
+            if(Math.abs(x)+Math.abs(z)==1||y==-1&&x==0&&z==0)f.set(feet.offset(x,y,z),Blocks.GLASS.defaultBlockState());
+        game.items().cosmetics().cage(f.owner,f.level,feet,1);
+        for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)require(f.level.getBlockState(feet.offset(x,-1,z)).is(Blocks.SNOW_BLOCK),"complete3x3 snow floor");
+        for(int y=0;y<=3;y++)for(var d:List.of(new BlockPos(-1,0,0),new BlockPos(1,0,0),new BlockPos(0,0,-1),new BlockPos(0,0,1)))
+            require(f.level.getBlockState(feet.offset(d).above(y)).is(Blocks.BARRIER),"exact Barrier17 cardinal walls");
+        var scenes=game.items().cosmetics().giftCages().views();require(scenes.size()==1,"one scene per owner");
+        var holder=scenes.getFirst();require(holder.getElements().size()==4&&!holder.getAttachment().shouldTick(),"four tickless virtual models");
+        for(var element:holder.getElements()){
+            require(element instanceof EntityElement<?>,"native pairing element");
+            var body=(Mob)((EntityElement<?>)element).entity();
+            require(f.level.getEntity(body.getId())==null&&body.isNoAi()&&body.noPhysics,"unregistered bodies cannot collide, tick or hurt");
+            var direction=f.owner.getEyePosition().subtract(body.getEyePosition()).normalize();
+            require(body.getLookAngle().dot(direction)>.99,"each appearance faces owner eyes at spawn");
+        }
+        holder.startWatching(f.owner);holder.startWatching(f.other);
+        require(SmokeVolumeChecks.flatten(f.client.packets()).stream()
+                .filter(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class::isInstance)
+                .map(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class::cast)
+                .filter(packet->holder.getEntityIds().contains(packet.getId())).count()==4,"actual native pairing sends four model bodies to viewer");
+        game.maps().cages(false);
+        require(game.items().cosmetics().giftCages().views().isEmpty()&&holder.getAttachment()==null,"normal cage removal destroys scene and attachment");
+        game.maps().cages(false);require(game.items().cosmetics().giftCages().views().isEmpty(),"idempotent cleanup");
+    }
+    public static void run(GameController game){
+        var profiles=game.players().checkpointProfiles();boolean event=game.config().eventNewYear;
+        var stage=game.stage();
+        try(var f=new WoolBucketChecks.Fixture(game,false)){
+            var sf=GameController.class.getDeclaredField("stage");sf.setAccessible(true);
+            var rf=GameController.class.getDeclaredField("lobbyReady");rf.setAccessible(true);boolean ready=rf.getBoolean(game);
+            var flags=new java.util.LinkedHashMap<net.minecraft.advancements.AdvancementHolder,Boolean>();
+            try{
+                for(int id=1;id<=6;id++)for(var key:List.of(LbcDropRequests.earnedKey(id),LbcDropRequests.fulfilledKey(id))){
+                    var flag=java.util.Objects.requireNonNull(game.server().getAdvancements().get(Identifier.parse(key)));
+                    flags.put(flag,f.owner.getAdvancements().getOrStartProgress(flag).isDone());
+                    for(var criterion:flag.value().criteria().keySet())f.owner.getAdvancements().revoke(flag,criterion);
+                }
+                f.prepareParticipants();sf.set(game,GameController.Stage.LOBBY);rf.setBoolean(game,true);
+                var p=game.players().get(f.owner.getUUID());p.legacyUnlocks.removeIf(LbcDropRequests::requestFlag);
+                storageAndMenus(f);payouts(f);scene(f);
+            }finally{
+                game.menus().newDrop().left(f.owner);game.cases().onLeave(f.owner);f.owner.closeContainer();
+                for(var entry:flags.entrySet())for(var criterion:entry.getKey().value().criteria().keySet()){
+                    if(entry.getValue())f.owner.getAdvancements().award(entry.getKey(),criterion);
+                    else f.owner.getAdvancements().revoke(entry.getKey(),criterion);
+                }
+                game.maps().cages(false);sf.set(game,stage);rf.setBoolean(game,ready);
+            }
+        }catch(Exception failure){throw new IllegalStateException("Native counted seasonal rewards",failure);}
+        finally{game.config().eventNewYear=event;game.players().restoreProfiles(profiles);
+            try{game.players().saveAtomic();}catch(java.io.IOException failure){throw new IllegalStateException("Restore gift profiles",failure);}}
+        SkyWars2.LOGGER.info("[check] PASS new-year-gift (native counted copies/slot22 lock and selection/off-event gates/frozen repeat payouts/Q10000 request settlement/last-copy build cleanup/3x3 snow and Barrier17/four unregistered tickless native model pairings/eye-facing/removal)");
+    }
+}

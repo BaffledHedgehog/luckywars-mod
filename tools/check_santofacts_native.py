@@ -41,6 +41,8 @@ def main():
     parser.add_argument("--production-only",action="store_true")
     parser.add_argument("--work",type=Path,default=WORK)
     parser.add_argument("--heap-mb",type=int,choices=range(384,1025),default=1024,metavar="384..1024")
+    parser.add_argument("--lives",type=int,choices=range(1,101),metavar="1..100",
+                        help="Fixture-only lives; cosmetic death/respawn scenarios require at least three")
     args=parser.parse_args();low_priority()
     WORK=args.work.resolve();SERVER=WORK/"server"
     WORK.relative_to((ROOT/"build/verification").resolve());WORK.mkdir(parents=True,exist_ok=True)
@@ -66,6 +68,7 @@ def main():
     settings.update(gameMode=1,mapId="1",stageOneSeconds=3600,stageTwoSeconds=3600,stageOneEvent=0,
         stageTwoEvent=0,countdownSeconds=1,lbcSkills=False,lbcKits=False,noBorders=True,
         eventHalloween=False,eventNovember=False,eventNewYear=True)
+    if args.lives is not None:settings["lives"]=args.lives
     (config/"game.json").write_text(json.dumps(settings),encoding="utf-8")
     (SERVER/"config/polymer").mkdir(exist_ok=True)
     (SERVER/"config/polymer/auto-host.json").write_text(json.dumps({"enabled":False,"required":False}),encoding="utf-8")

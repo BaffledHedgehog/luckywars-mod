@@ -109,7 +109,7 @@ final class NewDropGuiChecks {
                     &&missing.getString().contains(text.getArgs()[1].toString()),
                     "a client without the new pack translation still sees its effect value");
         }
-        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==4,"click adds green source border and enables all four right icons");
+        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==5,"Q1000 enables four artifact modes and request, but hides lower-Q500 gift");
         export(f,"selected");
         click(f,"target",3);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,
                 "one selected target at quality cap even when all modes produce1000");

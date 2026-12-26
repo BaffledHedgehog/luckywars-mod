@@ -483,13 +483,30 @@ public final class LbcSummons {
     public Mob cunnyCultist(ServerPlayer owner,Vec3 at,int choice){
         if(choice<1||choice>6||!ready())return null;
         String kind=CULTISTS[choice-1];
-        Mob mob=switch(kind){case "strangeness"->new CultWither(owner.level());case "hypocrisy"->new CultZombie(owner.level());default->new CultSkeleton(owner.level());};
-        mob.load(TagValueInput.create(ProblemReporter.DISCARDING,owner.registryAccess(),presets.get("cunny_"+kind).copy()));
+        Mob mob=cunnyBody(owner.level(),choice);
         mob.entityTags().add("summactivated");mob.setPos(at);game.items().markCurrentItemEpoch(mob);
         mobs.put(mob,new Summon(owner.getUUID(),game.items().epoch(),kind));orders.attach(mob);
         if(owner.getTeam()!=null)owner.level().getScoreboard().addPlayerToTeam(mob.getStringUUID(),owner.getTeam());
         if(!owner.level().addFreshEntity(mob)){remove(mob);return null;}
         game.items().trinkets().summoned(owner);return mob;
+    }
+    private Mob cunnyBody(ServerLevel level,int choice) {
+        return cunnyBody(level,choice,false);
+    }
+    private Mob cunnyBody(ServerLevel level,int choice,boolean decoration) {
+        String kind=CULTISTS[choice-1];
+        Mob mob=switch(kind){case "strangeness"->new CultWither(level);case "hypocrisy"->new CultZombie(level);default->new CultSkeleton(level);};
+        var source=presets.get("cunny_"+kind).copy();
+        if(decoration){source.putBoolean("Invulnerable",true);source.remove("Team");}
+        mob.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),source));
+        return mob;
+    }
+    /** Appearance only: the caller must never add this body to the world/summon graph. */
+    public Mob cunnyDecoration(ServerLevel level,int choice) {
+        if(choice<1||choice>6||!ready())return null;
+        var body=cunnyBody(level,choice,true);
+        body.setNoAi(true);body.setSilent(true);body.setNoGravity(true);body.noPhysics=true;
+        body.setPersistenceRequired();return body;
     }
     /** Register a native kit body with the same faction, projectile and lifecycle owner as wand summons. */
     public boolean attachNative(ServerPlayer owner,Mob mob,String kind){

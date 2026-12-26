@@ -82,6 +82,32 @@ public final class LbcDropRequests {
     }
 
     public static String fulfilledKey(int id) { return earnedKey(id) + "_requested"; }
+    public static boolean collected(net.minecraft.server.level.ServerPlayer player,Profile profile,int id) {
+        return LbcSourceUnlocks.has(player,profile,earnedKey(id))||LbcSourceUnlocks.has(player,profile,fulfilledKey(id));
+    }
+    public static List<Integer> availableNewYear(net.minecraft.server.level.ServerPlayer player,Profile profile) {
+        var result=new ArrayList<Integer>();
+        for(int id=FIRST_NEW_YEAR_ID;id<=MAX_ID;id++)if(!collected(player,profile,id))result.add(id);
+        return List.copyOf(result);
+    }
+    /** Caller saves together with the case/upgrader debit and its frozen outcome. */
+    public static void grant(Profile profile,int id) {
+        String key=earnedKey(id);profile.revokedLegacyUnlocks.remove(key);profile.legacyUnlocks.add(key);
+    }
+    public static int earnedId(String key) {
+        for(int id=1;id<=MAX_ID;id++)if(earnedKey(id).equals(key))return id;
+        return 0;
+    }
+    /** Shared manual-claim presentation; never contacts an external service. */
+    public static void announce(net.minecraft.server.level.ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("new_drop_request").withStyle(net.minecraft.ChatFormatting.RED,net.minecraft.ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.translatable("drop_request_hint").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
+                .append(Component.literal("https://discord.gg/eTr7Wybutc").withStyle(style->style.withColor(net.minecraft.ChatFormatting.BLUE)
+                        .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("https://discord.gg/eTr7Wybutc"))))));
+        player.sendSystemMessage(Component.translatable("drop_request_hint_alt").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
+                .append(Component.literal("@BaffledHedgehog").withStyle(style->style.withColor(net.minecraft.ChatFormatting.BLUE)
+                        .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("http://t.me/@BaffledHedgehog"))))));
+    }
 
     public static List<Integer> pending(PlayerStore.Profile profile) {
         var result = new ArrayList<Integer>();

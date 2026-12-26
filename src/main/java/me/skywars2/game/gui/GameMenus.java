@@ -703,6 +703,16 @@ public final class GameMenus {
             default -> p.killEffect;
         };
         for (int slot = 0; slot < 27; slot++) {
+            if(page==7200&&slot==22) {
+                var item=NewYearRewardIcons.cageMenu(player,p);
+                original(gui,player,slot,item,null,List.of(),()->{
+                    if(me.skywars2.game.players.NewYearDrops.count(p,me.skywars2.game.players.NewYearDrops.GIFT_CAGE)==0)
+                        player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                    else {p.cage=me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID;players.save();open(player,gui.page);}
+                },p.cage==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID,0,
+                        ()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));
+                continue;
+            }
             int value = cosmeticValue(page, slot);
             String gate = value < 0 ? null : cosmeticGate(page, value);
             boolean allowed = gate == null || LbcSourceUnlocks.has(player, p, gate);
@@ -816,7 +826,7 @@ public final class GameMenus {
             if (!newDrop.hasInputs(player) || !controller.canUseMenus(player)) return;
             newDrop.open(player);
         });
-        gui.setSlot(5, upgrader.build());
+        if(config.eventNewYear||!empty)gui.setSlot(5, upgrader.build());
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
     }
 

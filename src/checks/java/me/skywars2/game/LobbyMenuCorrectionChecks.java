@@ -216,7 +216,7 @@ public final class LobbyMenuCorrectionChecks {
         var help=(PlainMessage)main.common().body().getFirst();
         require(help.contents().getStyle().getColor().equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.AQUA))&&!help.contents().getStyle().isItalic(),"requested help paragraph aqua and non-italic");
         dialogClick(f,"pick",0);
-        require(((SimpleDialog)dialog(f)).mainActions().size()==1&&NewDropGuiChecks.actions(dialog(f)).filter(id->id.getPath().contains("/target/")).count()==4,"four real target icons and only Close footer before choosing mode");
+        require(((SimpleDialog)dialog(f)).mainActions().size()==1&&NewDropGuiChecks.actions(dialog(f)).filter(id->id.getPath().contains("/target/")).count()==6,"four artifact modes, gift and request icons and only Close footer before choosing mode");
         dialogClick(f,"target",0);require(((SimpleDialog)dialog(f)).mainActions().size()==2,"ready canvas has only Upgrade and Close footer");
         dialogClick(f,"close",0);
         for(int season=0;season<3;season++) {

@@ -80,6 +80,16 @@ public final class GameBuilds {
         }
         if(changed)profile.savedBuilds=JSON.toJson(builds);
     }
+    /** Losing the last counted cage copy also retires its saved selections. */
+    public static void removeCage(PlayerStore.Profile profile,int id) {
+        if(profile.savedBuilds==null||profile.savedBuilds.isBlank())return;
+        var builds=com.google.gson.JsonParser.parseString(profile.savedBuilds).getAsJsonArray();boolean changed=false;
+        for(var value:builds)if(!value.isJsonNull()) {
+            var build=value.getAsJsonObject();
+            if(build.has("cage")&&build.get("cage").getAsInt()==id){build.addProperty("cage",0);changed=true;}
+        }
+        if(changed)profile.savedBuilds=JSON.toJson(builds);
+    }
 
     private Session session(ServerPlayer player, int saveSlot) {
         var session = new Session(UUID.randomUUID().toString(), saveSlot, game.items().epoch());

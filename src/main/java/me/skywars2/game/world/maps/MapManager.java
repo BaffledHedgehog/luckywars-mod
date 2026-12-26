@@ -333,6 +333,8 @@ public final class MapManager {
     private final Set<BlockPos> mapWritesUnderLobby = new HashSet<>();
     private final Map<Long, BoundingBox> changedBlockBounds = new HashMap<>();
     private final List<BlockPos> cageBlocks = new ArrayList<>();
+    private Runnable cageVisualCleanup=()->{};
+    public void onCageRemoval(Runnable cleanup){java.util.Objects.requireNonNull(cleanup);cageVisualCleanup.run();cageVisualCleanup=cleanup;}
     private final Set<String> missingLootReported = new HashSet<>();
     private record ChunkLoad(ServerLevel world,ChunkPos position) { }
     private final Map<ChunkLoad, CompletableFuture<?>> chunkLoads = new HashMap<>();
@@ -911,11 +913,11 @@ public final class MapManager {
 
     /** Builds the legacy open glass spawn cage; opening it removes every glass block. */
     public void cages(boolean enabled) {
-        if (level == null) return;
         if (!enabled) {
             restoreCages();
             return;
         }
+        if (level == null) return;
         if (!cageBlocks.isEmpty()) return;
         for (Spawn spawn : spawns) {
             BlockPos feet = BlockPos.containing(spawn.position());
@@ -2520,6 +2522,9 @@ public final class MapManager {
     }
 
     private void restoreCages() {
+        // Visual-only cage holders have the same lifetime as the owned block set,
+        // including map replacement/removal paths which do not start a match.
+        cageVisualCleanup.run();
         if (level == null) return;
         for (BlockPos pos : cageBlocks) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);

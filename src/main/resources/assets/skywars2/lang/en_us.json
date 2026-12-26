@@ -110,5 +110,10 @@
   "skywars2.upgrader.inventory_page": "Artifacts: %s\u2013%s of %s",
   "skywars2.santofact.collection_description": "Contains special New Year artifacts",
   "skywars2.santofact.case_source": "Drops from Santa's Crate",
-  "skywars2.santofact.perk_effect": "> %s: %s"
+  "skywars2.santofact.perk_effect": "> %s: %s",
+  "skywars2.new_year.gift_cage.name": "New Year Present",
+  "skywars2.new_year.request.name": "New Year Drop Request",
+  "skywars2.new_year.copy_count": "Copies: %s",
+  "skywars2.new_year.from_santa": "Found in Santa's Crate",
+  "skywars2.new_year.received": "Received: %s"
 }

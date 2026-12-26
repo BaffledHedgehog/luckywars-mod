@@ -1,0 +1,34 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:item_defs/minecraft/stick__39e535bd5a2d",
+          "weight": 185
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/gift_cage",
+          "weight": 185
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/drop_request_1",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/drop_request_2",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/drop_request_3",
+          "weight": 10
+        }
+      ]
+    }
+  ]
+}

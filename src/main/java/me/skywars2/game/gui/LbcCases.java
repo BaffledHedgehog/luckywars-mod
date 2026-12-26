@@ -73,7 +73,7 @@ public final class LbcCases {
             LbcSourceUnlocks.importLegacy(player, profile);
             // Old case4 tables remain immutable for accepted seed-based journal replay.
             // New openings use live catalogs which retire Halloween request IDs1..3.
-            String root = kind == 4 ? (game.config().eventNewYear ? "case4/select_new_year" : "case4/select_active") : ROOTS[kind];
+            String root = kind == 4 ? (game.config().eventNewYear ? "case4/select_new_year_v2" : "case4/select_active") : ROOTS[kind];
             var strip = new ArrayList<Token>(27);
             for (int n = 0; n < 27; n++) {
                 if(kind==4 && game.config().eventNewYear && player.getRandom().nextBoolean()) {
@@ -264,6 +264,11 @@ public final class LbcCases {
         var cache=icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>());
         for(int n=0;n<stacks.size();n++) {
             var data=LbcFartus.data(stacks.get(n));
+            if(data.getStringOr("new_year_reward","").equals(me.skywars2.game.players.NewYearDrops.GIFT_CAGE)) {
+                var gift=me.skywars2.game.players.NewYearDrops.Drop.giftCage();
+                var token=new Token("skywars2:gift_cage",seed,n,"new_year",0,4,gift);
+                cache.put(token,NewYearRewardIcons.drop(player,gift));tokens.add(token);continue;
+            }
             String family="";int value=0;
             for(String field:new String[]{"rewardkit","rewardskill","rewardbar","rewardsound","rewardcoin","drop"}) {
                 int found=data.getIntOr(field,0);
@@ -285,9 +290,13 @@ public final class LbcCases {
         var cached=icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>());
         for(Token token:pending.strip())if(!cached.containsKey(token)) {
             if(token.seasonal()!=null) {
-                if(!token.family().equals("santofact") || !token.table().equals("skywars2:santofact"))
+                boolean artifact=token.family().equals("santofact")&&token.table().equals("skywars2:santofact")
+                        &&me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(token.seasonal().kind());
+                boolean gift=token.family().equals("new_year")&&token.table().equals("skywars2:gift_cage")
+                        &&me.skywars2.game.players.NewYearDrops.GIFT_CAGE.equals(token.seasonal().kind());
+                if(!artifact&&!gift)
                     throw new IllegalStateException("Invalid frozen seasonal token; preserve journal");
-                cached.put(token,SantofactIcons.artifact(player,token.seasonal()));
+                cached.put(token,NewYearRewardIcons.drop(player,token.seasonal()));
                 continue;
             }
             var replay=materialize(player,token.table(),token.seed());
@@ -321,7 +330,8 @@ public final class LbcCases {
         for(int n=0;n<strip.size();n++) {
             Token t=strip.get(n);
             boolean matches=t.family().equals(family)||(mem&&tier==4&&t.family().equals("drop"));
-            if(matches&&t.tier()==tier&&LbcSourceUnlocks.has(player,profile,unlock(t)))strip.set(n,null);
+            boolean owned=t.family().equals("drop")?LbcDropRequests.collected(player,profile,t.value()):LbcSourceUnlocks.has(player,profile,unlock(t));
+            if(matches&&t.tier()==tier&&owned)strip.set(n,null);
         }
         // Each source have step executes the27-output insert even if there are no holes. Preserve RNG draws.
         String table="swrg:gui/roll/have/"+(char)('a'+tier-1)+(mem?"_m":"");
@@ -369,6 +379,11 @@ public final class LbcCases {
         }
         profile.coins=Math.addExact(profile.coins,payout.coins());
         profile.memcoins=Math.addExact(profile.memcoins,payout.memcoins());
+        if(payout.manualClaim()) {
+            int id=LbcDropRequests.earnedId(payout.unlock());
+            if(id==0)throw new IllegalStateException("Invalid manual entitlement");
+            LbcDropRequests.grant(profile,id);return;
+        }
         if(!payout.unlock().isEmpty()) {
             if(!LbcSourceUnlocks.valid(payout.unlock()))throw new IllegalStateException("Invalid normalized payout");
             profile.revokedLegacyUnlocks.remove(payout.unlock());
@@ -377,22 +392,15 @@ public final class LbcCases {
     }
     private void announce(ServerPlayer player,Payout payout,Token winner) {
         if(winner.seasonal()!=null) {
-            player.sendSystemMessage(Component.translatable("skywars2.santofact.received",
-                    SantofactIcons.number(winner.seasonal().artifact().quality())));
+            if(me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(winner.seasonal().kind()))
+                player.sendSystemMessage(Component.translatable("skywars2.santofact.received",SantofactIcons.number(winner.seasonal().quality())));
+            else player.sendSystemMessage(Component.translatable("skywars2.new_year.received",NewYearRewardIcons.name(winner.seasonal().kind())));
             return;
         }
         if(payout.message().startsWith("reward."))player.sendSystemMessage(OriginalGuiDesign.sourceMessage(payout.message(),player,profile(player),game.config(),icons.get(player.getUUID()).get(winner)));
-        else if(payout.manualClaim())player.sendSystemMessage(Component.translatable("new_drop_request").withStyle(net.minecraft.ChatFormatting.RED,net.minecraft.ChatFormatting.BOLD));
+        else if(payout.manualClaim())LbcDropRequests.announce(player);
         else player.sendSystemMessage(Component.translatable("new_suffix").append(icons.get(player.getUUID()).get(winner).getHoverName()));
-        if(payout.manualClaim()) {
-            // Source manual-contact hints only. Never execute an external action or contact a service.
-            player.sendSystemMessage(Component.translatable("drop_request_hint").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
-                    .append(Component.literal("https://discord.gg/eTr7Wybutc").withStyle(style -> style.withColor(net.minecraft.ChatFormatting.BLUE)
-                            .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("https://discord.gg/eTr7Wybutc"))))));
-            player.sendSystemMessage(Component.translatable("drop_request_hint_alt").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
-                    .append(Component.literal("@BaffledHedgehog").withStyle(style -> style.withColor(net.minecraft.ChatFormatting.BLUE)
-                            .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("http://t.me/@BaffledHedgehog"))))));
-        }
+
     }
     private static void notifySound(ServerPlayer player,net.minecraft.sounds.SoundEvent sound,SoundSource category,float volume,float pitch){
         var at=LbcFpvDrone.viewpoint(player);

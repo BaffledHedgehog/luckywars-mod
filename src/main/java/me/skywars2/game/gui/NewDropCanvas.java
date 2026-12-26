@@ -17,7 +17,8 @@ public final class NewDropCanvas {
     public static final Identifier FONT=Identifier.parse("skywars2:new_drop_gui");
     public static final Identifier REWARD_FONT=Identifier.parse("skywars2:new_drop_reward");
     public static final int REWARD_FRAMES=24;
-    public static final int COLUMNS=6, ROWS=4, PAGE_SIZE=COLUMNS*(ROWS-1), WIDTH=384;
+    public static final Identifier SEASONAL_FONT=Identifier.parse("skywars2:new_year_drop_icons");
+    public static final int COLUMNS=6, ROWS=6, PAGE_SIZE=18, WIDTH=384;
     private static final List<String> FORMS=List.of("rhombus","cube","sphere","rod");
     private static final int[] ADVANCES={16,15,16,16};
     private NewDropCanvas() {}
@@ -44,14 +45,17 @@ public final class NewDropCanvas {
         return artifact(player,drop,selected,id,-1);
     }
     public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id,int rewardFrame) {
-        var stack=SantofactIcons.artifact(player,drop);
+        var stack=NewYearRewardIcons.drop(player,drop);
         var hint=stack.getHoverName().copy().withStyle(style->style.withItalic(false));
         for(var line:stack.get(DataComponents.LORE).lines())hint.append("\n").append(line);
-        int form=FORMS.indexOf(drop.artifact().form());
-        if(form<0)throw new IllegalArgumentException("Unknown artifact form");
         // The transparent reward center leaves the ordinary green selection visible.
         // Draw the reward's outer gold edge last, over the complete existing cell.
-        var icon=crystal(form,drop.artifact().color(),selected);
+        MutableComponent icon;
+        if(NewYearDrops.ARTIFACT.equals(drop.kind())) {
+            int form=FORMS.indexOf(drop.artifact().form());
+            if(form<0)throw new IllegalArgumentException("Unknown artifact form");
+            icon=crystal(form,drop.artifact().color(),selected);
+        } else icon=seasonalCell(0,selected);
         if(rewardFrame>=0)icon.append(gap(-24)).append(glyph(0xE000+Math.floorMod(rewardFrame,REWARD_FRAMES))
                 .withStyle(style->style.withFont(new FontDescription.Resource(REWARD_FONT)))).append(gap(1));
         return interactive(icon,hint,id);
@@ -60,6 +64,16 @@ public final class NewDropCanvas {
         var icon=Component.empty().append(crystal(0,enabled?0xc2a5ff:0x65727c,selected))
                 .append(glyph(0xE120+mode).withStyle(style->style.withColor(enabled?0xffffff:0x65727c)))
                 .append(gap(39));
+        return interactive(icon,hint,enabled?id:null);
+    }
+    private static MutableComponent seasonalCell(int index,boolean selected) {
+        return Component.empty().append(glyph(selected?0xE111:0xE110)).append(gap(-23)).append(gap(3))
+                .append(glyph(0xE000+index).withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT))))
+                .append(gap(4));
+    }
+    public static MutableComponent fixedTarget(int index,boolean selected,boolean enabled,Component hint,Identifier id) {
+        var icon=seasonalCell(index,selected).append(glyph(0xE010+index)
+                .withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT)))).append(gap(39));
         return interactive(icon,hint,enabled?id:null);
     }
     public static MutableComponent navigation(boolean next,Identifier id,Component pageHint) {

@@ -89,10 +89,15 @@ public final class LbcCosmetics {
     private final GameController game;private final Policy policy;private final LbcMidas midas;private final LbcNameplates nameplates;
     private Set<Job> jobs=new LinkedHashSet<>();private Map<UUID,Entity> nativeActors=new LinkedHashMap<>();
     private boolean restoring;private int callbacks;
-    public LbcCosmetics(GameController game,Policy policy){this.game=game;this.policy=Objects.requireNonNull(policy);midas=new LbcMidas(game,policy);nameplates=new LbcNameplates(game);}
+    private final NewYearCageScene giftCages;
+    public LbcCosmetics(GameController game,Policy policy){this.game=game;this.policy=Objects.requireNonNull(policy);midas=new LbcMidas(game,policy);nameplates=new LbcNameplates(game);
+        giftCages=new NewYearCageScene(game);game.maps().onCageRemoval(giftCages::clear);}
+    public NewYearCageScene giftCages(){return giftCages;}
     public LbcNameplates nameplates(){return nameplates;}
     public boolean unlocked(ServerPlayer player,Kind kind,int id){
         if(id==0)return true;if(id<0)return false;
+        if(kind==Kind.CAGE&&id==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID)
+            return me.skywars2.game.players.NewYearDrops.count(game.players().get(player.getUUID()),me.skywars2.game.players.NewYearDrops.GIFT_CAGE)>0;
         String key=unlockKey(kind,id);return key!=null&&policy.has(player,key);
     }
     public static String unlockKey(Kind kind,int id){
@@ -159,17 +164,23 @@ public final class LbcCosmetics {
     }
     /** Caller has built canonical glass; zero/bedwars3/4 do nothing. Every write is tracked by MapManager. */
     public void cage(ServerPlayer player,ServerLevel level,BlockPos feet,int mode){
+        giftCages.remove(player.getUUID());
         int id=choice(player,Kind.CAGE);if(id==0||mode==3||mode==4)return;
+        boolean gift=id==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID;
         for(int y=-2;y<=4;y++)for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
             var at=feet.offset(x,y,z);BlockState wanted=null;
             if(id==19&&Math.abs(x)==1&&Math.abs(z)==1&&y<=3)wanted=Blocks.IRON_CHAIN.defaultBlockState();
             else if(level.getBlockState(at).is(Blocks.GLASS)){
                 if(id<=16)wanted=Blocks.STAINED_GLASS.pick(DyeColor.values()[id-1]).defaultBlockState();
-                else if(id==17||id==19)wanted=Blocks.BARRIER.defaultBlockState();
+                else if(id==17||id==19||gift)wanted=Blocks.BARRIER.defaultBlockState();
                 else if(id==18)wanted=Blocks.ICE.defaultBlockState();
                 else if(y<=2)wanted=Blocks.STAINED_GLASS.pick(RAINBOW[y+2]).defaultBlockState();
             }
             if(wanted!=null)policy.cageWrite(level,at,wanted);
+        }
+        if(gift) {
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)policy.cageWrite(level,feet.offset(x,-1,z),Blocks.SNOW_BLOCK.defaultBlockState());
+            giftCages.show(player,level,feet);
         }
     }
     public record DropBody(UUID identity,boolean experience,int sourceAgeBucket,Vec3 position){
@@ -571,7 +582,7 @@ public final class LbcCosmetics {
     }
     public ServerPlayer owner(Entity entity){var cause=cause(entity);return cause==null?null:game.server().getPlayerList().getPlayer(cause.player());}
     public LbcMidas midas(){return midas;}
-    public void stop(){boundary();for(var job:List.copyOf(jobs))job.cancel();for(var entity:List.copyOf(nativeActors.values()))entity.discard();nativeActors.clear();midas.stop();}
+    public void stop(){boundary();giftCages.clear();for(var job:List.copyOf(jobs))job.cancel();for(var entity:List.copyOf(nativeActors.values()))entity.discard();nativeActors.clear();midas.stop();}
 
     /** Keep only harmless, already accepted death visuals across the real gameplay-epoch retirement. */
     record EndingVisual(ServerPlayer author,ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause,

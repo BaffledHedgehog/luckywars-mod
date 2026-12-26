@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/new_year_drop_icons.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        "\ue000\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/new_year_target_labels.png",
+      "height": 22,
+      "ascent": 16,
+      "chars": [
+        "\ue010\ue011"
+      ]
+    }
+  ]
+}

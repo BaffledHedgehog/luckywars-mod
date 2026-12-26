@@ -75,7 +75,7 @@ public final class NewYearDropRequestChecks {
                 clear(cases,p,f.owner);p.keys[4]=1;require(cases.open(f.owner,4),"actual seasonal opening accepted");
                 var accepted=JSON.fromJson(p.casePending,LbcCases.Pending.class);
                 for(var value:accepted.strip())if(value.seasonal()==null) {
-                    require(value.table().equals("swrg:gui/roll/case4/"+(season==2?"select_new_year":"select_active")),"new openings select only the live seasonal catalog");
+                    require(value.table().equals("swrg:gui/roll/case4/"+(season==2?"select_new_year_v2":"select_active")),"new openings select only the live seasonal catalog");
                     require(!value.family().equals("drop")||value.value()>=4,"no retired request in new accepted strip");
                 }
                 String image=p.casePending;game.config().eventNewYear=!game.config().eventNewYear;

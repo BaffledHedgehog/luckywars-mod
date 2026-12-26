@@ -13,6 +13,12 @@ import me.skywars2.game.skills.levelups.Santofact;
 /** Canonical seasonal inventory lives in Profile, together with case debit and payout journals. */
 public final class NewYearDrops {
     public static final String ARTIFACT = "santofact";
+    public static final String GIFT_CAGE = "gift_cage";
+    public static final String REQUEST = "new_year_request";
+    public static final int GIFT_CAGE_ID = 21;
+    public record Entry(String kind,double quality,boolean depositable) {}
+    private static final List<Entry> FIXED = List.of(new Entry(GIFT_CAGE,500,true),new Entry(REQUEST,10000,false));
+    public static List<Entry> fixedOutputs(){return FIXED;}
     private static final Gson JSON = new Gson();
     // Server-thread-only derived cache. Immutable payload strings never capture a player/profile.
     private static final Map<PlayerStore.Profile, Decoded> CACHE = new WeakHashMap<>();
@@ -26,6 +32,25 @@ public final class NewYearDrops {
         public static Drop artifact(Santofact artifact) {
             return new Drop(artifact.id(), ARTIFACT, JSON.toJson(artifact));
         }
+        public static Drop giftCage(){return new Drop(UUID.randomUUID().toString(),GIFT_CAGE,"1");}
+        public static Drop request(int id){
+            if(id<me.skywars2.game.items.loot.LbcDropRequests.FIRST_NEW_YEAR_ID||id>me.skywars2.game.items.loot.LbcDropRequests.MAX_ID)
+                throw new IllegalArgumentException("Not a New Year request");
+            return new Drop(UUID.randomUUID().toString(),REQUEST,Integer.toString(id));
+        }
+        public int requestId(){
+            if(!REQUEST.equals(kind))throw new IllegalArgumentException("Not a request outcome");
+            int id=Integer.parseInt(payload);
+            if(id<4||id>6)throw new IllegalArgumentException("Unknown New Year request");
+            return id;
+        }
+        public double quality(){
+            if(ARTIFACT.equals(kind))return artifact().quality();
+            if(GIFT_CAGE.equals(kind)&&!payload.equals("1"))throw new IllegalArgumentException("Unknown gift version");
+            if(REQUEST.equals(kind))requestId();
+            return FIXED.stream().filter(e->e.kind().equals(kind)).findFirst().orElseThrow().quality();
+        }
+        public boolean depositable(){return ARTIFACT.equals(kind)||FIXED.stream().anyMatch(e->e.kind().equals(kind)&&e.depositable());}
         public Santofact artifact() {
             if (!ARTIFACT.equals(kind)) throw new IllegalArgumentException("Not a Santofact");
             Santofact result = JSON.fromJson(payload, Santofact.class);
@@ -47,6 +72,8 @@ public final class NewYearDrops {
             if (!ids.add(drop.id())) throw new IllegalStateException("Duplicate seasonal reward identity");
             // Validate known values without deleting opaque future rewards.
             if (ARTIFACT.equals(drop.kind())) drop.artifact();
+            if(GIFT_CAGE.equals(drop.kind()))drop.quality();
+            if(REQUEST.equals(drop.kind()))throw new IllegalStateException("Entitlements cannot accumulate in seasonal inventory");
         }
         CACHE.put(profile, new Decoded(source, result));
         return result;
@@ -56,13 +83,20 @@ public final class NewYearDrops {
         return read(profile).stream().filter(drop -> id.equals(drop.id())).findFirst().orElse(null);
     }
     public static void grant(PlayerStore.Profile profile, Drop reward) {
+        if(REQUEST.equals(reward.kind()))throw new IllegalArgumentException("Entitlements do not accumulate");
         var values = new ArrayList<>(read(profile));
         if (values.stream().anyMatch(drop -> drop.id().equals(reward.id())))
             throw new IllegalStateException("Seasonal reward identity already owned");
         values.add(reward); write(profile, values);
     }
+    public static long count(PlayerStore.Profile profile,String kind){return read(profile).stream().filter(d->kind.equals(d.kind())).count();}
+    public static void receive(PlayerStore.Profile profile,Drop reward){
+        if(REQUEST.equals(reward.kind()))me.skywars2.game.items.loot.LbcDropRequests.grant(profile,reward.requestId());
+        else grant(profile,reward);
+    }
     /** Caller commits this and its attempt result in one existing saveAtomic transaction. */
     public static void replace(PlayerStore.Profile profile, String inputId, Drop result) {
+        var input=find(profile,inputId);
         var values = new ArrayList<>(read(profile));
         if (!values.removeIf(drop -> drop.id().equals(inputId)))
             throw new IllegalStateException("Upgrade input no longer owned");
@@ -76,6 +110,10 @@ public final class NewYearDrops {
         // Saved loadouts reference the same owned identity. Retire that identity
         // in the debit transaction too; a failed save restores all three together.
         me.skywars2.game.gui.builds.GameBuilds.removeSantofact(profile,inputId);
+        if(input!=null&&GIFT_CAGE.equals(input.kind())&&values.stream().noneMatch(d->GIFT_CAGE.equals(d.kind()))) {
+            if(profile.cage==GIFT_CAGE_ID)profile.cage=0;
+            me.skywars2.game.gui.builds.GameBuilds.removeCage(profile,GIFT_CAGE_ID);
+        }
         write(profile, values);
     }
     private static void write(PlayerStore.Profile profile, List<Drop> values) {

@@ -190,7 +190,7 @@ public final class SantofactChecks {
             p.keys[4]=1;require(cases.open(f.owner,4),"Santa native opening accepted");
             var pending=JSON.fromJson(p.casePending,LbcCases.Pending.class);
             for(var token:pending.strip()) {
-                total++;if(token.seasonal()!=null){artifacts++;chosen=token;
+                total++;if(token.seasonal()!=null&&NewYearDrops.ARTIFACT.equals(token.seasonal().kind())){artifacts++;chosen=token;
                     require(token.family().equals("santofact")&&token.seasonal().artifact().effects().size()==3,"frozen procedural token bypasses ordinary compensation");}
             }
             String image=p.casePending;cases.onLeave(f.owner);cases.onJoin(f.owner);
@@ -362,13 +362,15 @@ public final class SantofactChecks {
         var p=f.game.players().get(f.owner.getUUID());var service=f.game.menus().newDrop();
         p.newYearDrops="[]";p.newYearUpgradePending="";service.left(f.owner);
         long opening=cues(f.client,"open");service.open(f.owner);
-        require(SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui gui&&gui.getGuiElement(5)!=null
+        require(SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui gui&&gui.getGuiElement(4)!=null
+                &&(gui.getGuiElement(5)!=null)==f.game.config().eventNewYear
                 &&cues(f.client,"open")==opening,"exhausted direct opening returns Cases without playing intro");
         var input=baseline();p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,
                 UUID.randomUUID().toString(),input.id(),1,2,null,99));
         service.joined(f.owner);service.open(f.owner);long losses=cues(f.client,"loss");
         service.tick();require(p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).isEmpty()
-                &&SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui gui&&gui.getGuiElement(5)!=null,
+                &&SguiUtils.getCurrentGui(f.owner) instanceof SimpleGui gui&&gui.getGuiElement(4)!=null
+                &&(gui.getGuiElement(5)!=null)==f.game.config().eventNewYear,
                 "last visible failed input automatically returns to Cases");
         require(cues(f.client,"loss")==losses+1,"Cases return retains the one-shot private loss cue");
         service.tick();require(cues(f.client,"loss")==losses+1,"settled receipt cannot replay loss cue");

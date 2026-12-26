@@ -1,0 +1,28 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:chest",
+          "modifier": [
+            {
+              "type": "minecraft:set_name",
+              "name": {
+                "translate": "skywars2.new_year.gift_cage.name",
+                "fallback": "New Year Present",
+                "italic": false,
+                "color": "gold"
+              }
+            },
+            {
+              "type": "minecraft:set_custom_data",
+              "tag": "{new_year_reward:\"gift_cage\"}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
