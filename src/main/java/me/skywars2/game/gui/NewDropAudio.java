@@ -7,12 +7,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Private UI cues. Never broadcast these through the world sound engine. */
 final class NewDropAudio {
     private static final Identifier OPEN=Identifier.parse("skywars2:ui.new_drop.open");
     private static final Identifier LOSS=Identifier.parse("skywars2:ui.new_drop.loss");
     private static final Identifier TICK=Identifier.parse("skywars2:ui.new_drop.spin_tick");
+    private static final Identifier WIN=Identifier.parse("skywars2:ui.new_drop.win");
+    private record Playing(String token,Identifier event) {}
+    private static final Map<ServerPlayer,Playing> PLAYING=new WeakHashMap<>();
     private NewDropAudio() {}
 
     private static void play(ServerPlayer player,Identifier id,float volume) {
@@ -28,12 +33,21 @@ final class NewDropAudio {
         stopAll(player);play(player,OPEN,.8f);
     }
     static void loss(ServerPlayer player) {play(player,LOSS,.75f);}
-    static void wheel(ServerPlayer player,NewDropRoulette.Frame previous,NewDropRoulette.Frame current) {
-        // Twelve pegs per revolution follow the same eased, committed timeline.
-        // At most one short transient per tick, with no free-running sound loop.
-        if(previous==null || previous.pointer()/30!=current.pointer()/30)play(player,TICK,.45f);
+    static void win(ServerPlayer player) {play(player,WIN,.75f);}
+    static void spin(ServerPlayer player,NewDropUpgrader.Pending pending) {
+        var current=PLAYING.get(player);
+        if(current!=null&&current.token().equals(pending.token()))return;
+        pause(player);stop(player,OPEN);
+        // Native sound packets have no seek field. Stream a pre-trimmed remaining
+        // tail on resume, without replaying the beginning or loading every variant.
+        var id=Identifier.parse("skywars2:ui.new_drop.spin."+pending.version()+"_"+pending.phase());
+        PLAYING.put(player,new Playing(pending.token(),id));play(player,id,.7f);
     }
-    static void pause(ServerPlayer player) {stop(player,TICK);}
+    static void pause(ServerPlayer player) {
+        var current=PLAYING.remove(player);
+        if(current!=null)stop(player,current.event());
+        stop(player,TICK); // Also silence a legacy viewer during pack migration.
+    }
     static void stopMoving(ServerPlayer player) {stop(player,OPEN);pause(player);}
-    static void stopAll(ServerPlayer player) {stopMoving(player);stop(player,LOSS);}
+    static void stopAll(ServerPlayer player) {stopMoving(player);stop(player,LOSS);stop(player,WIN);}
 }

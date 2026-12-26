@@ -44,6 +44,9 @@ public final class NewDropUpgrader {
     private final Set<UUID> active=new LinkedHashSet<>();
     private final Map<UUID,Decoded> pendingCache=new HashMap<>();
     private final Map<ServerPlayer,NewDropRoulette.Frame> renderedFrames=new WeakHashMap<>();
+    private final Map<ServerPlayer,Reward> rewards=new WeakHashMap<>();
+    private int cosmeticTicks;
+    private record Reward(String id,int frame,NewDropRoulette.Frame finalFrame,boolean caption) {}
     private record Decoded(String source,Pending pending) {}
     public record Pending(int version,String token,String input,double inputQuality,double targetQuality,
                           NewYearDrops.Drop output,int phase) {
@@ -78,14 +81,27 @@ public final class NewDropUpgrader {
     }
     public void open(ServerPlayer player){
         if(!allowed(player))return;
+        int initialPage=0;
         if(!hasInputs(player)&&game.players().get(player.getUUID()).newYearUpgradePending.isEmpty()) {
             returnToCases(player);return;
         }
-        NewDropAudio.opening(player);show(player,0,null,Double.NaN);
+        if(game.players().get(player.getUUID()).newYearUpgradePending.isEmpty()) {
+            // The existing durable receipt restores the latest surviving reward's mark.
+            try {
+                var receipt=JSON.fromJson(game.players().get(player.getUUID()).newYearUpgradeReceipt,Receipt.class);
+                if(receipt!=null&&receipt.success()&&NewYearDrops.find(game.players().get(player.getUUID()),receipt.output())!=null) {
+                    rewards.put(player,new Reward(receipt.output(),0,new NewDropRoulette.Frame(0,0),false));
+                    var all=inputs(player);
+                    for(int i=0;i<all.size();i++)if(all.get(i).id().equals(receipt.output())){initialPage=i/PAGE_SIZE;break;}
+                }
+            } catch(RuntimeException ignored) { /* Cosmetic history never repairs or changes inventory. */ }
+            NewDropAudio.opening(player);
+        } else NewDropAudio.stopAll(player);
+        show(player,initialPage,null,Double.NaN);
     }
 
     private void closeViewer(ServerPlayer player) {
-        sessions.remove(player);renderedFrames.remove(player);NewDropAudio.stopMoving(player);
+        sessions.remove(player);renderedFrames.remove(player);rewards.remove(player);NewDropAudio.stopMoving(player);
         player.connection.send(ClientboundClearDialogPacket.INSTANCE);player.closeContainer();
     }
     private void returnToCases(ServerPlayer player) {
@@ -128,15 +144,42 @@ public final class NewDropUpgrader {
             if(input!=null && !input.equals(NewYearDrops.find(profile,input.id()))){input=null;target=Double.NaN;mode=-1;}
             var session=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,input,target,mode);
             sessions.put(player,session);
-            var frame=new NewDropRoulette.Frame(input!=null&&Double.isFinite(target)
-                    ?NewDropRoulette.sector(SantofactMath.chance(input.artifact().quality(),target)):0,0);
-            var body=board(player,session,all.size(),frame,false);
-            if(all.isEmpty())body.add(emptyMessage());
-            if(input!=null&&Double.isFinite(target))player.openDialog(Holder.direct(new ConfirmationDialog(common(body),
-                    button(Component.translatable("skywars2.upgrader.confirm"),Component.translatable("skywars2.upgrader.consumed"),
-                            action(session,"roll",0)),close(session))));
-            else player.openDialog(Holder.direct(new NoticeDialog(common(body),close(session))));
+            var reward=rewards.get(player);
+            if(reward!=null)rewards.put(player,new Reward(reward.id(),reward.frame(),reward.finalFrame(),false));
+            renderIdle(player,session,all.size());
         } catch(RuntimeException invalid){failure(player,invalid);}
+    }
+
+    private void renderIdle(ServerPlayer player,Session session,int count) {
+        var reward=rewards.get(player);
+        var frame=session.input()!=null&&Double.isFinite(session.target())
+                ?new NewDropRoulette.Frame(NewDropRoulette.sector(SantofactMath.chance(session.input().artifact().quality(),session.target())),0)
+                :reward!=null&&reward.caption()?reward.finalFrame():new NewDropRoulette.Frame(0,0);
+        var body=board(player,session,count,frame,false);
+        if(reward!=null&&reward.caption())body.add(new PlainMessage(Component.translatable("skywars2.upgrader.success"),NewDropCanvas.WIDTH));
+        if(session.input()!=null&&Double.isFinite(session.target()))player.openDialog(Holder.direct(new ConfirmationDialog(common(body),
+                button(Component.translatable("skywars2.upgrader.confirm"),Component.translatable("skywars2.upgrader.consumed"),
+                        action(session,"roll",0)),close(session))));
+        else player.openDialog(Holder.direct(new NoticeDialog(common(body),close(session))));
+    }
+
+    private void animateRewards() {
+        if((++cosmeticTicks&1)!=0)return;
+        for(var player:List.copyOf(rewards.keySet())) {
+            var session=sessions.get(player);var reward=rewards.get(player);
+            if(session==null||!game.items().epoch().equals(session.epoch())||NewYearDrops.find(game.players().get(player.getUUID()),reward.id())==null) {
+                rewards.remove(player);continue;
+            }
+            if(!allowed(player)||game.items().timeStop().stopped(player.level()))continue;
+            var next=new Reward(reward.id(),(reward.frame()+1)%NewDropCanvas.REWARD_FRAMES,reward.finalFrame(),reward.caption());
+            rewards.put(player,next);
+            if(session.visible().stream().anyMatch(d->d.id().equals(next.id()))) {
+                // Refresh only the visible animation. Its Session/nonce stays identical,
+                // so a mouse-down before a cosmetic frame remains a valid action.
+                try {renderIdle(player,session,inputs(player).size());}
+                catch(RuntimeException invalid){rewards.remove(player);failure(player,invalid);}
+            }
+        }
     }
 
     private static double target(NewYearDrops.Drop input,int mode) {
@@ -157,7 +200,9 @@ public final class NewDropUpgrader {
                 if(index>=session.visible().size())canvas.append(NewDropCanvas.gap(24));
                 else {
                     var drop=session.visible().get(index);
-                    canvas.append(NewDropCanvas.artifact(player,drop,drop.equals(session.input()),locked?null:action(session,"pick",index)));
+                    var reward=rewards.get(player);
+                    canvas.append(NewDropCanvas.artifact(player,drop,drop.equals(session.input()),locked?null:action(session,"pick",index),
+                            !locked&&reward!=null&&reward.id().equals(drop.id())?reward.frame():-1));
                 }
             }
             // A tall wheel glyph occupies only the middle column, leaving four compact
@@ -243,7 +288,7 @@ public final class NewDropUpgrader {
             show(player,session.page(),session.input(),session.target(),session.mode());return;
         }
         // Projection is after the canonical commit; failure here must never refund a committed attempt.
-        NewDropAudio.stopMoving(player);
+        rewards.remove(player);NewDropAudio.stopAll(player);
         sessions.put(player,new Session(UUID.randomUUID().toString(),session.epoch(),session.page(),session.visible(),session.input(),session.target(),session.mode()));
         active.add(player.getUUID());
         if(game.playing()&&game.menus().debugAccess(player))
@@ -257,7 +302,7 @@ public final class NewDropUpgrader {
     }
     public void left(ServerPlayer player) {
         if(sessions.containsKey(player))NewDropAudio.stopAll(player);
-        active.remove(player.getUUID());pendingCache.remove(player.getUUID());sessions.remove(player);renderedFrames.remove(player);
+        active.remove(player.getUUID());pendingCache.remove(player.getUUID());sessions.remove(player);renderedFrames.remove(player);rewards.remove(player);
     }
     private Pending readPending(ServerPlayer player) {
         String source=game.players().get(player.getUUID()).newYearUpgradePending;
@@ -312,6 +357,7 @@ public final class NewDropUpgrader {
     }
     /** One service advance per game tick. UI refresh never advances or rerolls this journal. */
     public void tick() {
+        animateRewards();
         for(var id:List.copyOf(active)) {
             var player=game.server().getPlayerList().getPlayer(id);
             if(player==null){active.remove(id);pendingCache.remove(id);continue;}
@@ -353,7 +399,7 @@ public final class NewDropUpgrader {
         body.set(0,new PlainMessage(Component.translatable("skywars2.upgrader.spinning").withStyle(ChatFormatting.AQUA)
                 .append("\n").append(rouletteCaption(pending.inputQuality(),pending.targetQuality()).contents()),NewDropCanvas.WIDTH));
         player.openDialog(Holder.direct(new NoticeDialog(common(body),close(viewer))));
-        NewDropAudio.wheel(player,renderedFrames.get(player),frame);
+        NewDropAudio.spin(player,pending);
         renderedFrames.put(player,frame);
     }
     private static PlainMessage rouletteCaption(double input,double target) {
@@ -365,7 +411,7 @@ public final class NewDropUpgrader {
         var result=pending.output();
         NewDropAudio.stopMoving(player);
         // Only a durably settled loss reaches this method; retries cannot replay it.
-        if(result==null)NewDropAudio.loss(player);
+        if(result==null)NewDropAudio.loss(player);else NewDropAudio.win(player);
         renderedFrames.remove(player);
         player.sendSystemMessage(Component.translatable(result==null?"skywars2.upgrader.lost":"skywars2.upgrader.success"));
         if(!allowed(player)||!sessions.containsKey(player))return;
@@ -375,6 +421,10 @@ public final class NewDropUpgrader {
         var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
         var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,null,Double.NaN,-1);
         sessions.put(player,next);
+        if(result!=null) {
+            rewards.put(player,new Reward(result.id(),0,NewDropRoulette.frame(pending),true));
+            renderIdle(player,next,all.size());return;
+        }
         var body=board(player,next,all.size(),NewDropRoulette.frame(pending),false);
         body.add(new PlainMessage(Component.translatable(result==null?"skywars2.upgrader.lost":"skywars2.upgrader.success"),NewDropCanvas.WIDTH));
         player.openDialog(Holder.direct(new NoticeDialog(common(body),close(next))));

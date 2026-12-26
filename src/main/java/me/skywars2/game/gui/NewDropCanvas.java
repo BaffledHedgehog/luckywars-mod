@@ -15,6 +15,8 @@ import net.minecraft.resources.Identifier;
 /** Fixed-width native text glyphs; colored crystals and selection borders are separate layers. */
 public final class NewDropCanvas {
     public static final Identifier FONT=Identifier.parse("skywars2:new_drop_gui");
+    public static final Identifier REWARD_FONT=Identifier.parse("skywars2:new_drop_reward");
+    public static final int REWARD_FRAMES=24;
     public static final int COLUMNS=6, ROWS=4, PAGE_SIZE=COLUMNS*(ROWS-1), WIDTH=384;
     private static final List<String> FORMS=List.of("rhombus","cube","sphere","rod");
     private static final int[] ADVANCES={16,15,16,16};
@@ -39,12 +41,20 @@ public final class NewDropCanvas {
                 .append(gap(21-ADVANCES[form]));
     }
     public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id) {
+        return artifact(player,drop,selected,id,-1);
+    }
+    public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id,int rewardFrame) {
         var stack=SantofactIcons.artifact(player,drop);
         var hint=stack.getHoverName().copy().withStyle(style->style.withItalic(false));
         for(var line:stack.get(DataComponents.LORE).lines())hint.append("\n").append(line);
         int form=FORMS.indexOf(drop.artifact().form());
         if(form<0)throw new IllegalArgumentException("Unknown artifact form");
-        return interactive(crystal(form,drop.artifact().color(),selected),hint,id);
+        // The transparent reward center leaves the ordinary green selection visible.
+        // Draw the reward's outer gold edge last, over the complete existing cell.
+        var icon=crystal(form,drop.artifact().color(),selected);
+        if(rewardFrame>=0)icon.append(gap(-24)).append(glyph(0xE000+Math.floorMod(rewardFrame,REWARD_FRAMES))
+                .withStyle(style->style.withFont(new FontDescription.Resource(REWARD_FONT)))).append(gap(1));
+        return interactive(icon,hint,id);
     }
     public static MutableComponent target(int mode,boolean selected,boolean enabled,Component hint,Identifier id) {
         var icon=Component.empty().append(crystal(0,enabled?0xc2a5ff:0x65727c,selected))

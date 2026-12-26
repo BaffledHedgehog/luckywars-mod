@@ -1,0 +1,1284 @@
+{
+  "ui.new_drop.spin_tick": {
+    "replace": true,
+    "sounds": []
+  },
+  "ui.new_drop.loss": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/loss_provided",
+        "preload": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.win": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/win_provided",
+        "preload": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_0": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_0",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_1": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_1",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_2": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_2",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_3": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_3",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_4": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_4",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_5": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_5",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_6": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_6",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_7": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_7",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_8": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_8",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_9": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_9",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_10": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_10",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_11": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_11",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_12": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_12",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_13": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_13",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_14": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_14",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_15": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_15",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_16": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_16",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_17": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_17",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_18": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_18",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_19": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_19",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_20": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_20",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_21": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_21",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_22": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_22",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_23": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_23",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_24": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_24",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_25": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_25",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_26": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_26",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_27": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_27",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_28": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_28",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_29": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_29",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_30": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_30",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_31": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_31",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_32": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_32",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_33": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_33",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_34": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_34",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_35": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_35",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_36": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_36",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_37": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_37",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_38": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_38",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_39": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_39",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_40": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_40",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_41": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_41",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_42": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_42",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_43": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_43",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_44": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_44",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_45": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_45",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_46": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_46",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_47": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_47",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_48": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_48",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_49": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_49",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_50": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_50",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_51": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_51",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_52": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_52",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_53": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_53",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_54": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_54",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_55": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_55",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_56": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_56",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_57": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_57",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_58": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_58",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_59": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_59",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_60": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_60",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_61": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_61",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_62": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_62",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_63": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_63",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_64": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_64",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_65": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_65",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_66": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_66",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_67": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_67",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_68": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_68",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_69": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_69",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_70": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_70",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_71": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_71",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_72": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_72",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_73": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_73",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_74": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_74",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_75": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_75",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_76": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_76",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_77": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_77",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_78": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_78",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_79": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_79",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_80": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_80",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_81": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_81",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_82": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_82",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_83": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_83",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_84": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_84",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_85": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_85",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_86": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_86",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_87": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_87",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_88": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_88",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_89": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_89",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_90": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_90",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_91": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_91",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_92": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_92",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_93": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_93",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_94": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_94",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_95": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_95",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_96": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_96",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_97": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_97",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_98": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_98",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.2_99": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_2_99",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_0": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_0",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_1": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_1",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_2": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_2",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_3": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_3",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_4": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_4",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_5": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_5",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_6": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_6",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_7": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_7",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_8": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_8",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_9": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_9",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_10": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_10",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_11": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_11",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_12": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_12",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_13": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_13",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_14": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_14",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_15": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_15",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_16": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_16",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_17": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_17",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_18": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_18",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_19": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_19",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_20": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_20",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_21": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_21",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_22": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_22",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_23": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_23",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_24": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_24",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_25": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_25",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_26": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_26",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_27": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_27",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_28": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_28",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_29": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_29",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_30": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_30",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_31": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_31",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_32": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_32",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_33": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_33",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_34": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_34",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_35": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_35",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_36": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_36",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_37": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_37",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_38": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_38",
+        "stream": true
+      }
+    ],
+    "replace": true
+  },
+  "ui.new_drop.spin.1_39": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/spin_1_39",
+        "stream": true
+      }
+    ],
+    "replace": true
+  }
+}
