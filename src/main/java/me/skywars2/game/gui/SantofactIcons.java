@@ -24,15 +24,39 @@ public final class SantofactIcons {
                 .map(holder -> player.getAttribute(holder) != null).orElse(false);
     }
     public static String number(double value) { return String.format(Locale.ROOT,"%.4g",value); }
+    public static ItemStack collection(ServerPlayer player,boolean available) {
+        var stack=new ItemStack(available?Items.AMETHYST_SHARD:Items.REPEATING_COMMAND_BLOCK);
+        if(available) {
+            stack.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.collection")
+                    .withStyle(style->style.withColor(ChatFormatting.WHITE).withItalic(false)));
+            stack.set(DataComponents.LORE,new ItemLore(List.of(Component.translatable("skywars2.santofact.collection_description")
+                    .withStyle(style->style.withColor(ChatFormatting.GRAY).withItalic(false)))));
+        } else {
+            stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:locked_case"));
+            // Reuse the ordinary kit's authored lock title, independently of ranked/debug access.
+            OriginalGuiDesign.applySourceModifierText(stack,"swrg:locked_kit_default",player,null,null);
+            stack.set(DataComponents.LORE,new ItemLore(List.of(Component.translatable("skywars2.santofact.case_source")
+                    .withStyle(style->style.withColor(ChatFormatting.RED).withItalic(false)))));
+        }
+        OriginalGuiDesign.appendPerkStatistics(stack,player,
+                me.skywars2.game.gui.loadouts.LbcPerkStatistics.SANTOFACT_CATEGORY,0);
+        return stack;
+    }
+    public static ItemStack artifact(ServerPlayer player,NewYearDrops.Drop drop) {
+        var stack=artifact(drop);
+        OriginalGuiDesign.appendPerkStatistics(stack,player,
+                me.skywars2.game.gui.loadouts.LbcPerkStatistics.santofactCategory(drop.id()),0);
+        return stack;
+    }
     public static ItemStack artifact(NewYearDrops.Drop drop) {
         Santofact artifact = drop.artifact();
         var stack = new ItemStack(Items.AMETHYST_SHARD);
         stack.set(DataComponents.ITEM_MODEL, Identifier.parse("lbc:santofact_"+artifact.form()));
         stack.set(DataComponents.CUSTOM_MODEL_DATA,
                 new CustomModelData(List.of(),List.of(),List.of(),List.of(artifact.color())));
-        stack.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.name").withStyle(ChatFormatting.LIGHT_PURPLE));
+        stack.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.name")
+                .withStyle(style->style.withColor(ChatFormatting.WHITE).withItalic(false)));
         var lore = new ArrayList<Component>();
-        lore.add(Component.translatable("skywars2.santofact.quality",number(artifact.quality())).withStyle(ChatFormatting.GOLD));
         for(var effect:artifact.effects()) {
             var trait=effect.trait();
             Component label;
@@ -48,9 +72,12 @@ public final class SantofactIcons {
             if(!trait.resource().isEmpty())amount=me.skywars2.game.skills.levelups.SantofactEffects.resourceAmount(amount);
             boolean percent=!trait.operation().equals("add_value");
             String delta=(amount>=0?"+":"")+number(percent?amount*100:amount)+(percent?"%":"");
-            lore.add(Component.translatable("skywars2.santofact.effect",label,delta)
-                    .withStyle(effect.polarity()>0?ChatFormatting.GREEN:ChatFormatting.RED));
+            lore.add(Component.translatable("skywars2.santofact.perk_effect",label,delta)
+                    .withStyle(style->style.withColor(ChatFormatting.GRAY).withItalic(false)));
         }
+        lore.add(Component.translatable("skywars2.santofact.quality",
+                Component.literal(number(artifact.quality())).withStyle(ChatFormatting.YELLOW))
+                .withStyle(style->style.withColor(ChatFormatting.GOLD).withItalic(false)));
         stack.set(DataComponents.LORE,new ItemLore(lore));
         return stack;
     }

@@ -553,9 +553,11 @@ public final class GameMenus {
             return;
         }
         if(page==Page.LBC_LEVELUPS && sourcePage==8100) {
-            var icon=new ItemStack(Items.AMETHYST_SHARD);
-            icon.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.collection"));
-            original(gui,player,17,icon,null,List.of(),()->open(player,Page.SANTOFACTS));
+            boolean available=newDrop.hasInputs(player);
+            var icon=SantofactIcons.collection(player,available);
+            original(gui,player,17,icon,null,List.of(),available?()->{
+                if(newDrop.hasInputs(player))open(player,Page.SANTOFACTS);
+            }:null);
         }
         originalTable(gui, player, 25, "swrg:gui/reset",
                 null, List.of(), () -> {
@@ -825,14 +827,14 @@ public final class GameMenus {
         int page=Math.clamp(pages.getOrDefault(Page.SANTOFACTS,0),0,Math.max(0,(all.size()-1)/18));
         pages.put(Page.SANTOFACTS,page);
         for(int slot=0;slot<18 && page*18+slot<all.size();slot++) {
-            var drop=all.get(page*18+slot);var icon=SantofactIcons.artifact(drop);
-            for(var id:profile.santofactSlots)if(drop.id().equals(id))icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,true);
+            var drop=all.get(page*18+slot);var icon=SantofactIcons.artifact(player,drop);
+            boolean selected=java.util.Arrays.asList(profile.santofactSlots).contains(drop.id());
             original(gui,player,slot,icon,null,List.of(),()->{
                 if(controller.lbc().selectSantofact(player,drop.id())) {
                     if(debugAccess(player)&&controller.playing())controller.lbc().refreshDebugSelection(player,LbcLoadouts.Kind.LEVELUPS);
                     open(player,Page.SANTOFACTS);
                 }
-            });
+            },selected);
         }
         originalTable(gui,player,18,"swrg:gui/back",null,List.of(),()->{
             pages.put(Page.LBC_LEVELUPS,1);open(player,Page.LBC_LEVELUPS);
@@ -846,7 +848,8 @@ public final class GameMenus {
         var info=new ItemStack(Items.PAPER);
         info.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.shared_slots",
                 Math.floorMod(profile.lbcLevelupSlot,Math.clamp(config.lbcLevelupLimit,1,profile.levelups.length))+1,
-                Math.clamp(config.lbcLevelupLimit,1,profile.levelups.length)));
+                Math.clamp(config.lbcLevelupLimit,1,profile.levelups.length))
+                .withStyle(style->style.withColor(ChatFormatting.WHITE).withItalic(false)));
         original(gui,player,22,info,null,List.of(),null);
     }
 

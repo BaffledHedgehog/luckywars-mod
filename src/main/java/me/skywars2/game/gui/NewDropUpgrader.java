@@ -114,7 +114,7 @@ public final class NewDropUpgrader {
             sessions.put(player,session);
             var frame=new NewDropRoulette.Frame(input!=null&&Double.isFinite(target)
                     ?NewDropRoulette.sector(SantofactMath.chance(input.artifact().quality(),target)):0,0);
-            var body=board(session,all.size(),frame,false);
+            var body=board(player,session,all.size(),frame,false);
             if(all.isEmpty())body.add(emptyMessage());
             if(input!=null&&Double.isFinite(target))player.openDialog(Holder.direct(new ConfirmationDialog(common(body),
                     button(Component.translatable("skywars2.upgrader.confirm"),Component.translatable("skywars2.upgrader.consumed"),
@@ -126,7 +126,7 @@ public final class NewDropUpgrader {
     private static double target(NewYearDrops.Drop input,int mode) {
         return mode==3?1000:SantofactMath.target(input.artifact().quality(),new int[]{2,5,10}[mode]);
     }
-    private List<DialogBody> board(Session session,int count,NewDropRoulette.Frame frame,boolean locked) {
+    private List<DialogBody> board(ServerPlayer player,Session session,int count,NewDropRoulette.Frame frame,boolean locked) {
         var body=new ArrayList<DialogBody>();body.add(help());
         var canvas=Component.literal("\n");
         for(int row=0;row<NewDropCanvas.ROWS;row++) {
@@ -141,7 +141,7 @@ public final class NewDropUpgrader {
                 if(index>=session.visible().size())canvas.append(NewDropCanvas.gap(24));
                 else {
                     var drop=session.visible().get(index);
-                    canvas.append(NewDropCanvas.artifact(drop,drop.equals(session.input()),locked?null:action(session,"pick",index)));
+                    canvas.append(NewDropCanvas.artifact(player,drop,drop.equals(session.input()),locked?null:action(session,"pick",index)));
                 }
             }
             // A tall wheel glyph occupies only the middle column, leaving four compact
@@ -299,7 +299,7 @@ public final class NewDropUpgrader {
             sessions.put(player,viewer);
         }
         var frame=NewDropRoulette.frame(pending);
-        var body=board(viewer,viewer.visible().size(),frame,true);
+        var body=board(player,viewer,viewer.visible().size(),frame,true);
         if(viewer.input()!=null&&Double.isFinite(viewer.target()))body.removeLast();
         body.set(0,new PlainMessage(Component.translatable("skywars2.upgrader.spinning").withStyle(ChatFormatting.AQUA)
                 .append("\n").append(rouletteCaption(pending.inputQuality(),pending.targetQuality()).contents()),NewDropCanvas.WIDTH));
@@ -321,7 +321,7 @@ public final class NewDropUpgrader {
         var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
         var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,null,Double.NaN,-1);
         sessions.put(player,next);
-        var body=board(next,all.size(),NewDropRoulette.frame(pending),false);
+        var body=board(player,next,all.size(),NewDropRoulette.frame(pending),false);
         body.add(new PlainMessage(Component.translatable(result==null?"skywars2.upgrader.lost":"skywars2.upgrader.success"),NewDropCanvas.WIDTH));
         player.openDialog(Holder.direct(new NoticeDialog(common(body),close(next))));
     }

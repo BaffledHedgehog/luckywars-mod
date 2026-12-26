@@ -36,6 +36,7 @@ public final class LbcPerkStatistics {
     private static final Pattern PATH = Pattern.compile("(pick|win)_(count|rate)_([a-z][a-z0-9_]*)\\[(\\d+)]");
     private static final Pattern RAW = Pattern.compile("(?:.*_)?\\d+_(?:kit|x_kit|skill|trinket|levelup)_(?:pick|win)|(?:kit|x_kit|skill|trinket|levelup)_(?:picks|wins)");
     private final Map<String, Long> counters = new LinkedHashMap<>();
+    public static final String SANTOFACT_CATEGORY="santofact";
     // LCM(1..12): every supported trinket selection has an exact integer share.
     private static final BigInteger TRINKET_UNITS=BigInteger.valueOf(27720);
     private final Map<String,BigInteger> personalTrinketWins=new LinkedHashMap<>();
@@ -133,6 +134,11 @@ public final class LbcPerkStatistics {
         record(receipt, playerName, choices, "win");
     }
 
+    /** A stable instance category fits the existing integer-choice journal without UUID hashes. */
+    public static String santofactCategory(String id) {
+        return SANTOFACT_CATEGORY+"_"+java.util.UUID.fromString(id).toString().replace('-','_');
+    }
+
     private void record(String receipt, String playerName, Map<String, List<Integer>> choices, String kind) {
         if (receipt == null || receipt.isBlank()) throw new IllegalArgumentException("Missing perk-statistics event receipt");
         String event = receipt + "/" + kind;
@@ -155,6 +161,15 @@ public final class LbcPerkStatistics {
                     if (weighted) trinketIncrements.merge(playerName + "_" + suffix, share, BigInteger::add);
                     else increments.merge(playerName + "_" + suffix, 1L, Long::sum);
                     increments.merge(category + "_" + kind + "s", 1L, Long::sum);
+                    if(category.startsWith(SANTOFACT_CATEGORY+"_")) {
+                        // Each instance contributes once to both the collection summary and
+                        // the ordinary upgrade denominator. Match receipts deduplicate all three.
+                        String aggregate="0_"+SANTOFACT_CATEGORY+"_"+kind;
+                        increments.merge(aggregate,1L,Long::sum);
+                        increments.merge(playerName+"_"+aggregate,1L,Long::sum);
+                        increments.merge(SANTOFACT_CATEGORY+"_"+kind+"s",1L,Long::sum);
+                        increments.merge("levelup_"+kind+"s",1L,Long::sum);
+                    }
                 }
             }
         } catch (RuntimeException error) {
@@ -234,7 +249,8 @@ public final class LbcPerkStatistics {
             return Long.toString(count(key));
         }
         long numerator = count(suffix);
-        long denominator = count(kind.equals("pick") ? category + "_picks" : id + "_" + category + "_pick");
+        boolean artifact=category.equals(SANTOFACT_CATEGORY)||category.startsWith(SANTOFACT_CATEGORY+"_");
+        long denominator = count(kind.equals("pick") ? (artifact?"levelup":category) + "_picks" : id + "_" + category + "_pick");
         if (denominator == 0 || numerator == 0) return "0";
         return BigDecimal.valueOf(numerator).multiply(BigDecimal.valueOf(100))
                 .divide(BigDecimal.valueOf(denominator), 2, RoundingMode.DOWN).stripTrailingZeros().toPlainString();

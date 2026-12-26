@@ -106,6 +106,8 @@ public final class SantofactChecks {
         var a=baseline();NewYearDrops.grant(p,a);
         require(game.lbc().selectSantofact(f.owner,a.id())&&p.levelups[0]==0&&a.id().equals(p.santofactSlots[0]),"ordinary shared slot selects owned artifact");
         require(!game.lbc().selectSantofact(f.owner,a.id()),"one owned item cannot be equipped twice");
+        String statCategory=me.skywars2.game.gui.loadouts.LbcPerkStatistics.santofactCategory(a.id());
+        require(game.lbc().statisticsChoices(f.owner).get(statCategory).equals(List.of(1)),"accepted match snapshot includes the owned artifact identity");
         double damage=f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE),armor=f.owner.getAttributeValue(Attributes.ARMOR);
         game.lbc().apply(f.owner,false);
         require(Math.abs(f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage-.8)<1e-8,"pure-perk native damage basis");
@@ -113,10 +115,12 @@ public final class SantofactChecks {
         require(mana.baseRegen(f.owner)==15,"artifact mana regen shares ordinary resource layer");
         game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==15,"reapplying never stacks artifact resources");
         p.santofactSlots[1]=a.id();game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==15,"malformed duplicate slots do not stack");
+        require(game.lbc().statisticsChoices(f.owner).get(statCategory).equals(List.of(1)),"duplicate artifact slots cannot multiply statistics");
         game.lbc().clear(f.owner);p.santofactSlots[1]=null;p.levelups[1]=32;mana.resetResources(f.owner);
         game.lbc().apply(f.owner,false);require(mana.get(f.owner)==0&&mana.maximum(f.owner)==0&&mana.baseRegen(f.owner)==0,"Nulla remains final over artifact resource bonuses");
         game.lbc().clear(f.owner);p.levelups[1]=0;mana.resetResources(f.owner);game.config().lbcLevelups=false;
         game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==10&&Math.abs(f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage)<1e-8,"disabled ordinary upgrades disable artifacts too");
+        require(!game.lbc().statisticsChoices(f.owner).containsKey(statCategory),"disabled artifacts do not count as match choices");
         game.config().lbcLevelups=true;p.lbcLevelupSlot=0;
         require(game.lbc().select(f.owner,LbcLoadouts.Kind.LEVELUPS,8100,1)&&p.santofactSlots[0]==null,"ordinary perk overwrites artifact in the same slot");
         p.lbcLevelupSlot=0;require(game.lbc().selectSantofact(f.owner,a.id())&&p.levelups[0]==0,"artifact overwrites ordinary perk");
@@ -127,12 +131,50 @@ public final class SantofactChecks {
     }
     private static void collection(WoolBucketChecks.Fixture f) {
         var p=f.game.players().get(f.owner.getUUID());p.newYearDrops="[]";
+        var ordinary=me.skywars2.game.gui.OriginalGuiDesign.button(f.owner,"lbc",8000,0,p,f.game.config());
+        var gui=menu(f,GameMenus.Page.LBC_LEVELUPS);gui.click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        for(boolean ranked:new boolean[]{false,true}) {
+            f.game.config().ranked=ranked;gui=menu(f,GameMenus.Page.LBC_LEVELUPS);
+            var entry=gui.getGuiElement(17).getItemStack();
+            require(entry.is(net.minecraft.world.item.Items.REPEATING_COMMAND_BLOCK)
+                    &&Identifier.parse("lbc:locked_case").equals(entry.get(DataComponents.ITEM_MODEL)),"empty collection uses the ordinary green case-lock model regardless of ranked");
+            var name=entry.getHoverName();
+            require(name.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text&&text.getKey().equals("gui.locked1")
+                    &&name.getStyle().isBold()&&!name.getStyle().isItalic(),"native ordinary-case modifier supplies locked title and non-italic bold style");
+            var source=entry.get(DataComponents.LORE).lines().getFirst();
+            require(source.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text&&text.getKey().equals("skywars2.santofact.case_source")
+                    &&!source.getStyle().isItalic(),"locked collection identifies Santa as the source");
+            gui.click(17,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+            require(SguiUtils.getCurrentGui(f.owner)==gui&&p.newYearDrops.equals("[]"),"locked collection entry does not open an empty page or mutate ownership");
+        }
         for(int i=0;i<20;i++)NewYearDrops.grant(p,baseline());
-        var gui=menu(f,GameMenus.Page.SANTOFACTS);
+        gui=menu(f,GameMenus.Page.LBC_LEVELUPS);
+        var entry=gui.getGuiElement(17).getItemStack();
+        require(entry.getHoverName().getStyle().equals(ordinary.getHoverName().getStyle()),"owned collection name uses ordinary character-upgrade styling");
+        var description=entry.get(DataComponents.LORE).lines().getFirst();
+        require(description.getStyle().equals(ordinary.get(DataComponents.LORE).lines().getFirst().getStyle())
+                &&description.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                &&text.getKey().equals("skywars2.santofact.collection_description"),"owned collection has the requested description in ordinary gray non-italic lore");
+        gui.click(17,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);gui=(SimpleGui)SguiUtils.getCurrentGui(f.owner);
+        var artifact=gui.getGuiElement(0).getItemStack();
+        require(artifact.getHoverName().getStyle().equals(ordinary.getHoverName().getStyle()),"artifact title matches regular character-upgrade white non-italic name");
+        var lore=artifact.get(DataComponents.LORE).lines();
+        for(int i=0;i<3;i++)require(lore.get(i).getStyle().equals(ordinary.get(DataComponents.LORE).lines().getFirst().getStyle())
+                &&lore.get(i).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                &&text.getKey().equals("skywars2.santofact.perk_effect"),"all effects use ordinary description styling, including the negative one");
+        require(lore.size()==6&&!lore.get(3).getStyle().isItalic(),"quality follows the effects, then two real statistic rows");
+        require(lore.get(4).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents pick&&pick.getKey().equals("pick_rate")
+                &&lore.get(5).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents win&&win.getKey().equals("win_rate"),"artifact statistics are the last two authored rows");
         require(gui.getGuiElement(17)!=null&&gui.getGuiElement(26)!=null,"collection has 18 real items and next page");
         gui.click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         gui=(SimpleGui)SguiUtils.getCurrentGui(f.owner);
         require(gui.getGuiElement(0)!=null&&gui.getGuiElement(1)!=null&&gui.getGuiElement(25)!=null,"second collection page has remaining owned items and previous");
+        p.santofactSlots[0]=NewYearDrops.read(p).get(18).id();gui=menu(f,GameMenus.Page.SANTOFACTS);
+        var selected=gui.getGuiElement(0).getItemStack();
+        require(Boolean.TRUE.equals(selected.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE))
+                &&selected.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                &&text.getKey().equals("swrg.gui.select"),"equipped artifact reuses ordinary selected label and glint");
+        Arrays.fill(p.santofactSlots,null);
         f.owner.closeContainer();
     }
     private static void cases(WoolBucketChecks.Fixture f) {

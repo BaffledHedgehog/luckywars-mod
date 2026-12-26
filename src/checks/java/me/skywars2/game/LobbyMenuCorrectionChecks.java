@@ -97,8 +97,14 @@ public final class LobbyMenuCorrectionChecks {
         require(!game.debugPerks(f.owner)&&!game.menus().debugAccess(f.owner),"actual ordinary lobby chest clears stale debug bypass");
         for(int source=0;source<25;source++)if(source!=18)require(!OriginalGuiDesign.unlocked(f.owner,"swrg",3000,source,p,game.config()),"unearned ordinary kit remains locked: "+source);
         open(f,GameMenus.Page.LBC_KITS);
+        var lockedLbcLore=gui(f).getGuiElement(0).getItemStack().get(DataComponents.LORE).lines();
+        require(lockedLbcLore.get(lockedLbcLore.size()-2).getContents() instanceof TranslatableContents pick&&pick.getKey().equals("pick_rate")
+                &&lockedLbcLore.getLast().getContents() instanceof TranslatableContents win&&win.getKey().equals("win_rate"),"locked LBC items retain both real source statistic rows");
         require(!game.lbc().select(f.owner,LbcLoadouts.Kind.KITS,9000,0)&&p.lbcKit==0,"unearned LBC kit cannot be selected");
         open(f,GameMenus.Page.VANILLA_KITS);
+        var lockedSwrgLore=gui(f).getGuiElement(0).getItemStack().get(DataComponents.LORE).lines();
+        require(lockedSwrgLore.get(lockedSwrgLore.size()-2).getContents() instanceof TranslatableContents pick&&pick.getKey().equals("pick_rate")
+                &&lockedSwrgLore.getLast().getContents() instanceof TranslatableContents win&&win.getKey().equals("win_rate"),"ordinary locked case items retain both statistic rows");
         require(gui(f).getGuiElement(25)!=null&&gui(f).getGuiElement(26)!=null&&gui(f).getGuiElement(24)!=null,"first-page slot24 occupied, reset25 and next26");
         click(f,26,ClickType.MOUSE_LEFT);
         require(gui(f).getGuiElement(0)!=null&&gui(f).getGuiElement(1)==null&&gui(f).getGuiElement(26)==null,"donkey at second-page slot0, no bottom-right arrow without page3");
@@ -146,6 +152,7 @@ public final class LobbyMenuCorrectionChecks {
         click(f,0,ClickType.MOUSE_LEFT);require(p.kit==0,"donkey kit respects missing Santa-contract advancement");
         progress(f,gate,true);open(f,GameMenus.Page.VANILLA_KITS_NEXT);click(f,0,ClickType.MOUSE_LEFT);
         require(p.kit==26&&p.lbcSkill==0,"earned donkey selects an ordinary kit, not a skill");
+        require(game.lbc().statisticsChoices(f.owner).get("swrg_kit").equals(List.of(26)),"new holiday kit participates in the same native statistics family");
         f.owner.getInventory().clearContent();game.events().giveKit(f.owner);
         require(f.owner.getInventory().countItem(me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey.EGG)==1,"ordinary spawn grants one donkey egg with skills disabled");
         f.owner.getInventory().clearContent();game.config().vanillaKits=false;game.events().giveKit(f.owner);

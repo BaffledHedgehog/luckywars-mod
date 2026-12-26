@@ -82,7 +82,7 @@ public final class LbcCases {
                             trait->SantofactIcons.supported(player,trait)).withUniqueIdentity();
                     var reward=me.skywars2.game.players.NewYearDrops.Drop.artifact(artifact);
                     var token=new Token("skywars2:santofact",seed,0,"santofact",0,0,reward);
-                    icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>()).put(token,SantofactIcons.artifact(reward));
+                    icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>()).put(token,SantofactIcons.artifact(player,reward));
                     strip.add(token);
                 } else strip.add(draw(player, "swrg:gui/roll/" + root).getFirst());
             }
@@ -287,7 +287,7 @@ public final class LbcCases {
             if(token.seasonal()!=null) {
                 if(!token.family().equals("santofact") || !token.table().equals("skywars2:santofact"))
                     throw new IllegalStateException("Invalid frozen seasonal token; preserve journal");
-                cached.put(token,SantofactIcons.artifact(token.seasonal()));
+                cached.put(token,SantofactIcons.artifact(player,token.seasonal()));
                 continue;
             }
             var replay=materialize(player,token.table(),token.seed());

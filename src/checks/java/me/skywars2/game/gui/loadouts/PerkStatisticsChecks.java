@@ -39,6 +39,7 @@ public final class PerkStatisticsChecks {
         try {
             fixture = Files.createTempDirectory("lbc-perk-statistics-check-").toAbsolutePath().normalize();
             counters(fixture.resolve("counters.json"));
+            santofacts(fixture.resolve("santofacts.json"));
             weightedTrinkets(fixture.resolve("trinkets.json"));
             batchedPicks(fixture.resolve("batch.json"));
             deferredPicks(fixture.resolve("deferred.json"));
@@ -54,6 +55,26 @@ public final class PerkStatisticsChecks {
         } finally {
             if (fixture != null) cleanup(fixture);
         }
+    }
+
+    private static void santofacts(Path file) throws IOException {
+        var store=new LbcPerkStatistics(file);
+        String first=LbcPerkStatistics.santofactCategory("12345678-0000-0000-0000-000000000001");
+        String second=LbcPerkStatistics.santofactCategory("12345678-0000-0000-0000-000000000002");
+        var initial=Map.of("levelup",List.of(1,2),first,List.of(1),second,List.of(1));
+        store.recordPicks("santa-match1","OfflineSanta",initial);
+        store.recordPicks("santa-match1","OfflineSanta",initial);
+        require(store.value("OfflineSanta","pick_rate_"+first+"[0]").equals("25"),"instance selection share uses all ordinary upgrade choices");
+        require(store.value("OfflineSanta","pick_rate_santofact[0]").equals("50"),"collection sums both artifact selections");
+        require(store.value("OfflineSanta","pick_count_santofact[0]").equals("2"),"personal aggregate counts choices, not inventory or duplicate receipts");
+        store.recordWins("santa-match1","OfflineSanta",initial);
+        store.recordPicks("santa-match2","OfflineSanta",Map.of(first,List.of(1)));
+        store=new LbcPerkStatistics(file);
+        require(store.value("OfflineSanta","pick_rate_santofact[0]").equals("60"),"ordinary denominator and artifact summary survive reload");
+        require(store.value("OfflineSanta","win_rate_"+first+"[0]").equals("50"),"instance win rate belongs to its frozen match choices");
+        require(store.value("OfflineSanta","win_rate_santofact[0]").equals("66.66"),"collection win rate aggregates real wins and choices");
+        require(store.value("OfflineSanta","win_count_santofact[0]").equals("2"),"offline personal wins preserved");
+        require(store.value("OfflineSanta","pick_count_"+second+"[0]").equals("1"),"consumed/unequipped instance counters remain durable");
     }
 
     private static void diskTask(Runnable work){

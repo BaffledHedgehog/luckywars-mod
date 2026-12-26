@@ -517,10 +517,20 @@ public final class LbcLoadouts {
             if (entry != null && allowed(player, entry)) levelups.add(entry.id);
         }
         choices.put("levelup", List.copyOf(levelups));
+        if(config.lbcLevelups&&java.util.Arrays.stream(profile.santofactSlots,0,
+                Math.clamp(config.lbcLevelupLimit,0,profile.santofactSlots.length)).anyMatch(java.util.Objects::nonNull)) {
+            var owned=me.skywars2.game.players.NewYearDrops.read(profile).stream()
+                    .filter(drop->me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(drop.kind()))
+                    .map(me.skywars2.game.players.NewYearDrops.Drop::id).collect(java.util.stream.Collectors.toSet());
+            for(int n=0;n<Math.min(config.lbcLevelupLimit,profile.santofactSlots.length);n++) {
+                String id=profile.santofactSlots[n];
+                if(id!=null&&owned.contains(id))choices.put(LbcPerkStatistics.santofactCategory(id),List.of(1));
+            }
+        }
         if (config.lbcChallenges && profile.lbcChallengeKit == 1 && challengeRewardAvailable(player))
             choices.put("x_kit", List.of(1));
         if (profile.lbcChallenge == 1) choices.put("challenge", List.of(1));
-        if (config.vanillaKits && profile.kit > 0 && profile.kit <= 25 && profile.kit != 19
+        if (config.vanillaKits && profile.kit > 0 && profile.kit <= VanillaKitSelections.MAX && profile.kit != 19
                 && OriginalGuiDesign.unlocked(player, "swrg", 3000, profile.kit - 1, profile, config))
             choices.put("swrg_kit", List.of(profile.kit));
         if (config.vanillaSkills && profile.skill > 0 && profile.skill <= 13

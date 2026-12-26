@@ -20,6 +20,26 @@ public final class SantofactGenerationChecks {
                 || maximum.effects().get(2).coefficient()!=0)throw new AssertionError("Maximum anchors");
         var attack=Santofact.traits().stream().filter(t->t.key().equals("attack_damage")).findFirst().orElseThrow();
         if(attack.base()!=.8)throw new AssertionError("Single-perk basis not used");
-        System.out.println("Santofact frozen traits, all quality boundaries and deterministic generation PASS");
+        for(double q:new double[]{0,1e-8,1,1000}) {
+            var edge=Santofact.generate(new Random(5){@Override public double nextDouble(){return Math.nextDown(1.0);}},q,t->true);
+            if(!Double.isFinite(edge.effects().get(0).coefficient()))throw new AssertionError("Penalty RNG edge generated NaN");
+        }
+        int count=20000,upperHalf=0,strong=0;double totalQuality=0,totalPenalty=0,totalFraction=0;
+        var random=new Random(26122026);
+        for(int n=0;n<count;n++) {
+            var a=Santofact.drop(random,t->true);totalQuality+=a.quality();
+            var bad=a.effects().get(2);double utility=(a.effects().get(0).trait().utility()+a.effects().get(1).trait().utility())/2;
+            double maximumPenalty=Math.max(0,2-SantofactMath.requiredStrength(a.quality(),utility)/2);
+            double fraction=bad.coefficient()/maximumPenalty;
+            totalPenalty+=bad.coefficient();totalFraction+=fraction;
+            if(fraction>=.5)upperHalf++;if(bad.coefficient()>=1)strong++;
+        }
+        double mean=totalQuality/count,penaltyFraction=totalFraction/count;
+        if(mean<8.5||mean>12.5||penaltyFraction<.73||penaltyFraction>.77||upperHalf<count*.85)
+            throw new AssertionError("Drop balance: mean="+mean+", penaltyFraction="+penaltyFraction+", upperHalf="+upperHalf);
+        System.out.println("Santofact frozen traits, quality boundaries and penalty-edge generation PASS");
+        System.out.println("{\"samples\":"+count+",\"meanQuality\":"+mean+",\"meanPenalty\":"+totalPenalty/count
+                +",\"meanFeasiblePenaltyFraction\":"+penaltyFraction+",\"upperHalfPenaltyShare\":"+(upperHalf/(double)count)
+                +",\"atLeastBaselinePenaltyShare\":"+(strong/(double)count)+"}");
     }
 }

@@ -18,18 +18,22 @@ public final class SantofactMathChecks {
             near(SantofactMath.quality(t/2,t/2,0,1),q);
             require(SantofactMath.chance(q,q)<=.8,"No over-80% chance");
         }
-        int low=0,high=0;
-        for(int i=0;i<10000;i++) {
-            double q=SantofactMath.drawQuality((i+.5)/10000);
-            if(q<1)low++;if(q>=999)high++;
+        int samples=1000000,low=0,high=0;double sum=0,previous=-1;
+        for(int i=0;i<samples;i++) {
+            double q=SantofactMath.drawQuality((i+.5)/samples);
+            require(q>=previous&&q>=0&&q<1000,"Bounded monotone drop distribution");
+            previous=q;sum+=q;if(q<1)low++;if(q>=100)high++;
         }
-        require(low>900 && high<5,"Inverse-quality distribution");
+        double expectedMean=2*(1002.0/1000*Math.log(501)-1);
+        require(Math.abs(sum/samples-expectedMean)<.00001&&expectedMean>10&&expectedMean<11,"New-drop mean must remain near10");
+        require(low>samples*.3&&high<samples*.02,"High-quality Santa drops are rare");
+        require(SantofactMath.drawQuality(Math.nextDown(1.0))<=1000,"Upper RNG edge stays bounded");
         rejects(()->SantofactMath.chance(Double.NaN,1));
         rejects(()->SantofactMath.quality(3,1,1,1));
         rejects(()->SantofactMath.requiredStrength(1000,.1));
         near(SantofactMath.target(0,2),1);
         near(SantofactMath.target(700,10),1000);
-        System.out.println("Santofact numeric boundaries, inverse curve and upgrade odds PASS");
+        System.out.println("Santofact numeric boundaries, near10 drop mean and unchanged upgrade odds PASS; mean="+sum/samples);
     }
     private static void near(double a,double b){require(Math.abs(a-b)<1e-8,"Expected "+b+", got "+a);}
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}

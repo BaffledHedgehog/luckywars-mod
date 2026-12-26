@@ -90,7 +90,7 @@ final class NewDropGuiChecks {
         var firstIcon=contents(first).filter(c->c.getStyle().getClickEvent() instanceof ClickEvent.Custom click
                 &&click.id().getPath().endsWith("/pick/0")).findFirst().orElseThrow();
         require(firstIcon.getStyle().getHoverEvent() instanceof HoverEvent.ShowText hover
-                &&hover.value().getString().lines().count()==5,"owned artifact hover contains name, quality and all three bonuses");
+                &&hover.value().getString().lines().count()==7,"owned artifact hover contains name, quality, all three bonuses and both real statistic rows");
         click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==4,"click adds green source border and enables all four right icons");
         export(f,"selected");
         click(f,"target",3);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,

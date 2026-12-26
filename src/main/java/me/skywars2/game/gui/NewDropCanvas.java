@@ -38,8 +38,8 @@ public final class NewDropCanvas {
                 .append(glyph(0xE100+form).withStyle(style->style.withColor(color)))
                 .append(gap(21-ADVANCES[form]));
     }
-    public static MutableComponent artifact(NewYearDrops.Drop drop,boolean selected,Identifier id) {
-        var stack=SantofactIcons.artifact(drop);
+    public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id) {
+        var stack=SantofactIcons.artifact(player,drop);
         var hint=stack.getHoverName().copy().withStyle(style->style.withItalic(false));
         for(var line:stack.get(DataComponents.LORE).lines())hint.append("\n").append(line);
         int form=FORMS.indexOf(drop.artifact().form());

@@ -163,7 +163,10 @@ public final class OriginalGuiDesign {
             if (entry.get("slot").getAsInt() != slot) continue;
             if (profile != null && config != null) {
                 ItemStack locked = lockedButton(player, namespace, pageId, entry, profile, config);
-                if (locked != null) return locked;
+                if (locked != null) {
+                    appendLockedPerkStatistics(locked,entry,player,profile,config);
+                    return locked;
+                }
             }
             for (JsonElement sourceElement : requiredArray(entry, "sources", "page " + pageId + " slot " + slot)) {
                 JsonObject source = sourceElement.getAsJsonObject();
@@ -536,11 +539,18 @@ public final class OriginalGuiDesign {
         if (id.getNamespace().equals("swrg") && path.matches("gui/page/(3000|4000)/\\d+")) {
             category = path.startsWith("gui/page/3000/") ? "swrg_kit" : "swrg_skill";
             index = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
-            if (category.equals("swrg_kit") ? index >= 24 || index == 18 : index >= 13) return;
+            if (category.equals("swrg_kit") ? index >= me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX || index == 18 : index >= 13) return;
+        } else if(id.getNamespace().equals("swrg")&&path.equals("gui/page/3000/christmas_donkey")) {
+            category="swrg_kit";index=25;
         } else if (id.getNamespace().equals("lbc") && path.equals("gui/page/12000/0")) {
             category = "challenge";
             index = 0;
         } else return;
+        appendPerkStatistics(stack,player,category,index);
+    }
+
+    /** Shared authored gold-label/yellow-value rows, including procedural upgrade instances. */
+    public static void appendPerkStatistics(ItemStack stack,ServerPlayer player,String category,int index) {
         var lore = stack.get(DataComponents.LORE);
         var lines = new ArrayList<Component>(lore == null ? List.of() : lore.lines());
         for (String kind : List.of("pick", "win")) {
@@ -548,13 +558,54 @@ public final class OriginalGuiDesign {
                     kind + "_rate_" + category + "[" + index + "]");
             String count = LbcPerkStatistics.value(player.level().getServer(), player.getName().getString(),
                     kind + "_count_" + category + "[" + index + "]");
-            lines.add(Component.translatable(kind + "_rate").withStyle(net.minecraft.ChatFormatting.GOLD)
+            lines.add(Component.translatable(kind.equals("pick")?"pick_rate":"win_rate").withStyle(net.minecraft.ChatFormatting.GOLD)
                     .append(Component.literal(rate).withStyle(net.minecraft.ChatFormatting.YELLOW))
-                    .append(Component.translatable(kind + "_count").withStyle(net.minecraft.ChatFormatting.GOLD))
+                    .append(Component.translatable(kind.equals("pick")?"pick_count":"win_count").withStyle(net.minecraft.ChatFormatting.GOLD))
                     .append(Component.literal(count).withStyle(net.minecraft.ChatFormatting.YELLOW))
                     .withStyle(style -> style.withItalic(false)));
         }
         stack.set(DataComponents.LORE, new ItemLore(lines));
+    }
+
+    private static boolean perkStatisticTerm(JsonElement value) {
+        if(value.isJsonArray()) {
+            for(var child:value.getAsJsonArray())if(perkStatisticTerm(child))return true;
+        } else if(value.isJsonObject()) {
+            var object=value.getAsJsonObject();
+            if(object.has("storage")&&object.get("storage").getAsString().equals("stats:stats")&&object.has("nbt")) {
+                String path=object.get("nbt").getAsString();
+                if(path.startsWith("pick_")||path.startsWith("win_"))return true;
+            }
+            for(var child:object.entrySet())if(perkStatisticTerm(child.getValue()))return true;
+        }
+        return false;
+    }
+
+    /** Read only the original statistic expressions; never roll an unlocked loot item for a lock. */
+    private static void appendLockedPerkStatistics(ItemStack stack,JsonObject entry,ServerPlayer player,
+                                                  PlayerStore.Profile profile,GameConfig config) {
+        for(var element:requiredArray(entry,"sources","locked perk statistics")) {
+            var source=element.getAsJsonObject();
+            if(!source.has("sourceLootTable"))continue;
+            var id=Identifier.parse(source.get("sourceLootTable").getAsString());
+            var binding=sourceBindings.get(id.toString());
+            if(binding!=null&&binding.has("lore")) {
+                var additions=new ArrayList<Component>();var values=new RuntimeValues(profile,config,player);
+                for(var lineElement:binding.getAsJsonArray("lore")) {
+                    var line=lineElement.getAsJsonObject();
+                    if(perkStatisticTerm(line.get("terms"))&&matchesCondition(line.get("condition"),values))
+                        additions.add(expression(line.getAsJsonArray("terms"),"locked perk statistics "+id,values));
+                }
+                if(!additions.isEmpty()) {
+                    var lore=stack.get(DataComponents.LORE);
+                    var lines=new ArrayList<Component>(lore==null?List.of():lore.lines());
+                    lines.addAll(additions);stack.set(DataComponents.LORE,new ItemLore(lines));return;
+                }
+            }
+            var before=stack.get(DataComponents.LORE);
+            appendMissingPerkStatistics(stack,id,player);
+            if(!java.util.Objects.equals(before,stack.get(DataComponents.LORE)))return;
+        }
     }
 
     private static void applySourceText(ItemStack stack, Identifier tableId, ServerPlayer player,

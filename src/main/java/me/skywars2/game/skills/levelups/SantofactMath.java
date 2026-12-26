@@ -24,11 +24,12 @@ public final class SantofactMath {
         return .8 * ((input + 1) / (target + 1));
     }
 
-    /** Inverse-CDF draw: bounded constant work, density proportional to 1/(Q+1). */
+    /** Truncated inverse-square density 1/(Q+2)^2 on [0,1000], mean about10.46. */
     public static double drawQuality(double uniform) {
         if (!Double.isFinite(uniform) || uniform < 0 || uniform >= 1)
             throw new IllegalArgumentException("Invalid random sample");
-        return Math.expm1(uniform * Math.log(1001));
+        double probability=uniform*(1000.0/1002.0);
+        return 2*probability/(1-probability);
     }
 
     public static double requiredStrength(double quality, double usefulness) {

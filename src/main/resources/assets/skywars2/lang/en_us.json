@@ -107,5 +107,8 @@
   "skywars2.case.new_year_drop_request": "New Year Drop Request",
   "skywars2.upgrader.inventory": "Your artifacts",
   "skywars2.upgrader.upgrades": "Upgrade",
-  "skywars2.upgrader.inventory_page": "Artifacts: %s\u2013%s of %s"
+  "skywars2.upgrader.inventory_page": "Artifacts: %s\u2013%s of %s",
+  "skywars2.santofact.collection_description": "Contains special New Year artifacts",
+  "skywars2.santofact.case_source": "Drops from Santa's Crate",
+  "skywars2.santofact.perk_effect": "> %s: %s"
 }

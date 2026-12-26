@@ -83,7 +83,10 @@ public record Santofact(String id, int version, String form, int color,
         Trait bad = negative.get(random.nextInt(negative.size()));
         double utility = (pair.first().utility() + pair.second().utility()) / 2;
         double strength = SantofactMath.requiredStrength(quality, utility);
-        double penalty = random.nextDouble() * Math.max(0, 2 - strength / 2);
+        // Bias toward the largest penalty compatible with the exact requested quality.
+        // Cap the cube root below1: rounding it to1 at Q=0 would produce a0/0 split.
+        double penaltyFraction=Math.min(Math.nextDown(1.0),Math.cbrt(random.nextDouble()));
+        double penalty = penaltyFraction * Math.max(0, 2 - strength / 2);
         double totalGood = 2 * strength / (2 - penalty);
         double low = Math.max(0, totalGood - 2), high = Math.min(2, totalGood);
         double first = low + random.nextDouble() * Math.max(0, high - low);
