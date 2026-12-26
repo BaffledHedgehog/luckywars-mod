@@ -208,6 +208,8 @@ def main():
                     "..#kk...kk#.....", "..#kk...kk#.....", "...#kkkkk#......", "....##kk#.......",
                     ".....#kk#.......", ".....#kk###.....", ".....#kkkk#.....", ".....#kk###.....",
                     ".....#kk#.......", ".....####.......", "................", "................"]
+        # cosmetics.png / lbc:cosmetics belongs to the hub tab, independently of
+        # cosmetics_x<n> shop keys. Never retire or redirect the tab as a key alias.
         key_colors = {"classic": (244,206,75,255), "kits": (71,213,220,255), "skills": (214,226,235,255),
                       "cosmetics": (166,110,239,255), "north": (232,76,77,255)}
         for kind, color in key_colors.items():
