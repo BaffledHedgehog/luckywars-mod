@@ -59,7 +59,16 @@ public final class NameFrames {
             var values=new HashMap<Integer,Integer>();data.entrySet().forEach(e->values.put(e.getKey().codePointAt(0),e.getValue().getAsInt()));return Map.copyOf(values);
         }catch(java.io.IOException error){throw new IllegalStateException("Missing nickname glyph metrics",error);}
     }
-    public static Component title(int id){if(id<1||id>34)throw new IllegalArgumentException("Unknown frame");return Component.translatable(KEYS[id-1]);}
+    public static Component title(int id){
+        if(id<1||id>34)throw new IllegalArgumentException("Unknown frame");
+        // The menu applies rarity color to the parent. Keep every letter on its own child.
+        if(id==33)return Component.empty()
+                .append(Component.translatableWithFallback("skywars2.name_frame.33.letter.1","L").withColor(0xff5555))
+                .append(Component.translatableWithFallback("skywars2.name_frame.33.letter.2","G").withColor(0xffff55))
+                .append(Component.translatableWithFallback("skywars2.name_frame.33.letter.3","B").withColor(0x55ff55))
+                .append(Component.translatableWithFallback("skywars2.name_frame.33.letter.4","T").withColor(0xff69b4));
+        return Component.translatable(KEYS[id-1]);
+    }
     public static int selected(PlayerStore.Profile p){return p.nameFrame>=1&&p.nameFrame<=34&&NewYearDrops.count(p,NewYearDrops.frameKind(p.nameFrame))>0?p.nameFrame:0;}
     public static int width(String name,boolean bold){return name.codePoints().map(c->WIDTHS.getOrDefault(c,6)+(bold?1:0)).sum();}
     private static MutableComponent glyph(int code){return Component.literal(String.valueOf((char)code)).setStyle(FONT);}

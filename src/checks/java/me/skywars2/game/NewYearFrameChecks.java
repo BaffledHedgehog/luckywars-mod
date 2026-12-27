@@ -96,6 +96,9 @@ public final class NewYearFrameChecks {
         require(gui(f).getGuiElement(17)!=null&&gui(f).getGuiElement(26)!=null,"first18 frames and next arrow");
         gui(f).click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         require(gui(f).getGuiElement(15)!=null&&gui(f).getGuiElement(16)==null&&gui(f).getGuiElement(26)==null,"last16 frames, no empty cells or next arrow");
+        var title33=gui(f).getGuiElement(14).getItemStack().get(DataComponents.CUSTOM_NAME);
+        require(title33.getSiblings().stream().map(c->c.getStyle().getColor().getValue()).toList()
+                .equals(List.of(0xff5555,0xffff55,0x55ff55,0xff69b4)),"frame 33 preserves four letter colors under legendary styling");
         gui(f).click(15,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);require(p.nameFrame==34,"actual selection of final legendary frame");
         var capture=me.skywars2.game.gui.builds.GameBuilds.class.getDeclaredMethod("capture",net.minecraft.server.level.ServerPlayer.class,String.class);
         capture.setAccessible(true);var build=(me.skywars2.game.gui.builds.GameBuilds.Build)capture.invoke(game.menus().builds(),f.owner,"frame");

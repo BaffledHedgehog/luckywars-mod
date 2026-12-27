@@ -13,10 +13,10 @@ RU_NAMES=['Белая','Оранжевая','Пурпурная','Голубая
           'Светло-серая','Бирюзовая','Фиолетовая','Синяя','Коричневая','Зелёная','Красная','Чёрная',
           'Лёд','Снежинка','Сосульки','Льдинки','Ёлочная','Подарочная','Леденцовая','Звёздная','Северная','Метель',
           'Полярная ночь','Северное сияние','Хрустальная','Праздничная гирлянда','Зимний венок',
-          'Вихрь','Радуга','Движуха!']
+          'Вихрь','ЛГБТ','Движуха!']
 EN_NAMES=['White','Orange','Magenta','Light Blue','Yellow','Lime','Pink','Gray','Light Gray','Cyan','Purple','Blue','Brown','Green','Red','Black',
           'Ice','Snowflake','Icicles','Ice Chips','Fir','Gift Ribbon','Candy Cane','Starlight','Northern','Blizzard',
-          'Polar Night','Northern Lights','Crystal','Festive Garland','Winter Wreath','Whirlwind','Rainbow','Overdrive!']
+          'Polar Night','Northern Lights','Crystal','Festive Garland','Winter Wreath','Whirlwind','LGBT','Overdrive!']
 
 
 def rgba(color):return ((color>>16)&255,(color>>8)&255,color&255,255)
@@ -97,6 +97,8 @@ def build(pack):
         ru[f"skywars2.name_frame.{i:02d}.name"]=r + (" именная рамка" if i<=16 else "")
         en[f"skywars2.name_frame.{i:02d}.name"]=e + (" Name Frame" if i<=16 else "")
     for locale,values in [('ru_ru',ru),('en_us',en)]:
+        for i,letter in enumerate(values["skywars2.name_frame.33.name"],1):
+            values[f"skywars2.name_frame.33.letter.{i}"]=letter
         write(OVERLAY/f'assets/minecraft/lang/{locale}.json',values)
         merge_language(pack/f'assets/minecraft/lang/{locale}.json',values)
         merge_language(ROOT/f'src/main/resources/assets/skywars2/lang/{locale}.json',values)
