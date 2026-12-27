@@ -69,16 +69,48 @@ def split_sheet(sheet):
         return [image.crop((i * width, 0, (i + 1) * width, image.height)) for i in range(COUNT)]
 
 
-def metal_cap(original, right, *, legacy=False):
-    # The inventory atlas and the dialog font both read these pixels directly.
-    # Preserve the nearly transparent advance marker as well as the silhouette.
-    cap = original.copy()
-    base = cap.getpixel((10 if right else 5, 4))[:3]
+# Source dye -> lit metal, shaded metal, specular reflection. Each colour has
+# its own hue shift. A uniform white wash makes the dyes look alike in the GUI.
+METAL_PALETTES = {
+    0xF9FFFE: (0xE9F5FF, 0xA7BBD7, 0xFFFFFF),  # white
+    0xF9801D: (0xFF9422, 0xD64108, 0xFFF297),  # orange
+    0xC74EBD: (0xF352DF, 0xA2169D, 0xFFCDF5),  # magenta
+    0x3AB3DA: (0x47DFFF, 0x1879D7, 0xDBFFFF),  # light blue
+    0xFED83D: (0xFFE629, 0xE79308, 0xFFFFBD),  # yellow
+    0x80C71F: (0xA3F827, 0x4C9A08, 0xEDFFA0),  # lime
+    0xF38BAA: (0xFF8DAE, 0xDC396D, 0xFFE8DA),  # pink
+    0x474F52: (0x8995A2, 0x3B4152, 0xDEE9F7),  # gray
+    0x9D9D97: (0xC4CAD1, 0x778195, 0xFCFCF7),  # light gray
+    0x169C9C: (0x1FE0CB, 0x077C91, 0xA8FFF3),  # cyan
+    0x8932B8: (0xB858FF, 0x6415B1, 0xF1C7FF),  # purple
+    0x3C44AA: (0x507DFF, 0x2528AB, 0xB5D9FF),  # blue
+    0x835432: (0xBA7540, 0x6B3426, 0xFFCE8D),  # brown
+    0x5E7C16: (0x43CC45, 0x097139, 0xACFF92),  # green
+    0xB02E26: (0xFF4135, 0xAF0A28, 0xFFB991),  # red
+    0x1D1D21: (0x292F3D, 0x080911, 0x8FA0B9),  # black
+}
+
+
+def previous_palette(base):
+    """Reconstruct released PNGs for byte-exact migration checks only."""
     light = tuple(round(v * .70 + 255 * .30) for v in base)
     if min(base) > 230:  # Leave a visible highlight even on the white frame.
         light = tuple(round(v * .84) for v in base)
     shadow = tuple(round(v * .60) for v in base)
     highlight = tuple(round(v * .24 + 255 * .76) for v in base)
+    return light, shadow, highlight
+
+
+def metal_cap(original, right, *, legacy=False, previous=False):
+    # The inventory atlas and the dialog font both read these pixels directly.
+    # Preserve the nearly transparent advance marker as well as the silhouette.
+    cap = original.copy()
+    base = cap.getpixel((10 if right else 5, 4))[:3]
+    if legacy or previous:
+        light, shadow, highlight = previous_palette(base)
+    else:
+        colors = METAL_PALETTES[int.from_bytes(bytes(base), "big")]
+        light, shadow, highlight = (tuple(color.to_bytes(3, "big")) for color in colors)
     for y in range(4, 17):
         for x in range(cap.width):
             if original.getpixel((x, y))[3] != 255:
@@ -142,6 +174,14 @@ def png_bytes(image):
     stream = io.BytesIO()
     image.save(stream, format="PNG")
     return stream.getvalue()
+
+
+def common_part(stock_parts, i, part, *, previous=False):
+    if part == 1:
+        left = metal_cap(stock_parts[0][i], False, previous=previous)
+        right = metal_cap(stock_parts[2][i], True, previous=previous)
+        return metal_middle(i, left, right)
+    return metal_cap(stock_parts[part][i], part == 2, previous=previous)
 
 
 def remove_old_sheets(pack, sheets):
@@ -215,13 +255,10 @@ def sync(pack):
                     else:
                         tiles[i].save(stream, format="PNG")
             if i < 16:
-                previous = [png_bytes(originals[i])]
-                if part == 1:
-                    stock = metal_middle(i, metal_cap(stock_parts[0][i], False),
-                                         metal_cap(stock_parts[2][i], True))
-                else:
+                previous = [png_bytes(originals[i]), png_bytes(common_part(stock_parts, i, part, previous=True))]
+                if part != 1:
                     previous.append(png_bytes(metal_cap(originals[i], part == 2, legacy=True)))
-                    stock = metal_cap(originals[i], part == 2)
+                stock = common_part(stock_parts, i, part)
                 if name not in legacy and target.read_bytes() in previous:
                     write_changed(target, png_bytes(stock))
             elif i >= 31:
