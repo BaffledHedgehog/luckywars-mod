@@ -464,8 +464,7 @@ public final class NewDropUpgrader {
         }
         var frame=NewDropRoulette.frame(pending);
         var body=board(player,viewer,viewer.visible().size(),frame,true);
-        body.set(1,new PlainMessage(Component.translatable("skywars2.upgrader.spinning").withStyle(ChatFormatting.AQUA)
-                .append("\n").append(rouletteCaption(pending.inputQuality(),pending.targetQuality()).contents()),NewDropCanvas.WIDTH));
+        body.set(1,rouletteCaption(pending.inputQuality(),pending.targetQuality()));
         player.openDialog(Holder.direct(new NoticeDialog(common(body),close(viewer))));
         NewDropAudio.spin(player,pending);
         renderedFrames.put(player,frame);

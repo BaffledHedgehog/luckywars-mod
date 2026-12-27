@@ -326,6 +326,10 @@ public final class SantofactChecks {
         require(pending.version()==2&&NewDropRoulette.duration(pending.version())==100,"new wheel has five-second timeline");
         require(cues(f.client,"spin")==ticks+1&&cues(f.client,"spin_tick")==0,"committed wheel starts one private track without legacy clicks");
         require(wheel(nativeDialog(f)).equals(NewDropRoulette.frame(pending)),"real animation packet carries initial frame");
+        var caption=((net.minecraft.server.dialog.body.PlainMessage)nativeDialog(f).common().body().get(1)).contents();
+        require(caption.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+                &&tr.getKey().equals("skywars2.upgrader.roulette_chance")&&caption.getSiblings().isEmpty(),
+                "spinning wheel shows only the success chance");
         NewDropGuiChecks.export(f,"spinning");
         require(NewDropGuiChecks.actions(nativeDialog(f)).noneMatch(id->id.getPath().contains("/pick/")||id.getPath().contains("/target/")||id.getPath().contains("/roll/")),"committed canvas disables all input/target/roll actions");
         int previous=0,previousDelta=360;
