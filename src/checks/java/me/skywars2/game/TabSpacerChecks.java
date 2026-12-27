@@ -47,7 +47,9 @@ public final class TabSpacerChecks {
                 require(rowsPerColumn%2==0,"even column height at population "+n);
                 for(int i=0;i<sorted.size();i++){
                     var row=sorted.get(i);boolean real=people.contains(row.profileId());
-                    if(real)require((i%rowsPerColumn)%2==0,"real names occupy alternating rows in every column");
+                    if(i%rowsPerColumn==0)require(!real,"each column starts with an empty row at population "+n);
+                    if(real)require((i%rowsPerColumn)%2==1 && row.profileId().equals(population.get(i/2).getUUID()),
+                            "one leading gap per player, preserving roster order at population "+n);
                     else require(row.listed()&&row.gameMode()==GameType.SPECTATOR&&row.latency()<0
                             &&row.displayName()!=null&&row.displayName().getString().isEmpty()&&!row.showHat(),"empty spectator rows suppress scores and use hidden unknown-ping sprite");
                 }

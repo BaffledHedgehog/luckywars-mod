@@ -51,10 +51,11 @@ public final class TabSpacers {
             var nextSpacers=new ArrayList<UUID>();var nextRows=new ArrayList<Entry>();
             if(count>0){
                 int slot=0,index=0;
+                // Leading gaps also clear the top of each column without spending extra TAB slots.
                 for(var p:players){
-                    nextRows.add(player(p,total-slot++));
                     UUID id=spacer(index++);nextSpacers.add(id);
                     nextRows.add(new Entry(id,new GameProfile(id," "),true,-1,GameType.SPECTATOR,Component.empty(),false,total-slot++,null));
+                    nextRows.add(player(p,total-slot++));
                 }
                 // Padding keeps every column even (e.g. eleven people need 24 rows).
                 while(index<count){
