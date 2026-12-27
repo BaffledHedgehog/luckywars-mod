@@ -1,0 +1,174 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/01_common_start",
+      "sprite": "skywars2:item/name_frame_01"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/02_common_start",
+      "sprite": "skywars2:item/name_frame_02"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/03_common_start",
+      "sprite": "skywars2:item/name_frame_03"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/04_common_start",
+      "sprite": "skywars2:item/name_frame_04"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/05_common_start",
+      "sprite": "skywars2:item/name_frame_05"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/06_common_start",
+      "sprite": "skywars2:item/name_frame_06"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/07_common_start",
+      "sprite": "skywars2:item/name_frame_07"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/08_common_start",
+      "sprite": "skywars2:item/name_frame_08"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/09_common_start",
+      "sprite": "skywars2:item/name_frame_09"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/10_common_start",
+      "sprite": "skywars2:item/name_frame_10"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/11_common_start",
+      "sprite": "skywars2:item/name_frame_11"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/12_common_start",
+      "sprite": "skywars2:item/name_frame_12"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/13_common_start",
+      "sprite": "skywars2:item/name_frame_13"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/14_common_start",
+      "sprite": "skywars2:item/name_frame_14"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/15_common_start",
+      "sprite": "skywars2:item/name_frame_15"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/16_common_start",
+      "sprite": "skywars2:item/name_frame_16"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/17_rare_start",
+      "sprite": "skywars2:item/name_frame_17"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/18_rare_start",
+      "sprite": "skywars2:item/name_frame_18"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/19_rare_start",
+      "sprite": "skywars2:item/name_frame_19"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/20_rare_start",
+      "sprite": "skywars2:item/name_frame_20"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/21_rare_start",
+      "sprite": "skywars2:item/name_frame_21"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/22_rare_start",
+      "sprite": "skywars2:item/name_frame_22"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/23_rare_start",
+      "sprite": "skywars2:item/name_frame_23"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/24_rare_start",
+      "sprite": "skywars2:item/name_frame_24"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/25_rare_start",
+      "sprite": "skywars2:item/name_frame_25"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/26_rare_start",
+      "sprite": "skywars2:item/name_frame_26"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/27_epic_start",
+      "sprite": "skywars2:item/name_frame_27"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/28_epic_start",
+      "sprite": "skywars2:item/name_frame_28"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/29_epic_start",
+      "sprite": "skywars2:item/name_frame_29"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/30_epic_start",
+      "sprite": "skywars2:item/name_frame_30"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/31_epic_start",
+      "sprite": "skywars2:item/name_frame_31"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/32_legendary_start",
+      "sprite": "skywars2:item/name_frame_32"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/33_legendary_start",
+      "sprite": "skywars2:item/name_frame_33"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/34_legendary_start",
+      "sprite": "skywars2:item/name_frame_34"
+    }
+  ]
+}

@@ -25,6 +25,29 @@ def part_name(number, part):
     return f"name_frames/{number:02}_{rarity}_{part}.png"
 
 
+def start_texture(number):
+    return "skywars2:font/" + part_name(number, "start")[:-4]
+
+
+def frame_sprites():
+    # Keep model IDs stable. The item atlas and the bitmap font read the same PNG.
+    return [dict(type="minecraft:single", resource=start_texture(i),
+                 sprite=f"skywars2:item/name_frame_{i:02}") for i in range(1, COUNT + 1)]
+
+
+def sync_frame_sprites(pack):
+    target = pack / "assets/minecraft/atlases/items.json"
+    atlas = json.loads(target.read_bytes()) if target.exists() else {"sources": []}
+    sources = atlas["sources"]
+    for entry in frame_sprites():
+        if entry in sources:
+            continue
+        if any(s.get("sprite") == entry["sprite"] for s in sources):
+            raise ValueError(f"Conflicting item sprite in {target}: {entry['sprite']}")
+        sources.append(entry)
+    write_changed(target, (json.dumps(atlas, indent=2, ensure_ascii=True) + "\n").encode("utf-8"))
+
+
 def write_changed(path, data):
     if path.exists() and path.read_bytes() == data:
         return
@@ -151,6 +174,7 @@ def sync(pack):
     include = f"const int FrameWidths[{COUNT}] = int[{COUNT}]({values});\n"
     include += "const int FrameFinishes[16] = int[16](" + ", ".join(map(str, finishes)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
+    sync_frame_sprites(pack)
     remove_old_sheets(pack, sheets)
     print(f"{len(frames)} frame parts, {len(spaces)} spacing values in {pack}")
 

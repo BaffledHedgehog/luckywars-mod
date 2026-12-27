@@ -29,7 +29,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_01.png",
+      "file": "skywars2:font/name_frames/01_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -38,7 +38,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_02.png",
+      "file": "skywars2:font/name_frames/02_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -47,7 +47,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_03.png",
+      "file": "skywars2:font/name_frames/03_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -56,7 +56,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_04.png",
+      "file": "skywars2:font/name_frames/04_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -65,7 +65,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_05.png",
+      "file": "skywars2:font/name_frames/05_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -74,7 +74,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_06.png",
+      "file": "skywars2:font/name_frames/06_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -83,7 +83,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_07.png",
+      "file": "skywars2:font/name_frames/07_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -92,7 +92,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_08.png",
+      "file": "skywars2:font/name_frames/08_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -101,7 +101,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_09.png",
+      "file": "skywars2:font/name_frames/09_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -110,7 +110,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_10.png",
+      "file": "skywars2:font/name_frames/10_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -119,7 +119,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_11.png",
+      "file": "skywars2:font/name_frames/11_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -128,7 +128,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_12.png",
+      "file": "skywars2:font/name_frames/12_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -137,7 +137,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_13.png",
+      "file": "skywars2:font/name_frames/13_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -146,7 +146,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_14.png",
+      "file": "skywars2:font/name_frames/14_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -155,7 +155,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_15.png",
+      "file": "skywars2:font/name_frames/15_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -164,7 +164,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_16.png",
+      "file": "skywars2:font/name_frames/16_common_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -173,7 +173,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_17.png",
+      "file": "skywars2:font/name_frames/17_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -182,7 +182,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_18.png",
+      "file": "skywars2:font/name_frames/18_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -191,7 +191,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_19.png",
+      "file": "skywars2:font/name_frames/19_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -200,7 +200,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_20.png",
+      "file": "skywars2:font/name_frames/20_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -209,7 +209,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_21.png",
+      "file": "skywars2:font/name_frames/21_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -218,7 +218,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_22.png",
+      "file": "skywars2:font/name_frames/22_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -227,7 +227,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_23.png",
+      "file": "skywars2:font/name_frames/23_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -236,7 +236,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_24.png",
+      "file": "skywars2:font/name_frames/24_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -245,7 +245,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_25.png",
+      "file": "skywars2:font/name_frames/25_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -254,7 +254,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_26.png",
+      "file": "skywars2:font/name_frames/26_rare_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -263,7 +263,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_27.png",
+      "file": "skywars2:font/name_frames/27_epic_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -272,7 +272,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_28.png",
+      "file": "skywars2:font/name_frames/28_epic_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -281,7 +281,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_29.png",
+      "file": "skywars2:font/name_frames/29_epic_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -290,7 +290,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_30.png",
+      "file": "skywars2:font/name_frames/30_epic_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -299,7 +299,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_31.png",
+      "file": "skywars2:font/name_frames/31_epic_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -308,7 +308,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_32.png",
+      "file": "skywars2:font/name_frames/32_legendary_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -317,7 +317,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_33.png",
+      "file": "skywars2:font/name_frames/33_legendary_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [
@@ -326,7 +326,7 @@
     },
     {
       "type": "bitmap",
-      "file": "skywars2:item/name_frame_34.png",
+      "file": "skywars2:font/name_frames/34_legendary_start.png",
       "height": 16,
       "ascent": 13,
       "chars": [

@@ -3,12 +3,13 @@ from pathlib import Path
 import argparse
 import json
 from PIL import Image
+from sync_name_frame_parts import COUNT, start_texture
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "resourcepack_template/updates/new_drop_grid_2026_12_27/assets"
 FORMS = ("rhombus", "cube", "sphere", "rod")
-FIXED = ("new_year_gift_cage", "new_year_request", "new_year_ledality",
-         *(f"name_frame_{i:02}" for i in range(1, 35)))
+FIXED = ("new_year_gift_cage", "new_year_request", "new_year_ledality")
+FRAME_ICONS = tuple(start_texture(i) + ".png" for i in range(1, COUNT + 1))
 ROD = "skywars2:font/new_drop/end_rod.png"
 BOWL = "minecraft:item/bowl.png"
 STRETCH = """    // The middle is drawn once, behind both caps. Only move the two
@@ -103,12 +104,14 @@ def sync_fonts(pack):
     padding = {}
     icons = [f"lbc:item/santofact_{key}.png" for key in FORMS]
     icons += [f"skywars2:item/{key}.png" for key in FIXED]
+    icons.extend(FRAME_ICONS)
     icons += [ROD, BOWL]
+    heights = {}
     for index, file in enumerate(icons):
         namespace, path = file.split(":")
         texture = assets / namespace / "textures" / path
         model = assets / namespace / "models" / path.replace(".png", ".json")
-        if file not in (ROD, BOWL):
+        if file not in (ROD, BOWL) and file not in FRAME_ICONS:
             assert json.loads(model.read_bytes())["textures"]["layer0"] == file[:-4], model
         if file == BOWL and not texture.exists():
             # Minecraft 26.3 bowl.png is 16x16 with its last opaque column at x=13.
@@ -116,9 +119,16 @@ def sync_fonts(pack):
             padding[chr(0xe200 + index)] = 21 - 15
             continue
         with Image.open(texture) as image:
-            assert image.width == image.height, file
-            right = image.convert("RGBA").getchannel("A").getbbox()[2]
-            advance = int(right * 16 / image.height + .5) + 1
+            height = 16
+            if file in FRAME_ICONS:
+                # A start piece can be wider than it is tall. Fit it into the
+                # same cell without resampling the authored file or changing aspect.
+                height = max(1, min(16, 16 * image.height // image.width))
+                heights[file] = height
+            else:
+                assert image.width == image.height, file
+            bounds = image.convert("RGBA").getchannel("A").getbbox()
+            advance = int((bounds[2] if bounds else 0) * height / image.height + .5) + 1
             padding[chr(0xe200 + index)] = 21 - advance
 
     gui = "skywars2/font/new_drop_gui.json"
@@ -130,10 +140,13 @@ def sync_fonts(pack):
     changes[gui] = canvas
     catalog = "skywars2/font/seasonal_catalog.json"
     current = json.loads((assets / catalog).read_bytes())["providers"]
-    cells = [dict(type="bitmap", file=file, height=16, ascent=13, chars=[chr(0xe000+i)])
+    cells = [dict(type="bitmap", file=file, height=heights.get(file, 16),
+                  ascent=5 + heights.get(file, 16) // 2, chars=[chr(0xe000+i)])
              for i, file in enumerate(icons[4:])]
     # Preserve other glyphs even if they reuse the same item texture.
     owned = {(c["file"], tuple(c["chars"])) for c in cells}
+    owned.update((f"skywars2:item/name_frame_{i:02}.png", (chr(0xe002+i),))
+                 for i in range(1, COUNT + 1))
     others = [p for p in current if p.get("file") != "skywars2:font/seasonal_catalog.png"
               and (p.get("file"), tuple(p.get("chars", []))) not in owned]
     changes[catalog] = encoded(dict(providers=cells+others))
