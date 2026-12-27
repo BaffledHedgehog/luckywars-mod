@@ -49,11 +49,16 @@ public final class NewDropCanvas {
                 .append(glyph(0xE100+form).withStyle(style->style.withColor(tint)))
                 .append(padding(form));
     }
-    public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id) {
-        return artifact(player,drop,selected,id,false);
+    private static void digits(MutableComponent icon,String value,int base,int advance) {
+        // Right align inside the border and return to the same 24px cell boundary.
+        icon.append(gap(-3-value.length()*advance));
+        for(int i=0;i<value.length();i++)icon.append(glyph(base+value.charAt(i)-'0')
+                .withStyle(s->s.withFont(LABELS).withShadowColor(0xff171717)));
+        icon.append(gap(3));
     }
-    public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id,boolean highlight) {
-        var stack=NewYearRewardIcons.drop(player,drop);
+    public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,int copies,boolean selected,Identifier id,boolean highlight) {
+        var stack=NewYearDrops.ARTIFACT.equals(drop.kind())?SantofactIcons.artifact(player,drop):
+                NewYearRewardIcons.entry(drop.kind(),drop.quality(),copies);
         var title=stack.getHoverName();
         var hint=NewYearDrops.ARTIFACT.equals(drop.kind())?title.copy():
                 NewYearRewardIcons.upgraderName(drop.kind()).withStyle(title.getStyle());
@@ -66,7 +71,18 @@ public final class NewDropCanvas {
             int form=FORMS.indexOf(drop.artifact().form());
             if(form<0)throw new IllegalArgumentException("Unknown artifact form");
             icon=crystal(form,drop.artifact().color(),selected);
-        } else icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),selected);
+        } else {
+            icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),selected);
+            if(copies>1) {
+                String value=Integer.toString(copies);
+                if(value.length()<=3)digits(icon,value,0xE300,6);
+                else {
+                    int split=Math.max(0,value.length()-5);
+                    if(split>0)digits(icon,value.substring(0,split),0xE320,4);
+                    digits(icon,value.substring(split),0xE310,4);
+                }
+            }
+        }
         // A single dialog contains the entire cycle. The pack selects the visible
         // glyph using GameTime so vanilla keeps its scroll position and hover.
         if(highlight)for(int i=0;i<REWARD_FRAMES;i++){

@@ -178,6 +178,13 @@ def sync_fonts(pack):
               if p.get("file", "").startswith("skywars2:font/new_drop/mode_")
               or p.get("file") == "skywars2:font/seasonal_quality.png"]
     assert len(labels) == 5
+    # Copy counters use the vanilla 5px digit ink. At heights 8/5 the
+    # corresponding advances are 6/4 including Minecraft's extra pixel.
+    for base, height, ascent in ((0xe300, 8, 4), (0xe310, 5, 0), (0xe320, 5, 5)):
+        rows = ["\0" * 16] * 16
+        rows[3] = "".join(chr(base + digit) for digit in range(10)) + "\0" * 6
+        labels.append(dict(type="bitmap", file="minecraft:font/ascii.png",
+                           height=height, ascent=ascent, chars=rows))
     labels.append(dict(type="space", advances=padding))
     changes["skywars2/font/new_drop_labels.json"] = encoded(dict(providers=labels))
     publish(assets, changes)

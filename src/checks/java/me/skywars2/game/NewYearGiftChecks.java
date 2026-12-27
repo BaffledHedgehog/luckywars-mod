@@ -50,6 +50,51 @@ public final class NewYearGiftChecks {
     private static boolean target(WoolBucketChecks.Fixture f,int index){
         return NewDropGuiChecks.actions(dialog(f)).anyMatch(a->a.getPath().endsWith("/target/"+index));
     }
+    private static void copies(Dialog dialog,int... expected) {
+        var counts=NewDropGuiChecks.contents(dialog)
+                .filter(c->c.getStyle().getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.Custom action
+                        &&action.id().getPath().contains("/pick/"))
+                .map(c->((net.minecraft.network.chat.HoverEvent.ShowText)c.getStyle().getHoverEvent()).value())
+                .flatMap(NewDropGuiChecks::components).map(c->c.getContents())
+                .filter(net.minecraft.network.chat.contents.TranslatableContents.class::isInstance)
+                .map(net.minecraft.network.chat.contents.TranslatableContents.class::cast)
+                .filter(c->c.getKey().equals("skywars2.new_year.copy_count"))
+                .mapToInt(c->Integer.parseInt(c.getArgs()[0].toString())).toArray();
+        require(java.util.Arrays.equals(counts,expected)
+                &&NewDropGuiChecks.actions(dialog).filter(id->id.getPath().contains("/pick/")).count()==expected.length,
+                "one action per kind and exact hover counts: "+java.util.Arrays.toString(counts));
+    }
+    private static void stackedFrames(WoolBucketChecks.Fixture f) {
+        var p=f.game.players().get(f.owner.getUUID());var service=f.game.menus().newDrop();
+        var drops=new java.util.ArrayList<NewYearDrops.Drop>();
+        String kind=NewYearDrops.frameKind(13);
+        for(int i=0;i<123;i++) {
+            drops.add(NewYearDrops.Drop.fixed(kind));
+            if(i<2)drops.add(NewYearDrops.Drop.fixed(NewYearDrops.frameKind(14)));
+            if(i<12)drops.add(NewYearDrops.Drop.fixed(NewYearDrops.DEATH_ANVIL));
+        }
+        drops.add(NewYearDrops.Drop.fixed(NewYearDrops.LEDALITY));
+        p.newYearDrops=JSON.toJson(drops);p.newYearUpgradeReceipt="";
+        var won=NewYearDrops.Drop.fixed(kind);
+        p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(),10,10,won,99));
+        service.joined(f.owner);service.open(f.owner);service.tick();
+        for(int pass=0;pass<2;pass++) {
+            var view=dialog(f);copies(view,124,2,12,1);
+            require(NewDropGuiChecks.actions(view).noneMatch(id->id.getPath().contains("/page/")),
+                    "duplicate frames never consume pages");
+            var cell=NewDropGuiChecks.contents(view).filter(c->c.getStyle().getClickEvent() instanceof
+                    net.minecraft.network.chat.ClickEvent.Custom action&&action.id().getPath().endsWith("/pick/0")).findFirst().orElseThrow();
+            require(cell.getString().contains("\ue301\ue302\ue304")&&cell.getString().contains("\ue017"),
+                    "new copy highlights original cell with 124 badge, including after reconnect");
+            if(pass==0){NewDropGuiChecks.export(f,"stacks");service.left(f.owner);service.open(f.owner);}
+        }
+        click(f,"pick",0);click(f,"target",4);click(f,"roll",0);
+        require(NewYearDrops.count(p,kind)==123&&NewYearDrops.find(p,drops.getFirst().id())==null
+                &&NewYearDrops.find(p,won.id())!=null,"one roll consumes exactly the first identity");
+        require(service.finishBeforeMatch(),"stacked frame roll settled");
+        service.left(f.owner);p.newYearDrops="[]";p.newYearUpgradeReceipt="";
+    }
     @SuppressWarnings("unchecked")
     private static LbcCases.Token gift(WoolBucketChecks.Fixture f,long seed)throws Exception{
         var method=LbcCases.class.getDeclaredMethod("materialize",net.minecraft.server.level.ServerPlayer.class,String.class,long.class);
@@ -82,7 +127,7 @@ public final class NewYearGiftChecks {
         game.config().eventNewYear=false;game.menus().open(f.owner,GameMenus.Page.CASES);
         require(gui(f).getGuiElement(5)!=null,"owned gift retains upgrader outside event");
         f.owner.closeContainer();service.open(f.owner);
-        require(NewDropGuiChecks.actions(dialog(f)).filter(id->id.getPath().contains("/pick/")).count()==2,"each identical gift is a separate input cell");
+        copies(dialog(f),2);
         click(f,"pick",0);require(target(f,4)&&target(f,5),"gift and request outputs coexist with artifact modes");
         require(Math.abs(SantofactMath.chance(500,10000)-.8*501/10001)<1e-12,"request10000 exact odds, no1000 clamp");
         for(int id=4;id<=6;id++){
@@ -187,7 +232,7 @@ public final class NewYearGiftChecks {
                 }
                 f.prepareParticipants();sf.set(game,GameController.Stage.LOBBY);rf.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.legacyUnlocks.removeIf(LbcDropRequests::requestFlag);
-                storageAndMenus(f);payouts(f);scene(f);
+                storageAndMenus(f);stackedFrames(f);payouts(f);scene(f);
             }finally{
                 game.menus().newDrop().left(f.owner);game.cases().onLeave(f.owner);f.owner.closeContainer();
                 for(var entry:flags.entrySet())for(var criterion:entry.getKey().value().criteria().keySet()){
