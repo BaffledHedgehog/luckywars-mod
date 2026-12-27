@@ -18,7 +18,13 @@ public final class NewYearRewardIcons {
         return entry(drop.kind(),drop.quality(),1);
     }
     public static ItemStack entry(String kind,double quality,long count) {
-        var stack=new ItemStack(NewYearDrops.GIFT_CAGE.equals(kind)?Items.CHEST:NewYearDrops.LEDALITY.equals(kind)?Items.ICE:Items.PAPER);
+        var stack=new ItemStack(switch(kind) {
+            case NewYearDrops.GIFT_CAGE -> Items.CHEST;
+            case NewYearDrops.LEDALITY -> Items.ICE;
+            case NewYearDrops.DEATH_STON -> Items.END_ROD;
+            case NewYearDrops.DEATH_ANVIL -> Items.BOWL;
+            default -> Items.PAPER;
+        });
         stack.set(DataComponents.CUSTOM_NAME,name(kind).withStyle(s->s.withColor(quality>=500?ChatFormatting.GOLD:quality>=200?ChatFormatting.LIGHT_PURPLE:quality>=100?ChatFormatting.AQUA:ChatFormatting.WHITE).withItalic(false)));
         stack.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse(model(kind)));
         var lore=new java.util.ArrayList<Component>();
@@ -27,13 +33,24 @@ public final class NewYearRewardIcons {
         stack.set(DataComponents.LORE,new ItemLore(lore));
         return stack;
     }
-    public static String model(String kind){return NewYearDrops.GIFT_CAGE.equals(kind)?"skywars2:new_year_gift_cage":NewYearDrops.LEDALITY.equals(kind)?"skywars2:new_year_ledality":NewYearDrops.REQUEST.equals(kind)?"skywars2:new_year_request":"skywars2:"+kind;}
+    public static String model(String kind){
+        return switch(kind) {
+            case NewYearDrops.GIFT_CAGE -> "skywars2:new_year_gift_cage";
+            case NewYearDrops.LEDALITY -> "skywars2:new_year_ledality";
+            case NewYearDrops.REQUEST -> "skywars2:new_year_request";
+            case NewYearDrops.DEATH_STON -> "minecraft:end_rod";
+            case NewYearDrops.DEATH_ANVIL -> "minecraft:bowl";
+            default -> "skywars2:"+kind;
+        };
+    }
     public static int iconIndex(String kind){for(int i=0;i<NewYearDrops.fixedOutputs().size();i++)if(NewYearDrops.fixedOutputs().get(i).kind().equals(kind))return i;throw new IllegalArgumentException("Unknown icon");}
     public static net.minecraft.network.chat.MutableComponent name(String kind) {
         return switch(kind) {
             case NewYearDrops.GIFT_CAGE -> Component.translatableWithFallback("skywars2.new_year.gift_cage.name","New Year Present");
             case NewYearDrops.REQUEST -> Component.translatableWithFallback("skywars2.new_year.request.name","New Year Drop Request");
             case NewYearDrops.LEDALITY -> Component.translatableWithFallback("skywars2.new_year.ledality.name","Ledality");
+            case NewYearDrops.DEATH_STON -> Component.translatableWithFallback("skywars2.new_year.death_ston.name","Fucked in the Ass");
+            case NewYearDrops.DEATH_ANVIL -> Component.translatableWithFallback("skywars2.new_year.death_anvil.name","Cooking Pot");
             default -> {
                 int id=NewYearDrops.frameId(kind);if(id==0)throw new IllegalArgumentException("Unknown fixed seasonal item");
                 yield me.skywars2.game.gui.hud.NameFrames.title(id).copy();

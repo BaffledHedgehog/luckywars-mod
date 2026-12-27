@@ -25,6 +25,7 @@ import me.skywars2.game.match.checkpoints.MatchRandomState;
 import me.skywars2.game.match.checkpoints.MatchValueSnapshot;
 import me.skywars2.game.match.checkpoints.MatchWorldCheckpoint;
 import me.skywars2.game.match.checkpoints.MatchWorldRandomCheckpoint;
+import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.players.PlayerStore;
 import me.skywars2.game.world.maps.MapManager;
 import net.minecraft.core.BlockPos;
@@ -332,8 +333,43 @@ public final class CaseCosmeticChecks {
             if(previousOther==null)game.server().getScoreboard().removePlayerFromTeam(other.getScoreboardName(),team);else game.server().getScoreboard().addPlayerToTeam(other.getScoreboardName(),previousOther);team.setPlayerSuffix(previousSuffix);
         }
         void sounds(){
+            profile().newYearDrops="[]";
+            seasonalSound(13,14,NewYearDrops.DEATH_STON,Items.END_ROD,"skywars2:death.zhostkii_ston");
+            seasonalSound(14,15,NewYearDrops.DEATH_ANVIL,Items.BOWL,"skywars2:death.big_anvil_hit");
+            owner.closeContainer();
             String[] sounds={"piglin.hurt","zombie.hurt","witch.celebrate","bee.death","horse.death","chicken.death","pig.death","wolf.growl","villager.death","vindicator.death","lightning_bolt.thunder","ender_dragon.ambient","ghast.hurt"};
             for(int id=1;id<=13;id++){grant(other,"swrg.sound"+id);otherProfile().killSound=id;int a=packets(client).size(),b=packets(audience).size();cosmetics.deathSound(other);checkSound(client,a,"minecraft:entity."+sounds[id-1],id==1?.8f:id==3?.9f:1);checkSound(audience,b,"minecraft:entity."+sounds[id-1],id==1?.8f:id==3?.9f:1);}
+        }
+        void seasonalSound(int slot,int id,String kind,Item icon,String sound){
+            var p=profile();
+            var locked=menu(GameMenus.Page.COSMETIC_SOUNDS).getGuiElement(slot).getItemStack().copy();
+            require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL))
+                    &&locked.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
+                    &&title.getKey().equals("gui.locked1"),"green case lock for seasonal sound "+id);
+            require(locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents hint
+                    &&hint.getKey().equals("skywars2.new_year.from_santa"),"Santa source on locked sound "+id);
+            click(slot);
+            require(p.killSound==0&&!cosmetics.unlocked(owner,LbcCosmetics.Kind.SOUND,id),"locked sound cannot be equipped "+id);
+            var first=NewYearDrops.Drop.fixed(kind);
+            var second=NewYearDrops.Drop.fixed(kind);
+            NewYearDrops.grant(p,first);
+            NewYearDrops.grant(p,second);
+            var owned=menu(GameMenus.Page.COSMETIC_SOUNDS).getGuiElement(slot).getItemStack();
+            require(owned.is(icon)&&owned.getCount()==2,"two owned copies on the correct sound icon "+id);
+            click(slot);
+            require(p.killSound==id&&cosmetics.choice(owner,LbcCosmetics.Kind.SOUND)==id,"native menu equips seasonal sound "+id);
+            NewYearDrops.replace(p,first.id(),null);
+            require(p.killSound==id&&NewYearDrops.count(p,kind)==1,"one remaining copy retains the sound selection "+id);
+            int a=packets(client).size(),b=packets(audience).size();
+            cosmetics.deathSound(owner);
+            checkSound(client,a,sound,1);
+            checkSound(audience,b,sound,1);
+            NewYearDrops.replace(p,second.id(),null);
+            require(p.killSound==0&&!cosmetics.unlocked(owner,LbcCosmetics.Kind.SOUND,id),"last debit unequips seasonal sound "+id);
+            click(slot);
+            require(p.killSound==0,"stale button cannot re-equip a lost sound "+id);
+            var relocked=menu(GameMenus.Page.COSMETIC_SOUNDS).getGuiElement(slot).getItemStack();
+            require(ItemStack.matches(locked,relocked),"last debit restores original lock and hint "+id);
         }
         void checkSound(RegenerationBeltChecks.ScheduledClient listener,int from,String sound,float pitch){
             var actual=packets(listener).subList(from,packets(listener).size()).stream().filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast).filter(p->p.getSound().value().location().toString().equals(sound)).toList();

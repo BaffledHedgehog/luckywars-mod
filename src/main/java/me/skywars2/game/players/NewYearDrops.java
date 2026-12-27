@@ -16,6 +16,16 @@ public final class NewYearDrops {
     public static final String GIFT_CAGE = "gift_cage";
     public static final String REQUEST = "new_year_request";
     public static final String LEDALITY = "ledality";
+    public static final String DEATH_STON = "death_ston";
+    public static final String DEATH_ANVIL = "death_anvil";
+    public record DeathSound(int id,String kind,String event,int quality) {}
+    private static final List<DeathSound> SOUNDS=List.of(
+            new DeathSound(14,DEATH_STON,"skywars2:death.zhostkii_ston",500),
+            new DeathSound(15,DEATH_ANVIL,"skywars2:death.big_anvil_hit",200));
+    public static DeathSound deathSound(int id) {
+        for(var sound:SOUNDS)if(sound.id()==id)return sound;
+        return null;
+    }
     public static final int LEDALITY_ID = 4;
     public static final int GIFT_CAGE_ID = 21;
     public record Entry(String kind,double quality,boolean depositable) {}
@@ -24,6 +34,8 @@ public final class NewYearDrops {
     private static List<Entry> catalog(){
         var entries=new ArrayList<>(List.of(new Entry(GIFT_CAGE,500,true),new Entry(REQUEST,10000,false),new Entry(LEDALITY,500,true)));
         for(int id=1;id<=34;id++)entries.add(new Entry(frameKind(id),id<=16?10:id<=26?100:id<=31?200:500,true));
+        // Append only: icon glyphs and authenticated target IDs use catalog order.
+        for(var sound:SOUNDS)entries.add(new Entry(sound.kind(),sound.quality(),true));
         return List.copyOf(entries);
     }
     public static String frameKind(int id){if(id<1||id>34)throw new IllegalArgumentException("Unknown name frame");return (id<10?"name_frame_0":"name_frame_")+id;}
@@ -132,6 +144,11 @@ public final class NewYearDrops {
         if(input!=null&&LEDALITY.equals(input.kind())&&values.stream().noneMatch(d->LEDALITY.equals(d.kind()))) {
             if(profile.killEffect==LEDALITY_ID)profile.killEffect=0;
             me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"killEffect",LEDALITY_ID);
+        }
+        for(var sound:SOUNDS)if(input!=null&&sound.kind().equals(input.kind())
+                &&values.stream().noneMatch(d->sound.kind().equals(d.kind()))) {
+            if(profile.killSound==sound.id())profile.killSound=0;
+            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"sound",sound.id());
         }
         int frame=input==null?0:frameId(input.kind());
         if(frame>0&&values.stream().noneMatch(d->input.kind().equals(d.kind()))) {

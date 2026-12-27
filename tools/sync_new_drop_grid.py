@@ -9,6 +9,8 @@ OUT = ROOT / "resourcepack_template/updates/new_drop_grid_2026_12_27/assets"
 FORMS = ("rhombus", "cube", "sphere", "rod")
 FIXED = ("new_year_gift_cage", "new_year_request", "new_year_ledality",
          *(f"name_frame_{i:02}" for i in range(1, 35)))
+ROD = "skywars2:font/new_drop/end_rod.png"
+BOWL = "minecraft:item/bowl.png"
 STRETCH = """    // The middle is drawn once, behind both caps. Only move the two
     // right vertices. Native camera-facing name tags use 0.025 blocks/px.
     if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184) {
@@ -45,17 +47,53 @@ def encoded(obj):
     return json.dumps(obj, ensure_ascii=True, indent=2) + "\n"
 
 
-def install(pack):
+def rod_icon(assets):
+    # The vanilla end rod is a 3D block. Its UV sheet is not an inventory sprite.
+    # This independent miniature belongs to the dialog font only.
+    path = Path("skywars2/textures/font/new_drop/end_rod.png")
+    output = OUT / path
+    if not output.exists():
+        palette = dict(w="#fffefa", y="#fff3c9", c="#ddedff", b="#99b5d7",
+                       p="#76619d", l="#c8acf1", d="#493961", g="#f6dbff")
+        rows = ("...cc...", "..cwwb..", "..cwyb..", "..bwwb..",
+                "..bwyb..", "..bwwb..", "..bwwb..", "..bwyb..",
+                "..bwwb..", "..cwwb..", "..cwcb..", ".plcclp.",
+                "plgllppd", "dpplppdd", "..dddd..")
+        sprite = Image.new("RGBA", (16, 16))
+        for y, row in enumerate(rows):
+            for x, pixel in enumerate(row):
+                if pixel != ".":
+                    sprite.putpixel((x+4, y+1), tuple(bytes.fromhex(palette[pixel][1:])) + (255,))
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("xb") as stream:
+            sprite.save(stream, format="PNG")
+    target = assets / path
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(output.read_bytes())
+
+
+def sync_fonts(pack):
     assets = pack / "assets"
+    rod_icon(assets)
     changes = {}
     padding = {}
     icons = [f"lbc:item/santofact_{key}.png" for key in FORMS]
     icons += [f"skywars2:item/{key}.png" for key in FIXED]
+    icons += [ROD, BOWL]
     for index, file in enumerate(icons):
         namespace, path = file.split(":")
+        texture = assets / namespace / "textures" / path
         model = assets / namespace / "models" / path.replace(".png", ".json")
-        assert json.loads(model.read_bytes())["textures"]["layer0"] == file[:-4], model
-        with Image.open(assets / namespace / "textures" / path) as image:
+        if file not in (ROD, BOWL):
+            assert json.loads(model.read_bytes())["textures"]["layer0"] == file[:-4], model
+        if file == BOWL and not texture.exists():
+            # Minecraft 26.3 bowl.png is 16x16 with its last opaque column at x=13.
+            # A local replacement, if present, is measured like every other icon.
+            padding[chr(0xe200 + index)] = 21 - 15
+            continue
+        with Image.open(texture) as image:
             assert image.width == image.height, file
             right = image.convert("RGBA").getchannel("A").getbbox()[2]
             advance = int(right * 16 / image.height + .5) + 1
@@ -70,10 +108,12 @@ def install(pack):
     changes[gui] = canvas
     catalog = "skywars2/font/seasonal_catalog.json"
     current = json.loads((assets / catalog).read_bytes())["providers"]
-    # Preserve unrelated providers. Each glyph now reads its item sprite directly.
-    others = [p for p in current if p.get("file") not in icons[4:] + ["skywars2:font/seasonal_catalog.png"]]
     cells = [dict(type="bitmap", file=file, height=16, ascent=13, chars=[chr(0xe000+i)])
              for i, file in enumerate(icons[4:])]
+    # Preserve other glyphs even if they reuse the same item texture.
+    owned = {(c["file"], tuple(c["chars"])) for c in cells}
+    others = [p for p in current if p.get("file") != "skywars2:font/seasonal_catalog.png"
+              and (p.get("file"), tuple(p.get("chars", []))) not in owned]
     changes[catalog] = encoded(dict(providers=cells+others))
     labels = [dict(p, height=14, ascent=12) for p in providers+others
               if p.get("file", "").startswith("skywars2:font/new_drop/mode_")
@@ -81,7 +121,14 @@ def install(pack):
     assert len(labels) == 5
     labels.append(dict(type="space", advances=padding))
     changes["skywars2/font/new_drop_labels.json"] = encoded(dict(providers=labels))
+    publish(assets, changes)
+    print("New Drop glyphs:", len(icons), "crystal padding:", list(padding.values())[:4])
 
+
+def install(pack):
+    sync_fonts(pack)
+    assets = pack / "assets"
+    changes = {}
     shader = "minecraft/shaders/core/text.vsh"
     text = (assets / shader).read_text(encoding="utf-8")
     if "#include <minecraft:globals.glsl>" not in text:
@@ -121,6 +168,10 @@ def install(pack):
         output = OUT / path
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(encoded(additions), encoding="utf-8")
+    publish(assets, changes)
+
+
+def publish(assets, changes):
     for path, data in changes.items():
         dest = assets / path
         if not dest.exists() or dest.read_text(encoding="utf-8") != data:
@@ -128,8 +179,8 @@ def install(pack):
         if not path.startswith("minecraft/lang/"):
             output = OUT / path
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(data, encoding="utf-8")
-    print("Direct font references:",len(icons),"crystal padding:",list(padding.values())[:4])
+            if not output.exists() or output.read_text(encoding="utf-8") != data:
+                output.write_text(data, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+{
+  "death.zhostkii_ston": {
+    "sounds": [
+      {
+        "name": "skywars2:death/zhostkii_ston",
+        "stream": false
+      }
+    ]
+  },
+  "death.big_anvil_hit": {
+    "sounds": [
+      {
+        "name": "skywars2:death/big_anvil_hit",
+        "stream": false
+      }
+    ]
+  }
+}

@@ -63,9 +63,11 @@ public final class NewYearFrameChecks {
     }
     private static void catalogAndMenus(WoolBucketChecks.Fixture f)throws Exception{
         var game=f.game;var p=game.players().get(f.owner.getUUID());p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
-        require(NewYearDrops.fixedOutputs().size()==37&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
+        require(NewYearDrops.fixedOutputs().size()==39&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"Q500 legendary weight is inverse quality");
-        require(SeasonalLoot.total()==18353&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"fourfold probability against the original seasonal denominator");
+        require(SeasonalLoot.total()==18423&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"fourfold probability against the original seasonal denominator");
+        require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_STON))==20
+                &&SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_ANVIL))==50,"legendary and epic sound tickets");
         for(int id=1;id<=34;id++){
             String kind=NewYearDrops.frameKind(id);var entry=NewYearDrops.entry(kind);
             require(entry.quality()==(id<=16?10:id<=26?100:id<=31?200:500),"16common/10rare/5epic/3legendary qualities");
@@ -117,14 +119,26 @@ public final class NewYearFrameChecks {
         var modes=new HashSet<Integer>();
         for(int page=0;page<5;page++){
             if(page==0)NewDropGuiChecks.export(f,"grid");
+            if(page==4)NewDropGuiChecks.export(f,"sounds");
             int priorModes=modes.size();
             NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().contains("/target/")).forEach(a->modes.add(Integer.parseInt(a.getPath().substring(a.getPath().lastIndexOf('/')+1))));
-            require(modes.size()-priorModes==(page==4?5:9),"three by three unique results and a partial last page");
+            require(modes.size()-priorModes==(page==4?7:9),"three by three unique results and a partial last page");
             if(page<4)click(f,"offers",page+1);
             else require(NewDropGuiChecks.actions(dialog(f)).noneMatch(a->a.getPath().endsWith("/offers/5")),"no empty result page");
         }
-        require(modes.contains(6)&&modes.contains(40)&&modes.size()==41,"all34 frames and Ledality reachable on same-screen result pages");
+        require(modes.containsAll(List.of(6,40,41,42))&&modes.size()==43,"all frames, Ledality and both sounds reachable");
+        click(f,"target",41);click(f,"target",42);
         service.left(f.owner);
+        for(var kind:List.of(NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL)){
+            var sound=NewYearDrops.Drop.fixed(kind);NewYearDrops.grant(p,sound);
+            p.killSound=kind.equals(NewYearDrops.DEATH_STON)?14:15;
+            var saved=(me.skywars2.game.gui.builds.GameBuilds.Build)capture.invoke(game.menus().builds(),f.owner,"sound");
+            require(saved.sound()==p.killSound,"saved seasonal sound ID");
+            p.savedBuilds=JSON.toJson(new Object[]{saved});
+            NewYearDrops.replace(p,sound.id(),null);
+            require(p.killSound==0&&JSON.fromJson(p.savedBuilds,me.skywars2.game.gui.builds.GameBuilds.Build[].class)[0].sound()==0,
+                    "last sound copy clears saved selection");
+        }
         int seasonal=0,total=0,artifacts=0;game.config().eventNewYear=true;
         for(int i=0;i<20;i++){
             p.keys[4]=1;p.casePending="";require(game.cases().open(f.owner,4),"Santa native weighted opening");
@@ -197,7 +211,7 @@ public final class NewYearFrameChecks {
     }
     public static void tick(GameController game){
         if(running==null)return;var scene=running;
-        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (34rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;41same-screen result modes;80percentseasonal gate and quadrupled artifact probability; actual credited Ledality kill/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
+        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (34rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;43 same-screen result modes including both seasonal sounds;80percentseasonal gate and quadrupled artifact probability; actual credited Ledality kill/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
         catch(Throwable failure){running=null;try{scene.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}SkyWars2.LOGGER.error("[check] FAIL new-year-frames",failure);}
     }
 }

@@ -5,6 +5,7 @@ import eu.pb4.sgui.api.gui.SimpleGui;
 import me.skywars2.game.GameController;
 import me.skywars2.game.core.config.GameConfig;
 import me.skywars2.game.gui.builds.GameBuilds;
+import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.players.PlayerStore;
 import me.skywars2.game.players.PlayerStore.Profile;
 import me.skywars2.game.world.maps.MapManager;
@@ -746,6 +747,16 @@ public final class GameMenus {
             default -> p.killEffect;
         };
         for (int slot = 0; slot < 27; slot++) {
+            var sound=page==7100?NewYearDrops.deathSound(slot+1):null;
+            if(sound!=null){
+                Runnable source=()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                boolean owned=NewYearDrops.count(p,sound.kind())>0;
+                original(gui,player,slot,NewYearRewardIcons.menu(player,p,sound.kind()),null,List.of(),()->{
+                    if(NewYearDrops.count(p,sound.kind())==0){source.run();return;}
+                    p.killSound=sound.id();players.save();open(player,gui.page);
+                },owned&&selected==sound.id(),0,source);
+                continue;
+            }
             if(page==7500&&slot==3){
                 original(gui,player,slot,NewYearRewardIcons.menu(player,p,me.skywars2.game.players.NewYearDrops.LEDALITY),null,List.of(),()->{
                     if(me.skywars2.game.players.NewYearDrops.count(p,me.skywars2.game.players.NewYearDrops.LEDALITY)>0){p.killEffect=4;players.save();open(player,gui.page);}

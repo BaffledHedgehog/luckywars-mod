@@ -3,6 +3,7 @@ package me.skywars2.game.gui;
 import java.util.*;
 
 import me.skywars2.game.GameController;
+import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.combat.LbcDamage;
 import me.skywars2.game.combat.LbcIndirectKills;
 import me.skywars2.game.combat.LbcSpellSource;
@@ -96,6 +97,10 @@ public final class LbcCosmetics {
     public LbcNameplates nameplates(){return nameplates;}
     public boolean unlocked(ServerPlayer player,Kind kind,int id){
         if(id==0)return true;if(id<0)return false;
+        if(kind==Kind.SOUND){
+            var sound=NewYearDrops.deathSound(id);
+            if(sound!=null)return NewYearDrops.count(game.players().get(player.getUUID()),sound.kind())>0;
+        }
         if(kind==Kind.CAGE&&id==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID)
             return me.skywars2.game.players.NewYearDrops.count(game.players().get(player.getUUID()),me.skywars2.game.players.NewYearDrops.GIFT_CAGE)>0;
         if(kind==Kind.KILL&&id==me.skywars2.game.players.NewYearDrops.LEDALITY_ID)
@@ -125,7 +130,9 @@ public final class LbcCosmetics {
     /** One call at every actual life-lost boundary, including BedWars respawn deaths. */
     public void deathSound(ServerPlayer victim){
         if(restoring||!policy.death(victim))return;int id=choice(victim,Kind.SOUND);if(id==0)return;
-        var sound=Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse("minecraft:"+SOUNDS[id-1])));
+        var seasonal=NewYearDrops.deathSound(id);
+        String event=seasonal==null?"minecraft:"+SOUNDS[id-1]:seasonal.event();
+        var sound=Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse(event)));
         float pitch=id==1?.8f:id==3?.9f:1;
         long seed=victim.getRandom().nextLong();
         for(var listener:game.server().getPlayerList().getPlayers()){
