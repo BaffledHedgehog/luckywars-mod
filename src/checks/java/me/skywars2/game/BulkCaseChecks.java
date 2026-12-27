@@ -1,0 +1,208 @@
+package me.skywars2.game;
+
+import com.google.gson.Gson;
+import eu.pb4.sgui.api.ClickType;
+import eu.pb4.sgui.api.SguiUtils;
+import eu.pb4.sgui.api.gui.SimpleGui;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Objects;
+import me.skywars2.game.gui.GameMenus;
+import me.skywars2.game.gui.LbcCases;
+import me.skywars2.game.gui.loadouts.LbcSourceUnlocks;
+import me.skywars2.game.match.checkpoints.MatchRandomState;
+import me.skywars2.game.match.checkpoints.MatchValueSnapshot;
+import me.skywars2.game.players.NewYearDrops;
+import me.skywars2.game.players.PlayerStore;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+
+/** Synchronous lobby check. Only the case owner and the real SGui are stepped. */
+final class BulkCaseChecks {
+    private static final Gson JSON = new Gson();
+    // Independent copy of the requested route, starting at the first winning cell.
+    private static final int[] ROUTE = {
+            0,1,2,3,4,5,6,7,8,17,26,35,34,33,24,23,22,31,30,29,20,19,18,27,36,
+            45,46,47,48,49,50,51,52,53
+    };
+
+    private BulkCaseChecks() {}
+
+    private static void require(boolean passed, String message) {
+        if (!passed) throw new IllegalStateException("Bulk cases: " + message);
+    }
+
+    private static SimpleGui gui(ServerPlayer player) {
+        return (SimpleGui) Objects.requireNonNull(SguiUtils.getCurrentGui(player), "missing native case menu");
+    }
+
+    private static ItemStack item(SimpleGui gui, int slot) {
+        return Objects.requireNonNull(gui.getGuiElement(slot), "missing case slot " + slot).getItemStack();
+    }
+
+    private static void model(SimpleGui gui, int slot, String expected) {
+        require(expected.equals(String.valueOf(item(gui, slot).get(DataComponents.ITEM_MODEL))),
+                "expected " + expected + " at " + slot);
+    }
+
+    private static int checkBoard(SimpleGui gui, LbcCases.View view) {
+        require(gui.getVirtualSize() == 54 && view.isBulk() && view.strip().size() == ROUTE.length,
+                "54-slot board with 34 visible cards");
+        for (int i = 0; i < ROUTE.length; i++) {
+            require(ItemStack.matches(item(gui, ROUTE[i]), view.strip().get(i)),
+                    "native card " + i + " at " + ROUTE[i] + " in phase " + view.phase());
+        }
+        for (int slot = 9; slot <= 16; slot++) {
+            model(gui, slot, slot == 16 ? "lbc:case_bulk_corner" : "lbc:case_bulk_arrow");
+            require(item(gui, slot).has(DataComponents.DYED_COLOR), "tinted arrow " + slot);
+        }
+        return item(gui, 9).get(DataComponents.DYED_COLOR).rgb();
+    }
+
+    private static void checkAwards(LbcCases.Pending accepted, ServerPlayer player, PlayerStore.Profile p) {
+        var unlocks = new HashSet<String>();
+        for (int i = 0; i < 10; i++) {
+            var winner = accepted.strip().get(37 + i);
+            var reward = accepted.batch().get(i);
+            if (winner.family().equals("rewardcoin")) {
+                int amount = new int[]{0, 20, 50, 100, 1000}[winner.value()];
+                require(reward.coins() == (accepted.kind() == 4 ? 0 : amount)
+                        && reward.memcoins() == (accepted.kind() == 4 ? amount : 0), "coin tier " + i);
+            } else if (winner.seasonal() != null && winner.seasonal().depositable()) {
+                require(winner.seasonal().equals(NewYearDrops.find(p, winner.seasonal().id())),
+                        "frozen Santa copy " + i);
+            } else {
+                String key = LbcCases.unlock(winner);
+                require(!key.isEmpty() && reward.unlock().equals(key) && unlocks.add(key)
+                        && p.legacyUnlocks.contains(key) && LbcSourceUnlocks.has(player, p, key),
+                        "unique earned unlock " + key + " at " + i);
+            }
+        }
+    }
+
+    private static void roll(GameController game, ServerPlayer player, RegenerationBeltChecks.ScheduledClient client,
+                             int kind) {
+        var cases = game.cases();
+        var p = game.players().get(player.getUUID());
+        if (kind == 1) {
+            // Owning every kit forces compensation, including tiers with more than 27 holes.
+            for (int i = 1; i <= 20; i++) {
+                p.revokedLegacyUnlocks.remove("swrg.kit" + i);
+                p.legacyUnlocks.add("swrg.kit" + i);
+            }
+        }
+        p.keys[kind] = 10;
+        game.menus().open(player, GameMenus.Page.CASES);
+        var menu = gui(player);
+        var single = item(menu, kind);
+        var ten = item(menu, 9 + kind);
+        require(ten.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents name
+                && name.getKey().equals("skywars2.gui.cases.open_ten") && !ten.getHoverName().getStyle().isItalic(),
+                "translated ten-key button " + kind);
+        require(ten.is(single.getItem()) && Objects.equals(ten.get(DataComponents.ITEM_MODEL),
+                single.get(DataComponents.ITEM_MODEL)), "matching case icon " + kind);
+        int coins = p.coins, memcoins = p.memcoins;
+        var keys = p.keys.clone();
+        keys[kind] -= 10;
+        int from = client.packets().size();
+        menu.click(9 + kind, ClickType.MOUSE_LEFT, ContainerInput.PICKUP);
+        require(cases.hasPending(player) && Arrays.equals(p.keys, keys), "one ten-key debit " + kind);
+        var accepted = JSON.fromJson(p.casePending, LbcCases.Pending.class);
+        require(accepted.version() == 3 && accepted.isBulk() && accepted.kind() == kind && accepted.phase() == 3
+                && !accepted.paid() && accepted.strip().size() == 71 && accepted.batch().size() == 10,
+                "frozen opening " + kind);
+        if (kind == 1) require(accepted.strip().stream().allMatch(t -> t.family().equals("rewardcoin")),
+                "owned kit strip fully compensated");
+        int initialColor = checkBoard(gui(player), cases.renderView(player));
+        menu.click(9 + kind, ClickType.MOUSE_LEFT, ContainerInput.PICKUP);
+        cases.openTen(player, (kind + 1) % 5);
+        require(accepted.equals(JSON.fromJson(p.casePending, LbcCases.Pending.class))
+                && Arrays.equals(p.keys, keys), "stale click and overlapping opening retain original roll");
+        int coinDelta = accepted.batch().stream().mapToInt(LbcCases.Payout::coins).sum();
+        int memDelta = accepted.batch().stream().mapToInt(LbcCases.Payout::memcoins).sum();
+        boolean colorChanged = false;
+        for (int tick = 1; tick <= 72; tick++) {
+            cases.tick();
+            gui(player).onTick();
+            require(cases.hasPending(player) == (tick < 72), "exact end at tick 72, tick " + tick);
+            require(Arrays.equals(p.keys, keys) && p.coins == coins + (tick < 62 ? 0 : coinDelta)
+                    && p.memcoins == memcoins + (tick < 62 ? 0 : memDelta), "wallet at tick " + tick);
+            if (tick == 72) break;
+            var current = JSON.fromJson(p.casePending, LbcCases.Pending.class);
+            int shifted = Math.min(37, current.phase() - 3);
+            require((tick != 1 || shifted == 1) && current.batch().equals(accepted.batch())
+                    && current.strip().equals(accepted.strip().subList(shifted, 71))
+                    && current.paid() == (tick >= 62), "immutable cards at tick " + tick);
+            if (tick <= 10 || tick == 62) {
+                colorChanged |= initialColor != checkBoard(gui(player), cases.renderView(player));
+            }
+            if (tick == 62) {
+                require(current.phase() == 48 && current.strip().subList(0, 10).equals(accepted.strip().subList(37, 47)),
+                        "ten accepted winners reach slots 0 through 8 and 17");
+                checkAwards(accepted, player, p);
+            }
+            if (tick == 1 || tick == 62) {
+                String journal = p.casePending;
+                cases.onLeave(player);
+                cases.onJoin(player);
+                require(journal.equals(p.casePending), "rejoin retains journal at tick " + tick);
+                checkBoard(gui(player), cases.renderView(player));
+            }
+        }
+        require(colorChanged, "moving arrow color");
+        require(gui(player).getVirtualSize() == 27, "return to regular case menu");
+        model(gui(player), 9 + kind, "lbc:case_bulk_cross");
+        checkAwards(accepted, player, p);
+        var packets = client.packets().subList(from, client.packets().size());
+        var sounds = packets.stream().filter(ClientboundSoundPacket.class::isInstance)
+                .map(ClientboundSoundPacket.class::cast).map(packet -> packet.getSound().value().location()).toList();
+        require(sounds.equals(java.util.List.of(SoundEvents.ANVIL_PLACE.location())), "one payout sound " + sounds);
+        long messages = packets.stream().filter(ClientboundSystemChatPacket.class::isInstance).count();
+        require(messages == 10, "ten payout messages for kind " + kind + ", received " + messages);
+        player.closeContainer();
+    }
+
+    static void run(GameController game) {
+        var player = Objects.requireNonNull(game.server().getPlayerList().getPlayer(GameChecks.offlineUuid("TestAlpha")));
+        var cases = game.cases();
+        require(game.inLobby() && game.canUseMenus(player)
+                && game.server().getPlayerList().getPlayers().stream().noneMatch(cases::hasPending),
+                "idle lobby fixture");
+        var p = game.players().get(player.getUUID());
+        var profile = new MatchValueSnapshot(p);
+        var state = new RegenerationBeltChecks.Snapshot(game, player);
+        var tags = new HashSet<>(player.entityTags());
+        var playerRandom = MatchRandomState.capture(player.getRandom());
+        var worldRandom = MatchRandomState.capture(player.level().getRandom());
+        boolean newYear = game.config().eventNewYear;
+        try (var client = new RegenerationBeltChecks.ScheduledClient(game, player)) {
+            game.config().eventNewYear = true;
+            Arrays.fill(p.keys, 9);
+            game.menus().open(player, GameMenus.Page.CASES);
+            var menu = gui(player);
+            for (int kind = 0; kind < 5; kind++) {
+                model(menu, 9 + kind, "lbc:case_bulk_cross");
+                menu.click(9 + kind, ClickType.MOUSE_LEFT, ContainerInput.PICKUP);
+                require(!cases.openTen(player, kind) && !cases.hasPending(player) && p.keys[kind] == 9,
+                        "nine keys cannot open a batch " + kind);
+            }
+            for (int kind = 0; kind < 5; kind++) roll(game, player, client, kind);
+        } finally {
+            player.closeContainer();
+            cases.onLeave(player);
+            game.config().eventNewYear = newYear;
+            state.restore(game);
+            player.entityTags().clear();
+            player.entityTags().addAll(tags);
+            profile.restore();
+            playerRandom.restore(player.getRandom());
+            worldRandom.restore(player.level().getRandom());
+            game.players().save();
+        }
+    }
+}

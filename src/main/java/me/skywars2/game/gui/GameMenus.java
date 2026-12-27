@@ -151,7 +151,7 @@ public final class GameMenus {
         PlayerStore.Profile profile = players.get(player.getUUID(), player.getName().getString());
         Menu gui = new Menu(player, page);
         gui.debug = debug;
-        gui.setTitle(pageTitle(page));
+        gui.setTitle(gui.getVirtualSize() == 54 ? Component.translatable("skywars2.gui.cases.super_roll") : pageTitle(page));
         gui.setLockPlayerInventory(true);
         switch (page) {
             case HUB -> renderHub(gui, player, profile);
@@ -177,11 +177,12 @@ public final class GameMenus {
         // navigation,
         // so rapid clicks and client close packets cannot target a half-open
         // replacement.
-        if (SguiUtils.getCurrentGui(player) instanceof Menu active) {
+        if (SguiUtils.getCurrentGui(player) instanceof Menu active && active.getVirtualSize() == gui.getVirtualSize()) {
             active.page = page;
             active.debug = debug;
-            active.setTitle(pageTitle(page));
-            for (int slot = 0; slot < 27; slot++) {
+            active.lastCasePhase = gui.lastCasePhase;
+            active.setTitle(gui.getTitle());
+            for (int slot = 0; slot < gui.getVirtualSize(); slot++) {
                 GuiElement element = gui.getGuiElement(slot);
                 if (element == null)
                     active.clearSlot(slot);
@@ -895,6 +896,19 @@ public final class GameMenus {
     private void renderCases(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
         var view = controller.cases().renderView(player);
         if (view != null) {
+            if (view.isBulk()) {
+                for (int i = 0; i < view.strip().size(); i++)
+                    gui.setSlot(view.menuSlot(i), new GuiElementBuilder(view.strip().get(i)).build());
+                for (int slot = 9; slot <= 16; slot++) {
+                    int hue = Math.floorMod((slot - 9) * 45 + view.phase() * 12, 360);
+                    var arrow = bulkDecoration(slot == 16 ? "lbc:case_bulk_corner" : "lbc:case_bulk_arrow");
+                    arrow.setComponent(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(
+                            net.minecraft.util.Mth.hsvToRgb(hue / 360f, .9f, 1f)));
+                    gui.setSlot(slot, arrow.build());
+                }
+                gui.lastCasePhase = view.phase();
+                return;
+            }
             // All five source case pages share this exact frame; logical Slot2 wins at menu
             // slot11.
             for (int i = 0; i < 9; i++)
@@ -910,11 +924,23 @@ public final class GameMenus {
         gui.lastCasePhase = -1;
         for (int slot = 0; slot < 5; slot++) {
             int kind = slot;
-            original(gui, player, slot, OriginalGuiDesign.button(player, "swrg", 5000, slot, p, config),
+            ItemStack icon = OriginalGuiDesign.button(player, "swrg", 5000, slot, p, config);
+            original(gui, player, slot, icon,
                     null, List.of(), () -> {
                         if (controller.cases().open(player, kind))
                             open(player, Page.CASES);
                     });
+            if (p.keys[kind] < LbcCases.BULK_SIZE) {
+                gui.setSlot(slot + 9, bulkDecoration("lbc:case_bulk_cross").build());
+            } else {
+                ItemStack ten = icon.copyWithCount(1);
+                ten.remove(DataComponents.LORE);
+                ten.set(DataComponents.CUSTOM_NAME, Component.translatable("skywars2.gui.cases.open_ten")
+                        .withStyle(s -> s.withColor(ChatFormatting.GREEN).withItalic(false)));
+                gui.setSlot(slot + 9, new GuiElementBuilder(ten).setCallback((index, type, action, source) -> {
+                    if (controller.cases().openTen(player, kind)) open(player, Page.CASES);
+                }).build());
+            }
         }
         boolean empty = !newDrop.hasInputs(player);
         var upgrader = new GuiElementBuilder(SantofactIcons.upgrader(empty));
@@ -926,6 +952,13 @@ public final class GameMenus {
         });
         if(config.eventNewYear||!empty)gui.setSlot(5, upgrader.build());
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
+    }
+
+    private static GuiElementBuilder bulkDecoration(String model) {
+        return new GuiElementBuilder(Items.PAPER)
+                .setComponent(DataComponents.ITEM_MODEL, Identifier.parse(model))
+                .setComponent(DataComponents.TOOLTIP_DISPLAY,
+                        new net.minecraft.world.item.component.TooltipDisplay(true, new java.util.LinkedHashSet<>()));
     }
 
     private void renderSantofacts(Menu gui,ServerPlayer player,PlayerStore.Profile profile) {
@@ -1192,7 +1225,8 @@ public final class GameMenus {
         private net.minecraft.world.level.block.entity.EnderChestBlockEntity sourceChest;
 
         private Menu(ServerPlayer player, Page page) {
-            super(MenuType.GENERIC_9x3, player, false);
+            super(page == Page.CASES && controller.cases().bulkPending(player)
+                    ? MenuType.GENERIC_9x6 : MenuType.GENERIC_9x3, player, false);
             this.page = page;
         }
 
@@ -1230,11 +1264,16 @@ public final class GameMenus {
             if (page != Page.CASES)
                 return;
             var player = getPlayer();
-            var view = controller.cases().renderView(player);
-            int phase = view == null ? -1 : view.phase();
+            int phase = controller.cases().phase(player);
             if (phase == lastCasePhase)
                 return;
-            for (int slot = 0; slot < 27; slot++)
+            // Changing chest height requires a fresh native container.
+            if ((getVirtualSize() == 54) != controller.cases().bulkPending(player)) {
+                if (controller.canUseMenus(player)) GameMenus.this.open(player, Page.CASES, debug);
+                else close();
+                return;
+            }
+            for (int slot = 0; slot < getVirtualSize(); slot++)
                 clearSlot(slot);
             renderCases(this, player, players.get(player.getUUID(), player.getName().getString()));
         }

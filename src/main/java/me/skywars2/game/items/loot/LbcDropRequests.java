@@ -100,13 +100,28 @@ public final class LbcDropRequests {
     }
     /** Shared manual-claim presentation; never contacts an external service. */
     public static void announce(net.minecraft.server.level.ServerPlayer player) {
-        player.sendSystemMessage(Component.translatable("new_drop_request").withStyle(net.minecraft.ChatFormatting.RED,net.minecraft.ChatFormatting.BOLD));
-        player.sendSystemMessage(Component.translatable("drop_request_hint").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
+        announce(player, false);
+    }
+
+    public static void announceCompact(net.minecraft.server.level.ServerPlayer player) {
+        announce(player, true);
+    }
+
+    private static void announce(net.minecraft.server.level.ServerPlayer player, boolean compact) {
+        var title = Component.translatable("new_drop_request").withStyle(net.minecraft.ChatFormatting.RED,net.minecraft.ChatFormatting.BOLD);
+        var hint = Component.translatable("drop_request_hint").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
                 .append(Component.literal("https://discord.gg/eTr7Wybutc").withStyle(style->style.withColor(net.minecraft.ChatFormatting.BLUE)
-                        .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("https://discord.gg/eTr7Wybutc"))))));
-        player.sendSystemMessage(Component.translatable("drop_request_hint_alt").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
+                        .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("https://discord.gg/eTr7Wybutc")))));
+        var alternative = Component.translatable("drop_request_hint_alt").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
                 .append(Component.literal("@BaffledHedgehog").withStyle(style->style.withColor(net.minecraft.ChatFormatting.BLUE)
-                        .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("http://t.me/@BaffledHedgehog"))))));
+                        .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("http://t.me/@BaffledHedgehog")))));
+        if (compact) {
+            player.sendSystemMessage(Component.empty().append(title).append(" ").append(hint).append(" ").append(alternative));
+        } else {
+            player.sendSystemMessage(title);
+            player.sendSystemMessage(hint);
+            player.sendSystemMessage(alternative);
+        }
     }
 
     public static List<Integer> pending(PlayerStore.Profile profile) {

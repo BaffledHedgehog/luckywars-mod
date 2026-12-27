@@ -234,5 +234,7 @@
   "skywars2.gui.stats.keys.north.7": "rn ",
   "skywars2.gui.stats.keys.north.8": "K",
   "skywars2.gui.stats.keys.north.9": "e",
-  "skywars2.gui.stats.keys.north.10": "y"
+  "skywars2.gui.stats.keys.north.10": "y",
+  "skywars2.gui.cases.open_ten": "Open 10 at once",
+  "skywars2.gui.cases.super_roll": "Super Roulette"
 }

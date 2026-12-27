@@ -314,6 +314,7 @@ public final class GameChecks {
                                 case "snapshot" -> {
                                         snapshot(game);
                                 }
+                                case "bulk-cases" -> BulkCaseChecks.run(game);
                                 case "stats-menu" -> {
                                         var player = game.server().getPlayerList().getPlayers().getFirst();
                                         checkKeyStatistics(game, player, game.players().get(player.getUUID()));

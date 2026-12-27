@@ -234,5 +234,7 @@
   "skywars2.gui.stats.keys.north.7": "\u0432",
   "skywars2.gui.stats.keys.north.8": "\u0435",
   "skywars2.gui.stats.keys.north.9": "\u0440",
-  "skywars2.gui.stats.keys.north.10": "\u0430"
+  "skywars2.gui.stats.keys.north.10": "\u0430",
+  "skywars2.gui.cases.open_ten": "\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u0440\u0430\u0437\u0443 10 \u0448\u0442\u0443\u043a",
+  "skywars2.gui.cases.super_roll": "\u0421\u0443\u043f\u0435\u0440\u0440\u0443\u043b\u0435\u0442\u043a\u0430"
 }

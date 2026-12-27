@@ -35,6 +35,16 @@ public final class LbcCases {
     private static final Gson JSON = new Gson();
     private static final String[] ROOTS = {"case0/main", "case1/select", "case2/select", "case3/select", "case4/select"};
     private static final int[] COINS = {0, 20, 50, 100, 1000};
+    static final int BULK_SIZE = 10;
+    // From the payout end back to the entrance. Each shift moves towards slot zero.
+    private static final int[] SNAKE = {
+            0,1,2,3,4,5,6,7,8, 17, 26,35,34,33,24,23,22,31,30,29,20,19,18,27,36,
+            45,46,47,48,49,50,51,52,53
+    };
+    private static final int BULK_SHIFTS = 38;
+    private static final int BULK_LAST_MOVE = 2 + BULK_SHIFTS;
+    private static final int BULK_PAY = 48;
+    private static final int BULK_END = 58;
     private final GameController game;
     // Derived online indexes/cache only. Durable state is one scalar Profile.casePending value.
     private final LinkedHashSet<UUID> active = new LinkedHashSet<>();
@@ -53,29 +63,57 @@ public final class LbcCases {
     }
     public record Payout(String unlock, int coins, int memcoins, String message, boolean manualClaim) {}
     public record Pending(int version, int kind, List<Token> strip, int phase, int timer,
-                   Payout payout, boolean paid) {
-        public Pending { strip = List.copyOf(strip); }
+                   Payout payout, boolean paid, List<Payout> batch) {
+        public Pending(int version, int kind, List<Token> strip, int phase, int timer, Payout payout, boolean paid) {
+            this(version, kind, strip, phase, timer, payout, paid, null);
+        }
+        public Pending {
+            strip = List.copyOf(strip);
+            if (batch != null) batch = List.copyOf(batch);
+        }
+        public boolean isBulk() { return version == 3; }
     }
     public record View(int kind, int page, int phase, int timer, List<ItemStack> strip,
-                int winnerSlot, boolean paid) {}
+                int winnerSlot, boolean paid) {
+        public boolean isBulk() { return strip.size() == SNAKE.length; }
+        public int menuSlot(int index) { return isBulk() ? SNAKE[index] : 9 + index; }
+    }
+
+    boolean bulkPending(ServerPlayer player) {
+        return hasPending(player) && read(player).isBulk();
+    }
+
+    int phase(ServerPlayer player) {
+        return hasPending(player) ? read(player).phase() : -1;
+    }
 
     public boolean hasPending(ServerPlayer player) { return !profile(player).casePending.isEmpty(); }
 
     /** A repeated click resumes the existing opening regardless of which case was clicked. */
     public boolean open(ServerPlayer player, int kind) {
+        return open(player, kind, false);
+    }
+
+    public boolean openTen(ServerPlayer player, int kind) {
+        return open(player, kind, true);
+    }
+
+    private boolean open(ServerPlayer player, int kind, boolean bulk) {
         if (kind < 0 || kind >= ROOTS.length || !game.canUseMenus(player)
                 || game.vanity().blocked(player) || game.items().timeStop().stopped(player.level())) return false;
         if (hasPending(player)) { hydrate(player, read(player)); active.add(player.getUUID()); return true; }
         var profile = profile(player);
-        if (profile.keys[kind] < 1) return false;
+        int cost = bulk ? BULK_SIZE : 1;
+        if (profile.keys[kind] < cost) return false;
         var before = new MatchValueSnapshot(profile);
         try {
             LbcSourceUnlocks.importLegacy(player, profile);
             // Old case4 tables remain immutable for accepted seed-based journal replay.
             // New openings use live catalogs which retire Halloween request IDs1..3.
             String root = kind == 4 ? "case4/select_active" : ROOTS[kind];
-            var strip = new ArrayList<Token>(27);
-            for (int n = 0; n < 27; n++) {
+            int length = bulk ? SNAKE.length + BULK_SHIFTS : 27;
+            var strip = new ArrayList<Token>(length);
+            for (int n = 0; n < length; n++) {
                 if(kind==4 && game.config().eventNewYear && player.getRandom().nextDouble()<.8) {
                     long seed=player.getRandom().nextLong();
                     var reward=me.skywars2.game.players.SeasonalLoot.draw(seed,trait->SantofactIcons.supported(player,trait));
@@ -85,14 +123,20 @@ public final class LbcCases {
                     strip.add(token);
                 } else strip.add(draw(player, "swrg:gui/roll/" + root).getFirst());
             }
-            compensate(player, profile, strip, kind);
-            // Q24: both source ownership filters and their native compensation draws
-            // belong to acceptance. Future unlock changes cannot alter this opening.
-            compensate(player, profile, strip, kind);
-            // Source phase1 falls through phase2, shifts once, increments to3, then timer1->0.
-            shift(strip);
-            profile.keys[kind]--;
-            writePending(player,new Pending(2, kind, strip, 3, 0, normalize(strip.get(20), kind), false));
+            if (bulk) {
+                compensateBatch(player, profile, strip, kind);
+                var rewards = strip.subList(BULK_SHIFTS, BULK_SHIFTS + BULK_SIZE).stream()
+                        .map(token -> normalize(token, kind)).toList();
+                // One immutable acceptance, including all ten results, survives a reconnect.
+                writePending(player, new Pending(3, kind, strip.subList(1, length), 3, 0, null, false, rewards));
+            } else {
+                // Keep both original ownership passes and their RNG draws for single openings.
+                compensate(player, profile, strip, kind);
+                compensate(player, profile, strip, kind);
+                shift(strip);
+                writePending(player,new Pending(2, kind, strip, 3, 0, normalize(strip.get(20), kind), false));
+            }
+            profile.keys[kind] -= cost;
             game.players().saveAtomic();
         } catch (IOException | RuntimeException failure) {
             before.restore(); icons.remove(player.getUUID()); decoded.remove(player.getUUID());
@@ -101,7 +145,7 @@ public final class LbcCases {
             return false;
         }
         active.add(player.getUUID());
-        clickSound(player, kind);
+        if (!bulk) clickSound(player, kind);
         return true;
     }
 
@@ -123,7 +167,12 @@ public final class LbcCases {
         boolean click = false, award = false, complete = false, normalized = false;
         Pending next;
         try {
-            if (old.timer() > 0) {
+            if (old.isBulk()) {
+                next = advanceBatch(old);
+                award = !old.paid() && next.paid();
+                if (award) for (var reward : next.batch()) apply(profile, reward);
+                complete = next.phase() == BULK_END;
+            } else if (old.timer() > 0) {
                 next = new Pending(old.version(),old.kind(),old.strip(),old.phase(),old.timer()-1,old.payout(),old.paid());
             } else {
                 int phase = old.phase();
@@ -170,25 +219,49 @@ public final class LbcCases {
         if (click) clickSound(player, old.kind());
         if (award) {
             LbcSourceUnlocks.publish(player, profile);
-            announce(player, next.payout(), next.strip().get(2));
+            if (next.isBulk()) {
+                for (int i = 0; i < BULK_SIZE; i++) {
+                    Payout reward = next.batch().get(i);
+                    if (reward.manualClaim()) LbcDropRequests.announceCompact(player);
+                    else announce(player, reward, next.strip().get(i));
+                }
+            } else announce(player, next.payout(), next.strip().get(2));
             notifySound(player,SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 1, 1);
         }
         if (complete) { active.remove(player.getUUID()); icons.remove(player.getUUID()); decoded.remove(player.getUUID()); }
     }
 
-    /** Nine source backing slots0..8, mapped by GameMenus to menu9..17. Pure cache read. */
+    // 37 remaining moves + 17 braking ticks. Pay on tick 62, finish on tick 72
+    // (twice the single roll's 31 and 36). Drop spent cards instead of repeating the tail.
+    private static Pending advanceBatch(Pending old) {
+        int phase = old.phase();
+        int timer = old.timer();
+        List<Token> strip = old.strip();
+        if (timer > 0) timer--;
+        else {
+            if (phase < BULK_LAST_MOVE) {
+                strip = strip.subList(1, strip.size());
+                timer = phase < 30 ? 0 : phase < 35 ? 1 : phase < 38 ? 2 : 3;
+            }
+            phase++;
+        }
+        return new Pending(3, old.kind(), strip, phase, timer, null, old.paid() || phase >= BULK_PAY, old.batch());
+    }
+
+    /** Pure cache read for the nine-card reel or the snake. */
     public View renderView(ServerPlayer player) {
         if (!hasPending(player)) return null;
         var state = read(player);
         var cached = icons.get(player.getUUID());
         if (cached == null) throw new IllegalStateException("Case view before join/open hydration");
-        var visible = new ArrayList<ItemStack>(9);
-        for (int n=0;n<9;n++) {
+        int size = state.isBulk() ? SNAKE.length : 9;
+        var visible = new ArrayList<ItemStack>(size);
+        for (int n=0;n<size;n++) {
             var icon = cached.get(state.strip().get(n));
             if (icon == null) throw new IllegalStateException("Missing immutable case icon");
             visible.add(OriginalGuiDesign.pandoraCoinIcon(icon.copy()));
         }
-        return new View(state.kind(),5100+100*state.kind(),state.phase(),state.timer(),List.copyOf(visible),2,state.paid());
+        return new View(state.kind(),5100+100*state.kind(),state.phase(),state.timer(),List.copyOf(visible),state.isBulk()?0:2,state.paid());
     }
 
     public void onJoin(ServerPlayer player) {
@@ -233,12 +306,21 @@ public final class LbcCases {
         // invalidates this derived decode automatically, without JSON parsing every frame.
         if(cached!=null && cached.serialized()==serialized)return cached.pending();
         Pending pending = JSON.fromJson(serialized,Pending.class);
-        if (pending==null || (pending.version()!=1 && pending.version()!=2) || pending.kind()<0 || pending.kind()>4
-                || pending.strip().size()!=27 || pending.phase()<3 || pending.phase()>29
-                || pending.timer()<0 || pending.timer()>3 || ((pending.paid() || pending.version()==2) && pending.payout()==null))
+        if (pending==null || pending.kind()<0 || pending.kind()>4 || pending.phase()<3
+                || pending.timer()<0 || pending.timer()>3 || !validJournal(pending))
             throw new IllegalStateException("Malformed committed case; retain profile for repair, never reroll/refund");
         decoded.put(player.getUUID(),new Decoded(serialized,pending));
         return pending;
+    }
+
+    private static boolean validJournal(Pending pending) {
+        if (!pending.isBulk()) return (pending.version()==1 || pending.version()==2)
+                && pending.strip().size()==27 && pending.phase()<=29
+                && (pending.payout()!=null || pending.version()==1 && !pending.paid());
+        int remaining = Math.max(0, BULK_LAST_MOVE - pending.phase());
+        return pending.phase() < BULK_END && pending.paid() == (pending.phase() >= BULK_PAY)
+                && pending.batch() != null && pending.batch().size() == BULK_SIZE
+                && pending.strip().size() == SNAKE.length + remaining;
     }
 
     private static void shift(List<Token> strip) {
@@ -307,6 +389,31 @@ public final class LbcCases {
         }
     }
 
+    private void compensateBatch(ServerPlayer player, Profile profile, List<Token> strip, int kind) {
+        var reserved = new java.util.HashSet<String>();
+        var pools = new HashMap<Integer, java.util.ArrayDeque<Token>>();
+        for (int i = 0; i < strip.size(); i++) {
+            Token token = strip.get(i);
+            String entitlement = unlock(token);
+            // Stackable winter prizes and currencies never reserve an entitlement.
+            if (entitlement.isEmpty()) continue;
+            boolean owned = token.family().equals("drop")
+                    ? LbcDropRequests.collected(player, profile, token.value())
+                    : LbcSourceUnlocks.has(player, profile, entitlement);
+            // Only winning cards count as ownership for later wins in this batch.
+            boolean winner = i >= BULK_SHIFTS && i < BULK_SHIFTS + BULK_SIZE;
+            if (!owned && (!winner || reserved.add(entitlement))) continue;
+            var pool = pools.computeIfAbsent(token.tier(), ignored -> new java.util.ArrayDeque<>());
+            if (pool.isEmpty()) pool.addAll(draw(player, compensationTable(token.tier(), kind == 4)));
+            strip.set(i, pool.removeFirst());
+        }
+        icons.get(player.getUUID()).keySet().retainAll(strip);
+    }
+
+    private static String compensationTable(int tier, boolean mem) {
+        return "swrg:gui/roll/have/" + (char)('a' + tier - 1) + (mem ? "_m" : "");
+    }
+
     private void compensate(ServerPlayer player,PlayerStore.Profile profile,List<Token> strip,int kind) {
         if(kind==0||kind==1)compensateFamily(player,profile,strip,"rewardkit",4,false);
         if(kind==0||kind==2)compensateFamily(player,profile,strip,"rewardskill",4,false);
@@ -336,8 +443,7 @@ public final class LbcCases {
             if(matches&&t.tier()==tier&&owned)strip.set(n,null);
         }
         // Each source have step executes the27-output insert even if there are no holes. Preserve RNG draws.
-        String table="swrg:gui/roll/have/"+(char)('a'+tier-1)+(mem?"_m":"");
-        List<Token> compensation=draw(player,table);
+        List<Token> compensation=draw(player,compensationTable(tier,mem));
         int output=0;
         for(int n=0;n<strip.size();n++)if(strip.get(n)==null)strip.set(n,compensation.get(output++));
     }
