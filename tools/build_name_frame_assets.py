@@ -11,11 +11,11 @@ COLORS=[0xf9fffe,0xf9801d,0xc74ebd,0x3ab3da,0xfed83d,0x80c71f,0xf38baa,0x474f52,
         0x9d9d97,0x169c9c,0x8932b8,0x3c44aa,0x835432,0x5e7c16,0xb02e26,0x1d1d21]
 RU_NAMES=['Белая','Оранжевая','Пурпурная','Голубая','Жёлтая','Лаймовая','Розовая','Серая',
           'Светло-серая','Бирюзовая','Фиолетовая','Синяя','Коричневая','Зелёная','Красная','Чёрная',
-          'Иней','Снежинка','Сосульки','Льдинки','Ёлочная','Подарочная','Леденцовая','Звёздная','Северная','Метель',
+          'Лёд','Снежинка','Сосульки','Льдинки','Ёлочная','Подарочная','Леденцовая','Звёздная','Северная','Метель',
           'Полярная ночь','Северное сияние','Хрустальная','Праздничная гирлянда','Зимний венок',
           'Вихрь','Радуга','Движуха!']
 EN_NAMES=['White','Orange','Magenta','Light Blue','Yellow','Lime','Pink','Gray','Light Gray','Cyan','Purple','Blue','Brown','Green','Red','Black',
-          'Rime','Snowflake','Icicles','Ice Chips','Fir','Gift Ribbon','Candy Cane','Starlight','Northern','Blizzard',
+          'Ice','Snowflake','Icicles','Ice Chips','Fir','Gift Ribbon','Candy Cane','Starlight','Northern','Blizzard',
           'Polar Night','Northern Lights','Crystal','Festive Garland','Winter Wreath','Whirlwind','Rainbow','Overdrive!']
 
 
