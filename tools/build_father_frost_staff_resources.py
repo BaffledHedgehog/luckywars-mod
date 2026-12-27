@@ -122,7 +122,7 @@ def main():
 
     # Page 7400 uses a separate 0-based definition per cosmetic; 3 is the new slot.
     gui = load(RES / 'data/swrg/loot_table/gui/page/7400/1.json')
-    gui['pools'][0]['entries'][0]['name'] = 'minecraft:packed_ice'
+    gui['pools'][0]['entries'][0]['name'] = 'minecraft:ice'
     gui['pools'][0]['entries'][0]['modifier']['name'] = {'translate': 'win_effect_north_pole', 'color': 'gold', 'italic': False}
     write(RES / 'data/swrg/loot_table/gui/page/7400/3.json', gui)
     menu_path = RES / 'skywars2/cases_cosmetics_menu_source.json'

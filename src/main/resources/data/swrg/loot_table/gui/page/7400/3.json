@@ -5,7 +5,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:packed_ice",
+          "name": "minecraft:ice",
           "modifier": {
             "name": {
               "translate": "win_effect_north_pole",

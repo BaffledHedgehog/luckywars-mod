@@ -137,7 +137,9 @@ public final class LobbyMenuCorrectionChecks {
         var description=advancement(f,gate).value().display().orElseThrow().description().getString();
         require(f.client.packets().subList(before,f.client.packets().size()).stream().filter(ClientboundSystemChatPacket.class::isInstance)
                 .map(ClientboundSystemChatPacket.class::cast).anyMatch(packet->packet.content().getString().equals(description)),"real native RMB handler publishes actual acquisition description");
-        progress(f,gate,true);open(f,GameMenus.Page.COSMETIC_WINS);click(f,2,ClickType.MOUSE_LEFT);
+        progress(f,gate,true);open(f,GameMenus.Page.COSMETIC_WINS);
+        require(gui(f).getGuiElement(2).getItemStack().is(Items.ICE),"North Pole uses regular ice");
+        click(f,2,ClickType.MOUSE_LEFT);
         require(p.winEffect==3,"earned new victory effect still selectable");
         p.winEffect=0;progress(f,gate,false);
     }
