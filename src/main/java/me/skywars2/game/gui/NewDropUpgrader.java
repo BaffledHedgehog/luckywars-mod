@@ -61,7 +61,7 @@ public final class NewDropUpgrader {
                 throw new IllegalArgumentException("Malformed committed upgrade; retain for repair");
         }
     }
-    private record Slot(NewYearDrops.Drop first,int copies) {}
+    private record Slot(NewYearDrops.Drop item,int copies) {}
     private record Session(String token,String epoch,int page,List<Slot> visible,
                            NewYearDrops.Drop input,double target,int mode,int offers) {}
     public record Receipt(String token,String input,double inputQuality,double targetQuality,
@@ -120,14 +120,15 @@ public final class NewDropUpgrader {
     }
     private static int pageOf(List<Slot> slots,NewYearDrops.Drop drop) {
         String key=slotKey(drop);
-        for(int i=0;i<slots.size();i++)if(key.equals(slotKey(slots.get(i).first())))return i/PAGE_SIZE;
+        for(int i=0;i<slots.size();i++)if(key.equals(slotKey(slots.get(i).item())))return i/PAGE_SIZE;
         return 0;
     }
     private List<Slot> inputs(ServerPlayer player) {
-        // Group only the view. Each click still commits one specific owned UUID.
+        // First occurrence anchors the slot. Spend the newest UUID so surviving
+        // stacks retain their positions even when copies were earned out of order.
         var slots=new LinkedHashMap<String,Slot>();
         for(var drop:NewYearDrops.read(game.players().get(player.getUUID())))if(drop.depositable()) {
-            slots.compute(slotKey(drop),(key,slot)->slot==null?new Slot(drop,1):new Slot(slot.first(),slot.copies()+1));
+            slots.compute(slotKey(drop),(key,slot)->new Slot(drop,slot==null?1:slot.copies()+1));
         }
         return List.copyOf(slots.values());
     }
@@ -183,6 +184,10 @@ public final class NewDropUpgrader {
                 :reward!=null&&reward.caption()?reward.finalFrame():new NewDropRoulette.Frame(0,0);
         var body=board(player,session,count,frame,false);
         if(reward!=null&&reward.caption())body.set(1,new PlainMessage(success(),NewDropCanvas.WIDTH));
+        showBoard(player,session,body);
+    }
+
+    private static void showBoard(ServerPlayer player,Session session,List<DialogBody> body) {
         if(session.input()!=null&&Double.isFinite(session.target()))player.openDialog(Holder.direct(new ConfirmationDialog(common(body),
                 button(Component.translatable("skywars2.upgrader.confirm"),Component.translatable("skywars2.upgrader.consumed"),
                         action(session,"roll",0)),close(session))));
@@ -241,7 +246,7 @@ public final class NewDropUpgrader {
                 if(index>=session.visible().size())canvas.append(NewDropCanvas.gap(24));
                 else {
                     var slot=session.visible().get(index);
-                    var drop=slot.first();
+                    var drop=slot.item();
                     var reward=rewards.get(player);
                     canvas.append(NewDropCanvas.artifact(player,drop,slot.copies(),drop.equals(session.input()),locked?null:action(session,"pick",index),
                             !locked&&reward!=null&&reward.slotKey().equals(slotKey(drop))));
@@ -302,7 +307,7 @@ public final class NewDropUpgrader {
         switch(path[2]) {
             case "pick" -> {
                 if(index<0||index>=session.visible().size())return;
-                var input=session.visible().get(index).first();
+                var input=session.visible().get(index).item();
                 if(input.equals(session.input()))input=null;
                 int mode=available(player,input,session.mode())?session.mode():-1;
                 show(player,session.page(),input,input==null||mode<0?Double.NaN:target(input,mode),mode,session.offers());
@@ -516,7 +521,13 @@ public final class NewDropUpgrader {
         int mode=saved!=null&&available(player,null,saved.mode())?saved.mode():-1;
         int offers=saved==null?0:saved.offers();
         var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
-        var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,null,Double.NaN,mode,offers);
+        var spent=sessions.get(player).input();
+        NewYearDrops.Drop retry=null;
+        if(result==null&&spent!=null&&spent.id().equals(pending.input())&&!NewYearDrops.ARTIFACT.equals(spent.kind())) {
+            for(var slot:all)if(slot.item().kind().equals(spent.kind())){retry=slot.item();break;}
+        }
+        double quality=retry!=null&&mode>=0?target(retry,mode):Double.NaN;
+        var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,retry,quality,mode,offers);
         browsing.put(player,new Browsing(page,offers,mode));
         sessions.put(player,next);
         if(result!=null&&result.depositable()) {
@@ -525,7 +536,7 @@ public final class NewDropUpgrader {
         }
         var body=board(player,next,all.size(),NewDropRoulette.frame(pending),false);
         body.set(1,new PlainMessage(outcome,NewDropCanvas.WIDTH));
-        player.openDialog(Holder.direct(new NoticeDialog(common(body),close(next))));
+        showBoard(player,next,body);
     }
     private static void failure(ServerPlayer player,Exception failure){
         System.err.println("New Drop retained committed inventory: "+failure.getClass().getSimpleName());

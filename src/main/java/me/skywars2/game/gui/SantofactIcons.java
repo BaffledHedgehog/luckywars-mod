@@ -1,8 +1,10 @@
 package me.skywars2.game.gui;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.skills.levelups.Santofact;
 import net.minecraft.ChatFormatting;
@@ -23,7 +25,12 @@ public final class SantofactIcons {
         return !trait.resource().isEmpty() || BuiltInRegistries.ATTRIBUTE.get(Identifier.parse(trait.attribute()))
                 .map(holder -> player.getAttribute(holder) != null).orElse(false);
     }
-    public static String number(double value) { return String.format(Locale.ROOT,"%.4g",value); }
+    private static final MathContext DISPLAY_PRECISION=new MathContext(4,RoundingMode.HALF_UP);
+    public static String number(double value) {
+        var decimal=BigDecimal.valueOf(value);
+        if(value!=Math.rint(value))decimal=decimal.round(DISPLAY_PRECISION);
+        return decimal.stripTrailingZeros().toPlainString();
+    }
     public static ItemStack collection(ServerPlayer player,boolean available) {
         var stack=new ItemStack(available?Items.AMETHYST_SHARD:Items.REPEATING_COMMAND_BLOCK);
         if(available) {

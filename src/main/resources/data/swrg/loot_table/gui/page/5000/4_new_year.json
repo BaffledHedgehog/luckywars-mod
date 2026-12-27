@@ -43,7 +43,7 @@
                 },
                 {
                   "translate": "case_new_year.lore",
-                  "color": "#ffe6d7",
+                  "color": "white",
                   "italic": false
                 }
               ],

@@ -164,7 +164,14 @@ def main():
         data = json.loads(json.dumps(load(path)).replace('halloween', 'new_year'))
         entry = data['pools'][0]['entries'][0]
         if page == 5000:
-            entry['name'] = 'minecraft:spruce_sapling'
+            entry['name'] = 'minecraft:chest'
+            # The Halloween tint is a frame marker for the New Drop reward shader.
+            for modifier in entry['modifier']:
+                if modifier['type'] == 'minecraft:set_components':
+                    modifier['components'].pop('minecraft:item_model', None)
+                for line in modifier.get('lore', []):
+                    if line.get('translate') == 'case_new_year.lore':
+                        line['color'] = 'white'
         else:
             for modifier in entry['modifier']:
                 if modifier['type'] == 'minecraft:set_components':

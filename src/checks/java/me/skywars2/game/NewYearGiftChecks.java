@@ -14,6 +14,7 @@ import me.skywars2.SkyWars2;
 import me.skywars2.game.gui.GameMenus;
 import me.skywars2.game.gui.LbcCases;
 import me.skywars2.game.gui.NewDropUpgrader;
+import me.skywars2.game.gui.SantofactIcons;
 import me.skywars2.game.gui.LbcCosmetics;
 import me.skywars2.game.items.loot.LbcDropRequests;
 import me.skywars2.game.players.NewYearDrops;
@@ -89,9 +90,23 @@ public final class NewYearGiftChecks {
                     "new copy highlights original cell with 124 badge, including after reconnect");
             if(pass==0){NewDropGuiChecks.export(f,"stacks");service.left(f.owner);service.open(f.owner);}
         }
-        click(f,"pick",0);click(f,"target",4);click(f,"roll",0);
-        require(NewYearDrops.count(p,kind)==123&&NewYearDrops.find(p,drops.getFirst().id())==null
-                &&NewYearDrops.find(p,won.id())!=null,"one roll consumes exactly the first identity");
+        click(f,"pick",0);click(f,"target",4);
+        // Force a loss on interleaved copies. The next click must use a fresh
+        // capability and debit another copy without a second pick or target.
+        long seed=0;
+        while(net.minecraft.util.RandomSource.create(seed).nextDouble()<SantofactMath.chance(10,500))seed++;
+        f.owner.getRandom().setSeed(seed);click(f,"roll",0);
+        require(NewYearDrops.count(p,kind)==123&&NewYearDrops.find(p,drops.getFirst().id())!=null
+                &&NewYearDrops.find(p,won.id())==null,"newest copy spent, original slot retained");
+        for(int tick=0;tick<100&&!p.newYearUpgradePending.isEmpty();tick++)service.tick();
+        var lost=dialog(f);copies(lost,123,2,12,1);
+        require(NewDropGuiChecks.contents(lost).anyMatch(c->c.getStyle().getClickEvent() instanceof
+                net.minecraft.network.chat.ClickEvent.Custom action&&action.id().getPath().endsWith("/pick/0")
+                &&c.getString().contains("\ue111")),"surviving stack stays selected at index zero");
+        NewDropGuiChecks.export(f,"retry");
+        click(f,"roll",0);
+        var retry=JSON.fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
+        require(retry.targetQuality()==500&&NewYearDrops.count(p,kind)==122,"retry uses the same target and a new debit");
         require(service.finishBeforeMatch(),"stacked frame roll settled");
         service.left(f.owner);p.newYearDrops="[]";p.newYearUpgradeReceipt="";
     }
@@ -108,6 +123,13 @@ public final class NewYearGiftChecks {
         require(gui(f).getGuiElement(5)==null,"off-event empty upgrader hidden");
         game.config().eventNewYear=true;game.menus().open(f.owner,GameMenus.Page.CASES);
         require(gui(f).getGuiElement(5)!=null,"during event empty hint remains");
+        var snow=gui(f).getGuiElement(4).getItemStack().get(DataComponents.LORE).lines();
+        require(snow.stream().anyMatch(c->c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+                &&tr.getKey().equals("case_new_year.lore")&&c.getStyle().getColor()!=null&&c.getStyle().getColor().getValue()==0xffffff),
+                "Santa snow lore stays white outside the reward shader marker range");
+        require(SantofactIcons.number(10000).equals("10000")&&SantofactIcons.number(0.000012345).equals("0.00001235")
+                &&SantofactIcons.number(-0.000002).equals("-0.000002")&&SantofactIcons.number(0).equals("0"),
+                "plain decimal qualities, chances and signed effects");
         game.menus().open(f.owner,GameMenus.Page.COSMETIC_CAGES);
         var locked=gui(f).getGuiElement(22).getItemStack();
         require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL)),"next slot22 has authored green lock");
@@ -169,7 +191,7 @@ public final class NewYearGiftChecks {
         p.legacyUnlocks.remove(LbcDropRequests.earnedKey(6));
         p.revokedLegacyUnlocks.add(LbcDropRequests.earnedKey(6));
         me.skywars2.game.gui.loadouts.LbcSourceUnlocks.publish(f.owner,p);
-        var service=game.menus().newDrop();var input=NewYearDrops.read(p).getFirst();
+        var service=game.menus().newDrop();var input=NewYearDrops.read(p).getLast();
         service.open(f.owner);click(f,"pick",0);click(f,"target",5);
         long seed=0;while(net.minecraft.util.RandomSource.create(seed).nextDouble()>=SantofactMath.chance(500,10000)&&seed<100000)seed++;
         require(seed<100000,"bounded winning native RNG seed");f.owner.getRandom().setSeed(seed);click(f,"roll",0);
