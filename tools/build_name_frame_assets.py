@@ -11,11 +11,11 @@ COLORS=[0xf9fffe,0xf9801d,0xc74ebd,0x3ab3da,0xfed83d,0x80c71f,0xf38baa,0x474f52,
         0x9d9d97,0x169c9c,0x8932b8,0x3c44aa,0x835432,0x5e7c16,0xb02e26,0x1d1d21]
 RU_NAMES=['Белая','Оранжевая','Пурпурная','Голубая','Жёлтая','Лаймовая','Розовая','Серая',
           'Светло-серая','Бирюзовая','Фиолетовая','Синяя','Коричневая','Зелёная','Красная','Чёрная',
-          'Лёд','Регрессия','Порочность бытия','Мудрый Ель','Нексус','Подарочная','Леденцовая','Звёздная','Северная','Метель',
+          'Лёд','Регрессия','Порочность бытия','Мудрый Ель','Нексус','Гем','Леденцовая','Звёздная','Северная','Метель',
           'Полярная ночь','Северное сияние','Хрустальная','Праздничная гирлянда','Зимний венок',
           'Вихрь','ЛГБТ','Движуха!']
 EN_NAMES=['White','Orange','Magenta','Light Blue','Yellow','Lime','Pink','Gray','Light Gray','Cyan','Purple','Blue','Brown','Green','Red','Black',
-          'Ice','Regression','The Depravity of Being','Wise Spruce','Nexus','Gift Ribbon','Candy Cane','Starlight','Northern','Blizzard',
+          'Ice','Regression','The Depravity of Being','Wise Spruce','Nexus','Gem','Candy Cane','Starlight','Northern','Blizzard',
           'Polar Night','Northern Lights','Crystal','Festive Garland','Winter Wreath','Whirlwind','LGBT','Overdrive!']
 
 
