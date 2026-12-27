@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image
 from departed_frame_art import sprite as departed_sprite
 from legendary_frame_art import sprite as legendary_sprite
+from stool_frame_art import sprite as stool_sprite
 
 UPDATES = Path(__file__).resolve().parents[1] / "resourcepack_template/updates"
 SOURCE = UPDATES / "name_frames_2026_12_27"
@@ -23,6 +24,7 @@ OLD_FRAGMENT_SHA256 = "7c3dbf7afb0efadba502956abb7f95e2af7ea8f2d17758391d5b3c8e6
 TEXTURES = Path("assets/skywars2/textures/font")
 PARTS = ("start", "middle", "end")
 COUNT = 34
+EPIC_ART = {27: departed_sprite, 28: stool_sprite}
 
 
 def part_name(number, part):
@@ -218,6 +220,13 @@ def png_bytes(image):
     return stream.getvalue()
 
 
+def placeholder_variant(stock):
+    alternate = stock.copy()
+    for y, inner in ((3, 4), (17, 16)):
+        alternate.putpixel((0, y), stock.getpixel((0, inner)))
+    return alternate
+
+
 def epic_middle(pack, number, stock):
     """Keep A and B editable. The font samples both from one atlas rectangle."""
     folder = pack / TEXTURES
@@ -225,14 +234,16 @@ def epic_middle(pack, number, stock):
     b = folder / part_name(number, "middle_alt")
     with Image.open(a) as image:
         primary = image.convert("RGBA")
-    if not b.exists():
+    art = EPIC_ART.get(number)
+    if art and a.read_bytes() == png_bytes(art("middle")):
+        # Replace only the old generated 1px placeholder, never an edited B tile.
+        if not b.exists() or (stock is not None and b.read_bytes() == png_bytes(placeholder_variant(stock))):
+            write_changed(b, png_bytes(art("middle_alt")))
+    elif not b.exists():
         alternate = primary.copy()
-        if number == 27 and primary.tobytes() == departed_sprite("middle").tobytes():
-            alternate = departed_sprite("middle_alt")
-        elif primary.size == stock.size and primary.tobytes() == stock.tobytes():
+        if primary.size == stock.size and primary.tobytes() == stock.tobytes():
             # Give the old one-pixel placeholders intermittent highlights.
-            for y, inner in ((3, 4), (17, 16)):
-                alternate.putpixel((0, y), primary.getpixel((0, inner)))
+            alternate = placeholder_variant(primary)
         write_changed(b, png_bytes(alternate))
     with Image.open(b) as image:
         alternate = image.convert("RGBA")
@@ -355,8 +366,8 @@ def sync(pack):
                 stock = common_part(stock_parts, i, part)
                 if name not in legacy and target.read_bytes() in previous:
                     write_changed(target, png_bytes(stock))
-            elif i == 26 and name not in legacy and target.read_bytes() == png_bytes(originals[i]):
-                write_changed(target, png_bytes(departed_sprite(PARTS[part])))
+            elif i + 1 in EPIC_ART and name not in legacy and target.read_bytes() == png_bytes(originals[i]):
+                write_changed(target, png_bytes(EPIC_ART[i + 1](PARTS[part])))
             elif i >= 31:
                 stock = legendary_sprite(i + 1, part)
                 if name not in legacy and target.read_bytes() == png_bytes(originals[i]):
