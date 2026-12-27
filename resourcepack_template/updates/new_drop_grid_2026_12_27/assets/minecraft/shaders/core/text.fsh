@@ -8,6 +8,9 @@
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:oit.glsl>
 
+#include <minecraft:globals.glsl>
+#include <skywars2:legendary_frames.glsl>
+
 uniform sampler2D Sampler0;
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
@@ -68,7 +71,8 @@ void main() {
     vec4 texColor = texture(Sampler0, texCoord0);
     #endif
 
-    if (frameSurface.z > 0.5) texColor = metalFrame(texColor);
+    if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0);
+    else if (frameSurface.z > 0.5) texColor = metalFrame(texColor);
     vec4 color = texColor * vertexColor * ColorModulator;
 
     if (color.a < 0.1) {

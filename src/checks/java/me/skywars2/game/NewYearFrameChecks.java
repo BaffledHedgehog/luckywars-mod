@@ -55,6 +55,8 @@ public final class NewYearFrameChecks {
                 else if(code>=0xe100&&code<0xe122)value+=2;
                 else if(code>=0xe300&&code<0xe322||code>=0xe500&&code<0xe522)value-=17;
                 else if(code>=0xe400&&code<0xe422)value-=2;
+                else if(code>=0xe61f&&code<=0xe621)value+=code==0xe61f?16:8;
+                else if(code>=0xec1f&&code<=0xec21)value-=code==0xec1f?16:8;
                 else if(code>=0xf000&&code<=0xf200)value+=code-0xf000;
                 else if(code>=0xf400&&code<=0xf600)value-=code-0xf400;
             }
@@ -111,13 +113,19 @@ public final class NewYearFrameChecks {
         for(int id=1;id<=34;id++)for(var name:List.of("i","WWWW","TestAlpha","a_b0123456789xyz"))for(boolean bold:List.of(false,true))
         {
             var prefix=NameFrames.prefix(id,name,bold);
-            require(advance(prefix)==9,"default cap metrics consume nine pixels before the nickname");
+            require(advance(prefix)==(id==32?25:id>32?17:9),"stock nickname inset accounts for wider legendary caps");
+            if(id>=32){
+                var preview=NameFrames.decorate(Component.literal(name).withStyle(style->style.withBold(bold)),name,id);
+                var encoded=net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(
+                        com.mojang.serialization.JsonOps.INSTANCE,preview).getOrThrow();
+                java.nio.file.Files.writeString(java.nio.file.Path.of("../frame-"+id+"-"+name+"-"+bold+".json"),encoded.toString());
+            }
             for(int side=0;side<2;side++){
                 int glyph=(side==0?0xe000:0xe200)+id-1;
                 var cap=NewDropGuiChecks.components(prefix).filter(c->c.getSiblings().isEmpty()
                         &&c.getString().equals(String.valueOf((char)glyph))).findFirst().orElseThrow();
-                require(cap.getStyle().getColor().getValue()==(id<=16?0xfffcc0+16*side+id-1:0xffffff),
-                        "finish markers limited to sixteen common frames");
+                int expected=id<=16?0xfffcc0+16*side+id-1:id>=32?0xfffce0+2*(id-32)+side:0xffffff;
+                require(cap.getStyle().getColor().getValue()==expected,"independent common and legendary cap markers");
             }
             var center=NewDropGuiChecks.components(prefix).filter(c->c.getSiblings().isEmpty()
                     &&c.getString().chars().anyMatch(x->x>=0xe100&&x<0xe122)).toList();

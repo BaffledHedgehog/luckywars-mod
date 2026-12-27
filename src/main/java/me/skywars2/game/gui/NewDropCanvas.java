@@ -44,7 +44,7 @@ public final class NewDropCanvas {
     private static MutableComponent crystal(int form,int color,boolean selected) {
         // Keep random tints out of the nickname, glint and metal-cap control ranges.
         int tint=(color>=0xfe9600&&color<0xfeb800||color>=0xffe6c0&&color<0xffe6d8
-                ||color>=0xfffcc0&&color<0xfffce0)?color-0x10000:color;
+                ||color>=0xfffcc0&&color<0xfffce6)?color-0x10000:color;
         return Component.empty().append(glyph(selected?0xE111:0xE110)).append(gap(-23)).append(gap(3))
                 .append(glyph(0xE100+form).withStyle(style->style.withColor(tint)))
                 .append(padding(form));

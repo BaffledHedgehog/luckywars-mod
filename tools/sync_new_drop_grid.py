@@ -11,6 +11,26 @@ FORMS = ("rhombus", "cube", "sphere", "rod")
 REQUEST = "skywars2:font/new_drop/lucky_block.png"
 LEDALITY = "skywars2:font/new_drop/ice_crystal_small.png"
 FIXED = ("skywars2:item/new_year_gift_cage.png", REQUEST, LEDALITY)
+LEGEND = """    // Legendary ornaments use the same local coordinates at every GUI scale.
+    if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 230) {
+        int side = checkColor.b - 224;
+        if ((AnimatedParts[side / 2] & ((side & 1) == 0 ? 1 : 4)) != 0) {
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(4 + side));
+        }
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a) * sample_lightmap(Sampler2, UV2);
+#else
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+#endif
+        return;
+    }
+    if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 184) {
+        int index = checkColor.g - 181;
+        if ((AnimatedParts[index] & 2) != 0) {
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float((index+1)*256 + checkColor.b));
+        }
+    }
+"""
 FRAME_ICONS = tuple(start_texture(i) + ".png" for i in range(1, COUNT + 1))
 ROD = "skywars2:font/new_drop/end_rod.png"
 BOWL = "minecraft:item/bowl.png"
@@ -188,9 +208,20 @@ def install(pack):
         assert "frameSurface" not in text and text.count(STRETCH)==1
         text = text.replace("void main() {", "layout(location = 4) out vec3 frameSurface;\n\nvoid main() {\n    frameSurface = vec3(0.0);")
         text = text.replace(STRETCH, FINISH+STRETCH)
+    if LEGEND not in text:
+        assert text.count(FINISH)==1 and "AnimatedParts[" not in text
+        text = text.replace(FINISH, LEGEND+FINISH)
+    include = "skywars2/shaders/include/legendary_frames.glsl"
+    changes[include] = (OUT / include).read_text(encoding="utf-8")
     if (assets / fragment).exists():
-        if "frameSurface" not in (assets / fragment).read_text(encoding="utf-8"):
-            raise ValueError("Existing custom text.fsh needs a manual merge before installing frame shading")
+        frag = (assets / fragment).read_text(encoding="utf-8")
+        if "skywars2:legendary_frames.glsl" not in frag:
+            anchor = "    if (frameSurface.z > 0.5) texColor = metalFrame(texColor);"
+            if frag.count(anchor)!=1:
+                raise ValueError("Existing custom text.fsh needs a manual merge before installing frame shading")
+            frag = frag.replace("uniform sampler2D Sampler0;", "#include <minecraft:globals.glsl>\n#include <skywars2:legendary_frames.glsl>\n\nuniform sampler2D Sampler0;")
+            frag = frag.replace(anchor, "    if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0);\n    else if (frameSurface.z > 0.5) texColor = metalFrame(texColor);")
+        changes[fragment] = frag
     else:
         changes[fragment] = (OUT / fragment).read_text(encoding="utf-8")
     changes[shader] = text
@@ -203,14 +234,15 @@ def install(pack):
         old = json.loads(previous)
         assert "".join(additions.values()) == old["skywars2.name_frame.category"]
         additions.update({k:v for k,v in source.items() if k.startswith("skywars2.upgrader.success.")})
-        additions.update({k:v for k,v in source.items()
-                          if k.startswith(("skywars2.upgrader.type.", "skywars2.upgrader.frame_color."))})
         assert all(old.get(k, v) == v for k,v in additions.items())
         for key in ("skywars2.upgrader.success", "skywars2.upgrader.roulette_chance"):
             previous = previous.replace(json.dumps(key)+": "+json.dumps(old[key]),
                                         json.dumps(key)+": "+json.dumps(source[key]))
             old[key] = source[key]
             additions[key] = source[key]
+        additions.update({k:v for k,v in source.items()
+                          if k.startswith(("skywars2.upgrader.type.", "skywars2.upgrader.frame_color."))})
+        assert all(old.get(k, v) == v for k,v in additions.items())
         changes[path] = previous
         missing = {k:v for k,v in additions.items() if k not in old}
         if missing:
@@ -225,6 +257,7 @@ def install(pack):
 def publish(assets, changes):
     for path, data in changes.items():
         dest = assets / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
         if not dest.exists() or dest.read_text(encoding="utf-8") != data:
             dest.write_text(data, encoding="utf-8")
         if not path.startswith("minecraft/lang/"):

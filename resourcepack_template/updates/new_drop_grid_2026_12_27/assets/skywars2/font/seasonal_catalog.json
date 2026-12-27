@@ -309,8 +309,8 @@
     {
       "type": "bitmap",
       "file": "skywars2:font/name_frames/32_legendary_start.png",
-      "height": 16,
-      "ascent": 13,
+      "height": 10,
+      "ascent": 10,
       "chars": [
         "\ue022"
       ]
@@ -318,8 +318,8 @@
     {
       "type": "bitmap",
       "file": "skywars2:font/name_frames/33_legendary_start.png",
-      "height": 16,
-      "ascent": 13,
+      "height": 13,
+      "ascent": 11,
       "chars": [
         "\ue023"
       ]
@@ -327,8 +327,8 @@
     {
       "type": "bitmap",
       "file": "skywars2:font/name_frames/34_legendary_start.png",
-      "height": 16,
-      "ascent": 13,
+      "height": 13,
+      "ascent": 11,
       "chars": [
         "\ue024"
       ]

@@ -64,6 +64,25 @@ void main() {
     texCoord0 = UV0;
 
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
+    // Legendary ornaments use the same local coordinates at every GUI scale.
+    if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 230) {
+        int side = checkColor.b - 224;
+        if ((AnimatedParts[side / 2] & ((side & 1) == 0 ? 1 : 4)) != 0) {
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(4 + side));
+        }
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a) * sample_lightmap(Sampler2, UV2);
+#else
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+#endif
+        return;
+    }
+    if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 184) {
+        int index = checkColor.g - 181;
+        if ((AnimatedParts[index] & 2) != 0) {
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float((index+1)*256 + checkColor.b));
+        }
+    }
     // The local coordinates interpolate across a stretched glyph,
     // independently of the size and position of its tile on the font atlas.
     bool cap = checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 192 && checkColor.b < 224;

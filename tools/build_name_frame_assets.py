@@ -13,10 +13,10 @@ RU_NAMES=['Белая','Оранжевая','Пурпурная','Голубая
           'Светло-серая','Бирюзовая','Фиолетовая','Синяя','Коричневая','Зелёная','Красная','Чёрная',
           'Иней','Снежинка','Сосульки','Льдинки','Ёлочная','Подарочная','Леденцовая','Звёздная','Северная','Метель',
           'Полярная ночь','Северное сияние','Хрустальная','Праздничная гирлянда','Зимний венок',
-          'Корона Севера','Сокровище Санты','Ледяное пламя']
+          'Вихрь','Радуга','Движуха!']
 EN_NAMES=['White','Orange','Magenta','Light Blue','Yellow','Lime','Pink','Gray','Light Gray','Cyan','Purple','Blue','Brown','Green','Red','Black',
           'Rime','Snowflake','Icicles','Ice Chips','Fir','Gift Ribbon','Candy Cane','Starlight','Northern','Blizzard',
-          'Polar Night','Northern Lights','Crystal','Festive Garland','Winter Wreath','Northern Crown',"Santa's Treasure",'Icy Flame']
+          'Polar Night','Northern Lights','Crystal','Festive Garland','Winter Wreath','Whirlwind','Rainbow','Overdrive!']
 
 
 def rgba(color):return ((color>>16)&255,(color>>8)&255,color&255,255)

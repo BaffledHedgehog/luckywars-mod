@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from PIL import Image
+from legendary_frame_art import sprite as legendary_sprite
 
 UPDATES = Path(__file__).resolve().parents[1] / "resourcepack_template/updates"
 SOURCE = UPDATES / "name_frames_2026_12_27"
@@ -153,6 +154,7 @@ def sync(pack):
         write_changed(fragment, (UPDATES / "new_drop_grid_2026_12_27" / FRAGMENT).read_bytes())
     frames, spaces, middle_widths = [], {}, []
     finishes = [0] * 16
+    animated = [0] * 3
     for part, sheet in enumerate(sheets):
         source = pack / sheet if (pack / sheet).exists() else SOURCE / sheet
         originals = split_sheet(SOURCE / sheet)
@@ -176,6 +178,10 @@ def sync(pack):
                     if name not in legacy and target.read_bytes() == png_bytes(stock):
                         write_changed(target, png_bytes(metal))
                     stock = metal
+            elif i >= 31:
+                stock = legendary_sprite(i + 1, part)
+                if name not in legacy and target.read_bytes() == png_bytes(originals[i]):
+                    write_changed(target, png_bytes(stock))
             with Image.open(target) as image:
                 w, h = image.size
                 bounds = image.convert("RGBA").getchannel("A").getbbox()
@@ -183,6 +189,8 @@ def sync(pack):
                     # Restrict cap clipping and the middle gradient to the stock art.
                     if image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                         finishes[i] |= 1 << part
+                elif i >= 31 and image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
+                    animated[i - 31] |= 1 << part
             # At 1:1 scale the bitmap provider advances one pixel past the last
             # nontransparent column. Trailing transparent columns do not count.
             spaces[chr(0xe300 + part * 0x100 + i)] = -((bounds[2] if bounds else 0) + 1)
@@ -220,6 +228,7 @@ def sync(pack):
     values = ", ".join(map(str, middle_widths))
     include = f"const int FrameWidths[{COUNT}] = int[{COUNT}]({values});\n"
     include += "const int FrameFinishes[16] = int[16](" + ", ".join(map(str, finishes)) + ");\n"
+    include += "const int AnimatedParts[3] = int[3](" + ", ".join(map(str, animated)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
     if pack != OVERLAY.resolve():  # The source overlay already owns items.json.
         sync_frame_sprites(pack)

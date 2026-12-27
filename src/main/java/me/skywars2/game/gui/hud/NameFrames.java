@@ -65,8 +65,8 @@ public final class NameFrames {
     private static MutableComponent glyph(int code){return Component.literal(String.valueOf((char)code)).setStyle(FONT);}
     private static MutableComponent cap(int variant,boolean right){
         var glyph=glyph((right?0xe200:0xe000)+variant);
-        // Only common frames carry a finish marker. The pack opts out per part
-        // if a custom drawing replaces the solid-color sprite.
+        // The pack can opt out independently for each hand-edited sprite.
+        if(variant>=31)return glyph.withColor(0xfffce0+2*(variant-31)+(right?1:0));
         return variant<16?glyph.withColor(0xfffcc0+(right?16:0)+variant):glyph;
     }
     public static MutableComponent gap(int pixels){
