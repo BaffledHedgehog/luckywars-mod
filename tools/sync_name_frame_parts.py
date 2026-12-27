@@ -4,6 +4,8 @@ Run with --pack PATH on the edited pack, then reload resources. With no argument
 the target is the source overlay. Existing individual PNGs always take precedence.
 """
 import argparse
+import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -14,6 +16,8 @@ SOURCE = UPDATES / "name_frames_2026_12_27"
 OVERLAY = UPDATES / "name_frame_parts_2026_12_27"
 FONT = Path("assets/skywars2/font/name_frames.json")
 WIDTHS = Path("assets/skywars2/shaders/include/frame_widths.glsl")
+FRAGMENT = Path("assets/minecraft/shaders/core/text.fsh")
+OLD_FRAGMENT_SHA256 = "7c3dbf7afb0efadba502956abb7f95e2af7ea8f2d17758391d5b3c8e6e329d6e"
 TEXTURES = Path("assets/skywars2/textures/font")
 PARTS = ("start", "middle", "end")
 COUNT = 34
@@ -64,6 +68,40 @@ def split_sheet(sheet):
         return [image.crop((i * width, 0, (i + 1) * width, image.height)) for i in range(COUNT)]
 
 
+def metal_cap(original, right):
+    # The inventory atlas and the dialog font both read these pixels directly.
+    # Preserve the nearly transparent advance marker as well as the silhouette.
+    cap = original.copy()
+    base = cap.getpixel((10 if right else 5, 4))[:3]
+    light = tuple(round(v * .70 + 255 * .30) for v in base)
+    if min(base) > 230:  # Leave a visible highlight even on the white frame.
+        light = tuple(round(v * .84) for v in base)
+    shadow = tuple(round(v * .60) for v in base)
+    highlight = tuple(round(v * .24 + 255 * .76) for v in base)
+    for y in range(4, 17):
+        for x in range(cap.width):
+            if cap.getpixel((x, y))[3] != 255:
+                continue
+            edge = 10 - x if right else x - 5
+            if edge == 0:
+                tone = highlight if y in (5, 6, 13) else light if y < 9 else shadow
+            elif edge == 3:
+                # This is the join with the stretched middle in a name tag.
+                tone = shadow if right else light
+            elif y == 4:
+                tone = highlight if edge in (1, 2, 6, 7) else light
+            else:
+                tone = highlight if edge in (5, 6) else light if edge in (4, 7) else shadow
+            cap.putpixel((x, y), (*tone, 255))
+    return cap
+
+
+def png_bytes(image):
+    stream = io.BytesIO()
+    image.save(stream, format="PNG")
+    return stream.getvalue()
+
+
 def remove_old_sheets(pack, sheets):
     # A renamed or shared sheet can still be used by a different font or model.
     candidates = {sheet for sheet in sheets if (pack / sheet).is_file()
@@ -109,10 +147,15 @@ def sync(pack):
                 if target.exists() and target.read_bytes() != legacy[name]:
                     raise ValueError(f"Different frame copies: {previous} and {target}. Resolve before syncing.")
 
+    # Only migrate the unmodified stock shader that used to recolour the caps.
+    fragment = pack / FRAGMENT
+    if fragment.exists() and hashlib.sha256(fragment.read_text(encoding="utf-8").encode()).hexdigest() == OLD_FRAGMENT_SHA256:
+        write_changed(fragment, (UPDATES / "new_drop_grid_2026_12_27" / FRAGMENT).read_bytes())
     frames, spaces, middle_widths = [], {}, []
     finishes = [0] * 16
     for part, sheet in enumerate(sheets):
         source = pack / sheet if (pack / sheet).exists() else SOURCE / sheet
+        originals = split_sheet(SOURCE / sheet)
         tiles = None
         for i in range(COUNT):
             name = part_name(i + 1, PARTS[part])
@@ -126,15 +169,19 @@ def sync(pack):
                         stream.write(legacy[name])
                     else:
                         tiles[i].save(stream, format="PNG")
+            if i < 16:
+                stock = originals[i]
+                if part != 1:
+                    metal = metal_cap(stock, part == 2)
+                    if name not in legacy and target.read_bytes() == png_bytes(stock):
+                        write_changed(target, png_bytes(metal))
+                    stock = metal
             with Image.open(target) as image:
                 w, h = image.size
                 bounds = image.convert("RGBA").getchannel("A").getbbox()
                 if i < 16:
-                    # The metal finish is only for the original single-colour
-                    # outlines. Hand-drawn replacements retain their own pixels.
-                    if tiles is None:
-                        tiles = split_sheet(SOURCE / sheet)
-                    if image.size == tiles[i].size and image.convert("RGBA").tobytes() == tiles[i].tobytes():
+                    # Restrict cap clipping and the middle gradient to the stock art.
+                    if image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                         finishes[i] |= 1 << part
             # At 1:1 scale the bitmap provider advances one pixel past the last
             # nontransparent column. Trailing transparent columns do not count.
@@ -174,7 +221,8 @@ def sync(pack):
     include = f"const int FrameWidths[{COUNT}] = int[{COUNT}]({values});\n"
     include += "const int FrameFinishes[16] = int[16](" + ", ".join(map(str, finishes)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
-    sync_frame_sprites(pack)
+    if pack != OVERLAY.resolve():  # The source overlay already owns items.json.
+        sync_frame_sprites(pack)
     remove_old_sheets(pack, sheets)
     print(f"{len(frames)} frame parts, {len(spaces)} spacing values in {pack}")
 

@@ -42,12 +42,13 @@ vec4 calculateFinalColor(vec4 color) {
     return color;
 }
 
-// The middle uses two shades. The two end pieces share those shades and one
-// narrow specular band. Evaluate it in glyph pixels to keep hard, quiet edges.
+// Only the stretched middle needs dynamic shading. The stock metal caps
+// already contain their final colours for item models and dialog icons.
 vec4 metalFrame(vec4 texel) {
-    vec3 light = mix(texel.rgb, vec3(1.0), 0.30);
-    vec3 dark = texel.rgb * 0.60;
     if (frameSurface.z > 1.5 && frameSurface.z < 2.5) {
+        vec3 light = all(greaterThan(texel.rgb, vec3(230.0 / 255.0)))
+            ? texel.rgb * 0.84 : mix(texel.rgb, vec3(1.0), 0.30);
+        vec3 dark = texel.rgb * 0.60;
         float width = frameSurface.y;
         float inset = min(3.0, width * 0.25);
         float t = smoothstep(inset, width - inset, frameSurface.x * width);
@@ -55,19 +56,9 @@ vec4 metalFrame(vec4 texel) {
     }
     bool right = frameSurface.z > 2.5;
     float x = floor(frameSurface.x * 16.0);
-    float y = floor(frameSurface.y * 20.0);
     float edge = right ? 10.0 - x : x - 5.0;
     // Leave the gradient visible even for short names.
-    if (edge > 3.0) return vec4(0.0);
-    vec3 shine = mix(texel.rgb, vec3(1.0), 0.72);
-    vec3 tone = right ? dark : light;
-    if (edge < 0.5) {
-        tone = y < 9.0 ? light : dark;
-        if (y == 5.0 || y == 6.0 || y == 13.0) tone = shine;
-    } else if (edge < 2.5) {
-        tone = y < 10.0 ? (edge < 1.5 ? shine : light) : dark;
-    }
-    return vec4(tone, texel.a);
+    return edge > 3.0 ? vec4(0.0) : texel;
 }
 
 void main() {
