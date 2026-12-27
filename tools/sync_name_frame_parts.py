@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from PIL import Image
+from departed_frame_art import sprite as departed_sprite
 from legendary_frame_art import sprite as legendary_sprite
 
 UPDATES = Path(__file__).resolve().parents[1] / "resourcepack_template/updates"
@@ -217,6 +218,55 @@ def png_bytes(image):
     return stream.getvalue()
 
 
+def epic_middle(pack, number, stock):
+    """Keep A and B editable. The font samples both from one atlas rectangle."""
+    folder = pack / TEXTURES
+    a = folder / part_name(number, "middle")
+    b = folder / part_name(number, "middle_alt")
+    with Image.open(a) as image:
+        primary = image.convert("RGBA")
+    if not b.exists():
+        alternate = primary.copy()
+        if number == 27 and primary.tobytes() == departed_sprite("middle").tobytes():
+            alternate = departed_sprite("middle_alt")
+        elif primary.size == stock.size and primary.tobytes() == stock.tobytes():
+            # Give the old one-pixel placeholders intermittent highlights.
+            for y, inner in ((3, 4), (17, 16)):
+                alternate.putpixel((0, y), primary.getpixel((0, inner)))
+        write_changed(b, png_bytes(alternate))
+    with Image.open(b) as image:
+        alternate = image.convert("RGBA")
+    w, h = primary.size
+    if w > 128 or h > 256:
+        raise ValueError(f"{a}: two tiles must fit the 256px font atlas")
+    if alternate.size != primary.size:
+        # Never stretch, replace or truncate a hand-drawn variant during a resize.
+        print(f"{b.name}: expected {w}x{h}, using the primary tile until both sizes match")
+        alternate = primary
+    sheet = Image.new("RGBA", (2*w, h))
+    sheet.paste(primary, (0, 0))
+    sheet.paste(alternate, (w, 0))
+    name = f"name_frame_tiles/{number}_epic.png"
+    write_changed(folder / name, png_bytes(sheet))
+    return name
+
+
+def epic_spacing(pack, widths):
+    # NameFrames.epicSpace uses the same offsets. Width changes only require
+    # a pack sync, even for name tags whose suffix is a separate team field.
+    advances = {}
+    for index, columns in enumerate(widths[26:31]):
+        period = columns // 2
+        for span in range(256):
+            extra = (-span) % period
+            right = (extra + 1) // 2
+            for phase, shift in enumerate((extra, -right, right)):
+                advances[chr(0xe800 + (index * 3 + phase) * 256 + span)] = shift
+    font = dict(providers=[dict(type="space", advances=advances)])
+    write_changed(pack / FONT.with_name("epic_spacing.json"),
+                  (json.dumps(font, ensure_ascii=True, indent=2) + "\n").encode("ascii"))
+
+
 def common_part(stock_parts, i, part, *, previous=False, faceted=False):
     if part == 1:
         left = metal_cap(stock_parts[0][i], False, previous=previous, faceted=faceted)
@@ -264,6 +314,8 @@ def sync(pack):
             target = pack / TEXTURES / name
             previous = pack / TEXTURES / old_name
             owned.add(("skywars2:font/" + name, code))
+            if part == 1 and 27 <= number <= 31:
+                owned.add((f"skywars2:font/name_frame_tiles/{number}_epic.png", code))
             owned.add(("skywars2:font/" + old_name, code))
             if previous.is_file():
                 legacy[name] = previous.read_bytes()
@@ -303,10 +355,15 @@ def sync(pack):
                 stock = common_part(stock_parts, i, part)
                 if name not in legacy and target.read_bytes() in previous:
                     write_changed(target, png_bytes(stock))
+            elif i == 26 and name not in legacy and target.read_bytes() == png_bytes(originals[i]):
+                write_changed(target, png_bytes(departed_sprite(PARTS[part])))
             elif i >= 31:
                 stock = legendary_sprite(i + 1, part)
                 if name not in legacy and target.read_bytes() == png_bytes(originals[i]):
                     write_changed(target, png_bytes(stock))
+            if part == 1 and 26 <= i < 31:
+                name = epic_middle(pack, i + 1, originals[i])
+                target = pack / TEXTURES / name
             with Image.open(target) as image:
                 w, h = image.size
                 bounds = image.convert("RGBA").getchannel("A").getbbox()
@@ -343,20 +400,18 @@ def sync(pack):
             spaces[chr(0xeb00 + i)] = 1
             spaces[chr(0xe900 + i)] = -1
             continue
-        rare = 16 <= i < 26
-        if not rare and width != 2:
+        flush = 16 <= i < 31
+        if not flush and width != 2:
             continue
-        # Rare frames meet at the exact bitmap boundaries, regardless of how
-        # many colour stops the artist uses. Other two-stop frames keep the
-        # original one-pixel overlap. Cancel each shift before drawing the name.
-        overlap = 0 if rare else 1
+        # Both gradients and repeated tiles join the caps edge to edge.
+        overlap = 0 if flush else 1
         left_shift = spaces[chr(0xe800 + i)]
         padding = cap_widths["start"][i] + left_shift - 6 - overlap
         spaces[chr(0xe600 + i)] = padding
         spaces[chr(0xec00 + i)] = -padding
         spaces[chr(0xeb00 + i)] = 9 - overlap
         spaces[chr(0xe900 + i)] = overlap - 9
-        spaces[chr(0xe700 + i)] = max(0, cap_widths["end"][i] - (6 if rare else 8))
+        spaces[chr(0xe700 + i)] = max(0, cap_widths["end"][i] - (6 if flush else 8))
 
     def managed(pr):
         chars = pr.get("chars", [])
@@ -381,6 +436,7 @@ def sync(pack):
     include += "const int FrameFinishes[16] = int[16](" + ", ".join(str(bits & 5) for bits in finishes) + ");\n"
     include += "const int AnimatedParts[3] = int[3](" + ", ".join(map(str, animated)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
+    epic_spacing(pack, middle_widths)
     sync_frame_models(SOURCE if pack == OVERLAY.resolve() else pack, pack)
     if pack != OVERLAY.resolve():  # The source overlay already owns items.json.
         sync_frame_sprites(pack)

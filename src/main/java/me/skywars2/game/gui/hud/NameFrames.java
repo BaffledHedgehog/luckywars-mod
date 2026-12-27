@@ -51,6 +51,7 @@ public final class NameFrames {
             "skywars2.name_frame.34.name"};
     private static final Style FONT=Style.EMPTY.withFont(new FontDescription.Resource(Identifier.parse("skywars2:name_frames")))
             .withBold(false).withItalic(false).withColor(0xffffff).withoutShadow();
+    private static final Style EPIC_SPACING=FONT.withFont(new FontDescription.Resource(Identifier.parse("skywars2:epic_spacing")));
     private static final Map<Integer,Integer> WIDTHS=widths();
     private NameFrames(){}
     private static Map<Integer,Integer> widths(){
@@ -81,24 +82,34 @@ public final class NameFrames {
     public static MutableComponent gap(int pixels){
         var result=Component.empty();while(pixels!=0){int part=Math.max(-512,Math.min(512,pixels));result.append(glyph((part>=0?0xf000:0xf400)+Math.abs(part)));pixels-=part;}return result;
     }
+    // The local pack knows the actual tile widths. Three advances per width move
+    // the tail, centre the nickname and restore the outer edge before the postfix.
+    private static MutableComponent epicSpace(int id,int span,int phase){
+        int code=0xe800+((id-27)*3+phase)*256+span;
+        return Component.literal(String.valueOf((char)code)).setStyle(EPIC_SPACING);
+    }
     public static Component prefix(int id,String name,boolean bold){
         if(id<1||id>34)return Component.empty();int width=width(name,bold),variant=id-1;
-        // A single, untiled middle. The shader expands its right edge to the
-        // encoded nickname width. Pack-owned spaces cancel measured advances,
-        // including transparent margins and overhanging ornaments.
-        int marker=0xfe9600+(variant<<8)+Math.min(255,width+4);
-        return Component.empty()
+        int span=Math.min(255,width+4);
+        int marker=0xfe9600+(variant<<8)+span;
+        boolean epic=id>=27&&id<=31;
+        var result=Component.empty()
                 .append(gap(7)).append(glyph(0xe600+variant))
                 .append(glyph(0xe100+variant).withColor(marker)).append(glyph(0xe400+variant))
                 .append(glyph(0xec00+variant)).append(gap(-6))
                 .append(glyph(0xe800+variant)).append(cap(variant,false))
                 .append(glyph(0xe300+variant)).append(glyph(0xea00+variant))
-                .append(glyph(0xe600+variant)).append(gap(width+1))
-                .append(glyph(0xeb00+variant)).append(cap(variant,true))
+                .append(glyph(0xe600+variant)).append(gap(width+1));
+        if(epic)result.append(epicSpace(id,span,0));
+        result.append(glyph(0xeb00+variant)).append(cap(variant,true))
                 .append(glyph(0xe500+variant)).append(glyph(0xe900+variant)).append(gap(7-width));
+        if(epic)result.append(epicSpace(id,span,1));
+        return result;
     }
-    public static MutableComponent suffix(int id){
-        return gap(9).append(glyph(0xe700+id-1));
+    public static MutableComponent suffix(int id,String name,boolean bold){
+        var result=gap(9).append(glyph(0xe700+id-1));
+        if(id>=27&&id<=31)result.append(epicSpace(id,Math.min(255,width(name,bold)+4),2));
+        return result;
     }
     public static Component decorate(Component original,String nickname,int id){
         if(id<1||id>34)return original;
@@ -111,7 +122,7 @@ public final class NameFrames {
             for(int i=0;i<args.length;i++)if(args[i] instanceof Component child)args[i]=decorate(child,nickname,id,effective,done);
             copy=Component.translatableWithFallback(translated.getKey(),translated.getFallback(),args).setStyle(c.getStyle());
         }else if(!done[0]&&c.getContents() instanceof PlainTextContents literal&&literal.text().equals(nickname)){
-            done[0]=true;copy=Component.empty().setStyle(c.getStyle()).append(prefix(id,nickname,effective.isBold())).append(c.plainCopy().setStyle(c.getStyle())).append(suffix(id));
+            done[0]=true;copy=Component.empty().setStyle(c.getStyle()).append(prefix(id,nickname,effective.isBold())).append(c.plainCopy().setStyle(c.getStyle())).append(suffix(id,nickname,effective.isBold()));
         }else copy=c.plainCopy().setStyle(c.getStyle());
         for(var child:c.getSiblings())copy.append(decorate(child,nickname,id,effective,done));return copy;
     }

@@ -104,6 +104,24 @@ void main() {
             frameSurface = vec3(step(0.5, fract(UV0.x * 256.0)), float(checkColor.b), 2.0);
         }
     }
+    // Epic frames 27..31 use two equally wide tiles. Round the quad up to the
+    // same complete tile count as the pack's epic spacing advances.
+    if (checkColor.r == 254 && checkColor.g >= 176 && checkColor.g <= 180) {
+        int columns = FrameWidths[checkColor.g - 150];
+        int period = max(1, columns / 2);
+        int extra = (period - checkColor.b % period) % period;
+        float u = UV0.x * 256.0;
+        float side = step(0.5, fract(u));
+        float dx = side * float(extra);
+#ifdef IS_GUI
+        gl_Position.x += ProjMat[0][0] * dx;
+#else
+        gl_Position.x += ProjMat[0][0] * (0.025 * dx);
+#endif
+        // The extra phase gives different name widths different stable patterns.
+        float x = side * float(checkColor.b + extra) + float((checkColor.b & 31) * period);
+        frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(period) / 1024.0);
+    }
     // Each rare middle is a row of colour stops. Other frames opt in with two columns.
     if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184 && frameSurface.z == 0.0) {
         int index = checkColor.g - 150;

@@ -92,6 +92,15 @@ void main() {
         vec3 fill = mix(vec3(0.055, 0.09, 0.12), tier == 4 ? vec3(0.45, 0.35, 0.68) : edge, 0.19);
         texColor.rgb = radius > 9.0 / 11.0 ? edge : fill;
     }
+    if (frameSurface.z < 0.0 && frameSurface.z > -0.5) {
+        int period = int(round(-frameSurface.z * 1024.0));
+        int pixel = int(floor(frameSurface.x));
+        // Pick whole vertebrae in an irregular sequence. Never animate the choice.
+        uint variant = (0x69b4d2c9u >> uint((pixel / period) & 31)) & 1u;
+        int x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
+        int y = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
+        texColor = texelFetch(Sampler0, ivec2(x, y), 0);
+    }
     if (frameSurface.z < -0.5) {
         int columns = int(round(-frameSurface.z));
         float u = clamp(frameSurface.x, 0.0, 1.0);

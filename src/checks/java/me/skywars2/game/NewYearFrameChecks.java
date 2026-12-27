@@ -148,8 +148,17 @@ public final class NewYearFrameChecks {
         for(int id=1;id<=34;id++)for(var name:List.of("i","WWWW","TestAlpha","a_b0123456789xyz"))for(boolean bold:List.of(false,true))
         {
             var prefix=NameFrames.prefix(id,name,bold);
-            require(advance(prefix)==(id==32?25:id>32?17:9),"stock nickname inset accounts for wider legendary caps");
-            if(id>=32){
+            if(id>=27&&id<=31){
+                int base=0xe800+(id-27)*768+NameFrames.width(name,bold)+4;
+                var suffix=NameFrames.suffix(id,name,bold);
+                var offsetFont=new net.minecraft.network.chat.FontDescription.Resource(
+                        net.minecraft.resources.Identifier.parse("skywars2:epic_spacing"));
+                var offsets=java.util.stream.Stream.concat(NewDropGuiChecks.components(prefix),NewDropGuiChecks.components(suffix))
+                        .filter(c->offsetFont.equals(c.getStyle().getFont())).map(Component::getString).toList();
+                require(offsets.equals(List.of(String.valueOf((char)base),String.valueOf((char)(base+256)),
+                        String.valueOf((char)(base+512)))),"epic tail, nickname and postfix use the same measured span");
+            }else require(advance(prefix)==(id==32?25:id>32?17:9),"stock nickname inset accounts for wider legendary caps");
+            if(id>=27){
                 var preview=NameFrames.decorate(Component.literal(name).withStyle(style->style.withBold(bold)),name,id);
                 var encoded=net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(
                         com.mojang.serialization.JsonOps.INSTANCE,preview).getOrThrow();
@@ -165,7 +174,7 @@ public final class NewYearFrameChecks {
             var center=NewDropGuiChecks.components(prefix).filter(c->c.getSiblings().isEmpty()
                     &&c.getString().chars().anyMatch(x->x>=0xe100&&x<0xe122)).toList();
             require(center.size()==1&&(center.getFirst().getStyle().getColor().getValue()&255)==NameFrames.width(name,bold)+4,
-                    "one stretched middle covers the full regular or bold nickname");
+                    "one middle glyph encodes the full regular or bold nickname width");
         }
         int before=f.client.packets().size();game.items().cosmetics().refreshSuffixes(List.of(f.owner));
         require(SmokeVolumeChecks.flatten(f.client.packets()).stream()

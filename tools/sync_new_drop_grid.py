@@ -58,6 +58,47 @@ def merge_gradient(text, *, vertex):
     return text[:start] + block + text[end:]
 
 
+EPIC_VERTEX = """    // Epic frames 27..31 use two equally wide tiles. Round the quad up to the
+    // same complete tile count as the pack's epic spacing advances.
+    if (checkColor.r == 254 && checkColor.g >= 176 && checkColor.g <= 180) {
+        int columns = FrameWidths[checkColor.g - 150];
+        int period = max(1, columns / 2);
+        int extra = (period - checkColor.b % period) % period;
+        float u = UV0.x * 256.0;
+        float side = step(0.5, fract(u));
+        float dx = side * float(extra);
+#ifdef IS_GUI
+        gl_Position.x += ProjMat[0][0] * dx;
+#else
+        gl_Position.x += ProjMat[0][0] * (0.025 * dx);
+#endif
+        // The extra phase gives different name widths different stable patterns.
+        float x = side * float(checkColor.b + extra) + float((checkColor.b & 31) * period);
+        frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(period) / 1024.0);
+    }
+"""
+EPIC_FRAGMENT = """    if (frameSurface.z < 0.0 && frameSurface.z > -0.5) {
+        int period = int(round(-frameSurface.z * 1024.0));
+        int pixel = int(floor(frameSurface.x));
+        // Pick whole vertebrae in an irregular sequence. Never animate the choice.
+        uint variant = (0x69b4d2c9u >> uint((pixel / period) & 31)) & 1u;
+        int x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
+        int y = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
+        texColor = texelFetch(Sampler0, ivec2(x, y), 0);
+    }
+"""
+
+
+def merge_epic_repeat(source, vertex):
+    snippet = EPIC_VERTEX if vertex else EPIC_FRAGMENT
+    anchor = GRADIENT_VERTEX if vertex else GRADIENT_FRAGMENT
+    if snippet in source:
+        return source
+    if source.count(anchor) != 1:
+        raise ValueError("Check custom name frame shading before installing epic repeats")
+    return source.replace(anchor, snippet + anchor)
+
+
 GRADIENT_VERTEX = """    // Each rare middle is a row of colour stops. Other frames opt in with two columns.
     if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184 && frameSurface.z == 0.0) {
         int index = checkColor.g - 150;
@@ -318,8 +359,8 @@ def install(pack):
     else:
         frag = (OUT / fragment).read_text(encoding="utf-8")
     frag = merge_gradient(frag, vertex=False)
-    changes[fragment] = merge_slot_shader(frag, False)
-    changes[shader] = merge_slot_shader(text, True)
+    changes[fragment] = merge_epic_repeat(merge_slot_shader(frag, False), False)
+    changes[shader] = merge_epic_repeat(merge_slot_shader(text, True), True)
 
     for lang in ("ru_ru", "en_us"):
         path = f"minecraft/lang/{lang}.json"
