@@ -154,6 +154,18 @@ public final class SantofactChecks {
                 &&lines.get(2).getString().contains("-50"),"fractional multipliers and expected underwater time");
         game.lbc().clear(f.owner);
         require(mana.maximum(f.owner)==5000&&mana.baseRegen(f.owner)==10,"reversible multiplied delta");
+        var friction=trait("friction_modifier");
+        var grip=sample(friction,hp,oxygen);
+        var slip=sample(hp,oxygen,friction);
+        NewYearDrops.grant(p,grip);NewYearDrops.grant(p,slip);
+        Arrays.fill(p.santofactSlots,null);
+        double initial=f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER);
+        p.santofactSlots[0]=grip.id();game.lbc().apply(f.owner,false);
+        require(f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER)==initial+.5,"positive friction increases grip");
+        p.santofactSlots[0]=slip.id();game.lbc().apply(f.owner,false);
+        require(f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER)==initial-.5,"negative friction reduces grip");
+        game.lbc().clear(f.owner);
+        require(f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER)==initial,"friction restored on unequip");
     }
     private static void perks(WoolBucketChecks.Fixture f) {
         var game=f.game;var p=game.players().get(f.owner.getUUID());var mana=game.items().mana();

@@ -185,6 +185,14 @@
       "alternativeBase": -0.012
     },
     {
+      "key": "friction_modifier",
+      "attribute": "minecraft:friction_modifier",
+      "base": 0.5,
+      "operation": "add_value",
+      "utility": 0.35,
+      "alternativeBase": 0.5
+    },
+    {
       "key": "maximum_mana",
       "resource": "maximum",
       "base": 2000,

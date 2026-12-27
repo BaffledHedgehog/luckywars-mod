@@ -37,6 +37,8 @@ public final class SantofactGenerationChecks {
                 seen[trait.operation().equals("add_value")?0:1]++;
                 if(trait.key().equals("scale")&&trait.base()>=0)
                     throw new AssertionError("Size benefit must be negative");
+                if(trait.key().equals("friction_modifier")&&trait.base()!=.5)
+                    throw new AssertionError("Friction must increase for either bonus operation");
             }
             var bad=a.effects().get(2);double utility=(a.effects().get(0).trait().utility()+a.effects().get(1).trait().utility())/2;
             double maximumPenalty=Math.max(0,2-SantofactMath.requiredStrength(a.quality(),utility)/2);
@@ -44,7 +46,9 @@ public final class SantofactGenerationChecks {
             totalPenalty+=bad.coefficient();totalFraction+=fraction;
             if(fraction>=.5)upperHalf++;if(bad.coefficient()>=1)strong++;
         }
-        if(counts.size()!=30)throw new AssertionError("Incomplete trait coverage");
+        if(counts.size()!=31)throw new AssertionError("Incomplete trait coverage");
+        var friction=counts.get("friction_modifier");
+        if(friction==null||friction[0]==0||friction[1]==0)throw new AssertionError("Missing friction operation");
         int paired=0;
         for(var row:counts.entrySet()) {
             int flat=row.getValue()[0],percent=row.getValue()[1];
@@ -53,7 +57,7 @@ public final class SantofactGenerationChecks {
             if(Math.abs(flat-percent)>.12*(flat+percent))
                 throw new AssertionError("Operation selection skew for "+row.getKey());
         }
-        if(paired!=20)throw new AssertionError("Missing second operation "+paired);
+        if(paired!=21)throw new AssertionError("Missing second operation "+paired);
         double mean=totalQuality/count,penaltyFraction=totalFraction/count;
         if(mean<8.5||mean>12.5||penaltyFraction<.73||penaltyFraction>.77||upperHalf<count*.85)
             throw new AssertionError("Drop balance: mean="+mean+", penaltyFraction="+penaltyFraction+", upperHalf="+upperHalf);
