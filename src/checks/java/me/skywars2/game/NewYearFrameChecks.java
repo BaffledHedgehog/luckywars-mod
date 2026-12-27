@@ -98,6 +98,13 @@ public final class NewYearFrameChecks {
         {
             var prefix=NameFrames.prefix(id,name,bold);
             require(advance(prefix)==9,"default cap metrics consume nine pixels before the nickname");
+            for(int side=0;side<2;side++){
+                int glyph=(side==0?0xe000:0xe200)+id-1;
+                var cap=NewDropGuiChecks.components(prefix).filter(c->c.getSiblings().isEmpty()
+                        &&c.getString().equals(String.valueOf((char)glyph))).findFirst().orElseThrow();
+                require(cap.getStyle().getColor().getValue()==(id<=16?0xfffcc0+16*side+id-1:0xffffff),
+                        "finish markers limited to sixteen common frames");
+            }
             var center=NewDropGuiChecks.components(prefix).filter(c->c.getSiblings().isEmpty()
                     &&c.getString().chars().anyMatch(x->x>=0xe100&&x<0xe122)).toList();
             require(center.size()==1&&(center.getFirst().getStyle().getColor().getValue()&255)==NameFrames.width(name,bold)+4,

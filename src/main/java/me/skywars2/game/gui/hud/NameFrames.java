@@ -63,6 +63,12 @@ public final class NameFrames {
     public static int selected(PlayerStore.Profile p){return p.nameFrame>=1&&p.nameFrame<=34&&NewYearDrops.count(p,NewYearDrops.frameKind(p.nameFrame))>0?p.nameFrame:0;}
     public static int width(String name,boolean bold){return name.codePoints().map(c->WIDTHS.getOrDefault(c,6)+(bold?1:0)).sum();}
     private static MutableComponent glyph(int code){return Component.literal(String.valueOf((char)code)).setStyle(FONT);}
+    private static MutableComponent cap(int variant,boolean right){
+        var glyph=glyph((right?0xe200:0xe000)+variant);
+        // Only common frames carry a finish marker. The pack opts out per part
+        // if a custom drawing replaces the solid-color sprite.
+        return variant<16?glyph.withColor(0xfffcc0+(right?16:0)+variant):glyph;
+    }
     public static MutableComponent gap(int pixels){
         var result=Component.empty();while(pixels!=0){int part=Math.max(-512,Math.min(512,pixels));result.append(glyph((part>=0?0xf000:0xf400)+Math.abs(part)));pixels-=part;}return result;
     }
@@ -76,10 +82,10 @@ public final class NameFrames {
                 .append(gap(7)).append(glyph(0xe600+variant))
                 .append(glyph(0xe100+variant).withColor(marker)).append(glyph(0xe400+variant))
                 .append(glyph(0xec00+variant)).append(gap(-6))
-                .append(glyph(0xe800+variant)).append(glyph(0xe000+variant))
+                .append(glyph(0xe800+variant)).append(cap(variant,false))
                 .append(glyph(0xe300+variant)).append(glyph(0xea00+variant))
                 .append(glyph(0xe600+variant)).append(gap(width+1))
-                .append(glyph(0xeb00+variant)).append(glyph(0xe200+variant))
+                .append(glyph(0xeb00+variant)).append(cap(variant,true))
                 .append(glyph(0xe500+variant)).append(glyph(0xe900+variant)).append(gap(7-width));
     }
     public static MutableComponent suffix(int id){

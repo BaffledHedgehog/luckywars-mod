@@ -42,7 +42,10 @@ bool isIconShadowColor(ivec3 color) {
            isColorNear(color, ivec3(25, 0, 0), 1);
 }
 
+layout(location = 4) out vec3 frameSurface;
+
 void main() {
+    frameSurface = vec3(0.0);
     // Private shader-off warning: clip only the reserved marker.
     if (all(equal(ivec4(round(Color * 255.0)), ivec4(254, 1, 251, 181)))) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -61,6 +64,27 @@ void main() {
     texCoord0 = UV0;
 
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
+    // The local coordinates interpolate across a stretched glyph,
+    // independently of the size and position of its tile on the font atlas.
+    bool cap = checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 192 && checkColor.b < 224;
+    if (cap) {
+        int index = (checkColor.b - 192) & 15;
+        bool right = checkColor.b >= 208;
+        if ((FrameFinishes[index] & (right ? 4 : 1)) != 0) {
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), right ? 3.0 : 1.0);
+        }
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a) * sample_lightmap(Sampler2, UV2);
+#else
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+#endif
+        return;
+    }
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 166) {
+        if ((FrameFinishes[checkColor.g - 150] & 2) != 0) {
+            frameSurface = vec3(step(0.5, fract(UV0.x * 256.0)), float(checkColor.b), 2.0);
+        }
+    }
     // The middle is drawn once, behind both caps. Only move the two
     // right vertices. Native camera-facing name tags use 0.025 blocks/px.
     if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184) {

@@ -32,6 +32,28 @@ STRETCH = """    // The middle is drawn once, behind both caps. Only move the tw
         return;
     }
 """
+FINISH = """    // The local coordinates interpolate across a stretched glyph,
+    // independently of the size and position of its tile on the font atlas.
+    bool cap = checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 192 && checkColor.b < 224;
+    if (cap) {
+        int index = (checkColor.b - 192) & 15;
+        bool right = checkColor.b >= 208;
+        if ((FrameFinishes[index] & (right ? 4 : 1)) != 0) {
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), right ? 3.0 : 1.0);
+        }
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a) * sample_lightmap(Sampler2, UV2);
+#else
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+#endif
+        return;
+    }
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 166) {
+        if ((FrameFinishes[checkColor.g - 150] & 2) != 0) {
+            frameSurface = vec3(step(0.5, fract(UV0.x * 256.0)), float(checkColor.b), 2.0);
+        }
+    }
+"""
 ANIMATION = """#ifdef IS_GUI
     // New Drop reward. A single dialog supplies 24 coincident glyphs.
     if (checkColor.r == 255 && checkColor.g == 230 && checkColor.b >= 192 && checkColor.b < 216) {
@@ -144,6 +166,16 @@ def install(pack):
         text = text.replace("#include <minecraft:projection.glsl>",
                             "#include <minecraft:projection.glsl>\n#include <skywars2:frame_widths.glsl>")
         text = text.replace(anchor, anchor+STRETCH)
+    fragment = "minecraft/shaders/core/text.fsh"
+    if FINISH not in text:
+        assert "frameSurface" not in text and text.count(STRETCH)==1
+        text = text.replace("void main() {", "layout(location = 4) out vec3 frameSurface;\n\nvoid main() {\n    frameSurface = vec3(0.0);")
+        text = text.replace(STRETCH, FINISH+STRETCH)
+    if (assets / fragment).exists():
+        if "frameSurface" not in (assets / fragment).read_text(encoding="utf-8"):
+            raise ValueError("Existing custom text.fsh needs a manual merge before installing frame shading")
+    else:
+        changes[fragment] = (OUT / fragment).read_text(encoding="utf-8")
     changes[shader] = text
 
     for lang in ("ru_ru", "en_us"):

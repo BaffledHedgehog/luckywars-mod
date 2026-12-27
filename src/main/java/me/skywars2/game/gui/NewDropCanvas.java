@@ -42,8 +42,9 @@ public final class NewDropCanvas {
                 .withClickEvent(id==null?null:new ClickEvent.Custom(id,Optional.empty())));
     }
     private static MutableComponent crystal(int form,int color,boolean selected) {
-        // Avoid the two pack control ranges when a random tint happens to match.
-        int tint=(color>=0xfe9600&&color<0xfeb800||color>=0xffe6c0&&color<0xffe6d8)?color-0x10000:color;
+        // Keep random tints out of the nickname, glint and metal-cap control ranges.
+        int tint=(color>=0xfe9600&&color<0xfeb800||color>=0xffe6c0&&color<0xffe6d8
+                ||color>=0xfffcc0&&color<0xfffce0)?color-0x10000:color;
         return Component.empty().append(glyph(selected?0xE111:0xE110)).append(gap(-23)).append(gap(3))
                 .append(glyph(0xE100+form).withStyle(style->style.withColor(tint)))
                 .append(padding(form));

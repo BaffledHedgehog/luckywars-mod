@@ -87,6 +87,7 @@ def sync(pack):
                     raise ValueError(f"Different frame copies: {previous} and {target}. Resolve before syncing.")
 
     frames, spaces, middle_widths = [], {}, []
+    finishes = [0] * 16
     for part, sheet in enumerate(sheets):
         source = pack / sheet if (pack / sheet).exists() else SOURCE / sheet
         tiles = None
@@ -105,6 +106,13 @@ def sync(pack):
             with Image.open(target) as image:
                 w, h = image.size
                 bounds = image.convert("RGBA").getchannel("A").getbbox()
+                if i < 16:
+                    # The metal finish is only for the original single-colour
+                    # outlines. Hand-drawn replacements retain their own pixels.
+                    if tiles is None:
+                        tiles = split_sheet(SOURCE / sheet)
+                    if image.size == tiles[i].size and image.convert("RGBA").tobytes() == tiles[i].tobytes():
+                        finishes[i] |= 1 << part
             # At 1:1 scale the bitmap provider advances one pixel past the last
             # nontransparent column. Trailing transparent columns do not count.
             spaces[chr(0xe300 + part * 0x100 + i)] = -((bounds[2] if bounds else 0) + 1)
@@ -141,6 +149,7 @@ def sync(pack):
     write_changed(font, text.replace("\n", newline).encode("utf-8"))
     values = ", ".join(map(str, middle_widths))
     include = f"const int FrameWidths[{COUNT}] = int[{COUNT}]({values});\n"
+    include += "const int FrameFinishes[16] = int[16](" + ", ".join(map(str, finishes)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
     remove_old_sheets(pack, sheets)
     print(f"{len(frames)} frame parts, {len(spaces)} spacing values in {pack}")
