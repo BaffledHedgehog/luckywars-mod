@@ -40,6 +40,35 @@ def frame_sprites():
                  sprite=f"skywars2:item/name_frame_{i:02}") for i in range(1, COUNT + 1)]
 
 
+def sync_frame_models(pack, artwork):
+    """Fit the entire shared start sprite inside the square inventory slot."""
+    for i in range(1, COUNT + 1):
+        name = f"name_frame_{i:02}"
+        path = pack / f"assets/skywars2/models/item/{name}.json"
+        texture = artwork / TEXTURES / part_name(i, "start")
+        if not texture.is_file():
+            texture = OVERLAY / TEXTURES / part_name(i, "start")
+        with Image.open(texture) as image:
+            width, height = image.size
+        # generated always spans a square. The GUI transform is centred, so
+        # shrinking just the short axis leaves equal transparent margins.
+        side = max(width, height)
+        scale = [width / side, height / side, 1]
+        sprite = f"skywars2:item/{name}"
+        raw = path.read_bytes() if path.exists() else b""
+        model = json.loads(raw) if raw else {
+            "parent": "minecraft:item/generated", "textures": {"layer0": sprite}}
+        if model.get("parent") != "minecraft:item/generated" or model.get("textures", {}).get("layer0") != sprite:
+            continue  # Preserve replacement models that own their geometry.
+        gui = model.setdefault("display", {}).setdefault("gui", {})
+        if gui.get("scale") == scale:
+            continue
+        gui["scale"] = scale
+        newline = "\r\n" if b"\r\n" in raw else "\n"
+        text = json.dumps(model, indent=2, ensure_ascii=True) + "\n"
+        write_changed(path, text.replace("\n", newline).encode("utf-8"))
+
+
 def sync_frame_sprites(pack):
     target = pack / "assets/minecraft/atlases/items.json"
     atlas = json.loads(target.read_bytes()) if target.exists() else {"sources": []}
@@ -336,6 +365,7 @@ def sync(pack):
     include += "const int FrameFinishes[16] = int[16](" + ", ".join(str(bits & 5) for bits in finishes) + ");\n"
     include += "const int AnimatedParts[3] = int[3](" + ", ".join(map(str, animated)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
+    sync_frame_models(SOURCE if pack == OVERLAY.resolve() else pack, pack)
     if pack != OVERLAY.resolve():  # The source overlay already owns items.json.
         sync_frame_sprites(pack)
     remove_old_sheets(pack, sheets)

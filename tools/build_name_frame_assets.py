@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse, hashlib, io, json, zipfile
 from PIL import Image, ImageDraw
-from sync_name_frame_parts import COUNT, start_texture, sync_frame_sprites
+from sync_name_frame_parts import COUNT, start_texture, sync_frame_models, sync_frame_sprites
 from build_santofact_assets import write, protected, merge_language
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -66,6 +66,7 @@ def build(pack):
     providers.append({'type':'space','advances':spaces});write(root/'font/name_frames.json',{'providers':providers})
     # 3D items share the original models. Dialog fonts use native 128px renders.
     sync_frame_sprites(OVERLAY)
+    sync_frame_models(OVERLAY, pack)
     glyphs={'0':['01110','10001','10011','10101','11001','10001','01110'],'1':['00100','01100','00100','00100','00100','00100','01110'],
             '2':['01110','10001','00001','00010','00100','01000','11111'],'5':['11111','10000','11110','00001','00001','10001','01110'],
             'Q':['01110','10001','10001','10001','10101','10010','01101']}
@@ -87,7 +88,6 @@ def build(pack):
     write(root/'items/new_year_ledality.json',{'model':{'type':'minecraft:model','model':'lbc:item/ice_crystal_small'}})
     for i in range(COUNT):
         model=f'name_frame_{i+1:02d}'
-        write(root/f'models/item/{model}.json',{'parent':'minecraft:item/generated','textures':{'layer0':f'skywars2:item/{model}'}})
         write(root/f'items/{model}.json',{'model':{'type':'minecraft:model','model':f'skywars2:item/{model}'}})
     ru={'skywars2.new_year.ledality.name':'Ледалити','skywars2.new_year.quality':'Качество: %s','skywars2.name_frame.category':'Именная Рамка',
         'skywars2.name_frame.remove':'Убрать рамку','skywars2.upgrader.result_pages':'Результаты улучшения'}
