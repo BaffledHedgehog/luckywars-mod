@@ -1,0 +1,11 @@
+{
+  "ui.new_drop.open": {
+    "sounds": [
+      {
+        "name": "skywars2:ui/new_drop/open_full",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  }
+}

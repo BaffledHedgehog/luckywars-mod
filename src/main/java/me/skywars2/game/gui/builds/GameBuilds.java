@@ -44,7 +44,11 @@ public final class GameBuilds {
     private record Session(String token, int saveSlot, String epoch) {}
     public record Build(String name, int kit, int skill, int lbcKit, int lbcSkill,
                  int challenge, int challengeKit, int[] levelups, int[] trinkets,
-                 int sound, int cage, int suffix, int winEffect, int killEffect, String[] santofacts) {
+                 int sound, int cage, int suffix, int winEffect, int killEffect, String[] santofacts,int nameFrame) {
+        public Build(String name,int kit,int skill,int lbcKit,int lbcSkill,int challenge,int challengeKit,
+                     int[] levelups,int[] trinkets,int sound,int cage,int suffix,int winEffect,int killEffect,String[] santofacts) {
+            this(name,kit,skill,lbcKit,lbcSkill,challenge,challengeKit,levelups,trinkets,sound,cage,suffix,winEffect,killEffect,santofacts,0);
+        }
         public Build(String name,int kit,int skill,int lbcKit,int lbcSkill,int challenge,int challengeKit,
                      int[] levelups,int[] trinkets,int sound,int cage,int suffix,int winEffect,int killEffect) {
             this(name,kit,skill,lbcKit,lbcSkill,challenge,challengeKit,levelups,trinkets,sound,cage,suffix,winEffect,killEffect,null);
@@ -82,11 +86,16 @@ public final class GameBuilds {
     }
     /** Losing the last counted cage copy also retires its saved selections. */
     public static void removeCage(PlayerStore.Profile profile,int id) {
+        removeSeasonalSelection(profile,"cage",id);
+    }
+    /** This cleanup participates in the same inventory-debit transaction. */
+    public static void removeSeasonalSelection(PlayerStore.Profile profile,String field,int id) {
+        if(!java.util.Set.of("cage","killEffect","nameFrame").contains(field))throw new IllegalArgumentException("Unknown selection");
         if(profile.savedBuilds==null||profile.savedBuilds.isBlank())return;
         var builds=com.google.gson.JsonParser.parseString(profile.savedBuilds).getAsJsonArray();boolean changed=false;
         for(var value:builds)if(!value.isJsonNull()) {
             var build=value.getAsJsonObject();
-            if(build.has("cage")&&build.get("cage").getAsInt()==id){build.addProperty("cage",0);changed=true;}
+            if(build.has(field)&&build.get(field).getAsInt()==id){build.addProperty(field,0);changed=true;}
         }
         if(changed)profile.savedBuilds=JSON.toJson(builds);
     }
@@ -189,7 +198,7 @@ public final class GameBuilds {
         return new Build(name, p.kit, p.skill, p.lbcKit, p.lbcSkill, p.lbcChallenge, p.lbcChallengeKit,
                 p.levelups.clone(), p.trinkets.clone(), p.killSound, p.cage, p.suffix, p.winEffect, p.killEffect,
                 Arrays.stream(p.santofactSlots).map(id->{var drop=NewYearDrops.find(p,id);
-                    return drop!=null&&NewYearDrops.ARTIFACT.equals(drop.kind())?id:null;}).toArray(String[]::new));
+                    return drop!=null&&NewYearDrops.ARTIFACT.equals(drop.kind())?id:null;}).toArray(String[]::new),p.nameFrame);
     }
 
     private static int vanilla(ServerPlayer player, PlayerStore.Profile p, GameConfig config, int page, int id, int max) {
@@ -216,6 +225,7 @@ public final class GameBuilds {
         p.suffix = cosmetic(player, LbcCosmetics.Kind.SUFFIX, build.suffix);
         p.winEffect = cosmetic(player, LbcCosmetics.Kind.WIN, build.winEffect);
         p.killEffect = cosmetic(player, LbcCosmetics.Kind.KILL, build.killEffect);
+        p.nameFrame = build.nameFrame>0&&build.nameFrame<=34&&NewYearDrops.count(p,NewYearDrops.frameKind(build.nameFrame))>0?build.nameFrame:0;
         players.saveDeferred(); game.lbc().refreshKnowledgeView(player); cosmetics.refreshSuffixes(List.of(player));
         if (game.menus().debugAccess(player) && game.playing()) {
             game.events().giveDebugKit(player); game.events().giveSkill(player);
@@ -248,6 +258,8 @@ public final class GameBuilds {
 
     private List<Row> rows(ServerPlayer player, Build build) {
         var rows = new ArrayList<Row>();
+        if(build.nameFrame>0&&build.nameFrame<=34&&NewYearDrops.count(players.get(player.getUUID()),NewYearDrops.frameKind(build.nameFrame))>0)
+            rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(NewYearDrops.frameKind(build.nameFrame),NewYearDrops.entry(NewYearDrops.frameKind(build.nameFrame)).quality(),1),1,false,true));
         int kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(build.kit,build.lbcSkill);
         if (kit > 0) add(rows, OriginalGuiDesign.button(player, "swrg", 3000, kit - 1), 1, false);
         if (build.skill > 0) add(rows, OriginalGuiDesign.button(player, "swrg", 4000, build.skill - 1), 1, false);

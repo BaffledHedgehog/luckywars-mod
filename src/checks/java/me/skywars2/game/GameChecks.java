@@ -1558,6 +1558,7 @@ public final class GameChecks {
                                 case "bridge-builder-rewind" -> {BridgeBuilderChecks.runRewind(game);return;}
                                 case "bridge-builder-bedwars" -> {BridgeBuilderChecks.runBedwars(game);return;}
                                 case "new-year-gift" -> {NewYearGiftChecks.run(game);return;}
+                                case "new-year-frames" -> {NewYearFrameChecks.run(game);return;}
                                 case "new-year-drop-requests" -> {NewYearDropRequestChecks.run(game);return;}
                                 case "lobby-menu-corrections" -> {LobbyMenuCorrectionChecks.run(game);return;}
                                 case "santofacts-native" -> {SantofactChecks.run(game);return;}
@@ -2003,7 +2004,7 @@ public final class GameChecks {
             SauvojenLifecycleChecks.tick(game);
             ContainedSkillChecks.tick(game);
             FallingHedgehogFlightChecks.tick(game);
-            CombatRewardSkillChecks.tick(game);CloneSkillChecks.tick(game);PlanetoidSkillChecks.tick(game);BridgeBuilderChecks.tick(game);CaseCosmeticChecks.tick(game);BadAppleChecks.tick(game);RemainingLevelupChecks.tick(game);AuraPsychblindChecks.tick(game);ReactiveTrinketChecks.tick(game);BowTrinketChecks.tick(game);SpecialBowChecks.tick(game);NuclearBlastChecks.tick(game);NuclearPointChecks.tick(game);BotUseChecks.tick(game);BotWorkbenchChecks.tick(game);ExasperatoSpeedChecks.tick(game);FrostTimingChecks.tick(game);OreshekDeathChecks.tick(game);
+            CombatRewardSkillChecks.tick(game);CloneSkillChecks.tick(game);PlanetoidSkillChecks.tick(game);BridgeBuilderChecks.tick(game);CaseCosmeticChecks.tick(game);NewYearFrameChecks.tick(game);BadAppleChecks.tick(game);RemainingLevelupChecks.tick(game);AuraPsychblindChecks.tick(game);ReactiveTrinketChecks.tick(game);BowTrinketChecks.tick(game);SpecialBowChecks.tick(game);NuclearBlastChecks.tick(game);NuclearPointChecks.tick(game);BotUseChecks.tick(game);BotWorkbenchChecks.tick(game);ExasperatoSpeedChecks.tick(game);FrostTimingChecks.tick(game);OreshekDeathChecks.tick(game);
             ArmorZeusSkillChecks.tick(game);
             MapEditing.tickChecks(game);
             OnePunchGloveChecks.tick(game);InfiniteShulkerChecks.tick(game);PsychoSoundChecks.tick(game);LuckyGrenadeChecks.tick(game);TeleportGadgetChecks.tick(game);TabletGroundChecks.tick(game);

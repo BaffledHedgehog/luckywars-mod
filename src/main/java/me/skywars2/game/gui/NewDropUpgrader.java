@@ -59,7 +59,7 @@ public final class NewDropUpgrader {
         }
     }
     private record Session(String token,String epoch,int page,List<NewYearDrops.Drop> visible,
-                           NewYearDrops.Drop input,double target,int mode) {}
+                           NewYearDrops.Drop input,double target,int mode,int offers) {}
     public record Receipt(String token,String input,double inputQuality,double targetQuality,
                           boolean success,String output) {}
     public NewDropUpgrader(GameController game){this.game=game;}
@@ -131,6 +131,9 @@ public final class NewDropUpgrader {
         show(player,page,input,target,-1);
     }
     private void show(ServerPlayer player,int page,NewYearDrops.Drop input,double target,int mode){
+        show(player,page,input,target,mode,0);
+    }
+    private void show(ServerPlayer player,int page,NewYearDrops.Drop input,double target,int mode,int offers){
         if(!allowed(player))return;
         var profile=game.players().get(player.getUUID());
         try {
@@ -142,7 +145,7 @@ public final class NewDropUpgrader {
             page=Math.clamp(page,0,Math.max(0,(all.size()-1)/PAGE_SIZE));
             var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
             if(input!=null && !input.equals(NewYearDrops.find(profile,input.id()))){input=null;target=Double.NaN;mode=-1;}
-            var session=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,input,target,mode);
+            var session=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,input,target,mode,Math.clamp(offers,0,(3+NewYearDrops.fixedOutputs().size())/6));
             sessions.put(player,session);
             var reward=rewards.get(player);
             if(reward!=null)rewards.put(player,new Reward(reward.id(),reward.frame(),reward.finalFrame(),false));
@@ -212,27 +215,30 @@ public final class NewDropUpgrader {
                             !locked&&reward!=null&&reward.id().equals(drop.id())?reward.frame():-1));
                 }
             } else canvas.append(NewDropCanvas.gap(144));
-            // A tall wheel glyph occupies only the middle column, leaving four compact
-            // panel rows (including navigation) and four targets in the same widget.
             if(row==0)canvas.append(NewDropCanvas.gap(15)).append(NewDropCanvas.wheel(frame)).append(NewDropCanvas.gap(16));
             else canvas.append(NewDropCanvas.gap(112));
-            if(row<4) {
-                Component label=row==3?Component.translatable("skywars2.upgrader.maximum")
-                        :Component.translatable("skywars2.upgrader.multiplier",new int[]{2,5,10}[row]);
+            int offer=session.offers()*6+row;
+            if(row==6) {
+                var hint=Component.translatable("skywars2.upgrader.result_pages");
+                canvas.append(!locked&&session.input()!=null&&session.offers()>0?NewDropCanvas.navigation(false,action(session,"offers",session.offers()-1),hint):NewDropCanvas.gap(24));
+                canvas.append(NewDropCanvas.gap(56));
+                canvas.append(!locked&&session.input()!=null&&(session.offers()+1)*6<4+NewYearDrops.fixedOutputs().size()?NewDropCanvas.navigation(true,action(session,"offers",session.offers()+1),hint):NewDropCanvas.gap(24));
+            } else if(offer<4) {
+                Component label=offer==3?Component.translatable("skywars2.upgrader.maximum")
+                        :Component.translatable("skywars2.upgrader.multiplier",new int[]{2,5,10}[offer]);
                 Component hint=Component.translatable("skywars2.upgrader.choose_input");
-                double quality=Double.NaN;
                 if(session.input()!=null) {
-                    quality=target(session.input(),row);
+                    double quality=target(session.input(),offer);
                     hint=Component.translatable("skywars2.upgrader.target",label,SantofactIcons.number(quality),
                             SantofactIcons.number(100*SantofactMath.chance(session.input().quality(),quality)));
                 }
-                canvas.append(NewDropCanvas.target(row,session.input()!=null&&row==session.mode(),
-                        !locked&&session.input()!=null,hint,action(session,"target",row)));
-            } else if(available(player,session.input(),row)) {
-                var entry=NewYearDrops.fixedOutputs().get(row-4);
+                canvas.append(NewDropCanvas.target(offer,session.input()!=null&&offer==session.mode(),
+                        !locked&&session.input()!=null,hint,action(session,"target",offer)));
+            } else if(available(player,session.input(),offer)) {
+                var entry=NewYearDrops.fixedOutputs().get(offer-4);
                 var hint=Component.translatable("skywars2.upgrader.target",NewYearRewardIcons.name(entry.kind()),SantofactIcons.number(entry.quality()),
                         SantofactIcons.number(100*SantofactMath.chance(session.input().quality(),entry.quality())));
-                canvas.append(NewDropCanvas.fixedTarget(row-4,session.mode()==row,!locked,hint,action(session,"target",row)));
+                canvas.append(NewDropCanvas.fixedTarget(offer-4,session.mode()==offer,!locked,hint,action(session,"target",offer)));
             } else canvas.append(NewDropCanvas.gap(104));
             // Vanilla trims trailing space glyphs before centering each line. A non-space
             // anchor preserves every column; extra widget width avoids boundary wraps.
@@ -269,9 +275,10 @@ public final class NewDropUpgrader {
             case "pick" -> {if(index>=0&&index<session.visible().size())show(player,session.page(),session.visible().get(index),Double.NaN);}
             case "target" -> {
                 if(!available(player,session.input(),index))return;
-                show(player,session.page(),session.input(),target(session.input(),index),index);
+                show(player,session.page(),session.input(),target(session.input(),index),index,session.offers());
             }
-            case "page" -> {if(index>=0)show(player,index,session.input(),session.target(),session.mode());}
+            case "page" -> {if(index>=0)show(player,index,session.input(),session.target(),session.mode(),session.offers());}
+            case "offers" -> {if(index>=0&&index<=(3+NewYearDrops.fixedOutputs().size())/6)show(player,session.page(),session.input(),session.target(),session.mode(),index);}
             case "roll" -> {if(index==0)attempt(player,session);}
             default -> { }
         }
@@ -295,7 +302,7 @@ public final class NewDropUpgrader {
             if(success) {
                 if(session.mode()<4)result=NewYearDrops.Drop.artifact(Santofact.generate(new Random(player.getRandom().nextLong()),
                         session.target(),trait->SantofactIcons.supported(player,trait)).withUniqueIdentity());
-                else if(NewYearDrops.GIFT_CAGE.equals(NewYearDrops.fixedOutputs().get(session.mode()-4).kind()))result=NewYearDrops.Drop.giftCage();
+                else if(NewYearDrops.fixedOutputs().get(session.mode()-4).depositable())result=NewYearDrops.Drop.fixed(NewYearDrops.fixedOutputs().get(session.mode()-4).kind());
                 else if(NewYearDrops.REQUEST.equals(NewYearDrops.fixedOutputs().get(session.mode()-4).kind())) {
                     var remaining=me.skywars2.game.items.loot.LbcDropRequests.availableNewYear(player,profile);
                     result=NewYearDrops.Drop.request(remaining.get(player.getRandom().nextInt(remaining.size())));
@@ -311,7 +318,8 @@ public final class NewDropUpgrader {
         }
         // Projection is after the canonical commit; failure here must never refund a committed attempt.
         rewards.remove(player);NewDropAudio.stopAll(player);
-        sessions.put(player,new Session(UUID.randomUUID().toString(),session.epoch(),session.page(),session.visible(),session.input(),session.target(),session.mode()));
+        if(NewYearDrops.frameId(session.input().kind())>0)game.items().cosmetics().refreshSuffixes(List.of(player));
+        sessions.put(player,new Session(UUID.randomUUID().toString(),session.epoch(),session.page(),session.visible(),session.input(),session.target(),session.mode(),session.offers()));
         active.add(player.getUUID());
         if(game.playing()&&game.menus().debugAccess(player))
             game.lbc().refreshDebugSelection(player,LbcLoadouts.Kind.LEVELUPS);
@@ -412,7 +420,7 @@ public final class NewDropUpgrader {
         if(viewer==null) {
             var all=inputs(player);
             viewer=new Session(UUID.randomUUID().toString(),game.items().epoch(),0,
-                    List.copyOf(all.subList(0,Math.min(PAGE_SIZE,all.size()))),null,Double.NaN,-1);
+                    List.copyOf(all.subList(0,Math.min(PAGE_SIZE,all.size()))),null,Double.NaN,-1,0);
             sessions.put(player,viewer);
         }
         var frame=NewDropRoulette.frame(pending);
@@ -442,7 +450,7 @@ public final class NewDropUpgrader {
         if(all.isEmpty()){returnToCases(player);return;}
         int page=result==null?0:Math.max(0,all.indexOf(result)/PAGE_SIZE);
         var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
-        var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,null,Double.NaN,-1);
+        var next=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,null,Double.NaN,-1,0);
         sessions.put(player,next);
         if(result!=null&&result.depositable()) {
             rewards.put(player,new Reward(result.id(),0,NewDropRoulette.frame(pending),true));

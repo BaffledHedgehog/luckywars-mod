@@ -16,7 +16,7 @@ import me.skywars2.game.gui.LbcCosmetics;
 public final class LbcNameplates {
     private static final String PREFIX="sw2np:";
     private record TeamImage(String name,ClientboundSetPlayerTeamPacket.Parameters parameters,Set<String> members){}
-    private record Person(UUID uuid,String name,String team,int suffix,int group,int order){}
+    private record Person(UUID uuid,String name,String team,int suffix,int group,int order,int frame){}
     private record Image(long generation,Map<String,TeamImage> teams,Map<String,Person> people,boolean legacy){}
     private static final class View {
         final Object connection;
@@ -110,7 +110,7 @@ public final class LbcNameplates {
         var online=new ArrayList<>(game.server().getPlayerList().getPlayers());online.sort(Comparator.comparing(ServerPlayer::getScoreboardName));
         var present=new HashSet<UUID>();for(var player:online)present.add(player.getUUID());departing.retainAll(present);
         var people=new LinkedHashMap<String,Person>();int ordinal=0;
-        for(var p:online){if(departing.contains(p.getUUID()))continue;var team=p.getTeam();String name=p.getScoreboardName();people.put(name,new Person(p.getUUID(),name,team==null?null:team.getName(),game.items().cosmetics().choice(p,LbcCosmetics.Kind.SUFFIX),team==null?0:ranks.getOrDefault(team.getName(),0),ordinal++));}
+        for(var p:online){if(departing.contains(p.getUUID()))continue;var team=p.getTeam();String name=p.getScoreboardName();people.put(name,new Person(p.getUUID(),name,team==null?null:team.getName(),game.items().cosmetics().choice(p,LbcCosmetics.Kind.SUFFIX),team==null?0:ranks.getOrDefault(team.getName(),0),ordinal++,NameFrames.selected(game.players().get(p.getUUID()))));}
         image=new Image(++generation,Map.copyOf(teams),Map.copyOf(people),game.balanceLegacy());
     }
     private static TeamImage teamImage(PlayerTeam team) {
@@ -209,6 +209,9 @@ public final class LbcNameplates {
         }
         for(var person:sorted){String id=desired.get(person.name);var team=realTeam(snapshot,person);var source=team==null?empty():team.parameters;
             var parameters=presentation(projectParameters(source,team,viewerTeam,person.uuid.equals(viewerId),LbcCosmetics.suffix(person.suffix)),snapshot.legacy);
+            if(!snapshot.legacy&&person.frame>0)parameters=new ClientboundSetPlayerTeamPacket.Parameters(parameters.displayName(),
+                    parameters.playerPrefix().copy().append(NameFrames.prefix(person.frame,person.name,false)),
+                    NameFrames.gap(9).append(parameters.playerSuffix()),parameters.nameTagVisibility(),parameters.collisionRule(),parameters.color(),parameters.options());
             if(!view.ids.containsKey(person.name)){result.add(packet(id,0,parameters,List.of(person.name)));view.ids.put(person.name,id);}
             else if(!parameters.equals(view.parameters.get(id)))result.add(packet(id,2,parameters,List.of()));
             view.parameters.put(id,parameters);view.members.put(id,Set.of(person.name));

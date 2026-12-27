@@ -1,0 +1,92 @@
+package me.skywars2.game.gui.hud;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.HashMap;
+import me.skywars2.game.players.NewYearDrops;
+import me.skywars2.game.players.PlayerStore;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.resources.Identifier;
+
+/** Pixel-width frame layers consume only padding; the native nickname remains the actual text. */
+public final class NameFrames {
+    private static final String[] KEYS={"skywars2.name_frame.01.name",
+            "skywars2.name_frame.02.name",
+            "skywars2.name_frame.03.name",
+            "skywars2.name_frame.04.name",
+            "skywars2.name_frame.05.name",
+            "skywars2.name_frame.06.name",
+            "skywars2.name_frame.07.name",
+            "skywars2.name_frame.08.name",
+            "skywars2.name_frame.09.name",
+            "skywars2.name_frame.10.name",
+            "skywars2.name_frame.11.name",
+            "skywars2.name_frame.12.name",
+            "skywars2.name_frame.13.name",
+            "skywars2.name_frame.14.name",
+            "skywars2.name_frame.15.name",
+            "skywars2.name_frame.16.name",
+            "skywars2.name_frame.17.name",
+            "skywars2.name_frame.18.name",
+            "skywars2.name_frame.19.name",
+            "skywars2.name_frame.20.name",
+            "skywars2.name_frame.21.name",
+            "skywars2.name_frame.22.name",
+            "skywars2.name_frame.23.name",
+            "skywars2.name_frame.24.name",
+            "skywars2.name_frame.25.name",
+            "skywars2.name_frame.26.name",
+            "skywars2.name_frame.27.name",
+            "skywars2.name_frame.28.name",
+            "skywars2.name_frame.29.name",
+            "skywars2.name_frame.30.name",
+            "skywars2.name_frame.31.name",
+            "skywars2.name_frame.32.name",
+            "skywars2.name_frame.33.name",
+            "skywars2.name_frame.34.name"};
+    private static final Style FONT=Style.EMPTY.withFont(new FontDescription.Resource(Identifier.parse("skywars2:name_frames")))
+            .withBold(false).withItalic(false).withColor(0xffffff).withoutShadow();
+    private static final Map<Integer,Integer> WIDTHS=widths();
+    private NameFrames(){}
+    private static Map<Integer,Integer> widths(){
+        try(var in=NameFrames.class.getResourceAsStream("/skywars2/name_frame_metrics.json")){
+            var data=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(java.util.Objects.requireNonNull(in),StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("widths");
+            var values=new HashMap<Integer,Integer>();data.entrySet().forEach(e->values.put(e.getKey().codePointAt(0),e.getValue().getAsInt()));return Map.copyOf(values);
+        }catch(java.io.IOException error){throw new IllegalStateException("Missing nickname glyph metrics",error);}
+    }
+    public static Component title(int id){if(id<1||id>34)throw new IllegalArgumentException("Unknown frame");return Component.translatable(KEYS[id-1]);}
+    public static int selected(PlayerStore.Profile p){return p.nameFrame>=1&&p.nameFrame<=34&&NewYearDrops.count(p,NewYearDrops.frameKind(p.nameFrame))>0?p.nameFrame:0;}
+    public static int width(String name,boolean bold){return name.codePoints().map(c->WIDTHS.getOrDefault(c,6)+(bold?1:0)).sum();}
+    private static MutableComponent glyph(int code){return Component.literal(String.valueOf((char)code)).setStyle(FONT);}
+    public static MutableComponent gap(int pixels){
+        var result=Component.empty();while(pixels!=0){int part=Math.max(-512,Math.min(512,pixels));result.append(glyph((part>=0?0xf000:0xf400)+Math.abs(part)));pixels-=part;}return result;
+    }
+    public static Component prefix(int id,String name,boolean bold){
+        if(id<1||id>34)return Component.empty();int width=width(name,bold),variant=id-1;
+        var out=Component.empty().append(gap(9)).append(gap(-2));
+        // Middle first, so an ornament which is wider than its cap paints over it.
+        for(int i=0;i<width+4;i++)out.append(glyph(0xe100+variant)).append(gap(-1));
+        return out.append(gap(-(width+4))).append(gap(-6)).append(glyph(0xe000+variant)).append(gap(-17))
+                .append(gap(width+1)).append(glyph(0xe200+variant)).append(gap(-width-10));
+    }
+    public static Component decorate(Component original,String nickname,int id){
+        if(id<1||id>34)return original;
+        return decorate(original,nickname,id,Style.EMPTY,new boolean[1]);
+    }
+    private static MutableComponent decorate(Component c,String nickname,int id,Style inherited,boolean[] done){
+        var effective=c.getStyle().applyTo(inherited);MutableComponent copy;
+        if(c.getContents() instanceof TranslatableContents translated){
+            var args=translated.getArgs().clone();
+            for(int i=0;i<args.length;i++)if(args[i] instanceof Component child)args[i]=decorate(child,nickname,id,effective,done);
+            copy=Component.translatableWithFallback(translated.getKey(),translated.getFallback(),args).setStyle(c.getStyle());
+        }else if(!done[0]&&c.getContents() instanceof PlainTextContents literal&&literal.text().equals(nickname)){
+            done[0]=true;copy=Component.empty().setStyle(c.getStyle()).append(prefix(id,nickname,effective.isBold())).append(c.plainCopy().setStyle(c.getStyle())).append(gap(9));
+        }else copy=c.plainCopy().setStyle(c.getStyle());
+        for(var child:c.getSiblings())copy.append(decorate(child,nickname,id,effective,done));return copy;
+    }
+}

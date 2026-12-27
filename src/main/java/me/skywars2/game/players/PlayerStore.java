@@ -241,6 +241,7 @@ public final class PlayerStore {
         public int winEffect;
         public int cage;
         public int killEffect;
+        public int nameFrame;
         public int fovEffects = 5;
         public boolean modeScroll = true;
         // Exact SWRG tags/advancements, separate from LBC achievement unlocks.
@@ -314,7 +315,8 @@ public final class PlayerStore {
             suffix = Math.max(0, suffix);
             winEffect = Math.max(0, winEffect);
             cage = Math.max(0, cage);
-            killEffect = Math.clamp(killEffect, 0, 3);
+            killEffect = Math.clamp(killEffect, 0, 4);
+            nameFrame = Math.clamp(nameFrame, 0, 34);
             if (casePending == null) casePending = "";
             if (newYearDrops == null) newYearDrops = "[]";
             if (newYearUpgradeReceipt == null) newYearUpgradeReceipt = "";

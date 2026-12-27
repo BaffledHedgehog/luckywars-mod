@@ -1,0 +1,185 @@
+package me.skywars2.game;
+
+import com.google.gson.Gson;
+import eu.pb4.sgui.api.ClickType;
+import eu.pb4.sgui.api.SguiUtils;
+import eu.pb4.sgui.api.gui.SimpleGui;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import me.skywars2.SkyWars2;
+import me.skywars2.game.gui.GameMenus;
+import me.skywars2.game.gui.LbcCases;
+import me.skywars2.game.gui.hud.NameFrames;
+import me.skywars2.game.items.wands.LbcIceWand;
+import me.skywars2.game.players.NewYearDrops;
+import me.skywars2.game.players.PlayerStore;
+import me.skywars2.game.players.SeasonalLoot;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
+import net.minecraft.server.dialog.Dialog;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Real catalog/menu/nameplate packets and scheduled native cosmetic-only ice physics. */
+public final class NewYearFrameChecks {
+    private static final Gson JSON=new Gson();
+    private static Scene running;
+    private static void require(boolean value,String why){if(!value)throw new IllegalStateException("Seasonal frames: "+why);}
+    private static SimpleGui gui(WoolBucketChecks.Fixture f){return (SimpleGui)SguiUtils.getCurrentGui(f.owner);}
+    private static Dialog dialog(WoolBucketChecks.Fixture f){
+        return f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
+                .map(ClientboundShowDialogPacket.class::cast).toList().getLast().dialog().value();
+    }
+    private static void click(WoolBucketChecks.Fixture f,String verb,int index){
+        var id=NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().endsWith("/"+verb+"/"+index)).findFirst().orElseThrow();
+        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
+    }
+    private static int advance(Component text){
+        int value=0;
+        for(var c:NewDropGuiChecks.components(text).toList()){
+            if(!(c.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents literal))continue;
+            for(int code:literal.text().codePoints().toArray()){
+                if(code>=0xe000&&code<0xe022||code>=0xe200&&code<0xe222)value+=17;
+                else if(code>=0xe100&&code<0xe122)value+=2;
+                else if(code>=0xf000&&code<=0xf200)value+=code-0xf000;
+                else if(code>=0xf400&&code<=0xf600)value-=code-0xf400;
+            }
+        }
+        return value;
+    }
+    private static void catalogAndMenus(WoolBucketChecks.Fixture f)throws Exception{
+        var game=f.game;var p=game.players().get(f.owner.getUUID());p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
+        require(NewYearDrops.fixedOutputs().size()==37&&SeasonalLoot.ARTIFACT_WEIGHT==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has exactly one common ticket");
+        require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.ARTIFACT_WEIGHT,"Q500 legendary weight is inverse quality");
+        for(int id=1;id<=34;id++){
+            String kind=NewYearDrops.frameKind(id);var entry=NewYearDrops.entry(kind);
+            require(entry.quality()==(id<=16?10:id<=26?100:id<=31?200:500),"16common/10rare/5epic/3legendary qualities");
+            NewYearDrops.grant(p,NewYearDrops.Drop.fixed(kind));
+        }
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_FRAMES);
+        require(gui(f).getGuiElement(17)!=null&&gui(f).getGuiElement(26)!=null,"first18 frames and next arrow");
+        gui(f).click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        require(gui(f).getGuiElement(15)!=null&&gui(f).getGuiElement(16)==null&&gui(f).getGuiElement(26)==null,"last16 frames, no empty cells or next arrow");
+        gui(f).click(15,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);require(p.nameFrame==34,"actual selection of final legendary frame");
+        var capture=me.skywars2.game.gui.builds.GameBuilds.class.getDeclaredMethod("capture",net.minecraft.server.level.ServerPlayer.class,String.class);
+        capture.setAccessible(true);var build=(me.skywars2.game.gui.builds.GameBuilds.Build)capture.invoke(game.menus().builds(),f.owner,"frame");
+        require(build.nameFrame()==34,"build capture includes selected frame");p.savedBuilds=JSON.toJson(new Object[]{build});
+        game.players().saveAtomic();require(PlayerStore.load().get(f.owner.getUUID()).nameFrame==34,"frame selection survives canonical profile reload");
+        var upgrade=game.menus().newDrop();f.owner.closeContainer();upgrade.open(f.owner);click(f,"page",1);click(f,"pick",15);click(f,"target",0);
+        String inventory=p.newYearDrops,savedBuild=p.savedBuilds;
+        var temporary=java.nio.file.Path.of("config/luckywars/players.json.tmp");java.nio.file.Files.createDirectory(temporary);
+        try{click(f,"roll",0);require(p.nameFrame==34&&p.newYearDrops.equals(inventory)&&p.savedBuilds.equals(savedBuild)&&p.newYearUpgradePending.isEmpty(),"failed frame debit restores selection/inventory/build atomically");}
+        finally{java.nio.file.Files.deleteIfExists(temporary);upgrade.left(f.owner);}
+        var original=Component.literal("[prefix] ").append(Component.literal(f.owner.getScoreboardName()).withStyle(ChatFormatting.BOLD)).append(" postfix");
+        var decorated=NameFrames.decorate(original,f.owner.getScoreboardName(),34);
+        require(decorated.getString().startsWith("[prefix] ")&&decorated.getString().endsWith(" postfix"),"original prefix/postfix remain outside frame");
+        for(int id=1;id<=34;id++)for(var name:List.of("i","WWWW","TestAlpha","a_b0123456789xyz"))for(boolean bold:List.of(false,true))
+            require(advance(NameFrames.prefix(id,name,bold))==9,"all native-width three-part frame prefixes consume only nine-pixel padding");
+        int before=f.client.packets().size();game.items().cosmetics().refreshSuffixes(List.of(f.owner));
+        require(SmokeVolumeChecks.flatten(f.client.packets()).stream()
+                .filter(ClientboundSetPlayerTeamPacket.class::isInstance).map(ClientboundSetPlayerTeamPacket.class::cast)
+                .flatMap(packet->packet.getParameters().stream()).anyMatch(parameters->parameters.playerPrefix().getString().chars().anyMatch(c->c==0xe021)),"native overhead team packet contains owner's selected frame34");
+        var frame=NewYearDrops.read(p).stream().filter(d->d.kind().equals(NewYearDrops.frameKind(34))).findFirst().orElseThrow();
+        NewYearDrops.replace(p,frame.id(),null);require(p.nameFrame==0&&!p.savedBuilds.contains("\"nameFrame\":34"),"last frame copy clears current and saved selection");
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_FRAMES);
+        require(net.minecraft.resources.Identifier.parse("lbc:locked_case").equals(gui(f).getGuiElement(15).getItemStack().get(DataComponents.ITEM_MODEL)),"lost frame restores green lock on same page");
+        NewYearDrops.grant(p,NewYearDrops.Drop.fixed(NewYearDrops.LEDALITY));
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_KILLS);gui(f).click(3,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        require(p.killEffect==4,"Ledality occupies next free kill-effect slot3");
+        game.players().saveAtomic();require(PlayerStore.load().get(f.owner.getUUID()).killEffect==4,"new kill selection is not clamped away on save/reload");
+        f.owner.closeContainer();var service=game.menus().newDrop();service.open(f.owner);click(f,"pick",0);
+        var modes=new HashSet<Integer>();
+        for(int page=0;page<7;page++){
+            NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().contains("/target/")).forEach(a->modes.add(Integer.parseInt(a.getPath().substring(a.getPath().lastIndexOf('/')+1))));
+            if(page<6)click(f,"offers",page+1);
+        }
+        require(modes.contains(6)&&modes.contains(40)&&modes.size()==41,"all34 frames and Ledality reachable on same-screen result pages");
+        service.left(f.owner);
+        int seasonal=0,total=0,artifacts=0;game.config().eventNewYear=true;
+        for(int i=0;i<20;i++){
+            p.keys[4]=1;p.casePending="";require(game.cases().open(f.owner,4),"Santa native weighted opening");
+            var pending=JSON.fromJson(p.casePending,LbcCases.Pending.class);
+            for(var token:pending.strip()){total++;if(token.seasonal()!=null){seasonal++;if(token.seasonal().kind().equals(NewYearDrops.ARTIFACT))artifacts++;}}
+            game.cases().onLeave(f.owner);p.casePending="";
+        }
+        require(seasonal>total*.68&&seasonal<total*.9&&artifacts>0&&artifacts<total*.12,"native strip uses80percent seasonal catalog without artifact saturation");
+        game.config().eventNewYear=false;p.keys[4]=1;require(game.cases().open(f.owner,4),"off-event Pandora opens");
+        require(JSON.fromJson(p.casePending,LbcCases.Pending.class).strip().stream().noneMatch(t->t.seasonal()!=null),"no new frame/effect/artifact in off-event Pandora");
+        game.cases().onLeave(f.owner);p.casePending="";
+    }
+    private static final class Scene implements AutoCloseable{
+        final GameController game;final WoolBucketChecks.Fixture f;final Object profiles;final GameController.Stage stage;
+        final java.lang.reflect.Field stageField,readyField;final boolean ready,event;final long cowKills;
+        LbcIceWand.IceShot witness;Snowball vanilla;int started;boolean compared,hit;
+        Scene(GameController game)throws Exception{
+            this.game=game;profiles=game.players().checkpointProfiles();stage=game.stage();event=game.config().eventNewYear;
+            f=new WoolBucketChecks.Fixture(game,false);stageField=GameController.class.getDeclaredField("stage");stageField.setAccessible(true);
+            readyField=GameController.class.getDeclaredField("lobbyReady");readyField.setAccessible(true);ready=readyField.getBoolean(game);
+            cowKills=f.owner.getStats().getValue(net.minecraft.stats.Stats.ENTITY_KILLED.get(EntityTypes.COW));
+        }
+        void begin()throws Exception{
+            f.prepareParticipants();stageField.set(game,GameController.Stage.LOBBY);readyField.setBoolean(game,true);
+            catalogAndMenus(f);stageField.set(game,GameController.Stage.PLAYING);
+            var at=BlockPos.containing(f.home.add(0,12,0));
+            for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)for(int y=-1;y<=4;y++)f.set(at.offset(x,y,z),(y==-1?Blocks.STONE:Blocks.AIR).defaultBlockState());
+            f.move(f.owner,Vec3.atBottomCenterOf(at.offset(0,0,-3)));f.move(f.other,Vec3.atBottomCenterOf(at.offset(3,0,3)));
+            var cow=new Cow(EntityTypes.COW,f.level);cow.setNoAi(true);cow.setPos(Vec3.atBottomCenterOf(at));cow.setHealth(1);f.own(cow);
+            require(f.level.addFreshEntity(cow),"native victim admitted");var bounds=cow.getBoundingBox();
+            var old=new HashSet<UUID>();for(var entity:f.level.getAllEntities())old.add(entity.getUUID());
+            require(cow.hurtServer(f.level,cow.damageSources().playerAttack(f.owner),20),"actual native credited kill invokes Ledality");
+            for(var entity:f.level.getAllEntities())if(!old.contains(entity.getUUID()))f.own(entity);
+            var shots=game.items().iceWand().shotSnapshot().stream().filter(s->s.visualOnly).toList();
+            require(shots.size()==15,"exactly15 cosmetic crystals from real death boundary");
+            for(var shot:shots){
+                var v=shot.getDeltaMovement();require(bounds.contains(shot.position())&&Math.abs(v.x)<=1&&Math.abs(v.y)<=1&&Math.abs(v.z)<=1,"spawn jitter inside victim hitbox and independentXYZ[-1,1]");
+                require(!f.level.getBlockCollisions(shot,shot.getBoundingBox()).iterator().hasNext(),"no shard starts intersecting a block");
+            }
+            // Same initial motion as an ordinary native Snowball; subsequent steps are world ticks.
+            witness=shots.getFirst();witness.setPos(witness.position().add(0,2,0));witness.setDeltaMovement(new Vec3(.1,-.2,.1));
+            vanilla=new Snowball(EntityTypes.SNOWBALL,f.level);vanilla.setPos(witness.position().add(1,0,0));vanilla.setDeltaMovement(witness.getDeltaMovement());f.own(vanilla);
+            require(f.level.addFreshEntity(vanilla),"native physics control admitted");started=game.server().getTickCount();
+        }
+        boolean step(){
+            f.client.acknowledge();f.audience.acknowledge();int elapsed=game.server().getTickCount()-started;
+            if(!compared&&elapsed>=1&&!witness.isRemoved()&&!vanilla.isRemoved()
+                    &&witness.getDeltaMovement().distanceTo(new Vec3(.1,-.2,.1))>1e-8){
+                require(witness.getDeltaMovement().distanceTo(vanilla.getDeltaMovement())<1e-8,"identical nativeSnowball drag/gravity physics");compared=true;
+            }
+            if(witness.isRemoved())hit=true;
+            require(f.other.getHealth()==1000,"visual shards never damage nearby participant");
+            var remaining=game.items().iceWand().shotSnapshot().stream().filter(s->s.visualOnly).toList();
+            require(elapsed<180,"bounded actual entity ticks: compared="+compared+" hit="+hit+" remaining="+remaining.stream().map(s->"age="+WoolBucketChecks.read(s,"activeTicks")+" pos="+s.position()).toList());
+            if(!remaining.isEmpty())return false;
+            require(compared&&hit,"actual nativeSnowball physics witness and floor impact: compared="+compared+" hit="+hit);
+            require(game.items().iceWand().snapshot().isEmpty(),"no stationary gameplay ice crystals installed");
+            return true;
+        }
+        @SuppressWarnings("unchecked") public void close()throws Exception{
+            game.items().iceWand().stopCosmetics();game.menus().newDrop().left(f.owner);game.cases().onLeave(f.owner);f.owner.closeContainer();
+            stageField.set(game,stage);readyField.setBoolean(game,ready);f.close();
+            f.owner.getStats().setValue(f.owner,net.minecraft.stats.Stats.ENTITY_KILLED.get(EntityTypes.COW),(int)cowKills);
+            game.config().eventNewYear=event;game.players().restoreProfiles((java.util.Map<UUID,me.skywars2.game.match.checkpoints.MatchValueSnapshot>)profiles);game.players().saveAtomic();
+        }
+    }
+    public static void run(GameController game){
+        require(running==null,"exclusive frame fixture");Scene scene=null;
+        try{scene=new Scene(game);scene.begin();running=scene;}catch(Throwable failure){if(scene!=null)try{scene.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}throw new IllegalStateException("Seasonal frame fixture",failure);}
+    }
+    public static void tick(GameController game){
+        if(running==null)return;var scene=running;
+        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (34rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;41same-screen result modes;80percentseasonal gate and common artifact ticket; actual credited Ledality kill/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
+        catch(Throwable failure){running=null;try{scene.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}SkyWars2.LOGGER.error("[check] FAIL new-year-frames",failure);}
+    }
+}

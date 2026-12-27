@@ -88,7 +88,7 @@ public final class LbcIceWand {
     }
     public static final class IceShot extends Snowball implements PolymerEntity {
         LbcIceWand service;public Display.ItemDisplay display;InteractionHand hand;public ItemStack initiatingStack;int activeTicks;
-        LbcIndirectKills.Owner borrowedCause;
+        LbcIndirectKills.Owner borrowedCause;public boolean visualOnly;int visualTicks;
         IceShot(EntityType<? extends IceShot> type,Level level){super(type,level);}
         @Override public EntityType<?> getPolymerEntityType(PacketContext context){return EntityTypes.MARKER;}
         @Override public boolean shouldBeSaved(){return false;}
@@ -99,11 +99,13 @@ public final class LbcIceWand {
             if(service.game.items().timeStop().frozen(this)||service.game.items().timeStop().stopped((ServerLevel)level()))return;
             if(LbcTerra.wallHit((ServerLevel)level(),position(),position().add(getDeltaMovement()),state->false)!=null){service.remove(this);return;}
             activeTicks++;
+            if(visualOnly&&activeTicks>100){service.remove(this);return;}
             super.tick();
             if(!isRemoved())service.sync(this);
         }
         // Do not call Snowball.onHit: it performs another native zero/Blaze damage hit.
         @Override protected void onHit(HitResult result){if(service!=null)service.impact(this,result);else discard();}
+        @Override protected boolean canHitEntity(Entity target){return !visualOnly&&super.canHitEntity(target);}
     }
     public static final class Crystal {
         public final ServerPlayer owner;final InteractionHand hand;final ItemStack initiatingStack;
@@ -146,6 +148,25 @@ public final class LbcIceWand {
     }
     public IceShot spawn(ServerPlayer owner,InteractionHand hand,ItemStack stack){
         return spawn(owner, hand, stack, owner.getEyePosition(), owner.getLookAngle(), null);
+    }
+    /** Same native carrier/drag/gravity/model as Permafrost, with no combat or terrain capability. */
+    public void cosmeticBurst(ServerPlayer owner,AABB bounds){
+        var level=owner.level();var random=new java.util.Random(java.util.UUID.randomUUID().getLeastSignificantBits());
+        for(int i=0;i<15;i++){
+            var shot=new IceShot(TYPE,level);shot.service=this;shot.visualOnly=true;shot.setOwner(owner);
+            shot.hand=InteractionHand.MAIN_HAND;shot.initiatingStack=ItemStack.EMPTY;
+            boolean free=false;
+            for(int attempt=0;attempt<64;attempt++){
+                shot.setPos(new Vec3(bounds.minX+random.nextDouble()*bounds.getXsize(),bounds.minY+random.nextDouble()*bounds.getYsize(),bounds.minZ+random.nextDouble()*bounds.getZsize()));
+                if(level.hasChunkAt(shot.blockPosition())&&!level.getBlockCollisions(shot,shot.getBoundingBox()).iterator().hasNext()){free=true;break;}
+            }
+            if(!free){shot.discard();continue;}
+            shot.setDeltaMovement(new Vec3(random.nextDouble()*2-1,random.nextDouble()*2-1,random.nextDouble()*2-1));
+            shot.setItem(model(SHOT_MODEL));shot.entityTags().add("skywars2.cosmetic.ice_shot");game.items().markCurrentItemEpoch(shot);
+            shot.display=display(owner,shot.position(),SHOT_MODEL,0,0,-.04f);shot.display.entityTags().remove("magic");
+            sync(shot);shots.add(shot);game.items().timeStop().prepareFrozen(shot);game.items().timeStop().prepareFrozen(shot.display);
+            if(!level.addFreshEntity(shot)||shot.isRemoved()||!level.addFreshEntity(shot.display))remove(shot);
+        }
     }
 
     public boolean scriptShot(ServerPlayer owner, InteractionHand hand, ItemStack gift, Vec3 origin, Vec3 aim) {
@@ -210,6 +231,9 @@ public final class LbcIceWand {
         level.sendParticles(ParticleTypes.SNOWFLAKE,true,false,at.x,at.y,at.z,1,.1,.1,.1,0);
     }
     private boolean valid(IceShot shot){
+        if(shot.visualOnly)return !shot.isRemoved()&&game.items().currentEpoch(shot)
+                &&shot.level() instanceof ServerLevel level&&level.hasChunkAt(shot.blockPosition())
+                &&shot.display!=null&&!shot.display.isRemoved();
         return !shot.isRemoved()&&shot.getOwner() instanceof ServerPlayer owner&&validOwner(owner,shot.level())
                 &&game.items().currentEpoch(shot)&&((ServerLevel)shot.level()).hasChunkAt(shot.blockPosition())
                 &&!game.items().magic().suppressedAt((ServerLevel)shot.level(),shot.position())
@@ -222,6 +246,13 @@ public final class LbcIceWand {
     }
     public void impact(IceShot shot,Vec3 at){impact(shot,at,null);}
     private void impact(IceShot shot,Vec3 at,BlockHitResult wall){
+        if(shot.visualOnly){
+            if(shots.contains(shot)&&shot.level() instanceof ServerLevel level&&level.hasChunkAt(BlockPos.containing(at))) {
+                crystalBreakParticles(level,at);
+                level.playSound(null,at.x,at.y,at.z,net.minecraft.sounds.SoundEvents.GLASS_BREAK,net.minecraft.sounds.SoundSource.PLAYERS,1,1);
+            }
+            remove(shot);return;
+        }
         if(!shots.contains(shot)||!(shot.getOwner() instanceof ServerPlayer owner))return;
         if(valid(shot)&&((ServerLevel)shot.level()).hasChunkAt(BlockPos.containing(at))
                 &&!game.items().magic().suppressedAt((ServerLevel)shot.level(),at)){
@@ -325,13 +356,16 @@ public final class LbcIceWand {
         for(var target:targets(level,at,3))if(target(owner,target)){
             target.hurtServer(level,damage,CRYSTAL_DAMAGE);cold(owner,crystal.hand,crystal.initiatingStack,target,crystal.borrowedCause);
         }
-        particles(level,at,50,0);
-        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,ItemStackTemplate.fromNonEmptyStack(model(CRYSTAL_MODEL))),true,false,at.x,at.y+.5,at.z,200,0,0,0,.3);
+        crystalBreakParticles(level,at);
         LbcOverload.sound(owner,at,"minecraft:block.glass.break",1,0,0);LbcOverload.sound(owner,at,"minecraft:block.deepslate.break",1,1,0);LbcOverload.sound(owner,at,"minecraft:entity.player.hurt_freeze",1,0,0);
         for(var nearby:crystals)if(nearby.display.level()==level&&nearby.hitbox.position().distanceToSqr(crystal.hitbox.position())<=9)nearby.ticks=Math.max(nearby.ticks,398);
     }
     public void shatter(ServerPlayer owner){
         shatter(owner, owner.position(), me.skywars2.game.combat.WeaponEnchantments.effectCause(owner));
+    }
+    private static void crystalBreakParticles(ServerLevel level,Vec3 at){
+        particles(level,at,50,0);
+        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,ItemStackTemplate.fromNonEmptyStack(model(CRYSTAL_MODEL))),true,false,at.x,at.y+.5,at.z,200,0,0,0,.3);
     }
     private void shatter(ServerPlayer owner,Vec3 center,LbcIndirectKills.Owner cause){
         var level=owner.level();
@@ -355,6 +389,7 @@ public final class LbcIceWand {
     }
     private static void particles(ServerLevel level,Vec3 at,int count,double speed){level.sendParticles(ParticleTypes.SNOWFLAKE,true,false,at.x,at.y,at.z,count,0,0,0,speed);}
     public void tick(){
+        tickCosmetics();
         for(var shot:List.copyOf(shots))if(!valid(shot))remove(shot);
         for(var crystal:List.copyOf(crystals)){
             var level=crystal.block.level;
@@ -366,6 +401,14 @@ public final class LbcIceWand {
                     &&!e.entityTags().contains("ice_projectile")&&!(e instanceof AbstractArrow arrow&&((WandProjectileMixin.ArrowAccess)arrow).skywars2$isInGround())&&e.position().distanceToSqr(center)<=2.25).isEmpty();
             if(projectile||crystal.hitbox.getLastAttacker()!=null||++crystal.ticks>=400){explode(crystal);continue;}
             particles(level,crystal.center(),1,0);
+        }
+    }
+    /** A loaded but non-ticking chunk must not retain an invisible cosmetic forever. */
+    public void tickCosmetics(){
+        for(var shot:List.copyOf(shots))if(shot.visualOnly){
+            if(!valid(shot)){remove(shot);continue;}
+            var level=(ServerLevel)shot.level();
+            if(!game.items().timeStop().stopped(level)&&!game.items().timeStop().frozen(shot)&&++shot.visualTicks>=100)remove(shot);
         }
     }
     private void remove(IceShot shot){shots.remove(shot);if(shot.display!=null)shot.display.discard();shot.discard();}
@@ -386,20 +429,21 @@ public final class LbcIceWand {
     }
     public void unloaded(Entity entity){if(entity instanceof IceShot shot)remove(shot);else {var crystal=actors.get(entity);if(crystal!=null)remove(crystal);else for(var shot:List.copyOf(shots))if(shot.display==entity)remove(shot);}}
     public void forget(ServerPlayer owner){for(var shot:List.copyOf(shots))if(shot.getOwner()==owner)remove(shot);for(var crystal:List.copyOf(crystals))if(crystal.owner==owner)remove(crystal);}
+    public void stopCosmetics(){for(var shot:List.copyOf(shots))if(shot.visualOnly)remove(shot);}
     public void stop(){for(var shot:List.copyOf(shots))remove(shot);for(var crystal:List.copyOf(crystals))remove(crystal);barriers.clear();}
 
     public LbcCloneSkills.ActorImage cloneImage(IceShot source) {
         var hand=source.hand;var stack=source.initiatingStack==null?ItemStack.EMPTY:source.initiatingStack.copy();
-        int age=source.activeTicks;
+        int age=source.activeTicks,visualAge=source.visualTicks;boolean cosmetic=source.visualOnly;
         var cause=source.borrowedCause;
         return new LbcCloneSkills.ActorImage() {
             public void install(Entity original,Entity clone,Map<Entity,Entity> family) {
                 var target=(IceShot)clone;target.service=LbcIceWand.this;target.hand=hand;
-                target.initiatingStack=stack.copy();target.activeTicks=age;target.borrowedCause=cause;
+                target.initiatingStack=stack.copy();target.activeTicks=age;target.borrowedCause=cause;target.visualOnly=cosmetic;target.visualTicks=visualAge;
                 if(!(target.getOwner() instanceof ServerPlayer owner))throw new IllegalStateException("Ice shot requires original player owner");
                 target.display=display(owner,target.position(),SHOT_MODEL,target.getYRot(),target.getXRot(),-.04f);
-                target.display.entityTags().add("ice_projectile");
-                shots.add(target);game.items().spellSources().inherit(target,target.display);
+                if(cosmetic)target.display.entityTags().remove("magic");else target.display.entityTags().add("ice_projectile");
+                shots.add(target);if(!cosmetic)game.items().spellSources().inherit(target,target.display);
                 game.items().timeStop().prepareFrozen(target.display);
                 if(!target.level().addFreshEntity(target.display)||target.display.isRemoved())throw new IllegalStateException("Ice clone display publication failed");
             }

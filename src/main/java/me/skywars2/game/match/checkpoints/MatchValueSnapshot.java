@@ -131,6 +131,7 @@ public final class MatchValueSnapshot {
         target.winEffect = source.winEffect;
         target.cage = source.cage;
         target.killEffect = source.killEffect;
+        target.nameFrame = source.nameFrame;
         target.fovEffects = source.fovEffects;
         target.modeScroll = source.modeScroll;
         target.casePending = source.casePending;

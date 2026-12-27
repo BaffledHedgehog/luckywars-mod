@@ -98,6 +98,8 @@ public final class LbcCosmetics {
         if(id==0)return true;if(id<0)return false;
         if(kind==Kind.CAGE&&id==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID)
             return me.skywars2.game.players.NewYearDrops.count(game.players().get(player.getUUID()),me.skywars2.game.players.NewYearDrops.GIFT_CAGE)>0;
+        if(kind==Kind.KILL&&id==me.skywars2.game.players.NewYearDrops.LEDALITY_ID)
+            return me.skywars2.game.players.NewYearDrops.count(game.players().get(player.getUUID()),me.skywars2.game.players.NewYearDrops.LEDALITY)>0;
         String key=unlockKey(kind,id);return key!=null&&policy.has(player,key);
     }
     public static String unlockKey(Kind kind,int id){
@@ -140,7 +142,9 @@ public final class LbcCosmetics {
             return player.getName().copy().setStyle(original.getStyle());
         }
         int id=choice(player,Kind.SUFFIX);
-        return id==0?original:original.copy().append(suffix(id));
+        var framed=me.skywars2.game.gui.hud.NameFrames.decorate(original,player.getScoreboardName(),
+                me.skywars2.game.gui.hud.NameFrames.selected(game.players().get(player.getUUID())));
+        return id==0?framed:framed.copy().append(suffix(id));
     }
     /** A queued PlayerInfo packet must not keep live mutable team text. */
     public Component tabName(ServerPlayer player,Component original){
@@ -188,11 +192,11 @@ public final class LbcCosmetics {
     }
     /** Native die admission precedes AFTER_DEATH cleanup/awaitingRespawn; no scope survives a checkpoint. */
     public record AcceptedKill(ServerPlayer killer,LivingEntity victim,ServerLevel level,Vec3 killerAt,Vec3 victimAt,
-                        int selected,LbcIndirectKills.Owner cause,String epoch){}
+                        int selected,LbcIndirectKills.Owner cause,String epoch,net.minecraft.world.phys.AABB victimBounds){}
     public AcceptedKill acceptKill(ServerPlayer killer,LivingEntity victim){
         if(restoring||!policy.kill(killer,victim))return null;int id=choice(killer,Kind.KILL);if(id==0)return null;
         return new AcceptedKill(killer,victim,(ServerLevel)victim.level(),killer.position(),victim.position(),id,
-                game.items().indirectKills().wildCause(killer),game.items().epoch());
+                game.items().indirectKills().wildCause(killer),game.items().epoch(),victim.getBoundingBox());
     }
     /** Call once after the actual native death scope closes. Pass only original successful publications.
      * Copies from Looting/Hakurei and unrelated same-tick deaths never enter this list. */
@@ -203,6 +207,12 @@ public final class LbcCosmetics {
         if(accepted==null||restoring||!policy.active(accepted.epoch))return;
         var killer=accepted.killer;var victim=accepted.victim;int id=accepted.selected;
         var level=accepted.level;var at=accepted.victimAt;var cause=accepted.cause;
+        if(id==me.skywars2.game.players.NewYearDrops.LEDALITY_ID){
+            particles(level,ParticleTypes.SNOWFLAKE,at.add(0,.6,0),100,.5,.5,.5,.2,false);
+            particles(level,new ItemParticleOption(ParticleTypes.ITEM,Items.ICE),at.add(0,.6,0),100,.4,.6,.4,.35,false);
+            sound(level,at,"minecraft:block.glass.break",1,1,0,0);
+            game.items().iceWand().cosmeticBurst(killer,accepted.victimBounds);return;
+        }
         if(victim instanceof ServerPlayer){
             if(id==2){announce(victim,"wagnerkilled",true);sound(level,at,"minecraft:block.bell.use",3,1,0,0);enqueue(new Job(killer,level,at.add(0,11,0),cause,Effect.HAMMER));}
             else if(id==3){particles(level,new ItemParticleOption(ParticleTypes.ITEM,Items.REDSTONE_BLOCK),at.add(0,1,0),1000,.3,.6,.3,.8,false);announce(victim,"bloodshedkilled",false);}
@@ -582,7 +592,7 @@ public final class LbcCosmetics {
     }
     public ServerPlayer owner(Entity entity){var cause=cause(entity);return cause==null?null:game.server().getPlayerList().getPlayer(cause.player());}
     public LbcMidas midas(){return midas;}
-    public void stop(){boundary();giftCages.clear();for(var job:List.copyOf(jobs))job.cancel();for(var entity:List.copyOf(nativeActors.values()))entity.discard();nativeActors.clear();midas.stop();}
+    public void stop(){boundary();giftCages.clear();game.items().iceWand().stopCosmetics();for(var job:List.copyOf(jobs))job.cancel();for(var entity:List.copyOf(nativeActors.values()))entity.discard();nativeActors.clear();midas.stop();}
 
     /** Keep only harmless, already accepted death visuals across the real gameplay-epoch retirement. */
     record EndingVisual(ServerPlayer author,ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause,

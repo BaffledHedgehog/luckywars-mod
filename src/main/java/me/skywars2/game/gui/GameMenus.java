@@ -162,6 +162,7 @@ public final class GameMenus {
             case LBC_KITS, LBC_SKILLS, LBC_TRINKETS, LBC_LEVELUPS, LBC_CHALLENGE ->
                 renderLbc(gui, player, profile);
             case COSMETICS -> renderCosmetics(gui, player, profile);
+            case COSMETIC_FRAMES -> renderFrames(gui,player,profile);
             case PERSONAL_SETTINGS -> renderPersonalSettings(gui, player, profile);
             case COSMETIC_SOUNDS, COSMETIC_CAGES, COSMETIC_SUFFIXES, COSMETIC_SUFFIXES_NEXT,
                     COSMETIC_WINS, COSMETIC_KILLS ->
@@ -599,6 +600,11 @@ public final class GameMenus {
     }
 
     private void renderCosmetics(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
+        var pages=perkPages.computeIfAbsent(player.getUUID(),ignored->new java.util.EnumMap<>(Page.class));
+        var frameCategory=NewYearRewardIcons.entry(me.skywars2.game.players.NewYearDrops.frameKind(32),500,1);
+        frameCategory.remove(DataComponents.LORE);
+        original(gui,player,20,frameCategory,
+                Component.translatable("skywars2.name_frame.category"),List.of(),()->{pages.put(Page.COSMETIC_FRAMES,0);open(player,Page.COSMETIC_FRAMES);});
         for (int slot : new int[] { 4, 10, 12, 14, 16 }) {
             Page target = switch (slot) {
                 case 4 -> Page.COSMETIC_KILLS;
@@ -615,6 +621,24 @@ public final class GameMenus {
                         .withStyle(style -> style.withColor(ChatFormatting.YELLOW).withItalic(false)),
                 List.of(), () -> open(player, Page.PERSONAL_SETTINGS));
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
+    }
+
+    private void renderFrames(Menu gui,ServerPlayer player,PlayerStore.Profile p){
+        var pages=perkPages.computeIfAbsent(player.getUUID(),ignored->new java.util.EnumMap<>(Page.class));
+        int page=Math.clamp(pages.getOrDefault(Page.COSMETIC_FRAMES,0),0,1);
+        for(int slot=0;slot<18&&page*18+slot<34;slot++){
+            int id=page*18+slot+1;String kind=me.skywars2.game.players.NewYearDrops.frameKind(id);
+            original(gui,player,slot,NewYearRewardIcons.menu(player,p,kind),null,List.of(),()->{
+                if(me.skywars2.game.players.NewYearDrops.count(p,kind)>0){p.nameFrame=id;players.save();controller.items().cosmetics().refreshSuffixes(List.of(player));open(player,Page.COSMETIC_FRAMES);}
+                else player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+            },p.nameFrame==id,0,()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));
+        }
+        originalTable(gui,player,18,"swrg:gui/back",null,List.of(),()->open(player,Page.COSMETICS));
+        original(gui,player,24,new ItemStack(Items.BARRIER),Component.translatable("skywars2.name_frame.remove"),List.of(),()->{
+            p.nameFrame=0;players.save();controller.items().cosmetics().refreshSuffixes(List.of(player));open(player,Page.COSMETIC_FRAMES);
+        });
+        if(page>0)originalTable(gui,player,25,"swrg:gui/back",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page-1);open(player,Page.COSMETIC_FRAMES);});
+        if(page<1)originalTable(gui,player,26,"swrg:gui/next",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page+1);open(player,Page.COSMETIC_FRAMES);});
     }
 
     private void renderPersonalSettings(Menu gui, ServerPlayer player, PlayerStore.Profile profile) {
@@ -703,6 +727,12 @@ public final class GameMenus {
             default -> p.killEffect;
         };
         for (int slot = 0; slot < 27; slot++) {
+            if(page==7500&&slot==3){
+                original(gui,player,slot,NewYearRewardIcons.menu(player,p,me.skywars2.game.players.NewYearDrops.LEDALITY),null,List.of(),()->{
+                    if(me.skywars2.game.players.NewYearDrops.count(p,me.skywars2.game.players.NewYearDrops.LEDALITY)>0){p.killEffect=4;players.save();open(player,gui.page);}
+                    else player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                },p.killEffect==4,0,()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));continue;
+            }
             if(page==7200&&slot==22) {
                 var item=NewYearRewardIcons.cageMenu(player,p);
                 original(gui,player,slot,item,null,List.of(),()->{
@@ -789,6 +819,7 @@ public final class GameMenus {
             case COSMETIC_SUFFIXES, COSMETIC_SUFFIXES_NEXT -> "skywars2.gui.title.cosmetic_suffixes";
             case COSMETIC_WINS -> "skywars2.gui.title.cosmetic_wins";
             case COSMETIC_KILLS -> "skywars2.gui.title.cosmetic_kills";
+            case COSMETIC_FRAMES -> "skywars2.name_frame.category";
             case CASES -> "skywars2.gui.title.cases";
             case BEDWARS -> "skywars2.gui.title.bedwars";
         });
@@ -1059,7 +1090,7 @@ public final class GameMenus {
             case HUB, VANILLA_KITS, VANILLA_KITS_NEXT, VANILLA_SKILLS, KEY_SHOP, STATS,
                     LBC_KITS, LBC_SKILLS, LBC_TRINKETS, LBC_LEVELUPS, LBC_CHALLENGE, SANTOFACTS,
                     COSMETICS, CASES, COSMETIC_SOUNDS, COSMETIC_CAGES, COSMETIC_SUFFIXES,
-                    COSMETIC_SUFFIXES_NEXT, COSMETIC_WINS, COSMETIC_KILLS, PERSONAL_SETTINGS ->
+                    COSMETIC_SUFFIXES_NEXT, COSMETIC_WINS, COSMETIC_KILLS, COSMETIC_FRAMES, PERSONAL_SETTINGS ->
                 true;
             case SETTINGS, MAPS, BEDWARS -> false;
         };
@@ -1080,7 +1111,7 @@ public final class GameMenus {
         LBC_CHALLENGE,
         COSMETICS, PERSONAL_SETTINGS,
         COSMETIC_SOUNDS, COSMETIC_CAGES, COSMETIC_SUFFIXES, COSMETIC_SUFFIXES_NEXT,
-        COSMETIC_WINS, COSMETIC_KILLS,
+        COSMETIC_WINS, COSMETIC_KILLS, COSMETIC_FRAMES,
         CASES,
         BEDWARS,
         SANTOFACTS,

@@ -191,13 +191,13 @@ public final class SantofactChecks {
             var pending=JSON.fromJson(p.casePending,LbcCases.Pending.class);
             for(var token:pending.strip()) {
                 total++;if(token.seasonal()!=null&&NewYearDrops.ARTIFACT.equals(token.seasonal().kind())){artifacts++;chosen=token;
-                    require(token.family().equals("santofact")&&token.seasonal().artifact().effects().size()==3,"frozen procedural token bypasses ordinary compensation");}
+                    require(token.seasonal().artifact().effects().size()==3,"frozen procedural token bypasses ordinary compensation");}
             }
             String image=p.casePending;cases.onLeave(f.owner);cases.onJoin(f.owner);
             require(image.equals(p.casePending),"accepted Santa strip rehydrates without reroll");
             p.casePending="";cases.onLeave(f.owner);
         }
-        require(artifacts>total*.35&&artifacts<total*.65,"Santa 50 percent branch across 324 actual native cards");
+        require(artifacts>0&&artifacts<total*.15,"artifact family has one common ticket within the80percent seasonal catalog");
         require(chosen!=null,"Santa contains artifact rewards");
         var payout=new LbcCases.Payout("new_year_drop:"+JSON.toJson(chosen.seasonal()),0,0,"skywars2.santofact.received",true);
         p.casePending=JSON.toJson(new LbcCases.Pending(2,4,java.util.Collections.nCopies(27,chosen),24,0,payout,false));

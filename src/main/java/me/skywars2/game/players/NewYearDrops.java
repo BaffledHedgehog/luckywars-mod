@@ -15,9 +15,23 @@ public final class NewYearDrops {
     public static final String ARTIFACT = "santofact";
     public static final String GIFT_CAGE = "gift_cage";
     public static final String REQUEST = "new_year_request";
+    public static final String LEDALITY = "ledality";
+    public static final int LEDALITY_ID = 4;
     public static final int GIFT_CAGE_ID = 21;
     public record Entry(String kind,double quality,boolean depositable) {}
-    private static final List<Entry> FIXED = List.of(new Entry(GIFT_CAGE,500,true),new Entry(REQUEST,10000,false));
+    private static final List<Entry> FIXED = catalog();
+    private static final Map<String,Entry> BY_KIND=FIXED.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(Entry::kind,e->e));
+    private static List<Entry> catalog(){
+        var entries=new ArrayList<>(List.of(new Entry(GIFT_CAGE,500,true),new Entry(REQUEST,10000,false),new Entry(LEDALITY,500,true)));
+        for(int id=1;id<=34;id++)entries.add(new Entry(frameKind(id),id<=16?10:id<=26?100:id<=31?200:500,true));
+        return List.copyOf(entries);
+    }
+    public static String frameKind(int id){if(id<1||id>34)throw new IllegalArgumentException("Unknown name frame");return (id<10?"name_frame_0":"name_frame_")+id;}
+    public static int frameId(String kind){
+        if(kind==null||kind.length()!=13||!kind.startsWith("name_frame_")||kind.charAt(11)<'0'||kind.charAt(11)>'9'||kind.charAt(12)<'0'||kind.charAt(12)>'9')return 0;
+        int id=(kind.charAt(11)-'0')*10+kind.charAt(12)-'0';return id>=1&&id<=34?id:0;
+    }
+    public static Entry entry(String kind){var entry=BY_KIND.get(kind);if(entry==null)throw new IllegalArgumentException("Unknown seasonal kind");return entry;}
     public static List<Entry> fixedOutputs(){return FIXED;}
     private static final Gson JSON = new Gson();
     // Server-thread-only derived cache. Immutable payload strings never capture a player/profile.
@@ -33,6 +47,7 @@ public final class NewYearDrops {
             return new Drop(artifact.id(), ARTIFACT, JSON.toJson(artifact));
         }
         public static Drop giftCage(){return new Drop(UUID.randomUUID().toString(),GIFT_CAGE,"1");}
+        public static Drop fixed(String kind){if(!entry(kind).depositable())throw new IllegalArgumentException("Not a counted reward");return new Drop(UUID.randomUUID().toString(),kind,"1");}
         public static Drop request(int id){
             if(id<me.skywars2.game.items.loot.LbcDropRequests.FIRST_NEW_YEAR_ID||id>me.skywars2.game.items.loot.LbcDropRequests.MAX_ID)
                 throw new IllegalArgumentException("Not a New Year request");
@@ -46,11 +61,11 @@ public final class NewYearDrops {
         }
         public double quality(){
             if(ARTIFACT.equals(kind))return artifact().quality();
-            if(GIFT_CAGE.equals(kind)&&!payload.equals("1"))throw new IllegalArgumentException("Unknown gift version");
+            if(!REQUEST.equals(kind)&&!payload.equals("1"))throw new IllegalArgumentException("Unknown seasonal reward version");
             if(REQUEST.equals(kind))requestId();
-            return FIXED.stream().filter(e->e.kind().equals(kind)).findFirst().orElseThrow().quality();
+            return entry(kind).quality();
         }
-        public boolean depositable(){return ARTIFACT.equals(kind)||FIXED.stream().anyMatch(e->e.kind().equals(kind)&&e.depositable());}
+        public boolean depositable(){var entry=BY_KIND.get(kind);return ARTIFACT.equals(kind)||entry!=null&&entry.depositable();}
         public Santofact artifact() {
             if (!ARTIFACT.equals(kind)) throw new IllegalArgumentException("Not a Santofact");
             Santofact result = JSON.fromJson(payload, Santofact.class);
@@ -72,7 +87,7 @@ public final class NewYearDrops {
             if (!ids.add(drop.id())) throw new IllegalStateException("Duplicate seasonal reward identity");
             // Validate known values without deleting opaque future rewards.
             if (ARTIFACT.equals(drop.kind())) drop.artifact();
-            if(GIFT_CAGE.equals(drop.kind()))drop.quality();
+            if(BY_KIND.containsKey(drop.kind()))drop.quality();
             if(REQUEST.equals(drop.kind()))throw new IllegalStateException("Entitlements cannot accumulate in seasonal inventory");
         }
         CACHE.put(profile, new Decoded(source, result));
@@ -113,6 +128,15 @@ public final class NewYearDrops {
         if(input!=null&&GIFT_CAGE.equals(input.kind())&&values.stream().noneMatch(d->GIFT_CAGE.equals(d.kind()))) {
             if(profile.cage==GIFT_CAGE_ID)profile.cage=0;
             me.skywars2.game.gui.builds.GameBuilds.removeCage(profile,GIFT_CAGE_ID);
+        }
+        if(input!=null&&LEDALITY.equals(input.kind())&&values.stream().noneMatch(d->LEDALITY.equals(d.kind()))) {
+            if(profile.killEffect==LEDALITY_ID)profile.killEffect=0;
+            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"killEffect",LEDALITY_ID);
+        }
+        int frame=input==null?0:frameId(input.kind());
+        if(frame>0&&values.stream().noneMatch(d->input.kind().equals(d.kind()))) {
+            if(profile.nameFrame==frame)profile.nameFrame=0;
+            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"nameFrame",frame);
         }
         write(profile, values);
     }

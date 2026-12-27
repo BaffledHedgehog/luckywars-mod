@@ -17,8 +17,8 @@ public final class NewDropCanvas {
     public static final Identifier FONT=Identifier.parse("skywars2:new_drop_gui");
     public static final Identifier REWARD_FONT=Identifier.parse("skywars2:new_drop_reward");
     public static final int REWARD_FRAMES=24;
-    public static final Identifier SEASONAL_FONT=Identifier.parse("skywars2:new_year_drop_icons");
-    public static final int COLUMNS=6, ROWS=6, PAGE_SIZE=18, WIDTH=384;
+    public static final Identifier SEASONAL_FONT=Identifier.parse("skywars2:seasonal_catalog");
+    public static final int COLUMNS=6, ROWS=7, PAGE_SIZE=18, WIDTH=384;
     private static final List<String> FORMS=List.of("rhombus","cube","sphere","rod");
     private static final int[] ADVANCES={16,15,16,16};
     private NewDropCanvas() {}
@@ -55,7 +55,7 @@ public final class NewDropCanvas {
             int form=FORMS.indexOf(drop.artifact().form());
             if(form<0)throw new IllegalArgumentException("Unknown artifact form");
             icon=crystal(form,drop.artifact().color(),selected);
-        } else icon=seasonalCell(0,selected);
+        } else icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),selected);
         if(rewardFrame>=0)icon.append(gap(-24)).append(glyph(0xE000+Math.floorMod(rewardFrame,REWARD_FRAMES))
                 .withStyle(style->style.withFont(new FontDescription.Resource(REWARD_FONT)))).append(gap(1));
         return interactive(icon,hint,id);
@@ -72,7 +72,7 @@ public final class NewDropCanvas {
                 .append(gap(4));
     }
     public static MutableComponent fixedTarget(int index,boolean selected,boolean enabled,Component hint,Identifier id) {
-        var icon=seasonalCell(index,selected).append(glyph(0xE010+index)
+        var icon=seasonalCell(index,selected).append(glyph(0xE100+(NewYearDrops.fixedOutputs().get(index).quality()>=10000?4:NewYearDrops.fixedOutputs().get(index).quality()>=500?3:NewYearDrops.fixedOutputs().get(index).quality()>=200?2:NewYearDrops.fixedOutputs().get(index).quality()>=100?1:0))
                 .withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT)))).append(gap(39));
         return interactive(icon,hint,enabled?id:null);
     }

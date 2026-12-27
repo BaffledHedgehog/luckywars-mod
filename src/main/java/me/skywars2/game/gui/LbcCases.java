@@ -73,16 +73,15 @@ public final class LbcCases {
             LbcSourceUnlocks.importLegacy(player, profile);
             // Old case4 tables remain immutable for accepted seed-based journal replay.
             // New openings use live catalogs which retire Halloween request IDs1..3.
-            String root = kind == 4 ? (game.config().eventNewYear ? "case4/select_new_year_v2" : "case4/select_active") : ROOTS[kind];
+            String root = kind == 4 ? "case4/select_active" : ROOTS[kind];
             var strip = new ArrayList<Token>(27);
             for (int n = 0; n < 27; n++) {
-                if(kind==4 && game.config().eventNewYear && player.getRandom().nextBoolean()) {
+                if(kind==4 && game.config().eventNewYear && player.getRandom().nextDouble()<.8) {
                     long seed=player.getRandom().nextLong();
-                    var artifact=me.skywars2.game.skills.levelups.Santofact.drop(new java.util.Random(seed),
-                            trait->SantofactIcons.supported(player,trait)).withUniqueIdentity();
-                    var reward=me.skywars2.game.players.NewYearDrops.Drop.artifact(artifact);
-                    var token=new Token("skywars2:santofact",seed,0,"santofact",0,0,reward);
-                    icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>()).put(token,SantofactIcons.artifact(player,reward));
+                    var reward=me.skywars2.game.players.SeasonalLoot.draw(seed,trait->SantofactIcons.supported(player,trait));
+                    boolean request=me.skywars2.game.players.NewYearDrops.REQUEST.equals(reward.kind());
+                    var token=new Token("skywars2:seasonal_v3",seed,0,request?"drop":"new_year",request?reward.requestId():0,4,reward);
+                    icons.computeIfAbsent(player.getUUID(),ignored->new HashMap<>()).put(token,NewYearRewardIcons.drop(player,reward));
                     strip.add(token);
                 } else strip.add(draw(player, "swrg:gui/roll/" + root).getFirst());
             }
@@ -294,7 +293,10 @@ public final class LbcCases {
                         &&me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(token.seasonal().kind());
                 boolean gift=token.family().equals("new_year")&&token.table().equals("skywars2:gift_cage")
                         &&me.skywars2.game.players.NewYearDrops.GIFT_CAGE.equals(token.seasonal().kind());
-                if(!artifact&&!gift)
+                boolean current=token.table().equals("skywars2:seasonal_v3")&&
+                        (token.family().equals("new_year")&&token.value()==0&&token.seasonal().depositable()
+                        ||token.family().equals("drop")&&token.value()==token.seasonal().requestId());
+                if(!artifact&&!gift&&!current)
                     throw new IllegalStateException("Invalid frozen seasonal token; preserve journal");
                 cached.put(token,NewYearRewardIcons.drop(player,token.seasonal()));
                 continue;
@@ -365,6 +367,8 @@ public final class LbcCases {
         };
     }
     private static Payout normalize(Token token,int kind) {
+        if(token.seasonal()!=null&&me.skywars2.game.players.NewYearDrops.REQUEST.equals(token.seasonal().kind()))
+            return new Payout(LbcDropRequests.earnedKey(token.seasonal().requestId()),0,0,"new_drop_request",true);
         if(token.seasonal()!=null)return new Payout("new_year_drop:"+JSON.toJson(token.seasonal()),0,0,"skywars2.santofact.received",false);
         if(token.family().equals("rewardcoin"))return new Payout("",kind==4?0:COINS[token.value()],kind==4?COINS[token.value()]:0,kind==4?"reward.memcoin":"reward.coin",false);
         String message=switch(token.family()) { case "rewardkit" -> "reward.kit";case "rewardskill" -> "reward.skill";
@@ -392,6 +396,7 @@ public final class LbcCases {
     }
     private void announce(ServerPlayer player,Payout payout,Token winner) {
         if(winner.seasonal()!=null) {
+            if(me.skywars2.game.players.NewYearDrops.REQUEST.equals(winner.seasonal().kind())){LbcDropRequests.announce(player);return;}
             if(me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(winner.seasonal().kind()))
                 player.sendSystemMessage(Component.translatable("skywars2.santofact.received",SantofactIcons.number(winner.seasonal().quality())));
             else player.sendSystemMessage(Component.translatable("skywars2.new_year.received",NewYearRewardIcons.name(winner.seasonal().kind())));

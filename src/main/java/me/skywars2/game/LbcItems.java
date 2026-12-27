@@ -2740,6 +2740,7 @@ public final class LbcItems {
         LbcTmtTriggers.tick(game);
         // Keep accepted ability graphs visible until the real lobby transition retires them.
         if(game.stage()==GameController.Stage.ENDING){
+            iceWand.tickCosmetics();
             blaze.tickTrialFlights();
             radar.stop();
             rifleZoom.tick();

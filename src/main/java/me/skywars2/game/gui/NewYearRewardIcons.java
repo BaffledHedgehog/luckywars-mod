@@ -18,25 +18,35 @@ public final class NewYearRewardIcons {
         return entry(drop.kind(),drop.quality(),1);
     }
     public static ItemStack entry(String kind,double quality,long count) {
-        var stack=new ItemStack(NewYearDrops.GIFT_CAGE.equals(kind)?Items.CHEST:Items.PAPER);
-        stack.set(DataComponents.CUSTOM_NAME,name(kind).withStyle(s->s.withColor(ChatFormatting.GOLD).withItalic(false)));
-        if(NewYearDrops.GIFT_CAGE.equals(kind))stack.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse("skywars2:new_year_gift_cage"));
-        stack.set(DataComponents.LORE,new ItemLore(List.of(
-                Component.translatable("skywars2.santofact.quality",SantofactIcons.number(quality)).withStyle(s->s.withColor(ChatFormatting.GOLD).withItalic(false)),
-                Component.translatableWithFallback("skywars2.new_year.copy_count","Copies: %s",count).withStyle(s->s.withColor(ChatFormatting.GRAY).withItalic(false)))));
+        var stack=new ItemStack(NewYearDrops.GIFT_CAGE.equals(kind)?Items.CHEST:NewYearDrops.LEDALITY.equals(kind)?Items.ICE:Items.PAPER);
+        stack.set(DataComponents.CUSTOM_NAME,name(kind).withStyle(s->s.withColor(quality>=500?ChatFormatting.GOLD:quality>=200?ChatFormatting.LIGHT_PURPLE:quality>=100?ChatFormatting.AQUA:ChatFormatting.WHITE).withItalic(false)));
+        stack.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse(model(kind)));
+        var lore=new java.util.ArrayList<Component>();
+        lore.add(Component.translatableWithFallback("skywars2.new_year.quality","Quality: %s",SantofactIcons.number(quality)).withStyle(s->s.withColor(ChatFormatting.GOLD).withItalic(false)));
+        if(!NewYearDrops.REQUEST.equals(kind))lore.add(Component.translatableWithFallback("skywars2.new_year.copy_count","Copies: %s",count).withStyle(s->s.withColor(ChatFormatting.GRAY).withItalic(false)));
+        stack.set(DataComponents.LORE,new ItemLore(lore));
         return stack;
     }
+    public static String model(String kind){return NewYearDrops.GIFT_CAGE.equals(kind)?"skywars2:new_year_gift_cage":NewYearDrops.LEDALITY.equals(kind)?"skywars2:new_year_ledality":NewYearDrops.REQUEST.equals(kind)?"skywars2:new_year_request":"skywars2:"+kind;}
+    public static int iconIndex(String kind){for(int i=0;i<NewYearDrops.fixedOutputs().size();i++)if(NewYearDrops.fixedOutputs().get(i).kind().equals(kind))return i;throw new IllegalArgumentException("Unknown icon");}
     public static net.minecraft.network.chat.MutableComponent name(String kind) {
         return switch(kind) {
             case NewYearDrops.GIFT_CAGE -> Component.translatableWithFallback("skywars2.new_year.gift_cage.name","New Year Present");
             case NewYearDrops.REQUEST -> Component.translatableWithFallback("skywars2.new_year.request.name","New Year Drop Request");
-            default -> throw new IllegalArgumentException("Unknown fixed seasonal item");
+            case NewYearDrops.LEDALITY -> Component.translatableWithFallback("skywars2.new_year.ledality.name","Ledality");
+            default -> {
+                int id=NewYearDrops.frameId(kind);if(id==0)throw new IllegalArgumentException("Unknown fixed seasonal item");
+                yield me.skywars2.game.gui.hud.NameFrames.title(id).copy();
+            }
         };
     }
     public static ItemStack cageMenu(ServerPlayer player,me.skywars2.game.players.PlayerStore.Profile profile) {
-        long count=NewYearDrops.count(profile,NewYearDrops.GIFT_CAGE);
+        return menu(player,profile,NewYearDrops.GIFT_CAGE);
+    }
+    public static ItemStack menu(ServerPlayer player,me.skywars2.game.players.PlayerStore.Profile profile,String kind) {
+        long count=NewYearDrops.count(profile,kind);
         if(count>0) {
-            var stack=entry(NewYearDrops.GIFT_CAGE,500,count);stack.setCount((int)Math.min(64,count));
+            var stack=entry(kind,NewYearDrops.entry(kind).quality(),count);stack.setCount((int)Math.min(64,count));
             return stack;
         }
         var stack=new ItemStack(Items.REPEATING_COMMAND_BLOCK);
