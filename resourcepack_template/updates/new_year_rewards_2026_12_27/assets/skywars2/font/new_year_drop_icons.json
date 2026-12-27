@@ -2,11 +2,20 @@
   "providers": [
     {
       "type": "bitmap",
+      "file": "skywars2:item/new_year_gift_cage.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "skywars2:font/new_year_drop_icons.png",
       "height": 16,
       "ascent": 13,
       "chars": [
-        "\ue000\ue001"
+        "\ue001"
       ]
     },
     {

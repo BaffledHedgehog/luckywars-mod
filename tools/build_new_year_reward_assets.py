@@ -25,21 +25,15 @@ EN={
 
 
 def build():
-    gift=Image.new('RGBA',(16,16));d=ImageDraw.Draw(gift)
-    d.rectangle((2,6,13,14),fill=(160,35,51,255),outline=(73,29,39,255))
-    d.rectangle((1,5,14,7),fill=(228,64,76,255),outline=(91,36,45,255))
-    d.rectangle((6,5,9,14),fill=(77,170,97,255));d.line((7,6,7,13),fill=(135,224,132,255))
-    d.rectangle((3,2,6,4),outline=(231,192,60,255));d.rectangle((9,2,12,4),outline=(231,192,60,255))
-    d.line((6,4,9,4),fill=(255,231,123,255));d.line((3,8,3,12),fill=(240,94,105,255))
-    # Alpha-one anchors stabilize the 17px advance without adding a visible pixel.
-    gift.putpixel((15,0),(255,255,255,1))
+    # The gift is authored in the item PNG. All menus sample that same file.
+    gift=OVERLAY/'assets/skywars2/textures/item/new_year_gift_cage.png'
+    if not gift.is_file():
+        raise FileNotFoundError(gift)
     request=Image.new('RGBA',(16,16));d=ImageDraw.Draw(request)
     d.rectangle((1,4,14,13),fill=(229,220,184,255),outline=(113,84,66,255))
     d.line((2,5,7,10,13,5),fill=(179,152,112,255));d.rectangle((6,9,9,12),fill=(207,45,55,255))
     request.putpixel((15,0),(255,255,255,1))
-    atlas=Image.new('RGBA',(32,16));atlas.paste(gift,(0,0));atlas.paste(request,(16,0))
-    target=OVERLAY/'assets/skywars2/textures/font/new_year_drop_icons.png';target.parent.mkdir(parents=True,exist_ok=True);atlas.save(target)
-    texture=OVERLAY/'assets/skywars2/textures/item/new_year_gift_cage.png';texture.parent.mkdir(parents=True,exist_ok=True);gift.save(texture)
+    target=OVERLAY/'assets/skywars2/textures/font/new_year_drop_icons.png';target.parent.mkdir(parents=True,exist_ok=True);request.save(target)
     pixels={
         '0':('01110','10001','10011','10101','11001','10001','01110'),
         '1':('00100','01100','00100','00100','00100','00100','01110'),
@@ -55,7 +49,8 @@ def build():
         d.point((i*40+39,3),fill=(255,255,255,1))
     labels.save(OVERLAY/'assets/skywars2/textures/font/new_year_target_labels.png')
     write(OVERLAY/'assets/skywars2/font/new_year_drop_icons.json',{'providers':[
-        {'type':'bitmap','file':'skywars2:font/new_year_drop_icons.png','height':16,'ascent':13,'chars':['\uE000\uE001']},
+        {'type':'bitmap','file':'skywars2:item/new_year_gift_cage.png','height':16,'ascent':13,'chars':['\uE000']},
+        {'type':'bitmap','file':'skywars2:font/new_year_drop_icons.png','height':16,'ascent':13,'chars':['\uE001']},
         {'type':'bitmap','file':'skywars2:font/new_year_target_labels.png','height':22,'ascent':16,'chars':['\uE010\uE011']},
     ]})
     write(OVERLAY/'assets/skywars2/models/item/new_year_gift_cage.json',{'parent':'minecraft:item/generated','textures':{'layer0':'skywars2:item/new_year_gift_cage'}})
