@@ -6,7 +6,8 @@
     "MediaSoundAccess$Manager",
     "MediaSoundAccess$Engine",
     "MediaPauseMixin",
-    "PersonalFovMixin"
+    "PersonalFovMixin",
+    "TabSpacingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

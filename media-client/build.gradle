@@ -9,9 +9,11 @@ def nativeOs = System.getProperty('os.name').toLowerCase().startsWith('windows')
 def nativeArch = System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'arm64' : 'x86_64'
 def mediaPlatform = providers.gradleProperty('mediaPlatform').getOrElse("${nativeOs}-${nativeArch}")
 def mediaToolsVersion = '8.1.2-1.5.14'
+def nativeArchive = providers.gradleProperty('mediaNativeArchive')
 configurations { mediaNative { transitive = false } }
 dependencies {
-    mediaNative "org.bytedeco:ffmpeg:${mediaToolsVersion}:${mediaPlatform}"
+    if (nativeArchive.isPresent()) mediaNative files(nativeArchive.get())
+    else mediaNative "org.bytedeco:ffmpeg:${mediaToolsVersion}:${mediaPlatform}"
     minecraft 'com.mojang:minecraft:26.3'
     implementation 'net.fabricmc:fabric-loader:0.19.5'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.161.0+26.3'
@@ -103,6 +105,13 @@ tasks.register('checkPersonalFov', JavaExec) {
     jvmArgs '-Xmx128m'
 }
 tasks.named('check') { dependsOn 'checkPersonalFov' }
+tasks.register('checkTabSpacing', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'me.skywars2.media.client.TabSpacingChecks'
+    jvmArgs '-Xmx128m'
+}
+tasks.named('check') { dependsOn 'checkTabSpacing' }
 ['MediaClip', 'MediaDownload'].each { suite ->
     tasks.register("check${suite}", JavaExec) {
         dependsOn testClasses
