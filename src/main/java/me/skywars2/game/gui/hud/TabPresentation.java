@@ -61,6 +61,7 @@ public final class TabPresentation {
     }
     public static void tick(MinecraftServer server){
         if(owner!=server){stop();owner=server;}
+        TabSpacers.tick(server);
         long now=System.nanoTime();boolean resample=header==null||now-sampled>=1_000_000_000L;
         if(resample){
             sampled=now;double target=server.tickRateManager().isFrozen()?0:server.tickRateManager().tickrate();double value=ServerTickMetrics.tps(60_000_000_000L,now,target);
@@ -93,6 +94,6 @@ public final class TabPresentation {
         if(!changed.isEmpty())server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME),changed));
     }
-    public static void forget(ServerPlayer player){HEADERS.keySet().removeIf(c->c.player==player);NAMES.remove(player.getUUID());namesDirty=true;}
-    public static void stop(){HEADERS.clear();NAMES.clear();namesDirty=true;owner=null;sampled=0;header=null;}
+    public static void forget(ServerPlayer player){TabSpacers.forget(player);HEADERS.keySet().removeIf(c->c.player==player);NAMES.remove(player.getUUID());namesDirty=true;}
+    public static void stop(){TabSpacers.stop();HEADERS.clear();NAMES.clear();namesDirty=true;owner=null;sampled=0;header=null;}
 }

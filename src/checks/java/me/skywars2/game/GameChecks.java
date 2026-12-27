@@ -1559,6 +1559,7 @@ public final class GameChecks {
                                 case "bridge-builder-bedwars" -> {BridgeBuilderChecks.runBedwars(game);return;}
                                 case "new-year-gift" -> {NewYearGiftChecks.run(game);return;}
                                 case "new-year-frames" -> {NewYearFrameChecks.run(game);return;}
+                                case "tab-spacers" -> {TabSpacerChecks.run(game);return;}
                                 case "new-year-drop-requests" -> {NewYearDropRequestChecks.run(game);return;}
                                 case "lobby-menu-corrections" -> {LobbyMenuCorrectionChecks.run(game);return;}
                                 case "santofacts-native" -> {SantofactChecks.run(game);return;}

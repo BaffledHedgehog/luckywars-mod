@@ -1,0 +1,8 @@
+{
+  "texture": "assets/minecraft/textures/gui/sprites/icon/ping_unknown.png",
+  "sha256": "d47031e1e775e82cc0d6b96f61e95738a0b9654bae0a5875b43574c45a4f4f25",
+  "width": 10,
+  "height": 8,
+  "transparent": true,
+  "realPlayerPing": "Existing custom TAB score still shows unknown ping as a dash"
+}

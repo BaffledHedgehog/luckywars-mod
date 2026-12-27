@@ -105,13 +105,6 @@ tasks.register('checkPersonalFov', JavaExec) {
     jvmArgs '-Xmx128m'
 }
 tasks.named('check') { dependsOn 'checkPersonalFov' }
-tasks.register('checkTabSpacing', JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'me.skywars2.media.client.TabSpacingChecks'
-    jvmArgs '-Xmx128m'
-}
-tasks.named('check') { dependsOn 'checkTabSpacing' }
 ['MediaClip', 'MediaDownload'].each { suite ->
     tasks.register("check${suite}", JavaExec) {
         dependsOn testClasses
