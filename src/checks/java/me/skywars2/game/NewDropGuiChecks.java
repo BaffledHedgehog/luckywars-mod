@@ -71,6 +71,12 @@ final class NewDropGuiChecks {
         return dialog.common().body().stream().filter(PlainMessage.class::isInstance).map(PlainMessage.class::cast)
                 .mapToLong(b->b.contents().getString().chars().filter(c->c==0xE111).count()).sum();
     }
+    private static void slotColor(Dialog dialog,String action,int marker) {
+        var cell=contents(dialog).filter(c->c.getStyle().getClickEvent() instanceof ClickEvent.Custom click
+                &&click.id().getPath().endsWith("/"+action)).findFirst().orElseThrow();
+        var background=components(cell).filter(c->c.getSiblings().isEmpty()&&c.getString().equals("\uE110")).findFirst().orElseThrow();
+        require(background.getStyle().getColor().getValue()==marker,"rarity for "+action);
+    }
     static void export(WoolBucketChecks.Fixture f,String name) {
         try {
             var json=Dialog.DIRECT_CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,dialog(f)).getOrThrow();
@@ -91,6 +97,12 @@ final class NewDropGuiChecks {
         require(count(first,"pick")==24&&count(first,"target")==9&&count(first,"roll")==0,
                 "four rows of six inputs and three rows of selectable results before selection");
         require(wheel(first).sector()==0&&borders(first)==0,"neutral center wheel and no selected item initially");
+        slotColor(first,"pick/0",0xffe6db);
+        slotColor(first,"pick/1",0xffe6d8);
+        slotColor(first,"target/0",0xffffff);
+        slotColor(first,"target/3",0xffe6db);
+        slotColor(first,"target/5",0xffe6dc);
+        slotColor(first,"target/7",0xffe6d8);
         require(count(first,"inputs")==0&&count(first,"targets")==0,"no separate selection pages");
         var firstIcon=contents(first).filter(c->c.getStyle().getClickEvent() instanceof ClickEvent.Custom click
                 &&click.id().getPath().endsWith("/pick/0")).findFirst().orElseThrow();
@@ -109,7 +121,11 @@ final class NewDropGuiChecks {
                     &&missing.getString().contains(text.getArgs()[1].toString()),
                     "a client without the new pack translation still sees its effect value");
         }
-        click(f,"offers",1);click(f,"offers",2);click(f,"offers",3);click(f,"offers",4);
+        click(f,"offers",1);click(f,"offers",2);
+        slotColor(dialog(f),"target/23",0xffe6d9);
+        click(f,"offers",3);
+        slotColor(dialog(f),"target/33",0xffe6da);
+        click(f,"offers",4);
         click(f,"target",42);
         require(borders(dialog(f))==1&&count(dialog(f),"roll")==0,"sound target selectable first without committing");
         click(f,"pick",23);
@@ -120,6 +136,7 @@ final class NewDropGuiChecks {
         export(f,"sound-ready");
         click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==5&&count(dialog(f),"roll")==0,"Q1000 clears incompatible Q200 sound and hides lower-quality rewards");
         export(f,"selected");
+        for(int mode=0;mode<4;mode++)slotColor(dialog(f),"target/"+mode,0xffe6db);
         click(f,"target",3);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,
                 "one selected target at quality cap even when all modes produce1000");
         require(wheel(dialog(f)).sector()==288,"same quality80percent preview remains exact");

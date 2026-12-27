@@ -139,6 +139,14 @@ void main() {
         return;
     }
 #ifdef IS_GUI
+    // New Drop slot. The five positive fractions below 0.5 are unused by name frames.
+    if (checkColor.r == 255 && checkColor.g == 230 && checkColor.b >= 216 && checkColor.b <= 220) {
+        frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(checkColor.b - 215) / 16.0);
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+        return;
+    }
+#endif
+#ifdef IS_GUI
     // New Drop reward. A single dialog supplies 24 coincident glyphs.
     if (checkColor.r == 255 && checkColor.g == 230 && checkColor.b >= 192 && checkColor.b < 216) {
         int frame = int(mod(floor(GameTime * 12000.0), 24.0));

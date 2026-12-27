@@ -791,7 +791,7 @@ public final class GameMenus {
                 boolean owned=NewYearDrops.count(p,sound.kind())>0;
                 original(gui,player,slot,NewYearRewardIcons.menu(player,p,sound.kind()),null,List.of(),()->{
                     if(NewYearDrops.count(p,sound.kind())==0){source.run();return;}
-                    p.killSound=sound.id();players.save();open(player,gui.page);
+                    selectDeathSound(player,p,sound.id());players.save();open(player,gui.page);
                 },owned&&selected==sound.id(),0,source);
                 continue;
             }
@@ -822,7 +822,7 @@ public final class GameMenus {
                     if (gate != null && !LbcSourceUnlocks.has(player, p, gate))
                         return;
                     switch (page) {
-                        case 7100 -> p.killSound = value;
+                        case 7100 -> selectDeathSound(player,p,value);
                         case 7200 -> p.cage = value;
                         case 7300, 7310 -> p.suffix = value;
                         case 7400 -> p.winEffect = value;
@@ -843,6 +843,11 @@ public final class GameMenus {
                     allowed ? selected : -1, p, config), null, List.of(), click, false, 0,
                     gate == null ? null : () -> describeUnlock(player, gate));
         }
+    }
+
+    private void selectDeathSound(ServerPlayer player, PlayerStore.Profile p, int id) {
+        p.killSound = id;
+        controller.items().cosmetics().previewDeathSound(player);
     }
 
     private void describeUnlock(ServerPlayer player, String gate) {

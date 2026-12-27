@@ -90,8 +90,12 @@ def build(pack):
         model=f'name_frame_{i+1:02d}'
         write(root/f'items/{model}.json',{'model':{'type':'minecraft:model','model':f'skywars2:item/{model}'}})
     ru={'skywars2.new_year.ledality.name':'Ледалити','skywars2.new_year.quality':'Качество: %s','skywars2.name_frame.category':'Именная Рамка',
+        'skywars2.new_year.ledality.lore':'Работает на игроков. Со звуком и сообщением.',
+        'skywars2.new_year.ledality.message':'%1$s Засунул в игрока %2$s 100 Базилионов Огромных СОСУЛЕК и склеил льдом ВСЕ ЕГО ОТВЕРСТИЯ',
         'skywars2.name_frame.remove':'Убрать рамку','skywars2.upgrader.result_pages':'Результаты улучшения'}
     en={'skywars2.new_year.ledality.name':'Ledality','skywars2.new_year.quality':'Quality: %s','skywars2.name_frame.category':'Name Frame',
+        'skywars2.new_year.ledality.lore':'Works on players. Includes a sound and a message.',
+        'skywars2.new_year.ledality.message':'%1$s shoved 100 bazillion giant ICICLES into %2$s and froze ALL THEIR HOLES shut',
         'skywars2.name_frame.remove':'Remove frame','skywars2.upgrader.result_pages':'Upgrade results'}
     for i,(r,e) in enumerate(zip(RU_NAMES,EN_NAMES),1):
         ru[f"skywars2.name_frame.{i:02d}.name"]=r + (" именная рамка" if i<=16 else "")

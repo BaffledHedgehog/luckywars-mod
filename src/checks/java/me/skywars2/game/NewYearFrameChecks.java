@@ -21,9 +21,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.dialog.Dialog;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
@@ -62,6 +65,35 @@ public final class NewYearFrameChecks {
             }
         }
         return value;
+    }
+    private static void ledalityLore(WoolBucketChecks.Fixture f,boolean locked){
+        var icon=gui(f).getGuiElement(3).getItemStack();
+        var lines=icon.get(DataComponents.LORE).lines();
+        require(net.minecraft.resources.Identifier.parse(locked?"lbc:locked_case":"skywars2:new_year_ledality")
+                .equals(icon.get(DataComponents.ITEM_MODEL)),"Ledality model matches ownership");
+        if(locked)require(lines.getFirst().getContents() instanceof TranslatableContents source
+                &&source.getKey().equals("skywars2.new_year.from_santa"),"green lock retains Santa source");
+        var descriptions=lines.stream().filter(line->line.getContents() instanceof TranslatableContents t
+                &&t.getKey().equals("skywars2.new_year.ledality.lore")).toList();
+        require(descriptions.size()==1,"single Ledality description");
+        var style=descriptions.getFirst().getStyle().applyTo(net.minecraft.network.chat.Style.EMPTY.withItalic(true));
+        require(style.getColor()!=null&&style.getColor().getValue()==0xffffff&&!style.isItalic(),"white non-italic Ledality description");
+    }
+    private static void ledalityPackets(RegenerationBeltChecks.ScheduledClient client,int from,boolean expected,
+                                        WoolBucketChecks.Fixture f){
+        var packets=client.packets().subList(from,client.packets().size());
+        var lines=packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
+                .map(ClientboundSystemChatPacket.class::cast).map(ClientboundSystemChatPacket::content)
+                .filter(line->line.getContents() instanceof TranslatableContents t
+                        &&t.getKey().equals("skywars2.new_year.ledality.message")).toList();
+        long sounds=packets.stream().filter(ClientboundSoundPacket.class::isInstance)
+                .map(ClientboundSoundPacket.class::cast)
+                .filter(s->s.getSound().value().location().toString().equals("minecraft:block.glass.break")).count();
+        require(lines.size()==(expected?1:0)&&sounds==lines.size(),"Ledality message and glass sound only for player victims");
+        if(!expected)return;
+        var line=lines.getFirst();var args=((TranslatableContents)line.getContents()).getArgs();
+        require(args.length==2&&f.owner.getScoreboardName().equals(args[0])&&f.other.getScoreboardName().equals(args[1])
+                &&line.getStyle().isBold()&&line.getStyle().getColor().getValue()==0x55ffff,"aqua bold attacker then victim");
     }
     private static void catalogAndMenus(WoolBucketChecks.Fixture f)throws Exception{
         var game=f.game;var p=game.players().get(f.owner.getUUID());p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
@@ -143,8 +175,10 @@ public final class NewYearFrameChecks {
         NewYearDrops.replace(p,frame.id(),null);require(p.nameFrame==0&&!p.savedBuilds.contains("\"nameFrame\":34"),"last frame copy clears current and saved selection");
         game.menus().open(f.owner,GameMenus.Page.COSMETIC_FRAMES);
         require(net.minecraft.resources.Identifier.parse("lbc:locked_case").equals(gui(f).getGuiElement(15).getItemStack().get(DataComponents.ITEM_MODEL)),"lost frame restores green lock on same page");
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_KILLS);ledalityLore(f,true);
         NewYearDrops.grant(p,NewYearDrops.Drop.fixed(NewYearDrops.LEDALITY));
-        game.menus().open(f.owner,GameMenus.Page.COSMETIC_KILLS);gui(f).click(3,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_KILLS);ledalityLore(f,false);
+        gui(f).click(3,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);ledalityLore(f,false);
         require(p.killEffect==4,"Ledality occupies next free kill-effect slot3");
         game.players().saveAtomic();require(PlayerStore.load().get(f.owner.getUUID()).killEffect==4,"new kill selection is not clamped away on save/reload");
         f.owner.closeContainer();var service=game.menus().newDrop();service.open(f.owner);click(f,"pick",0);
@@ -200,12 +234,21 @@ public final class NewYearFrameChecks {
             for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)for(int y=-1;y<=4;y++)f.set(at.offset(x,y,z),(y==-1?Blocks.STONE:Blocks.AIR).defaultBlockState());
             f.move(f.owner,Vec3.atBottomCenterOf(at.offset(0,0,-3)));f.move(f.other,Vec3.atBottomCenterOf(at.offset(3,0,3)));
             var cow=new Cow(EntityTypes.COW,f.level);cow.setNoAi(true);cow.setPos(Vec3.atBottomCenterOf(at));cow.setHealth(1);f.own(cow);
-            require(f.level.addFreshEntity(cow),"native victim admitted");var bounds=cow.getBoundingBox();
+            require(f.level.addFreshEntity(cow),"native victim admitted");
             var old=new HashSet<UUID>();for(var entity:f.level.getAllEntities())old.add(entity.getUUID());
-            require(cow.hurtServer(f.level,cow.damageSources().playerAttack(f.owner),20),"actual native credited kill invokes Ledality");
+            int from=f.client.packets().size(),otherFrom=f.audience.packets().size();
+            require(cow.hurtServer(f.level,cow.damageSources().playerAttack(f.owner),20)&&cow.isDeadOrDying(),"actual native credited mob kill");
             for(var entity:f.level.getAllEntities())if(!old.contains(entity.getUUID()))f.own(entity);
+            require(game.items().iceWand().shotSnapshot().stream().noneMatch(s->s.visualOnly),"no Ledality shards on mob death");
+            ledalityPackets(f.client,from,false,f);ledalityPackets(f.audience,otherFrom,false,f);
+            // Exercise the player kill callback without replacing the participant used by the physics checks.
+            f.move(f.other,Vec3.atBottomCenterOf(at));var bounds=f.other.getBoundingBox();
+            from=f.client.packets().size();otherFrom=f.audience.packets().size();
+            game.items().cosmetics().killed(f.owner,f.other,List.of());
+            ledalityPackets(f.client,from,true,f);ledalityPackets(f.audience,otherFrom,true,f);
+            f.move(f.other,Vec3.atBottomCenterOf(at.offset(3,0,3)));
             var shots=game.items().iceWand().shotSnapshot().stream().filter(s->s.visualOnly).toList();
-            require(shots.size()==15,"exactly15 cosmetic crystals from real death boundary");
+            require(shots.size()==15,"exactly 15 cosmetic crystals from the player kill callback");
             for(var shot:shots){
                 var v=shot.getDeltaMovement();require(bounds.contains(shot.position())&&Math.abs(v.x)<=1&&Math.abs(v.y)<=1&&Math.abs(v.z)<=1,"spawn jitter inside victim hitbox and independentXYZ[-1,1]");
                 require(!f.level.getBlockCollisions(shot,shot.getBoundingBox()).iterator().hasNext(),"no shard starts intersecting a block");
@@ -243,7 +286,7 @@ public final class NewYearFrameChecks {
     }
     public static void tick(GameController game){
         if(running==null)return;var scene=running;
-        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (34rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;43 same-screen result modes including both seasonal sounds;80percentseasonal gate and quadrupled artifact probability; actual credited Ledality kill/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
+        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (34rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;43 same-screen result modes including both seasonal sounds;80percentseasonal gate and quadrupled artifact probability; Ledality lore/mob death ignored/player callback with two listeners/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
         catch(Throwable failure){running=null;try{scene.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}SkyWars2.LOGGER.error("[check] FAIL new-year-frames",failure);}
     }
 }

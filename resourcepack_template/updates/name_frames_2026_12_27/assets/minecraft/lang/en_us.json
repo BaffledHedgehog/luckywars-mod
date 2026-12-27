@@ -1,5 +1,7 @@
 {
   "skywars2.new_year.ledality.name": "Ledality",
+  "skywars2.new_year.ledality.lore": "Works on players. Includes a sound and a message.",
+  "skywars2.new_year.ledality.message": "%1$s shoved 100 bazillion giant ICICLES into %2$s and froze ALL THEIR HOLES shut",
   "skywars2.new_year.quality": "Quality: %s",
   "skywars2.name_frame.category": "Name Frame",
   "skywars2.name_frame.remove": "Remove frame",

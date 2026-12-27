@@ -17,6 +17,10 @@ public final class NewYearRewardIcons {
         if(NewYearDrops.ARTIFACT.equals(drop.kind()))return SantofactIcons.artifact(player,drop);
         return entry(drop.kind(),drop.quality(),1);
     }
+    // The catalog's quality labels and New Drop slot palette share these indices.
+    static int tier(double quality) {
+        return quality>=10000?4:quality>=500?3:quality>=200?2:quality>=100?1:0;
+    }
     public static ItemStack entry(String kind,double quality,long count) {
         var stack=new ItemStack(switch(kind) {
             case NewYearDrops.GIFT_CAGE -> Items.CHEST;
@@ -25,9 +29,16 @@ public final class NewYearRewardIcons {
             case NewYearDrops.DEATH_ANVIL -> Items.BOWL;
             default -> Items.PAPER;
         });
-        stack.set(DataComponents.CUSTOM_NAME,name(kind).withStyle(s->s.withColor(quality>=500?ChatFormatting.GOLD:quality>=200?ChatFormatting.LIGHT_PURPLE:quality>=100?ChatFormatting.AQUA:ChatFormatting.WHITE).withItalic(false)));
+        var color=switch(tier(quality)){
+            case 0 -> ChatFormatting.WHITE;
+            case 1 -> ChatFormatting.AQUA;
+            case 2 -> ChatFormatting.LIGHT_PURPLE;
+            default -> ChatFormatting.GOLD;
+        };
+        stack.set(DataComponents.CUSTOM_NAME,name(kind).withStyle(s->s.withColor(color).withItalic(false)));
         stack.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse(model(kind)));
         var lore=new java.util.ArrayList<Component>();
+        if(NewYearDrops.LEDALITY.equals(kind))lore.add(ledalityLore());
         lore.add(Component.translatableWithFallback("skywars2.new_year.quality","Quality: %s",SantofactIcons.number(quality)).withStyle(s->s.withColor(ChatFormatting.GOLD).withItalic(false)));
         if(!NewYearDrops.REQUEST.equals(kind))lore.add(Component.translatableWithFallback("skywars2.new_year.copy_count","Copies: %s",count).withStyle(s->s.withColor(ChatFormatting.GRAY).withItalic(false)));
         stack.set(DataComponents.LORE,new ItemLore(lore));
@@ -85,6 +96,10 @@ public final class NewYearRewardIcons {
             });
         };
     }
+    private static Component ledalityLore() {
+        return Component.translatable("skywars2.new_year.ledality.lore")
+                .withStyle(s->s.withColor(ChatFormatting.WHITE).withItalic(false));
+    }
     public static ItemStack cageMenu(ServerPlayer player,me.skywars2.game.players.PlayerStore.Profile profile) {
         return menu(player,profile,NewYearDrops.GIFT_CAGE);
     }
@@ -97,8 +112,10 @@ public final class NewYearRewardIcons {
         var stack=new ItemStack(Items.REPEATING_COMMAND_BLOCK);
         stack.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse("lbc:locked_case"));
         OriginalGuiDesign.applySourceModifierText(stack,"swrg:locked_kit_default",player,profile,null);
-        stack.set(DataComponents.LORE,new ItemLore(List.of(Component.translatableWithFallback("skywars2.new_year.from_santa","Found in Santa's Crate")
-                .withStyle(s->s.withColor(ChatFormatting.RED).withItalic(false)))));
+        var source=Component.translatableWithFallback("skywars2.new_year.from_santa","Found in Santa's Crate")
+                .withStyle(s->s.withColor(ChatFormatting.RED).withItalic(false));
+        stack.set(DataComponents.LORE,new ItemLore(NewYearDrops.LEDALITY.equals(kind)
+                ?List.of(source,ledalityLore()):List.of(source)));
         return stack;
     }
 }

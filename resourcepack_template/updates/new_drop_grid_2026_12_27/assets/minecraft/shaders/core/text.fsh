@@ -71,6 +71,27 @@ void main() {
     vec4 texColor = texture(Sampler0, texCoord0);
     #endif
 
+    // New Drop slot. Walk the square perimeter clockwise, one turn every 40 ticks.
+    if (frameSurface.z > 0.0 && frameSurface.z < 0.5) {
+        int tier = int(round(16.0 * frameSurface.z)) - 1;
+        const vec3 edges[4] = vec3[4](vec3(163, 173, 187), vec3(58, 191, 201),
+                                      vec3(198, 83, 200), vec3(223, 148, 45));
+        vec2 p = (floor(frameSurface.xy * 22.0) + 0.5) / 11.0 - 1.0;
+        float radius = max(abs(p.x), abs(p.y));
+        vec3 edge;
+        if (tier == 4) {
+            vec2 d = p / max(radius, 0.01);
+            float side = abs(d.x) > abs(d.y) ? (d.x > 0.0 ? 1.0 + d.y : 5.0 - d.y)
+                                             : (d.y > 0.0 ? 3.0 - d.x : 7.0 + d.x);
+            float hue = side * 0.125 - GameTime * 600.0;
+            vec3 wave = abs(fract(hue + vec3(0.0, 0.666667, 0.333333)) * 6.0 - 3.0);
+            edge = 0.26 + 0.68 * clamp(wave - 1.0, 0.0, 1.0);
+        } else {
+            edge = edges[tier] / 255.0;
+        }
+        vec3 fill = mix(vec3(0.055, 0.09, 0.12), tier == 4 ? vec3(0.45, 0.35, 0.68) : edge, 0.19);
+        texColor.rgb = radius > 9.0 / 11.0 ? edge : fill;
+    }
     if (frameSurface.z < -0.5) {
         int columns = int(round(-frameSurface.z));
         float u = clamp(frameSurface.x, 0.0, 1.0);

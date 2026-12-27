@@ -23,6 +23,7 @@ import me.skywars2.game.players.PlayerStore;
 import me.skywars2.game.players.PlayerStore.Profile;
 import me.skywars2.game.world.maps.MapManager;
 import me.skywars2.game.world.terrain.EffectTerrain;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.*;
@@ -130,12 +131,19 @@ public final class LbcCosmetics {
     /** One call at every actual life-lost boundary, including BedWars respawn deaths. */
     public void deathSound(ServerPlayer victim){
         if(restoring||!policy.death(victim))return;int id=choice(victim,Kind.SOUND);if(id==0)return;
+        sendDeathSound(id,game.server().getPlayerList().getPlayers(),victim.getRandom().nextLong());
+    }
+    void previewDeathSound(ServerPlayer player){
+        if(restoring)return;
+        int id=choice(player,Kind.SOUND);
+        if(id!=0)sendDeathSound(id,List.of(player),java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+    private static void sendDeathSound(int id,List<ServerPlayer> listeners,long seed){
         var seasonal=NewYearDrops.deathSound(id);
         String event=seasonal==null?"minecraft:"+SOUNDS[id-1]:seasonal.event();
         var sound=Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse(event)));
         float pitch=id==1?.8f:id==3?.9f:1;
-        long seed=victim.getRandom().nextLong();
-        for(var listener:game.server().getPlayerList().getPlayers()){
+        for(var listener:listeners){
             var at=LbcFpvDrone.viewpoint(listener);listener.connection.send(new ClientboundSoundPacket(sound,SoundSource.MASTER,at.x,at.y,at.z,1,pitch,seed));
         }
     }
@@ -214,13 +222,15 @@ public final class LbcCosmetics {
         if(accepted==null||restoring||!policy.active(accepted.epoch))return;
         var killer=accepted.killer;var victim=accepted.victim;int id=accepted.selected;
         var level=accepted.level;var at=accepted.victimAt;var cause=accepted.cause;
-        if(id==me.skywars2.game.players.NewYearDrops.LEDALITY_ID){
-            particles(level,ParticleTypes.SNOWFLAKE,at.add(0,.6,0),100,.5,.5,.5,.2,false);
-            particles(level,new ItemParticleOption(ParticleTypes.ITEM,Items.ICE),at.add(0,.6,0),100,.4,.6,.4,.35,false);
-            sound(level,at,"minecraft:block.glass.break",1,1,0,0);
-            game.items().iceWand().cosmeticBurst(killer,accepted.victimBounds);return;
-        }
         if(victim instanceof ServerPlayer){
+            if(id==NewYearDrops.LEDALITY_ID){
+                announce(Component.translatable("skywars2.new_year.ledality.message",
+                        killer.getScoreboardName(),victim.getScoreboardName()).withStyle(ChatFormatting.AQUA,ChatFormatting.BOLD));
+                particles(level,ParticleTypes.SNOWFLAKE,at.add(0,.6,0),100,.5,.5,.5,.2,false);
+                particles(level,new ItemParticleOption(ParticleTypes.ITEM,Items.ICE),at.add(0,.6,0),100,.4,.6,.4,.35,false);
+                sound(level,at,"minecraft:block.glass.break",1,1,0,0);
+                game.items().iceWand().cosmeticBurst(killer,accepted.victimBounds);return;
+            }
             if(id==2){announce(victim,"wagnerkilled",true);sound(level,at,"minecraft:block.bell.use",3,1,0,0);enqueue(new Job(killer,level,at.add(0,11,0),cause,Effect.HAMMER));}
             else if(id==3){particles(level,new ItemParticleOption(ParticleTypes.ITEM,Items.REDSTONE_BLOCK),at.add(0,1,0),1000,.3,.6,.3,.8,false);announce(victim,"bloodshedkilled",false);}
         }
@@ -231,7 +241,9 @@ public final class LbcCosmetics {
     }
     private void announce(LivingEntity victim,String key,boolean hammer){
         var translated=Component.translatable(key).withStyle(s->s.withColor(hammer?0xAA0000:0xFF5555).withBold(hammer));
-        var text=Component.empty().append(victim.getDisplayName()).append(translated);
+        announce(Component.empty().append(victim.getDisplayName()).append(translated));
+    }
+    private void announce(Component text){
         for(var viewer:game.server().getPlayerList().getPlayers())viewer.sendSystemMessage(text);
     }
     /** Return true to suppress MatchEvents' old fallback fireworks for a selected source celebration. */

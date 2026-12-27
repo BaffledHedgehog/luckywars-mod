@@ -41,11 +41,18 @@ public final class NewDropCanvas {
         return icon.withStyle(style->style.withHoverEvent(new HoverEvent.ShowText(hint))
                 .withClickEvent(id==null?null:new ClickEvent.Custom(id,Optional.empty())));
     }
-    private static MutableComponent crystal(int form,int color,boolean selected) {
+    private static MutableComponent slot(boolean selected,double quality) {
+        if(selected)return glyph(0xE111);
+        var base=glyph(0xE110);
+        // A won item has its own gold overlay. Multipliers have no quality until a deposit is chosen.
+        if(!Double.isFinite(quality))return base;
+        return base.withStyle(s->s.withColor(0xffe6d8+NewYearRewardIcons.tier(quality)));
+    }
+    private static MutableComponent crystal(int form,int color,MutableComponent background) {
         // Keep random tints out of the nickname, glint and metal-cap control ranges.
-        int tint=(color>=0xfe9600&&color<0xfeb800||color>=0xffe6c0&&color<0xffe6d8
+        int tint=(color>=0xfe9600&&color<0xfeb800||color>=0xffe6c0&&color<0xffe6dd
                 ||color>=0xfffcc0&&color<0xfffce6)?color-0x10000:color;
-        return Component.empty().append(glyph(selected?0xE111:0xE110)).append(gap(-23)).append(gap(3))
+        return Component.empty().append(background).append(gap(-23)).append(gap(3))
                 .append(glyph(0xE100+form).withStyle(style->style.withColor(tint)))
                 .append(padding(form));
     }
@@ -68,11 +75,12 @@ public final class NewDropCanvas {
         // Draw the reward's outer gold edge last, over the complete existing cell.
         MutableComponent icon;
         if(NewYearDrops.ARTIFACT.equals(drop.kind())) {
-            int form=FORMS.indexOf(drop.artifact().form());
+            var artifact=drop.artifact();
+            int form=FORMS.indexOf(artifact.form());
             if(form<0)throw new IllegalArgumentException("Unknown artifact form");
-            icon=crystal(form,drop.artifact().color(),selected);
+            icon=crystal(form,artifact.color(),slot(selected,highlight?Double.NaN:artifact.quality()));
         } else {
-            icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),selected);
+            icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),slot(selected,highlight?Double.NaN:drop.quality()));
             if(copies>1) {
                 String value=Integer.toString(copies);
                 if(value.length()<=3)digits(icon,value,0xE300,6);
@@ -92,18 +100,19 @@ public final class NewDropCanvas {
         }
         return interactive(icon,hint,id);
     }
-    public static MutableComponent target(int mode,boolean selected,boolean enabled,Component hint,Identifier id) {
-        var icon=Component.empty().append(crystal(0,enabled?0xc2a5ff:0x65727c,selected))
+    public static MutableComponent target(int mode,double quality,boolean selected,boolean enabled,Component hint,Identifier id) {
+        var icon=Component.empty().append(crystal(0,enabled?0xc2a5ff:0x65727c,slot(selected,quality)))
                 .append(glyph(0xE120+mode).withStyle(style->style.withFont(LABELS).withColor(enabled?0xffffff:0x65727c)));
         return interactive(icon,hint,enabled?id:null);
     }
-    private static MutableComponent seasonalCell(int index,boolean selected) {
-        return Component.empty().append(glyph(selected?0xE111:0xE110)).append(gap(-23)).append(gap(3))
+    private static MutableComponent seasonalCell(int index,MutableComponent background) {
+        return Component.empty().append(background).append(gap(-23)).append(gap(3))
                 .append(glyph(0xE000+index).withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT))))
                 .append(padding(FORMS.size()+index));
     }
     public static MutableComponent fixedTarget(int index,boolean selected,boolean enabled,Component hint,Identifier id) {
-        var icon=seasonalCell(index,selected).append(glyph(0xE100+(NewYearDrops.fixedOutputs().get(index).quality()>=10000?4:NewYearDrops.fixedOutputs().get(index).quality()>=500?3:NewYearDrops.fixedOutputs().get(index).quality()>=200?2:NewYearDrops.fixedOutputs().get(index).quality()>=100?1:0))
+        double quality=NewYearDrops.fixedOutputs().get(index).quality();
+        var icon=seasonalCell(index,slot(selected,quality)).append(glyph(0xE100+NewYearRewardIcons.tier(quality))
                 .withStyle(s->s.withFont(LABELS)));
         return interactive(icon,hint,enabled?id:null);
     }

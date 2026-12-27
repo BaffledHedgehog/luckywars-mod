@@ -338,7 +338,29 @@ public final class CaseCosmeticChecks {
             seasonalSound(14,15,NewYearDrops.DEATH_ANVIL,Items.BOWL,"skywars2:death.big_anvil_hit");
             owner.closeContainer();
             String[] sounds={"piglin.hurt","zombie.hurt","witch.celebrate","bee.death","horse.death","chicken.death","pig.death","wolf.growl","villager.death","vindicator.death","lightning_bolt.thunder","ender_dragon.ambient","ghast.hurt"};
-            for(int id=1;id<=13;id++){grant(other,"swrg.sound"+id);otherProfile().killSound=id;int a=packets(client).size(),b=packets(audience).size();cosmetics.deathSound(other);checkSound(client,a,"minecraft:entity."+sounds[id-1],id==1?.8f:id==3?.9f:1);checkSound(audience,b,"minecraft:entity."+sounds[id-1],id==1?.8f:id==3?.9f:1);}
+            for(int id=1;id<=13;id++){
+                String event="minecraft:entity."+sounds[id-1];
+                float pitch=id==1?.8f:id==3?.9f:1;
+                grant(owner,"swrg.sound"+id);
+                menu(GameMenus.Page.COSMETIC_SOUNDS);
+                previewClick(id-1,event,pitch,true);
+                require(profile().killSound==id,"preview selects unlocked sound "+id);
+                grant(other,"swrg.sound"+id);otherProfile().killSound=id;
+                int a=packets(client).size(),b=packets(audience).size();
+                cosmetics.deathSound(other);
+                checkSound(client,a,event,pitch);
+                checkSound(audience,b,event,pitch);
+            }
+            previewClick(26,"minecraft:entity.ghast.hurt",1,false);
+            require(profile().killSound==0,"reset clears the selected sound");
+            owner.closeContainer();
+        }
+        void previewClick(int slot,String event,float pitch,boolean allowed){
+            int a=packets(client).size(),b=packets(audience).size();
+            click(slot);
+            if(allowed)checkSound(client,a,event,pitch);
+            else require(soundPackets(client,a,event).isEmpty(),"no preview of locked, lost or reset sound "+event);
+            require(soundPackets(audience,b,event).isEmpty(),"private sound preview "+event);
         }
         void seasonalSound(int slot,int id,String kind,Item icon,String sound){
             var p=profile();
@@ -348,7 +370,7 @@ public final class CaseCosmeticChecks {
                     &&title.getKey().equals("gui.locked1"),"green case lock for seasonal sound "+id);
             require(locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents hint
                     &&hint.getKey().equals("skywars2.new_year.from_santa"),"Santa source on locked sound "+id);
-            click(slot);
+            previewClick(slot,sound,1,false);
             require(p.killSound==0&&!cosmetics.unlocked(owner,LbcCosmetics.Kind.SOUND,id),"locked sound cannot be equipped "+id);
             var first=NewYearDrops.Drop.fixed(kind);
             var second=NewYearDrops.Drop.fixed(kind);
@@ -356,7 +378,8 @@ public final class CaseCosmeticChecks {
             NewYearDrops.grant(p,second);
             var owned=menu(GameMenus.Page.COSMETIC_SOUNDS).getGuiElement(slot).getItemStack();
             require(owned.is(icon)&&owned.getCount()==2,"two owned copies on the correct sound icon "+id);
-            click(slot);
+            previewClick(slot,sound,1,true);
+            previewClick(slot,sound,1,true);
             require(p.killSound==id&&cosmetics.choice(owner,LbcCosmetics.Kind.SOUND)==id,"native menu equips seasonal sound "+id);
             NewYearDrops.replace(p,first.id(),null);
             require(p.killSound==id&&NewYearDrops.count(p,kind)==1,"one remaining copy retains the sound selection "+id);
@@ -366,13 +389,16 @@ public final class CaseCosmeticChecks {
             checkSound(audience,b,sound,1);
             NewYearDrops.replace(p,second.id(),null);
             require(p.killSound==0&&!cosmetics.unlocked(owner,LbcCosmetics.Kind.SOUND,id),"last debit unequips seasonal sound "+id);
-            click(slot);
+            previewClick(slot,sound,1,false);
             require(p.killSound==0,"stale button cannot re-equip a lost sound "+id);
             var relocked=menu(GameMenus.Page.COSMETIC_SOUNDS).getGuiElement(slot).getItemStack();
             require(ItemStack.matches(locked,relocked),"last debit restores original lock and hint "+id);
         }
+        List<ClientboundSoundPacket> soundPackets(RegenerationBeltChecks.ScheduledClient listener,int from,String sound){
+            return packets(listener).subList(from,packets(listener).size()).stream().filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast).filter(p->p.getSound().value().location().toString().equals(sound)).toList();
+        }
         void checkSound(RegenerationBeltChecks.ScheduledClient listener,int from,String sound,float pitch){
-            var actual=packets(listener).subList(from,packets(listener).size()).stream().filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast).filter(p->p.getSound().value().location().toString().equals(sound)).toList();
+            var actual=soundPackets(listener,from,sound);
             require(actual.size()==1,"one victim-selected native sound publication "+sound);var packet=actual.getFirst();var at=listener.player.position();require(packet.getSource()==SoundSource.MASTER&&packet.getVolume()==1&&packet.getPitch()==pitch&&Math.abs(packet.getX()-at.x)<.126&&Math.abs(packet.getY()-at.y)<.126&&Math.abs(packet.getZ()-at.z)<.126,"source death sound at listener's own position/category/volume/pitch");
         }
         String effect(Object job){return get(job,"effect").toString();}

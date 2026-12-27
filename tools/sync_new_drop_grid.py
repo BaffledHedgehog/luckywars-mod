@@ -137,6 +137,49 @@ FINISH = """    // The local coordinates interpolate across a stretched glyph,
         }
     }
 """
+SLOT_VERTEX = """#ifdef IS_GUI
+    // New Drop slot. The five positive fractions below 0.5 are unused by name frames.
+    if (checkColor.r == 255 && checkColor.g == 230 && checkColor.b >= 216 && checkColor.b <= 220) {
+        frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(checkColor.b - 215) / 16.0);
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+        return;
+    }
+#endif
+"""
+SLOT_FRAGMENT = """    // New Drop slot. Walk the square perimeter clockwise, one turn every 40 ticks.
+    if (frameSurface.z > 0.0 && frameSurface.z < 0.5) {
+        int tier = int(round(16.0 * frameSurface.z)) - 1;
+        const vec3 edges[4] = vec3[4](vec3(163, 173, 187), vec3(58, 191, 201),
+                                      vec3(198, 83, 200), vec3(223, 148, 45));
+        vec2 p = (floor(frameSurface.xy * 22.0) + 0.5) / 11.0 - 1.0;
+        float radius = max(abs(p.x), abs(p.y));
+        vec3 edge;
+        if (tier == 4) {
+            vec2 d = p / max(radius, 0.01);
+            float side = abs(d.x) > abs(d.y) ? (d.x > 0.0 ? 1.0 + d.y : 5.0 - d.y)
+                                             : (d.y > 0.0 ? 3.0 - d.x : 7.0 + d.x);
+            float hue = side * 0.125 - GameTime * 600.0;
+            vec3 wave = abs(fract(hue + vec3(0.0, 0.666667, 0.333333)) * 6.0 - 3.0);
+            edge = 0.26 + 0.68 * clamp(wave - 1.0, 0.0, 1.0);
+        } else {
+            edge = edges[tier] / 255.0;
+        }
+        vec3 fill = mix(vec3(0.055, 0.09, 0.12), tier == 4 ? vec3(0.45, 0.35, 0.68) : edge, 0.19);
+        texColor.rgb = radius > 9.0 / 11.0 ? edge : fill;
+    }
+"""
+
+
+def merge_slot_shader(source, vertex):
+    snippet = SLOT_VERTEX if vertex else SLOT_FRAGMENT
+    anchor = ANIMATION if vertex else GRADIENT_FRAGMENT
+    if snippet in source:
+        return source
+    if "New Drop slot." in source or source.count(anchor) != 1:
+        raise ValueError("Check customized slot shading before merging")
+    return source.replace(anchor, snippet + anchor)
+
+
 ANIMATION = """#ifdef IS_GUI
     // New Drop reward. A single dialog supplies 24 coincident glyphs.
     if (checkColor.r == 255 && checkColor.g == 230 && checkColor.b >= 192 && checkColor.b < 216) {
@@ -275,8 +318,8 @@ def install(pack):
     else:
         frag = (OUT / fragment).read_text(encoding="utf-8")
     frag = merge_gradient(frag, vertex=False)
-    changes[fragment] = frag
-    changes[shader] = text
+    changes[fragment] = merge_slot_shader(frag, False)
+    changes[shader] = merge_slot_shader(text, True)
 
     for lang in ("ru_ru", "en_us"):
         path = f"minecraft/lang/{lang}.json"
@@ -284,6 +327,16 @@ def install(pack):
         additions = {k:v for k,v in source.items() if k.startswith("skywars2.name_frame.category.")}
         previous = (assets / path).read_text(encoding="utf-8")
         old = json.loads(previous)
+        if lang == "ru_ru":
+            # Migrate only the three published defaults, leaving custom pack text intact.
+            legacy = {"skywars2.upgrader.type.request": "Дроп-реквест - Новогодний",
+                      "skywars2.case.new_year_drop_request": "Новогодний Drop Request",
+                      "skywars2.new_year.request.name": "Новогодний дроп-реквест"}
+            for key, value in legacy.items():
+                if old.get(key) == value:
+                    previous = previous.replace(json.dumps(key)+": "+json.dumps(value),
+                                                json.dumps(key)+": "+json.dumps(source[key]))
+            old = json.loads(previous)
         assert "".join(additions.values()) == old["skywars2.name_frame.category"]
         additions.update({k:v for k,v in source.items() if k.startswith("skywars2.upgrader.success.")})
         assert all(old.get(k, v) == v for k,v in additions.items())

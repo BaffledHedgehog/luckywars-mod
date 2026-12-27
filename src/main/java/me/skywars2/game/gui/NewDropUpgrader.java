@@ -209,12 +209,12 @@ public final class NewDropUpgrader {
             Component label=offer==3?Component.translatable("skywars2.upgrader.maximum")
                     :Component.translatable("skywars2.upgrader.multiplier",new int[]{2,5,10}[offer]);
             Component hint=Component.empty().append(label).append("\n").append(Component.translatable("skywars2.upgrader.choose_input"));
+            double quality=session.input()!=null||offer==3?target(session.input(),offer):Double.NaN;
             if(session.input()!=null) {
-                double quality=target(session.input(),offer);
                 hint=Component.translatable("skywars2.upgrader.target",label,SantofactIcons.number(quality),
                         SantofactIcons.number(100*SantofactMath.chance(session.input().quality(),quality)));
             }
-            return NewDropCanvas.target(offer,offer==session.mode(),!locked,hint,action(session,"target",offer));
+            return NewDropCanvas.target(offer,quality,offer==session.mode(),!locked,hint,action(session,"target",offer));
         } else {
             var entry=NewYearDrops.fixedOutputs().get(offer-4);
             var title=NewYearRewardIcons.upgraderName(entry.kind());
