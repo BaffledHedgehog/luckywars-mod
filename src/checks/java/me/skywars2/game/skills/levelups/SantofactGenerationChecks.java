@@ -26,14 +26,34 @@ public final class SantofactGenerationChecks {
         }
         int count=20000,upperHalf=0,strong=0;double totalQuality=0,totalPenalty=0,totalFraction=0;
         var random=new Random(26122026);
+        var counts=new java.util.HashMap<String,int[]>();
         for(int n=0;n<count;n++) {
             var a=Santofact.drop(random,t->true);totalQuality+=a.quality();
+            for(var effect:a.effects()) {
+                var trait=effect.trait();
+                if(trait.key().equals("mana")||trait.operation().equals("add_multiplied_base"))
+                    throw new AssertionError("Retired mana or wrong multiplier");
+                int[] seen=counts.computeIfAbsent(trait.key(),k->new int[2]);
+                seen[trait.operation().equals("add_value")?0:1]++;
+                if(trait.key().equals("scale")&&trait.base()>=0)
+                    throw new AssertionError("Size benefit must be negative");
+            }
             var bad=a.effects().get(2);double utility=(a.effects().get(0).trait().utility()+a.effects().get(1).trait().utility())/2;
             double maximumPenalty=Math.max(0,2-SantofactMath.requiredStrength(a.quality(),utility)/2);
             double fraction=bad.coefficient()/maximumPenalty;
             totalPenalty+=bad.coefficient();totalFraction+=fraction;
             if(fraction>=.5)upperHalf++;if(bad.coefficient()>=1)strong++;
         }
+        if(counts.size()!=30)throw new AssertionError("Incomplete trait coverage");
+        int paired=0;
+        for(var row:counts.entrySet()) {
+            int flat=row.getValue()[0],percent=row.getValue()[1];
+            if(flat==0||percent==0)continue;
+            paired++;
+            if(Math.abs(flat-percent)>.12*(flat+percent))
+                throw new AssertionError("Operation selection skew for "+row.getKey());
+        }
+        if(paired!=20)throw new AssertionError("Missing second operation "+paired);
         double mean=totalQuality/count,penaltyFraction=totalFraction/count;
         if(mean<8.5||mean>12.5||penaltyFraction<.73||penaltyFraction>.77||upperHalf<count*.85)
             throw new AssertionError("Drop balance: mean="+mean+", penaltyFraction="+penaltyFraction+", upperHalf="+upperHalf);

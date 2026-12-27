@@ -15,12 +15,16 @@ import net.minecraft.util.RandomSource;
 /** Match choices and their active effects. Profile/menu IDs remain the player's original picks. */
 public final class LbcResolvedLevelups {
     /** Zero means not rolled; every nonzero outcome is a real, installed upgrade. */
-    public record Image(int randomOutcome, int firstStat, int secondStat, long effectiveMask) {
+    public record Image(int randomOutcome, int firstStat, int secondStat, long effectiveMask, double healthRegen) {
+        // Resolving a loadout or deactivating a body clears the old artifact contribution.
+        public Image(int randomOutcome, int firstStat, int secondStat, long effectiveMask) {
+            this(randomOutcome, firstStat, secondStat, effectiveMask, 0);
+        }
         public Image {
             if (randomOutcome < 0 || randomOutcome > 44 || randomOutcome != 0 && !contains(REAL_MASK, randomOutcome)
                     || firstStat < -1 || firstStat >= 21
                     || secondStat < -1 || secondStat >= 21 || (firstStat == -1) != (secondStat == -1)
-                    || (effectiveMask & ~REAL_MASK) != 0)
+                    || (effectiveMask & ~REAL_MASK) != 0 || !Double.isFinite(healthRegen))
                 throw new IllegalArgumentException("Invalid resolved source levelup image");
         }
     }
@@ -91,6 +95,19 @@ public final class LbcResolvedLevelups {
     public long mask(ServerPlayer player) {
         thread();
         return restoring ? 0 : images.getOrDefault(player.getUUID(), EMPTY).effectiveMask();
+    }
+    public double healthRegen(ServerPlayer player) {
+        thread();
+        return restoring ? 0 : images.getOrDefault(player.getUUID(), EMPTY).healthRegen();
+    }
+    /** Replace the signed rate once per loadout application. Checkpoints retain it with the other effects. */
+    public void healthRegen(ServerPlayer player, double amount) {
+        mutable();
+        UUID id = player.getUUID();
+        Image current = images.getOrDefault(id, EMPTY);
+        if (current.healthRegen() != amount)
+            images.put(id, new Image(current.randomOutcome(), current.firstStat(), current.secondStat(),
+                    current.effectiveMask(), amount));
     }
     public boolean has(ServerPlayer player, int id) { return contains(mask(player), id); }
     public static Set<Integer> ids(long mask) {

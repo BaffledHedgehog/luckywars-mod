@@ -66,11 +66,21 @@ public final class SantofactIcons {
                 case "mana" -> Component.translatable("skywars2.santofact.stat.mana");
                 case "maximum" -> Component.translatable("skywars2.santofact.stat.maximum_mana");
                 case "regeneration" -> Component.translatable("skywars2.santofact.stat.mana_regeneration");
+                case "health_regeneration" -> Component.translatableWithFallback(
+                        "skywars2.santofact.stat.health_regeneration","Health regeneration per tick");
                 default -> throw new IllegalStateException("Unknown artifact resource");
             };
             double amount=effect.amount();
-            if(!trait.resource().isEmpty())amount=me.skywars2.game.skills.levelups.SantofactEffects.resourceAmount(amount);
             boolean percent=!trait.operation().equals("add_value");
+            if(!percent && trait.attribute().equals("minecraft:oxygen_bonus")) {
+                // Relative to unmodified breathing. Vanilla skips air loss with
+                // probability x/(1+x), while signed oxygen spends 1+abs(x) per tick.
+                label=Component.translatableWithFallback("skywars2.santofact.stat.air_duration","Time underwater");
+                if(amount<0)amount=amount/(1-amount);
+                percent=true;
+            }
+            if(!percent&&!trait.resource().isEmpty()&&!trait.resource().equals("health_regeneration"))
+                amount=me.skywars2.game.skills.levelups.SantofactEffects.resourceAmount(amount);
             String delta=(amount>=0?"+":"")+number(percent?amount*100:amount)+(percent?"%":"");
             // A client may still have the preceding manual pack loaded. Keep the
             // effect arguments visible even before its new translation is reloaded.

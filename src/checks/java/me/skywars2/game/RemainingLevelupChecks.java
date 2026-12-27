@@ -151,7 +151,11 @@ public final class RemainingLevelupChecks {
                 var stable=resolved.image(owner.getUUID());game.lbc().clear(owner);apply();require(resolved.image(owner.getUUID()).equals(stable),"ordinary clear/body-reapply choice stability");game.lbc().applyBedwarsRespawn(owner);require(resolved.image(owner.getUUID()).equals(stable)&&armor.getModifier(Identifier.parse("minecraft:levelup_random_statup_1"))!=null,"actual BedWars reapplication restores retained pair and effects");pair.complete(3);
                 fresh();raw(14);var equal=new Sequence(0,11,11);random(equal);apply();equal.complete(3);near(owner.getMaxHealth(),1800,"two equal independent max-health draws keep distinct source modifier IDs");
                 fresh();award(gate(3));raw(14,3,3);var health=new Sequence(2);random(health);owner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);apply();health.complete(1);near(owner.getMaxHealth(),46,"duplicate direct3 applies once while Tatam excludes already selected3");owner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80);apply();near(owner.getMaxHealth(),92,"owned multiplier follows current native base without reroll");health.complete(1);
-                fresh();raw(14,31);var nulla=new Sequence(choiceIndex(32,31));random(nulla);apply();nulla.complete(1);values(0,0,0,"resolved Nulla clears resources after explicit Sanguis");
+                // Only a genuinely unlocked Sanguis is excluded from Tatam's draw.
+                fresh();award("lbc:true_advancements/legends/academy/blood");raw(14,31);
+                var nulla=new Sequence(choiceIndex(32,31));random(nulla);apply();nulla.complete(1);
+                require(resolved.image(owner.getUUID()).effectiveMask()==((1L<<31)|(1L<<32)),"explicit Sanguis and resolved Nulla active");
+                values(0,0,0,"resolved Nulla clears resources after explicit Sanguis");
                 fresh();raw(14,14);var finalPair=new Sequence(0,0,20);random(finalPair);apply();finalPair.complete(3);chosen=resolved.image(owner.getUUID());
             }finally{nativeRandom();}
         }

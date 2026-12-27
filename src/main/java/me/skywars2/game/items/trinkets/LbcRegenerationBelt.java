@@ -68,7 +68,8 @@ public final class LbcRegenerationBelt {
     }
     /** Each native physical slot0..40 is read once; no cursor/craft/body/saddle aliases. */
     public double rate(ServerPlayer p){
-        return rate(p,commandBase.applyAsDouble(p));
+        double bonus=game.config().lbcLevelups&&!game.balanceLegacy()?game.lbc().resolvedLevelups().healthRegen(p):0;
+        return rate(p,commandBase.applyAsDouble(p)+bonus);
     }
     public double rate(ServerPlayer p,double base){
         var nonArmor=new LinkedHashMap<String,Group>();var armor=new LinkedHashMap<String,Group>();

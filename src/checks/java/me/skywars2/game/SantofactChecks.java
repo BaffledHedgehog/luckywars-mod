@@ -98,6 +98,63 @@ public final class SantofactChecks {
         require(rejected&&p.newYearDrops.equals("broken"),"malformed data retained for repair, no reroll/reset");
         p.newYearDrops=encoded;
     }
+    private static NewYearDrops.Drop sample(Santofact.Trait a,Santofact.Trait b,Santofact.Trait penalty) {
+        return NewYearDrops.Drop.artifact(new Santofact(UUID.randomUUID().toString(),1,"cube",0x36d5f3,
+                List.of(new Santofact.Effect(a,1,1),new Santofact.Effect(b,1,1),
+                        new Santofact.Effect(penalty,1,-1)),1));
+    }
+    private static void revisedTraits(WoolBucketChecks.Fixture f) {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var mana=game.items().mana();
+        game.config().lbcLevelups=true;game.config().lbcLevelupLimit=2;game.config().ranked=true;
+        game.lbc().clear(f.owner);mana.resetResources(f.owner);
+        p.newYearDrops="[]";Arrays.fill(p.levelups,0);Arrays.fill(p.santofactSlots,null);
+        require(Santofact.traits().stream().noneMatch(t->t.resource().equals("mana")),"initial mana retired");
+        var hp=trait("health_regeneration");
+        var first=sample(hp,trait("scale"),trait("gravity"));
+        var second=sample(trait("maximum_mana"),trait("attack_speed"),trait("safe_fall_distance"));
+        var legacy=sample(new Santofact.Trait("mana","","mana","add_value",1500,.75),
+                new Santofact.Trait("scale","minecraft:scale","","add_value",.25,.15),hp);
+        for(var item:List.of(first,second,legacy))NewYearDrops.grant(p,item);
+        var text=SantofactIcons.artifact(first).get(DataComponents.LORE).lines();
+        require(text.get(0).getString().contains("+0.02")&&text.get(1).getString().contains("-10")
+                &&text.get(1).getString().contains("%")&&text.get(2).getString().contains("+15"),
+                "fractional healing and signed multiplication in tooltips");
+        var belt=game.items().regenerationBelt();double rate=belt.rate(f.owner);
+        double gravity=f.owner.getAttributeValue(Attributes.GRAVITY),scale=f.owner.getAttributeValue(Attributes.SCALE);
+        p.santofactSlots[0]=first.id();p.santofactSlots[1]=second.id();
+        for(int i=0;i<2;i++) {
+            game.lbc().apply(f.owner,false);
+            require(Math.abs(belt.rate(f.owner)-rate-.02)<1e-8,"fractional HP per tick applied once");
+            require(Math.abs(f.owner.getAttributeValue(Attributes.SCALE)-scale*.9)<1e-8
+                    &&Math.abs(f.owner.getAttributeValue(Attributes.GRAVITY)-gravity*1.15)<1e-8,
+                    "negative size bonus and positive gravity penalty");
+            require(mana.maximum(f.owner)==7000&&mana.get(f.owner)==5000,"maximum only");
+        }
+        p.santofactSlots[1]=null;p.levelups[1]=32;game.lbc().apply(f.owner,false);
+        require(mana.maximum(f.owner)==0&&Math.abs(belt.rate(f.owner)-rate-.02)<1e-8,
+                "Nulla leaves health regeneration active");
+        game.lbc().clear(f.owner);p.levelups[1]=0;mana.resetResources(f.owner);
+        p.santofactSlots[0]=legacy.id();game.lbc().apply(f.owner,false);
+        require(mana.get(f.owner)==6500&&Math.abs(belt.rate(f.owner)-rate+.02)<1e-8
+                &&Math.abs(f.owner.getAttributeValue(Attributes.SCALE)-scale-.25)<1e-8,
+                "legacy stored bases retained, HP penalty subtracts from bonus");
+        game.lbc().clear(f.owner);
+        require(mana.get(f.owner)==5000&&Math.abs(belt.rate(f.owner)-rate)<1e-8,"clear restores resource rates");
+        var oxygen=trait("oxygen_bonus");
+        require(oxygen.operation().equals("add_value")&&oxygen.base()==1,"double average breath from zero oxygen bonus");
+        var multiplier=sample(new Santofact.Trait("maximum_mana","","maximum","add_multiplied_total",.2,.8),
+                new Santofact.Trait("mana_regeneration","","regeneration","add_multiplied_total",.2,1),oxygen);
+        NewYearDrops.grant(p,multiplier);
+        p.santofactSlots[0]=multiplier.id();p.santofactSlots[1]=second.id();
+        game.lbc().apply(f.owner,false);
+        require(mana.maximum(f.owner)==8400&&mana.baseRegen(f.owner)==12,"multiply after flat values");
+        require(f.owner.getAttributeValue(Attributes.OXYGEN_BONUS)==-1,"signed oxygen applied at zero base");
+        var lines=SantofactIcons.artifact(multiplier).get(DataComponents.LORE).lines();
+        require(lines.get(1).getString().contains("+20")&&lines.get(1).getString().contains("%")
+                &&lines.get(2).getString().contains("-50"),"fractional multipliers and expected underwater time");
+        game.lbc().clear(f.owner);
+        require(mana.maximum(f.owner)==5000&&mana.baseRegen(f.owner)==10,"reversible multiplied delta");
+    }
     private static void perks(WoolBucketChecks.Fixture f) {
         var game=f.game;var p=game.players().get(f.owner.getUUID());var mana=game.items().mana();
         game.config().lbcLevelups=true;game.config().lbcLevelupLimit=2;game.config().ranked=true;
@@ -413,7 +470,7 @@ public final class SantofactChecks {
             try {
                 f.prepareParticipants();stage.set(game,GameController.Stage.LOBBY);ready.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
-                Arrays.fill(p.santofactSlots,null);storage(p);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
+                Arrays.fill(p.santofactSlots,null);storage(p);revisedTraits(f);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
                 upgrader(f,true);upgrader(f,false);exhaustedNavigation(f);rewardHighlight(f);
             } finally {
                 game.lbc().clear(f.owner);profileImage.restore();game.menus().newDrop().left(f.owner);

@@ -19,11 +19,19 @@ public final class SantofactEffects {
         // Symmetric quantization preserves the exact positive/negative inversion.
         return (int)Math.copySign(Math.floor(Math.abs(amount)+.5),amount);
     }
+    private static int multipliedDelta(int current, int added, double factor) {
+        if(factor==1)return added;
+        // Resolve all flat perks first. The ordinary ledger stores the final
+        // delta so removing an item never divides by a zero multiplier.
+        return Math.subtractExact(resourceAmount(((double)current+added)*factor),current);
+    }
     public static void apply(GameController game, ServerPlayer player, PlayerStore.Profile profile,
                              int limit, boolean enabled, boolean suppressMana) {
         if(!enabled)return;
         var unique=new HashSet<String>();
         int mana=0, maximum=0, regeneration=0;
+        double healthRegen=0;
+        double maximumFactor=1, regenerationFactor=1;
         for(int slot=0;slot<Math.min(Math.max(0,limit),profile.levelups.length);slot++) {
             String id=profile.santofactSlots[slot];
             if(profile.levelups[slot]!=0 || id==null || !unique.add(id))continue;
@@ -32,10 +40,23 @@ public final class SantofactEffects {
             for(var effect:drop.artifact().effects()) {
                 var trait=effect.trait();
                 if(!trait.resource().isEmpty()) {
+                    if(trait.resource().equals("health_regeneration")) {
+                        healthRegen+=effect.amount();
+                        continue;
+                    }
                     // Nulla's established rule remains final for all initial resource bonuses.
                     if(suppressMana)continue;
+                    if(trait.operation().equals("add_multiplied_total")) {
+                        switch(trait.resource()) {
+                            case "maximum" -> maximumFactor*=1+effect.amount();
+                            case "regeneration" -> regenerationFactor*=1+effect.amount();
+                            default -> throw new IllegalStateException("Unknown multiplier resource");
+                        }
+                        continue;
+                    }
                     int amount=resourceAmount(effect.amount());
                     switch(trait.resource()) {
+                        // Pre-rebalance items carry their original initial mana in the snapshot.
                         case "mana" -> mana=Math.addExact(mana,amount);
                         case "maximum" -> maximum=Math.addExact(maximum,amount);
                         case "regeneration" -> regeneration=Math.addExact(regeneration,amount);
@@ -55,6 +76,10 @@ public final class SantofactEffects {
                 attribute.addTransientModifier(new AttributeModifier(key,effect.amount(),operation));
             }
         }
+        game.lbc().resolvedLevelups().healthRegen(player,healthRegen);
+        var resources=game.items().mana();
+        if(maximumFactor!=1)maximum=multipliedDelta(resources.maximum(player),maximum,maximumFactor);
+        if(regenerationFactor!=1)regeneration=multipliedDelta(resources.baseRegen(player),regeneration,regenerationFactor);
         if(mana!=0||maximum!=0||regeneration!=0)
             LbcManaLevelups.contribute(game,player,new LbcManaLevelups.Values(mana,maximum,regeneration));
     }

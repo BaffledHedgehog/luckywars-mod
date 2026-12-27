@@ -4,47 +4,56 @@
     {
       "key": "attack_damage",
       "sourceLevelup": 33,
-      "utility": 1
+      "utility": 1,
+      "alternativeBase": 0.1
     },
     {
       "key": "armor",
       "sourceLevelup": 34,
-      "utility": 0.8
+      "utility": 0.8,
+      "alternativeBase": 0.25
     },
     {
       "key": "armor_toughness",
       "sourceLevelup": 35,
-      "utility": 0.65
+      "utility": 0.65,
+      "alternativeBase": 0.25
     },
     {
       "key": "jump_strength",
       "sourceLevelup": 36,
-      "utility": 0.45
+      "utility": 0.45,
+      "alternativeBase": 0.7142857142857143
     },
     {
       "key": "fall_damage_multiplier",
       "sourceLevelup": 37,
-      "utility": 0.45
+      "utility": 0.45,
+      "alternativeBase": -0.5
     },
     {
       "key": "movement_speed",
       "sourceLevelup": 38,
-      "utility": 0.9
+      "utility": 0.9,
+      "alternativeBase": 0.3
     },
     {
       "key": "entity_interaction_range",
       "sourceLevelup": 39,
-      "utility": 0.7
+      "utility": 0.7,
+      "alternativeBase": 0.16666666666666666
     },
     {
       "key": "block_interaction_range",
       "sourceLevelup": 40,
-      "utility": 0.5
+      "utility": 0.5,
+      "alternativeBase": 0.6666666666666666
     },
     {
       "key": "block_break_speed",
       "sourceLevelup": 41,
-      "utility": 0.45
+      "utility": 0.45,
+      "alternativeBase": 1
     },
     {
       "key": "knockback_resistance",
@@ -54,12 +63,14 @@
     {
       "key": "max_health",
       "sourceLevelup": 43,
-      "utility": 0.9
+      "utility": 0.9,
+      "alternativeBase": 0.15
     },
     {
       "key": "step_height",
       "sourceLevelup": 44,
-      "utility": 0.35
+      "utility": 0.35,
+      "alternativeBase": 2.5
     },
     {
       "key": "attack_knockback",
@@ -71,21 +82,23 @@
     {
       "key": "attack_speed",
       "attribute": "minecraft:attack_speed",
-      "base": 1,
+      "base": 0.5,
       "operation": "add_value",
-      "utility": 0.9
+      "utility": 0.9,
+      "alternativeBase": 0.125
     },
     {
       "key": "burning_time",
       "attribute": "minecraft:burning_time",
       "base": -0.25,
       "operation": "add_multiplied_total",
-      "utility": 0.35
+      "utility": 0.35,
+      "alternativeBase": -0.25
     },
     {
       "key": "explosion_knockback_resistance",
       "attribute": "minecraft:explosion_knockback_resistance",
-      "base": 0.2,
+      "base": 0.35,
       "operation": "add_value",
       "utility": 0.4
     },
@@ -106,23 +119,26 @@
     {
       "key": "safe_fall_distance",
       "attribute": "minecraft:safe_fall_distance",
-      "base": 4,
+      "base": 2,
       "operation": "add_value",
-      "utility": 0.3
+      "utility": 0.3,
+      "alternativeBase": 0.6666666666666666
     },
     {
       "key": "scale",
       "attribute": "minecraft:scale",
-      "base": 0.25,
-      "operation": "add_value",
-      "utility": 0.15
+      "base": -0.1,
+      "operation": "add_multiplied_total",
+      "utility": 0.15,
+      "alternativeBase": -0.1
     },
     {
       "key": "sneaking_speed",
       "attribute": "minecraft:sneaking_speed",
-      "base": 0.3,
+      "base": 0.4,
       "operation": "add_value",
-      "utility": 0.3
+      "utility": 0.3,
+      "alternativeBase": 1.3333333333333335
     },
     {
       "key": "mining_efficiency",
@@ -141,51 +157,53 @@
     {
       "key": "submerged_mining_speed",
       "attribute": "minecraft:submerged_mining_speed",
-      "base": 0.2,
-      "operation": "add_value",
-      "utility": 0.25
+      "base": 0.75,
+      "operation": "add_multiplied_total",
+      "utility": 0.25,
+      "alternativeBase": 0.15
     },
     {
       "key": "water_movement_efficiency",
       "attribute": "minecraft:water_movement_efficiency",
-      "base": 0.2,
+      "base": 0.5,
       "operation": "add_value",
       "utility": 0.3
     },
     {
       "key": "sweeping_damage_ratio",
       "attribute": "minecraft:sweeping_damage_ratio",
-      "base": 0.2,
+      "base": 1,
       "operation": "add_value",
       "utility": 0.6
     },
     {
       "key": "gravity",
       "attribute": "minecraft:gravity",
-      "base": -0.02,
-      "operation": "add_value",
-      "utility": 0.35
-    },
-    {
-      "key": "mana",
-      "resource": "mana",
-      "base": 1500,
-      "utility": 0.75,
-      "basis": "existing initial mana/max-mana perk layer"
+      "base": -0.15,
+      "operation": "add_multiplied_total",
+      "utility": 0.35,
+      "alternativeBase": -0.012
     },
     {
       "key": "maximum_mana",
       "resource": "maximum",
-      "base": 1500,
+      "base": 2000,
       "utility": 0.8,
-      "basis": "levelup 17 maximum bonus"
+      "alternativeBase": 0.2
     },
     {
       "key": "mana_regeneration",
       "resource": "regeneration",
       "base": 5,
       "utility": 1,
-      "basis": "single-resource levelup 2"
+      "basis": "single-resource levelup 2",
+      "alternativeBase": 0.2
+    },
+    {
+      "key": "health_regeneration",
+      "resource": "health_regeneration",
+      "base": 0.02,
+      "utility": 0.8
     }
   ],
   "newYearEntries": [
