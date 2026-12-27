@@ -321,9 +321,7 @@ def sync(pack):
                                ascent=min(h, 14 + (h - 20) // 2),
                                chars=[chr(0xe000 + part * 0x100 + i)]))
 
-    # Two-stop gradients need a visible strip even on one-letter nicknames.
-    # The prefix starts the middle at x=7 and the left cap at x=1. Reserve
-    # one pixel of overlap per join and leave the authored ornaments intact.
+    # The prefix starts the middle at x=7 and the left cap at x=1.
     for i, width in enumerate(middle_widths):
         if i < 16 and finishes[i] == 7:
             # One pixel under each cap, without changing the nickname's advance.
@@ -332,15 +330,20 @@ def sync(pack):
             spaces[chr(0xeb00 + i)] = 1
             spaces[chr(0xe900 + i)] = -1
             continue
-        if width != 2:
+        rare = 16 <= i < 26
+        if not rare and width != 2:
             continue
+        # Rare frames meet at the exact bitmap boundaries, regardless of how
+        # many colour stops the artist uses. Other two-stop frames keep the
+        # original one-pixel overlap. Cancel each shift before drawing the name.
+        overlap = 0 if rare else 1
         left_shift = spaces[chr(0xe800 + i)]
-        padding = max(0, cap_widths["start"][i] + left_shift - 7)
+        padding = cap_widths["start"][i] + left_shift - 6 - overlap
         spaces[chr(0xe600 + i)] = padding
         spaces[chr(0xec00 + i)] = -padding
-        spaces[chr(0xeb00 + i)] = 8
-        spaces[chr(0xe900 + i)] = -8
-        spaces[chr(0xe700 + i)] = max(0, cap_widths["end"][i] - 8)
+        spaces[chr(0xeb00 + i)] = 9 - overlap
+        spaces[chr(0xe900 + i)] = overlap - 9
+        spaces[chr(0xe700 + i)] = max(0, cap_widths["end"][i] - (6 if rare else 8))
 
     def managed(pr):
         chars = pr.get("chars", [])

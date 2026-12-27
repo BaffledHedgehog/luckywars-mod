@@ -104,15 +104,19 @@ void main() {
             frameSurface = vec3(step(0.5, fract(UV0.x * 256.0)), float(checkColor.b), 2.0);
         }
     }
-    // A two-column middle stores one pair of colour stops per row.
-    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184
-            && FrameWidths[checkColor.g - 150] == 2 && frameSurface.z == 0.0) {
-        float u = UV0.x * 256.0;
-        float side = step(0.5, fract(u));
-        float width = float(checkColor.b);
-        // The font reserves one pixel of overlap beneath each cap.
-        float t = (side * width - 1.0) / max(1.0, width - 2.0);
-        frameSurface = vec3(t, floor(u) - side, -1.0);
+    // Each rare middle is a row of colour stops. Other frames opt in with two columns.
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184 && frameSurface.z == 0.0) {
+        int index = checkColor.g - 150;
+        int columns = FrameWidths[index];
+        bool rare = index >= 16 && index < 26;
+        if (rare || columns == 2) {
+            float u = UV0.x * 256.0;
+            float side = step(0.5, fract(u));
+            float width = float(checkColor.b);
+            float inset = rare ? 0.5 : 1.0;
+            float t = (side * width - inset) / max(1.0, width - 2.0 * inset);
+            frameSurface = vec3(t, floor(u) - side * float(columns - 1), -float(columns));
+        }
     }
     // The middle is drawn once, behind both caps. Only move the two
     // right vertices. Native camera-facing name tags use 0.025 blocks/px.

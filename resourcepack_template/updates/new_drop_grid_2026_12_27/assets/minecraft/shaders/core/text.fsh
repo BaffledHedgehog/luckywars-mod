@@ -72,15 +72,24 @@ void main() {
     #endif
 
     if (frameSurface.z < -0.5) {
-        // Fetch exactly this glyph's two columns. Neighbouring rows and glyphs
-        // must never bleed in, even if an endpoint is fully transparent.
-        int row = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
-        ivec2 left = ivec2(int(round(frameSurface.y)), row);
-        vec4 a = texelFetch(Sampler0, left, 0);
-        vec4 b = texelFetch(Sampler0, left + ivec2(1, 0), 0);
-        float t = smoothstep(0.0, 1.0, frameSurface.x);
-        float alpha = mix(a.a, b.a, t);
-        texColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, t) / max(alpha, 0.00001), alpha);
+        int columns = int(round(-frameSurface.z));
+        float u = clamp(frameSurface.x, 0.0, 1.0);
+        if (columns == 1) {
+            // A single colour gets a gentle highlight and shade without changing coverage.
+            texColor.rgb = mix(mix(texColor.rgb, vec3(1.0), 0.18), texColor.rgb * 0.78, smoothstep(0.0, 1.0, u));
+        } else {
+            // Read only adjacent stops on this row. Blend premultiplied colours
+            // so transparent artwork never bleeds black into the visible rail.
+            float position = u * float(columns - 1);
+            int segment = min(int(floor(position)), columns - 2);
+            int row = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
+            ivec2 left = ivec2(int(round(frameSurface.y)) + segment, row);
+            vec4 a = texelFetch(Sampler0, left, 0);
+            vec4 b = texelFetch(Sampler0, left + ivec2(1, 0), 0);
+            float t = smoothstep(0.0, 1.0, position - float(segment));
+            float alpha = mix(a.a, b.a, t);
+            texColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, t) / max(alpha, 0.00001), alpha);
+        }
     }
     if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0);
     else if (frameSurface.z > 0.5) texColor = metalFrame(texColor);

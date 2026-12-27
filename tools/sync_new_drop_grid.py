@@ -35,27 +35,63 @@ LEGEND = """    // Legendary ornaments use the same local coordinates at every G
 FRAME_ICONS = tuple(start_texture(i) + ".png" for i in range(1, COUNT + 1))
 ROD = "skywars2:font/new_drop/end_rod.png"
 BOWL = "minecraft:item/bowl.png"
-GRADIENT_VERTEX = """    // A two-column middle stores one pair of colour stops per row.
-    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184
-            && FrameWidths[checkColor.g - 150] == 2 && frameSurface.z == 0.0) {
-        float u = UV0.x * 256.0;
-        float side = step(0.5, fract(u));
-        float width = float(checkColor.b);
-        // The font reserves one pixel of overlap beneath each cap.
-        float t = (side * width - 1.0) / max(1.0, width - 2.0);
-        frameSurface = vec3(t, floor(u) - side, -1.0);
+def merge_gradient(text, *, vertex):
+    """Upgrade only the unedited two-stop block, keeping unrelated shader changes."""
+    if vertex:
+        block, anchor = GRADIENT_VERTEX, STRETCH
+        marker = "    // A two-column middle stores"
+        previous = "1cce82705ce324c4ced130a89a8889b9c538359345dc0c1e9bfb427d53beaf07"
+    else:
+        block, anchor = GRADIENT_FRAGMENT, "    if (frameSurface.z > 3.5) texColor = animatedFrame"
+        marker = "    if (frameSurface.z < -0.5)"
+        previous = "83aed18ae42fc12390a065265f14e3d80e049e945ac979c2d3e913d96e5977e8"
+    if block in text:
+        return text
+    if text.count(anchor) != 1:
+        raise ValueError("Missing or ambiguous name frame shader anchor")
+    end = text.index(anchor)
+    start = text.find(marker)
+    if start < 0:
+        start = end
+    elif hashlib.sha256(text[start:end].encode()).hexdigest() != previous:
+        raise ValueError("Preserve customized name frame gradient shader. Merge manually.")
+    return text[:start] + block + text[end:]
+
+
+GRADIENT_VERTEX = """    // Each rare middle is a row of colour stops. Other frames opt in with two columns.
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184 && frameSurface.z == 0.0) {
+        int index = checkColor.g - 150;
+        int columns = FrameWidths[index];
+        bool rare = index >= 16 && index < 26;
+        if (rare || columns == 2) {
+            float u = UV0.x * 256.0;
+            float side = step(0.5, fract(u));
+            float width = float(checkColor.b);
+            float inset = rare ? 0.5 : 1.0;
+            float t = (side * width - inset) / max(1.0, width - 2.0 * inset);
+            frameSurface = vec3(t, floor(u) - side * float(columns - 1), -float(columns));
+        }
     }
 """
 GRADIENT_FRAGMENT = """    if (frameSurface.z < -0.5) {
-        // Fetch exactly this glyph's two columns. Neighbouring rows and glyphs
-        // must never bleed in, even if an endpoint is fully transparent.
-        int row = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
-        ivec2 left = ivec2(int(round(frameSurface.y)), row);
-        vec4 a = texelFetch(Sampler0, left, 0);
-        vec4 b = texelFetch(Sampler0, left + ivec2(1, 0), 0);
-        float t = smoothstep(0.0, 1.0, frameSurface.x);
-        float alpha = mix(a.a, b.a, t);
-        texColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, t) / max(alpha, 0.00001), alpha);
+        int columns = int(round(-frameSurface.z));
+        float u = clamp(frameSurface.x, 0.0, 1.0);
+        if (columns == 1) {
+            // A single colour gets a gentle highlight and shade without changing coverage.
+            texColor.rgb = mix(mix(texColor.rgb, vec3(1.0), 0.18), texColor.rgb * 0.78, smoothstep(0.0, 1.0, u));
+        } else {
+            // Read only adjacent stops on this row. Blend premultiplied colours
+            // so transparent artwork never bleeds black into the visible rail.
+            float position = u * float(columns - 1);
+            int segment = min(int(floor(position)), columns - 2);
+            int row = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
+            ivec2 left = ivec2(int(round(frameSurface.y)) + segment, row);
+            vec4 a = texelFetch(Sampler0, left, 0);
+            vec4 b = texelFetch(Sampler0, left + ivec2(1, 0), 0);
+            float t = smoothstep(0.0, 1.0, position - float(segment));
+            float alpha = mix(a.a, b.a, t);
+            texColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, t) / max(alpha, 0.00001), alpha);
+        }
     }
 """
 STRETCH = """    // The middle is drawn once, behind both caps. Only move the two
@@ -225,9 +261,7 @@ def install(pack):
     if LEGEND not in text:
         assert text.count(FINISH)==1 and "AnimatedParts[" not in text
         text = text.replace(FINISH, LEGEND+FINISH)
-    if GRADIENT_VERTEX not in text:
-        assert text.count(STRETCH)==1 and "two-column middle" not in text
-        text = text.replace(STRETCH, GRADIENT_VERTEX + STRETCH)
+    text = merge_gradient(text, vertex=True)
     include = "skywars2/shaders/include/legendary_frames.glsl"
     changes[include] = (OUT / include).read_text(encoding="utf-8")
     if (assets / fragment).exists():
@@ -240,10 +274,7 @@ def install(pack):
             frag = frag.replace(anchor, "    if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0);\n    else if (frameSurface.z > 0.5) texColor = metalFrame(texColor);")
     else:
         frag = (OUT / fragment).read_text(encoding="utf-8")
-    if GRADIENT_FRAGMENT not in frag:
-        anchor = "    if (frameSurface.z > 3.5) texColor = animatedFrame"
-        assert frag.count(anchor) == 1 and "frameSurface.z < -0.5" not in frag
-        frag = frag.replace(anchor, GRADIENT_FRAGMENT + anchor)
+    frag = merge_gradient(frag, vertex=False)
     changes[fragment] = frag
     changes[shader] = text
 
