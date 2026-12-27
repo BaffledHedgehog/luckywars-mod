@@ -130,7 +130,7 @@ def previous_palette(base):
     return light, shadow, highlight
 
 
-def metal_cap(original, right, *, legacy=False, previous=False):
+def metal_cap(original, right, *, legacy=False, previous=False, faceted=False):
     # The inventory atlas and the dialog font both read these pixels directly.
     # Preserve the nearly transparent advance marker as well as the silhouette.
     cap = original.copy()
@@ -148,6 +148,8 @@ def metal_cap(original, right, *, legacy=False, previous=False):
             if not legacy and edge in (2, 3):
                 # The last two exposed pixels meet the middle on both rails.
                 tone = shadow if right else light
+            elif edge == 0 and not (legacy or previous or faceted):
+                tone = highlight if y <= 6 else light if y < 10 else shadow
             elif edge == 0:
                 tone = highlight if y in (5, 6, 13) else light if y < 9 else shadow
             elif edge == 3:
@@ -165,8 +167,8 @@ def metal_cap(original, right, *, legacy=False, previous=False):
     return cap
 
 
-def metal_middle(index, left, right):
-    """One stretched reflection per rail. The two outer quarters cover the cap overlaps."""
+def metal_middle(index, left, right, *, faceted=False):
+    """Keep the original joins and draw one continuous gleam per rail."""
     strip = Image.new("RGBA", (24, 20))
     # Stagger the gleam, its width and the order of the facets for the 16 dyes.
     center = 9 + (index * 3) % 4
@@ -178,6 +180,16 @@ def metal_middle(index, left, right):
         mid = tuple((a + b) // 2 for a, b in zip(light, dark))
         # A slight slant gives the lower reflection a different profile.
         offset = 1 if y == 16 else 0
+        if not faceted:
+            # One slanted highlight and a midtone leading into the shadow.
+            # Keep both ends solid even on the shortest names.
+            peak = 8 + (index * 3) % 4 + (index // 8) * 2
+            peak += -offset if reverse else offset
+            for x in range(strip.width):
+                tone = light if x < peak else glint if x < peak + shine else mid if x < 17 else dark
+                strip.putpixel((x, y), tone)
+            continue
+        # Reconstruct the old reflection only to recognise unedited stock.
         for x in range(strip.width):
             u = 23 - x if reverse else x
             d = u - center - offset
@@ -205,12 +217,12 @@ def png_bytes(image):
     return stream.getvalue()
 
 
-def common_part(stock_parts, i, part, *, previous=False):
+def common_part(stock_parts, i, part, *, previous=False, faceted=False):
     if part == 1:
-        left = metal_cap(stock_parts[0][i], False, previous=previous)
-        right = metal_cap(stock_parts[2][i], True, previous=previous)
-        return metal_middle(i, left, right)
-    return metal_cap(stock_parts[part][i], part == 2, previous=previous)
+        left = metal_cap(stock_parts[0][i], False, previous=previous, faceted=faceted)
+        right = metal_cap(stock_parts[2][i], True, previous=previous, faceted=faceted)
+        return metal_middle(i, left, right, faceted=previous or faceted)
+    return metal_cap(stock_parts[part][i], part == 2, previous=previous, faceted=faceted)
 
 
 def remove_old_sheets(pack, sheets):
@@ -284,7 +296,8 @@ def sync(pack):
                     else:
                         tiles[i].save(stream, format="PNG")
             if i < 16:
-                previous = [png_bytes(originals[i]), png_bytes(common_part(stock_parts, i, part, previous=True))]
+                previous = [png_bytes(originals[i]), png_bytes(common_part(stock_parts, i, part, previous=True)),
+                            png_bytes(common_part(stock_parts, i, part, faceted=True))]
                 if part != 1:
                     previous.append(png_bytes(metal_cap(originals[i], part == 2, legacy=True)))
                 stock = common_part(stock_parts, i, part)
