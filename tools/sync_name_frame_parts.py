@@ -153,6 +153,7 @@ def sync(pack):
     if fragment.exists() and hashlib.sha256(fragment.read_text(encoding="utf-8").encode()).hexdigest() == OLD_FRAGMENT_SHA256:
         write_changed(fragment, (UPDATES / "new_drop_grid_2026_12_27" / FRAGMENT).read_bytes())
     frames, spaces, middle_widths = [], {}, []
+    cap_widths = {"start": [], "end": []}
     finishes = [0] * 16
     animated = [0] * 3
     for part, sheet in enumerate(sheets):
@@ -197,6 +198,7 @@ def sync(pack):
             if part == 1:
                 middle_widths.append(w)
             else:
+                cap_widths[PARTS[part]].append(w)
                 spaces[chr((0xe600 if part == 0 else 0xe700) + i)] = max(0, w - 16)
                 if part == 0:
                     spaces[chr(0xec00 + i)] = -max(0, w - 16)
@@ -206,6 +208,20 @@ def sync(pack):
             frames.append(dict(type="bitmap", file="skywars2:font/" + name, height=h,
                                ascent=min(h, 14 + (h - 20) // 2),
                                chars=[chr(0xe000 + part * 0x100 + i)]))
+
+    # Two-stop gradients need a visible strip even on one-letter nicknames.
+    # The prefix starts the middle at x=7 and the left cap at x=1. Reserve
+    # one pixel of overlap per join and leave the authored ornaments intact.
+    for i, width in enumerate(middle_widths):
+        if width != 2:
+            continue
+        left_shift = spaces[chr(0xe800 + i)]
+        padding = max(0, cap_widths["start"][i] + left_shift - 7)
+        spaces[chr(0xe600 + i)] = padding
+        spaces[chr(0xec00 + i)] = -padding
+        spaces[chr(0xeb00 + i)] = 8
+        spaces[chr(0xe900 + i)] = -8
+        spaces[chr(0xe700 + i)] = max(0, cap_widths["end"][i] - 8)
 
     def managed(pr):
         chars = pr.get("chars", [])

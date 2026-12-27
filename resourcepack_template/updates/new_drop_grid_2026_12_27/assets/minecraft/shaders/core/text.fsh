@@ -71,6 +71,17 @@ void main() {
     vec4 texColor = texture(Sampler0, texCoord0);
     #endif
 
+    if (frameSurface.z < -0.5) {
+        // Fetch exactly this glyph's two columns. Neighbouring rows and glyphs
+        // must never bleed in, even if an endpoint is fully transparent.
+        int row = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
+        ivec2 left = ivec2(int(round(frameSurface.y)), row);
+        vec4 a = texelFetch(Sampler0, left, 0);
+        vec4 b = texelFetch(Sampler0, left + ivec2(1, 0), 0);
+        float t = smoothstep(0.0, 1.0, frameSurface.x);
+        float alpha = mix(a.a, b.a, t);
+        texColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, t) / max(alpha, 0.00001), alpha);
+    }
     if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0);
     else if (frameSurface.z > 0.5) texColor = metalFrame(texColor);
     vec4 color = texColor * vertexColor * ColorModulator;

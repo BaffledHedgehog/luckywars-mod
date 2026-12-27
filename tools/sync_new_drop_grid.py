@@ -1,6 +1,7 @@
 """Merge the current item textures, measured glyph padding and local reward animation."""
 from pathlib import Path
 import argparse
+import hashlib
 import json
 from PIL import Image
 from sync_name_frame_parts import COUNT, start_texture
@@ -34,6 +35,29 @@ LEGEND = """    // Legendary ornaments use the same local coordinates at every G
 FRAME_ICONS = tuple(start_texture(i) + ".png" for i in range(1, COUNT + 1))
 ROD = "skywars2:font/new_drop/end_rod.png"
 BOWL = "minecraft:item/bowl.png"
+GRADIENT_VERTEX = """    // A two-column middle stores one pair of colour stops per row.
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184
+            && FrameWidths[checkColor.g - 150] == 2 && frameSurface.z == 0.0) {
+        float u = UV0.x * 256.0;
+        float side = step(0.5, fract(u));
+        float width = float(checkColor.b);
+        // The font reserves one pixel of overlap beneath each cap.
+        float t = (side * width - 1.0) / max(1.0, width - 2.0);
+        frameSurface = vec3(t, floor(u) - side, -1.0);
+    }
+"""
+GRADIENT_FRAGMENT = """    if (frameSurface.z < -0.5) {
+        // Fetch exactly this glyph's two columns. Neighbouring rows and glyphs
+        // must never bleed in, even if an endpoint is fully transparent.
+        int row = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
+        ivec2 left = ivec2(int(round(frameSurface.y)), row);
+        vec4 a = texelFetch(Sampler0, left, 0);
+        vec4 b = texelFetch(Sampler0, left + ivec2(1, 0), 0);
+        float t = smoothstep(0.0, 1.0, frameSurface.x);
+        float alpha = mix(a.a, b.a, t);
+        texColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, t) / max(alpha, 0.00001), alpha);
+    }
+"""
 STRETCH = """    // The middle is drawn once, behind both caps. Only move the two
     // right vertices. Native camera-facing name tags use 0.025 blocks/px.
     if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184) {
@@ -93,30 +117,13 @@ def encoded(obj):
 
 
 def rod_icon(assets):
-    # The vanilla end rod is a 3D block. Its UV sheet is not an inventory sprite.
-    # This independent miniature belongs to the dialog font only.
+    # Use the native 128px inventory render. Only upgrade the original placeholder.
     path = Path("skywars2/textures/font/new_drop/end_rod.png")
-    output = OUT / path
-    if not output.exists():
-        palette = dict(w="#fffefa", y="#fff3c9", c="#ddedff", b="#99b5d7",
-                       p="#76619d", l="#c8acf1", d="#493961", g="#f6dbff")
-        rows = ("...cc...", "..cwwb..", "..cwyb..", "..bwwb..",
-                "..bwyb..", "..bwwb..", "..bwwb..", "..bwyb..",
-                "..bwwb..", "..cwwb..", "..cwcb..", ".plcclp.",
-                "plgllppd", "dpplppdd", "..dddd..")
-        sprite = Image.new("RGBA", (16, 16))
-        for y, row in enumerate(rows):
-            for x, pixel in enumerate(row):
-                if pixel != ".":
-                    sprite.putpixel((x+4, y+1), tuple(bytes.fromhex(palette[pixel][1:])) + (255,))
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with output.open("xb") as stream:
-            sprite.save(stream, format="PNG")
     target = assets / path
-    if not target.exists():
+    if not target.exists() or hashlib.sha256(target.read_bytes()).hexdigest() == (
+            "99c9aadb1c8694e8afb3b9c5933bf1b1e7519c46fb1575839ed80737f321d3c9"):
         target.parent.mkdir(parents=True, exist_ok=True)
-        with target.open("xb") as stream:
-            stream.write(output.read_bytes())
+        target.write_bytes((OUT / path).read_bytes())
 
 
 def sync_fonts(pack):
@@ -218,6 +225,9 @@ def install(pack):
     if LEGEND not in text:
         assert text.count(FINISH)==1 and "AnimatedParts[" not in text
         text = text.replace(FINISH, LEGEND+FINISH)
+    if GRADIENT_VERTEX not in text:
+        assert text.count(STRETCH)==1 and "two-column middle" not in text
+        text = text.replace(STRETCH, GRADIENT_VERTEX + STRETCH)
     include = "skywars2/shaders/include/legendary_frames.glsl"
     changes[include] = (OUT / include).read_text(encoding="utf-8")
     if (assets / fragment).exists():
@@ -228,9 +238,13 @@ def install(pack):
                 raise ValueError("Existing custom text.fsh needs a manual merge before installing frame shading")
             frag = frag.replace("uniform sampler2D Sampler0;", "#include <minecraft:globals.glsl>\n#include <skywars2:legendary_frames.glsl>\n\nuniform sampler2D Sampler0;")
             frag = frag.replace(anchor, "    if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0);\n    else if (frameSurface.z > 0.5) texColor = metalFrame(texColor);")
-        changes[fragment] = frag
     else:
-        changes[fragment] = (OUT / fragment).read_text(encoding="utf-8")
+        frag = (OUT / fragment).read_text(encoding="utf-8")
+    if GRADIENT_FRAGMENT not in frag:
+        anchor = "    if (frameSurface.z > 3.5) texColor = animatedFrame"
+        assert frag.count(anchor) == 1 and "frameSurface.z < -0.5" not in frag
+        frag = frag.replace(anchor, GRADIENT_FRAGMENT + anchor)
+    changes[fragment] = frag
     changes[shader] = text
 
     for lang in ("ru_ru", "en_us"):
