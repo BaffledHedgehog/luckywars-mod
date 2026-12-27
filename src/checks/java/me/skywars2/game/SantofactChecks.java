@@ -353,6 +353,11 @@ public final class SantofactChecks {
         require(p.newYearUpgradePending.equals(resumed),"rejoin preserves hidden accepted outcome and current phase exactly");
         service.open(f.owner);
         require(soundIds(f.client).contains(Identifier.parse("skywars2:ui.new_drop.spin.2_12")),"reopen resumes audio at committed phase12 instead of replaying its intro");
+        require(SmokeVolumeChecks.flatten(f.client.packets()).stream()
+                .filter(net.minecraft.network.protocol.game.ClientboundSoundPacket.class::isInstance)
+                .map(net.minecraft.network.protocol.game.ClientboundSoundPacket.class::cast)
+                .filter(packet->packet.getSound().value().location().toString().startsWith("skywars2:ui.new_drop.spin."))
+                .allMatch(packet->packet.getVolume()==.21f),"initial and resumed spins use 30 percent of old volume");
         require(wheel(nativeDialog(f)).equals(NewDropRoulette.frame(JSON.fromJson(resumed,NewDropUpgrader.Pending.class))),"reopen resumes current angle without a new roll");
         for(;advances<99;advances++)service.tick();
         require(NewYearDrops.read(p).isEmpty(),"no output becomes owned before 100 animation advances");

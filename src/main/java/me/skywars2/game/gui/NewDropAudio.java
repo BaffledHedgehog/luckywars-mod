@@ -41,7 +41,7 @@ final class NewDropAudio {
         // Native sound packets have no seek field. Stream a pre-trimmed remaining
         // tail on resume, without replaying the beginning or loading every variant.
         var id=Identifier.parse("skywars2:ui.new_drop.spin."+pending.version()+"_"+pending.phase());
-        PLAYING.put(player,new Playing(pending.token(),id));play(player,id,.7f);
+        PLAYING.put(player,new Playing(pending.token(),id));play(player,id,.21f);
     }
     static void pause(ServerPlayer player) {
         var current=PLAYING.remove(player);
