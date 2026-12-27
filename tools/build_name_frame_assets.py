@@ -64,15 +64,7 @@ def build(pack):
         providers.append({'type':'bitmap','file':f'skywars2:font/name_frame_part_{part}.png','height':20,'ascent':14,'chars':[''.join(chr(base+i) for i in range(34))]})
     spaces={chr(0xf000+i):i for i in range(513)};spaces.update({chr(0xf400+i):-i for i in range(513)})
     providers.append({'type':'space','advances':spaces});write(root/'font/name_frames.json',{'providers':providers})
-    # Existing gift icon stays at its stable item/model identity.
-    old=ROOT/'resourcepack_template/updates/new_year_rewards_2026_12_27/assets/skywars2/textures/font/new_year_drop_icons.png'
-    old_icons=Image.open(old).convert('RGBA');icons=[old_icons.crop((0,0,16,16)),old_icons.crop((16,0,32,16))]
-    ice=Image.new('RGBA',(16,16));d=ImageDraw.Draw(ice)
-    for x,y in [(8,8),(3,4),(12,4),(4,12),(12,12)]:
-        d.polygon([(x,y-3),(x+2,y),(x,y+3),(x-2,y)],fill=(102,207,255,255),outline=(212,251,255,255))
-    icons.append(ice)
-    for icon in icons:
-        icon.putpixel((15,0),(255,255,255,1))
+    # 3D items share the original models. Dialog fonts use native 128px renders.
     sync_frame_sprites(OVERLAY)
     glyphs={'0':['01110','10001','10011','10101','11001','10001','01110'],'1':['00100','01100','00100','00100','00100','00100','01110'],
             '2':['01110','10001','00001','00010','00100','01000','11111'],'5':['11111','10000','11110','00001','00001','10001','01110'],
@@ -85,23 +77,25 @@ def build(pack):
                     if v=='1':d.point((i*40+2+col*6+x,7+y),fill=(255,218,101,255))
         d.point((i*40+39,3),fill=(255,255,255,1))
     labels.save(root/'textures/font/seasonal_quality.png')
-    files = [f"skywars2:item/{name}.png" for name in ("new_year_gift_cage","new_year_request","new_year_ledality")]
+    files = ["skywars2:item/new_year_gift_cage.png","skywars2:font/new_drop/lucky_block.png","skywars2:font/new_drop/ice_crystal_small.png"]
     files.extend(start_texture(i) + ".png" for i in range(1, COUNT + 1))
     providers = [dict(type="bitmap",file=file,height=16,ascent=13,chars=[chr(0xe000+i)])
                  for i,file in enumerate(files)]
     providers.append(dict(type="bitmap",file="skywars2:font/seasonal_quality.png",height=22,
                           ascent=16,chars=["".join(chr(0xe100+i) for i in range(5))]))
     write(root/'font/seasonal_catalog.json',{'providers':providers})
-    for i,model in [(1,'new_year_request'),(2,'new_year_ledality')]+[(i+3,f'name_frame_{i+1:02d}') for i in range(COUNT)]:
-        if i < len(icons):
-            texture=root/f'textures/item/{model}.png';texture.parent.mkdir(parents=True,exist_ok=True);icons[i].save(texture)
+    write(root/'items/new_year_ledality.json',{'model':{'type':'minecraft:model','model':'lbc:item/ice_crystal_small'}})
+    for i in range(COUNT):
+        model=f'name_frame_{i+1:02d}'
         write(root/f'models/item/{model}.json',{'parent':'minecraft:item/generated','textures':{'layer0':f'skywars2:item/{model}'}})
         write(root/f'items/{model}.json',{'model':{'type':'minecraft:model','model':f'skywars2:item/{model}'}})
     ru={'skywars2.new_year.ledality.name':'Ледалити','skywars2.new_year.quality':'Качество: %s','skywars2.name_frame.category':'Именная Рамка',
         'skywars2.name_frame.remove':'Убрать рамку','skywars2.upgrader.result_pages':'Результаты улучшения'}
     en={'skywars2.new_year.ledality.name':'Ledality','skywars2.new_year.quality':'Quality: %s','skywars2.name_frame.category':'Name Frame',
         'skywars2.name_frame.remove':'Remove frame','skywars2.upgrader.result_pages':'Upgrade results'}
-    for i,(r,e) in enumerate(zip(RU_NAMES,EN_NAMES),1):ru[f'skywars2.name_frame.{i:02d}.name']=r;en[f'skywars2.name_frame.{i:02d}.name']=e
+    for i,(r,e) in enumerate(zip(RU_NAMES,EN_NAMES),1):
+        ru[f"skywars2.name_frame.{i:02d}.name"]=r + (" именная рамка" if i<=16 else "")
+        en[f"skywars2.name_frame.{i:02d}.name"]=e + (" Name Frame" if i<=16 else "")
     for locale,values in [('ru_ru',ru),('en_us',en)]:
         write(OVERLAY/f'assets/minecraft/lang/{locale}.json',values)
         merge_language(pack/f'assets/minecraft/lang/{locale}.json',values)

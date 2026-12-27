@@ -37,7 +37,7 @@ public final class NewYearRewardIcons {
         return switch(kind) {
             case NewYearDrops.GIFT_CAGE -> "skywars2:new_year_gift_cage";
             case NewYearDrops.LEDALITY -> "skywars2:new_year_ledality";
-            case NewYearDrops.REQUEST -> "skywars2:new_year_request";
+            case NewYearDrops.REQUEST -> "lbc:lucky_block";
             case NewYearDrops.DEATH_STON -> "minecraft:end_rod";
             case NewYearDrops.DEATH_ANVIL -> "minecraft:bowl";
             default -> "skywars2:"+kind;
@@ -55,6 +55,34 @@ public final class NewYearRewardIcons {
                 int id=NewYearDrops.frameId(kind);if(id==0)throw new IllegalArgumentException("Unknown fixed seasonal item");
                 yield me.skywars2.game.gui.hud.NameFrames.title(id).copy();
             }
+        };
+    }
+    public static net.minecraft.network.chat.MutableComponent upgraderName(String kind) {
+        var title=name(kind);
+        return switch(kind) {
+            case NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL -> Component.translatable("skywars2.upgrader.type.death_sound",title);
+            case NewYearDrops.GIFT_CAGE -> Component.translatable("skywars2.upgrader.type.cage",title);
+            case NewYearDrops.LEDALITY -> Component.translatable("skywars2.upgrader.type.kill_effect",title);
+            case NewYearDrops.REQUEST -> Component.translatable("skywars2.upgrader.type.request");
+            default -> Component.translatable("skywars2.upgrader.type.frame",switch(NewYearDrops.frameId(kind)) {
+                case 1 -> Component.translatable("skywars2.upgrader.frame_color.01");
+                case 2 -> Component.translatable("skywars2.upgrader.frame_color.02");
+                case 3 -> Component.translatable("skywars2.upgrader.frame_color.03");
+                case 4 -> Component.translatable("skywars2.upgrader.frame_color.04");
+                case 5 -> Component.translatable("skywars2.upgrader.frame_color.05");
+                case 6 -> Component.translatable("skywars2.upgrader.frame_color.06");
+                case 7 -> Component.translatable("skywars2.upgrader.frame_color.07");
+                case 8 -> Component.translatable("skywars2.upgrader.frame_color.08");
+                case 9 -> Component.translatable("skywars2.upgrader.frame_color.09");
+                case 10 -> Component.translatable("skywars2.upgrader.frame_color.10");
+                case 11 -> Component.translatable("skywars2.upgrader.frame_color.11");
+                case 12 -> Component.translatable("skywars2.upgrader.frame_color.12");
+                case 13 -> Component.translatable("skywars2.upgrader.frame_color.13");
+                case 14 -> Component.translatable("skywars2.upgrader.frame_color.14");
+                case 15 -> Component.translatable("skywars2.upgrader.frame_color.15");
+                case 16 -> Component.translatable("skywars2.upgrader.frame_color.16");
+                default -> title;
+            });
         };
     }
     public static ItemStack cageMenu(ServerPlayer player,me.skywars2.game.players.PlayerStore.Profile profile) {

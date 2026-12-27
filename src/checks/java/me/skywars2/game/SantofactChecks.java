@@ -225,6 +225,8 @@ public final class SantofactChecks {
         for(int i=0;i<20;i++)NewYearDrops.grant(p,baseline());
         gui=menu(f,GameMenus.Page.LBC_LEVELUPS);
         var entry=gui.getGuiElement(17).getItemStack();
+        require(Identifier.parse("lbc:santofact_cube").equals(entry.get(DataComponents.ITEM_MODEL)),
+                "owned collection uses the cube Santofact icon");
         require(entry.getHoverName().getStyle().equals(ordinary.getHoverName().getStyle()),"owned collection name uses ordinary character-upgrade styling");
         var description=entry.get(DataComponents.LORE).lines().getFirst();
         require(description.getStyle().equals(ordinary.get(DataComponents.LORE).lines().getFirst().getStyle())
@@ -266,7 +268,7 @@ public final class SantofactChecks {
             require(image.equals(p.casePending),"accepted Santa strip rehydrates without reroll");
             p.casePending="";cases.onLeave(f.owner);
         }
-        require(artifacts>total*.07&&artifacts<total*.29,"artifact family appears in about 17.44 percent of Santa slots");
+        require(artifacts>total*.34&&artifacts<total*.62,"artifact family appears in about 47.77 percent of Santa slots");
         require(chosen!=null,"Santa contains artifact rewards");
         var payout=new LbcCases.Payout("new_year_drop:"+JSON.toJson(chosen.seasonal()),0,0,"skywars2.santofact.received",true);
         p.casePending=JSON.toJson(new LbcCases.Pending(2,4,java.util.Collections.nCopies(27,chosen),24,0,payout,false));
@@ -410,7 +412,7 @@ public final class SantofactChecks {
     private static void rewardHighlight(WoolBucketChecks.Fixture f) {
         var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
         service.left(f.owner);p.newYearDrops="[]";p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
-        for(int i=0;i<21;i++)NewYearDrops.grant(p,baseline());
+        for(int i=0;i<me.skywars2.game.gui.NewDropCanvas.PAGE_SIZE+3;i++)NewYearDrops.grant(p,baseline());
         var input=baseline();var output=NewYearDrops.Drop.artifact(Santofact.generate(new Random(197),2,t->SantofactIcons.supported(f.owner,t)));
         p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,UUID.randomUUID().toString(),input.id(),1,2,output,99));
         service.joined(f.owner);service.open(f.owner);service.tick();
@@ -427,10 +429,25 @@ public final class SantofactChecks {
         require(f.client.packets().size()==packets,"offscreen reward does not stream redundant dialog updates");
         click(f,action(nativeDialog(f),"page",1));require(goldFrames(nativeDialog(f)).size()==24,"paging back restores only the correct identity's golden mark");
         require(p.newYearDrops.equals(source),"reward animation never mutates inventory");
-        click(f,action(nativeDialog(f),"target",0));long stoppedLoss=stops(f.client,"loss"),stoppedWin=stops(f.client,"win");
+        for(int page=1;page<=4;page++)click(f,action(nativeDialog(f),"offers",page));
+        click(f,action(nativeDialog(f),"target",42));long stoppedLoss=stops(f.client,"loss"),stoppedWin=stops(f.client,"win");
         click(f,action(nativeDialog(f),"roll",0));
         require(stops(f.client,"loss")==stoppedLoss+1&&stops(f.client,"win")==stoppedWin+1
                 &&goldFrames(nativeDialog(f)).isEmpty(),"repeat committed deposit stops any still-playing result cue and retires old highlight");
+        var attempt=JSON.fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
+        p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,attempt.token(),attempt.input(),attempt.inputQuality(),attempt.targetQuality(),null,99));
+        service.tick();
+        var lost=nativeDialog(f);
+        require(lost.common().body().size()==2&&NewDropGuiChecks.contents(lost).anyMatch(c->c.getContents() instanceof
+                net.minecraft.network.chat.contents.TranslatableContents text&&text.getKey().equals("skywars2.upgrader.lost")
+                &&net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.DARK_RED).equals(c.getStyle().getColor())),
+                "loss replaces instructions with dark red message");
+        action(lost,"page",0);action(lost,"offers",3);action(lost,"target",42);
+        NewDropGuiChecks.export(f,"loss");
+        click(f,action(lost,"pick",0));
+        action(nativeDialog(f),"roll",0);
+        require(wheel(nativeDialog(f)).sector()==NewDropRoulette.sector(SantofactMath.chance(1,200)),
+                "next deposit keeps sound target and both pages after loss");
         click(f,action(nativeDialog(f),"close",0));service.left(f.owner);f.owner.closeContainer();
     }
     private static void exhaustedNavigation(WoolBucketChecks.Fixture f) throws Exception {

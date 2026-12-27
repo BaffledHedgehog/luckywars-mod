@@ -8,7 +8,9 @@ from sync_name_frame_parts import COUNT, start_texture
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "resourcepack_template/updates/new_drop_grid_2026_12_27/assets"
 FORMS = ("rhombus", "cube", "sphere", "rod")
-FIXED = ("new_year_gift_cage", "new_year_request", "new_year_ledality")
+REQUEST = "skywars2:font/new_drop/lucky_block.png"
+LEDALITY = "skywars2:font/new_drop/ice_crystal_small.png"
+FIXED = ("skywars2:item/new_year_gift_cage.png", REQUEST, LEDALITY)
 FRAME_ICONS = tuple(start_texture(i) + ".png" for i in range(1, COUNT + 1))
 ROD = "skywars2:font/new_drop/end_rod.png"
 BOWL = "minecraft:item/bowl.png"
@@ -103,7 +105,7 @@ def sync_fonts(pack):
     changes = {}
     padding = {}
     icons = [f"lbc:item/santofact_{key}.png" for key in FORMS]
-    icons += [f"skywars2:item/{key}.png" for key in FIXED]
+    icons.extend(FIXED)
     icons.extend(FRAME_ICONS)
     icons += [ROD, BOWL]
     heights = {}
@@ -111,7 +113,7 @@ def sync_fonts(pack):
         namespace, path = file.split(":")
         texture = assets / namespace / "textures" / path
         model = assets / namespace / "models" / path.replace(".png", ".json")
-        if file not in (ROD, BOWL) and file not in FRAME_ICONS:
+        if file not in (ROD, BOWL, REQUEST, LEDALITY) and file not in FRAME_ICONS:
             assert json.loads(model.read_bytes())["textures"]["layer0"] == file[:-4], model
         if file == BOWL and not texture.exists():
             # Minecraft 26.3 bowl.png is 16x16 with its last opaque column at x=13.
@@ -145,6 +147,8 @@ def sync_fonts(pack):
              for i, file in enumerate(icons[4:])]
     # Preserve other glyphs even if they reuse the same item texture.
     owned = {(c["file"], tuple(c["chars"])) for c in cells}
+    owned.add(("skywars2:item/new_year_request.png", ("\ue001",)))
+    owned.add(("skywars2:item/new_year_ledality.png", ("\ue002",)))
     owned.update((f"skywars2:item/name_frame_{i:02}.png", (chr(0xe002+i),))
                  for i in range(1, COUNT + 1))
     others = [p for p in current if p.get("file") != "skywars2:font/seasonal_catalog.png"
@@ -199,6 +203,8 @@ def install(pack):
         old = json.loads(previous)
         assert "".join(additions.values()) == old["skywars2.name_frame.category"]
         additions.update({k:v for k,v in source.items() if k.startswith("skywars2.upgrader.success.")})
+        additions.update({k:v for k,v in source.items()
+                          if k.startswith(("skywars2.upgrader.type.", "skywars2.upgrader.frame_color."))})
         assert all(old.get(k, v) == v for k,v in additions.items())
         for key in ("skywars2.upgrader.success", "skywars2.upgrader.roulette_chance"):
             previous = previous.replace(json.dumps(key)+": "+json.dumps(old[key]),

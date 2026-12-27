@@ -27,6 +27,7 @@ public final class SantofactIcons {
     public static ItemStack collection(ServerPlayer player,boolean available) {
         var stack=new ItemStack(available?Items.AMETHYST_SHARD:Items.REPEATING_COMMAND_BLOCK);
         if(available) {
+            stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:santofact_cube"));
             stack.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.collection")
                     .withStyle(style->style.withColor(ChatFormatting.WHITE).withItalic(false)));
             stack.set(DataComponents.LORE,new ItemLore(List.of(Component.translatable("skywars2.santofact.collection_description")

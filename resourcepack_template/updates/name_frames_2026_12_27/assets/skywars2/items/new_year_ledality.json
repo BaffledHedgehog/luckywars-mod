@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "skywars2:item/new_year_ledality"
+    "model": "lbc:item/ice_crystal_small"
   }
 }

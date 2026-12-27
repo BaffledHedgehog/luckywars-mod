@@ -65,7 +65,20 @@ public final class NewYearFrameChecks {
         var game=f.game;var p=game.players().get(f.owner.getUUID());p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
         require(NewYearDrops.fixedOutputs().size()==39&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"Q500 legendary weight is inverse quality");
-        require(SeasonalLoot.total()==18423&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"fourfold probability against the original seasonal denominator");
+        require(SeasonalLoot.total()==18423&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
+        require(me.skywars2.game.gui.NewYearRewardIcons.model(NewYearDrops.REQUEST).equals("lbc:lucky_block"),
+                "seasonal drop requests use the same lucky block model as Halloween");
+        var rolls=new java.util.Random(20261227);
+        int frameCount=0,artifactCount=0;
+        for(int i=0;i<20000;i++){
+            String kind=SeasonalLoot.drawKind(rolls);
+            if(NewYearDrops.frameId(kind)>0)frameCount++;
+            if(NewYearDrops.ARTIFACT.equals(kind))artifactCount++;
+        }
+        double oldFrames=(1-4000.0/18423)*17310/17423;
+        require(Math.abs(frameCount/20000.0-oldFrames/2)<.01,"Santa halves the combined chance of all frames");
+        require(Math.abs(artifactCount/(20000.0-frameCount)-(4000.0/18423)/(1-oldFrames))<.005,
+                "artifacts retain their share of non-frame seasonal rewards");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_STON))==20
                 &&SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_ANVIL))==50,"legendary and epic sound tickets");
         for(int id=1;id<=34;id++){
@@ -86,7 +99,8 @@ public final class NewYearFrameChecks {
         capture.setAccessible(true);var build=(me.skywars2.game.gui.builds.GameBuilds.Build)capture.invoke(game.menus().builds(),f.owner,"frame");
         require(build.nameFrame()==34,"build capture includes selected frame");p.savedBuilds=JSON.toJson(new Object[]{build});
         game.players().saveAtomic();require(PlayerStore.load().get(f.owner.getUUID()).nameFrame==34,"frame selection survives canonical profile reload");
-        var upgrade=game.menus().newDrop();f.owner.closeContainer();upgrade.open(f.owner);click(f,"page",1);click(f,"pick",15);click(f,"target",0);
+        var upgrade=game.menus().newDrop();f.owner.closeContainer();upgrade.open(f.owner);click(f,"page",1);
+        click(f,"pick",33-me.skywars2.game.gui.NewDropCanvas.PAGE_SIZE);click(f,"target",0);
         String inventory=p.newYearDrops,savedBuild=p.savedBuilds;
         var temporary=java.nio.file.Path.of("config/luckywars/players.json.tmp");java.nio.file.Files.createDirectory(temporary);
         try{click(f,"roll",0);require(p.nameFrame==34&&p.newYearDrops.equals(inventory)&&p.savedBuilds.equals(savedBuild)&&p.newYearUpgradePending.isEmpty(),"failed frame debit restores selection/inventory/build atomically");}
@@ -153,7 +167,7 @@ public final class NewYearFrameChecks {
             for(var token:pending.strip()){total++;if(token.seasonal()!=null){seasonal++;if(token.seasonal().kind().equals(NewYearDrops.ARTIFACT))artifacts++;}}
             game.cases().onLeave(f.owner);p.casePending="";
         }
-        require(seasonal>total*.68&&seasonal<total*.9&&artifacts>total*.08&&artifacts<total*.28,"native strip uses80percent seasonal catalog without artifact saturation");
+        require(seasonal>total*.68&&seasonal<total*.9&&artifacts>total*.36&&artifacts<total*.60,"native strip uses 80 percent seasonal rewards and about 48 percent artifacts");
         game.config().eventNewYear=false;p.keys[4]=1;require(game.cases().open(f.owner,4),"off-event Pandora opens");
         require(JSON.fromJson(p.casePending,LbcCases.Pending.class).strip().stream().noneMatch(t->t.seasonal()!=null),"no new frame/effect/artifact in off-event Pandora");
         game.cases().onLeave(f.owner);p.casePending="";

@@ -81,15 +81,15 @@ final class NewDropGuiChecks {
         var p=f.game.players().get(f.owner.getUUID());var service=f.game.menus().newDrop();
         p.newYearDrops="[]";p.newYearUpgradePending="";
         var owned=new ArrayList<NewYearDrops.Drop>();
-        for(int i=0;i<73;i++) {
+        for(int i=0;i<4*NewDropCanvas.PAGE_SIZE+1;i++) {
             var drop=NewYearDrops.Drop.artifact(Santofact.generate(new Random(900+i),i==0?1000:1,
                     t->SantofactIcons.supported(f.owner,t)));
             owned.add(drop);NewYearDrops.grant(p,drop);
         }
         String before=p.newYearDrops;service.open(f.owner);var first=dialog(f);
         export(f,"idle");
-        require(count(first,"pick")==NewDropCanvas.PAGE_SIZE&&count(first,"target")==0&&count(first,"roll")==0,
-                "bounded18-icon left inventory and disabled targets before selection");
+        require(count(first,"pick")==24&&count(first,"target")==9&&count(first,"roll")==0,
+                "four rows of six inputs and three rows of selectable results before selection");
         require(wheel(first).sector()==0&&borders(first)==0,"neutral center wheel and no selected item initially");
         require(count(first,"inputs")==0&&count(first,"targets")==0,"no separate selection pages");
         var firstIcon=contents(first).filter(c->c.getStyle().getClickEvent() instanceof ClickEvent.Custom click
@@ -109,7 +109,16 @@ final class NewDropGuiChecks {
                     &&missing.getString().contains(text.getArgs()[1].toString()),
                     "a client without the new pack translation still sees its effect value");
         }
-        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==5,"Q1000 enables four artifact modes and request, but hides lower-Q500 gift");
+        click(f,"offers",1);click(f,"offers",2);click(f,"offers",3);click(f,"offers",4);
+        click(f,"target",42);
+        require(borders(dialog(f))==1&&count(dialog(f),"roll")==0,"sound target selectable first without committing");
+        click(f,"pick",23);
+        require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,"last fourth-row input matches sound chosen first");
+        require(dialog(f).common().body().size()==2&&contents(dialog(f)).anyMatch(c->c.getContents() instanceof
+                net.minecraft.network.chat.contents.TranslatableContents tr&&tr.getKey().equals("skywars2.upgrader.roulette_chance")),
+                "ready pair replaces instructions with chance");
+        export(f,"sound-ready");
+        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==5&&count(dialog(f),"roll")==0,"Q1000 clears incompatible Q200 sound and hides lower-quality rewards");
         export(f,"selected");
         click(f,"target",3);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,
                 "one selected target at quality cap even when all modes produce1000");
@@ -119,7 +128,12 @@ final class NewDropGuiChecks {
                 "inventory window scroll keeps source and selected upgrade on same canvas");
         click(f,"page",2);click(f,"page",3);click(f,"page",4);require(count(dialog(f),"pick")==1,"last inventory window draws no empty item buttons");
         export(f,"last");
-        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"roll")==0,"new input clears only target selection");
+        click(f,"pick",0);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,"new input retains compatible target");
+        click(f,"pick",0);click(f,"target",0);
+        require(borders(dialog(f))==1&&count(dialog(f),"roll")==0,"multiplier selectable before input");
+        click(f,"pick",0);
+        require(borders(dialog(f))==2&&count(dialog(f),"roll")==1&&wheel(dialog(f)).sector()>0,
+                "multiplier selected first resolves after input selection");
         click(f,"page",3);click(f,"page",2);click(f,"page",1);click(f,"page",0);require(count(dialog(f),"pick")==NewDropCanvas.PAGE_SIZE,"arbitrary collection remains reachable backwards");
         require(p.newYearDrops.equals(before)&&p.newYearUpgradePending.isEmpty(),"selection and navigation never consume or roll inventory");
         service.left(f.owner);p.newYearDrops="[]";

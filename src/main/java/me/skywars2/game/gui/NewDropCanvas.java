@@ -19,7 +19,7 @@ public final class NewDropCanvas {
     private static final int REWARD_FRAMES=24;
     private static final FontDescription.Resource LABELS=new FontDescription.Resource(Identifier.parse("skywars2:new_drop_labels"));
     public static final Identifier SEASONAL_FONT=Identifier.parse("skywars2:seasonal_catalog");
-    public static final int COLUMNS=6, ROWS=4, PAGE_SIZE=18, WIDTH=404;
+    public static final int COLUMNS=6, ROWS=4, PAGE_SIZE=COLUMNS*ROWS, WIDTH=404;
     public static final int OFFER_COLUMNS=3, OFFER_COUNT=OFFER_COLUMNS*(ROWS-1), OFFER_WIDTH=50;
     private static final List<String> FORMS=List.of("rhombus","cube","sphere","rod");
     // Padding comes from the pack, measured from each actual item texture.
@@ -54,7 +54,10 @@ public final class NewDropCanvas {
     }
     public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id,boolean highlight) {
         var stack=NewYearRewardIcons.drop(player,drop);
-        var hint=stack.getHoverName().copy().withStyle(style->style.withItalic(false));
+        var title=stack.getHoverName();
+        var hint=NewYearDrops.ARTIFACT.equals(drop.kind())?title.copy():
+                NewYearRewardIcons.upgraderName(drop.kind()).withStyle(title.getStyle());
+        hint.withStyle(style->style.withItalic(false));
         for(var line:stack.get(DataComponents.LORE).lines())hint.append("\n").append(line);
         // The transparent reward center leaves the ordinary green selection visible.
         // Draw the reward's outer gold edge last, over the complete existing cell.
