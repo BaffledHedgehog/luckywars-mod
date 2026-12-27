@@ -1,4 +1,4 @@
-"""Split the original name frames once and recompute font metrics after PNG edits.
+"""Prepare flat name-frame PNGs and recompute font metrics after edits.
 
 Run with --pack PATH on the edited pack, then reload resources. With no arguments
 the target is the source overlay. Existing individual PNGs always take precedence.
@@ -17,6 +17,12 @@ WIDTHS = Path("assets/skywars2/shaders/include/frame_widths.glsl")
 TEXTURES = Path("assets/skywars2/textures/font")
 PARTS = ("start", "middle", "end")
 COUNT = 34
+
+
+def part_name(number, part):
+    rarity = ("common" if number <= 16 else "rare" if number <= 26
+              else "epic" if number <= 31 else "legendary")
+    return f"name_frames/{number:02}_{rarity}_{part}.png"
 
 
 def write_changed(path, data):
@@ -61,18 +67,41 @@ def sync(pack):
     document = json.loads(raw)
     providers = document["providers"]
     sheets = [TEXTURES / f"name_frame_part_{i}.png" for i in range(3)]
-    old_files = {f"skywars2:font/{sheet.name}" for sheet in sheets}
+    # Check every pair before writing anything. A partially migrated pack may
+    # contain independently edited copies of the same piece under both names.
+    legacy = {}
+    owned = set()
+    for part, stem in enumerate(PARTS):
+        codes = "".join(chr(0xe000 + part * 0x100 + i) for i in range(COUNT))
+        owned.add((f"skywars2:font/{sheets[part].name}", codes))
+        for number, code in enumerate(codes, 1):
+            name = part_name(number, stem)
+            old_name = f"name_frames/{number:02}/{stem}.png"
+            target = pack / TEXTURES / name
+            previous = pack / TEXTURES / old_name
+            owned.add(("skywars2:font/" + name, code))
+            owned.add(("skywars2:font/" + old_name, code))
+            if previous.is_file():
+                legacy[name] = previous.read_bytes()
+                if target.exists() and target.read_bytes() != legacy[name]:
+                    raise ValueError(f"Different frame copies: {previous} and {target}. Resolve before syncing.")
+
     frames, spaces, middle_widths = [], {}, []
     for part, sheet in enumerate(sheets):
         source = pack / sheet if (pack / sheet).exists() else SOURCE / sheet
-        tiles = split_sheet(source)
-        for i, tile in enumerate(tiles):
-            name = f"name_frames/{i + 1:02}/{PARTS[part]}.png"
+        tiles = None
+        for i in range(COUNT):
+            name = part_name(i + 1, PARTS[part])
             target = pack / TEXTURES / name
             if not target.exists():
+                if name not in legacy and tiles is None:
+                    tiles = split_sheet(source)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open("xb") as stream:
-                    tile.save(stream, format="PNG")
+                    if name in legacy:
+                        stream.write(legacy[name])
+                    else:
+                        tiles[i].save(stream, format="PNG")
             with Image.open(target) as image:
                 w, h = image.size
                 bounds = image.convert("RGBA").getchannel("A").getbbox()
@@ -92,9 +121,13 @@ def sync(pack):
                                ascent=min(h, 14 + (h - 20) // 2),
                                chars=[chr(0xe000 + part * 0x100 + i)]))
 
-    owned = old_files | {frame["file"] for frame in frames}
-    keep = [pr for pr in providers if pr.get("file") not in owned]
-    insert = next((i for i, pr in enumerate(providers) if pr.get("file") in owned), 0)
+    def managed(pr):
+        chars = pr.get("chars", [])
+        return (pr.get("type") in ("bitmap", "minecraft:bitmap") and len(chars) == 1
+                and (pr.get("file"), chars[0]) in owned)
+
+    keep = [pr for pr in providers if not managed(pr)]
+    insert = next((i for i, pr in enumerate(providers) if managed(pr)), 0)
     keep[insert:insert] = frames
     spacing = next((pr for pr in keep if pr.get("type") in ("space", "minecraft:space")
                     and ("\uf000" in pr.get("advances", {}) or "\ue300" in pr.get("advances", {}))), None)
