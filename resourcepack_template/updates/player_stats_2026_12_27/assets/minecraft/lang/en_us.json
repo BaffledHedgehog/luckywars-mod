@@ -1,0 +1,16 @@
+{
+  "skywars2.gui.stats.keys.classic": "Standard Key: %s",
+  "skywars2.gui.stats.keys.kits": "Kit Key: %s",
+  "skywars2.gui.stats.keys.skills": "Skill Key: %s",
+  "skywars2.gui.stats.keys.cosmetics": "Cosmetic Key: %s",
+  "skywars2.gui.stats.keys.north.1": "N",
+  "skywars2.gui.stats.keys.north.2": "o",
+  "skywars2.gui.stats.keys.north.3": "r",
+  "skywars2.gui.stats.keys.north.4": "t",
+  "skywars2.gui.stats.keys.north.5": "h",
+  "skywars2.gui.stats.keys.north.6": "e",
+  "skywars2.gui.stats.keys.north.7": "rn ",
+  "skywars2.gui.stats.keys.north.8": "K",
+  "skywars2.gui.stats.keys.north.9": "e",
+  "skywars2.gui.stats.keys.north.10": "y"
+}

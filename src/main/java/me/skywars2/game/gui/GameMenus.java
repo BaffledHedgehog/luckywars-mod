@@ -14,6 +14,7 @@ import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.elements.GuiElement;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -416,6 +417,18 @@ public final class GameMenus {
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
     }
 
+    // The event only changes the presentation of the fifth key balance.
+    private enum SeasonalKey {
+        PANDORA("unknown_key"), HALLOWEEN("halloween_key"), NORTH("north");
+        final String model;
+        SeasonalKey(String model) { this.model = model; }
+    }
+
+    private SeasonalKey seasonalKey() {
+        return config.eventNewYear ? SeasonalKey.NORTH
+                : config.eventHalloween ? SeasonalKey.HALLOWEEN : SeasonalKey.PANDORA;
+    }
+
     private void renderKeyShop(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
         for (int slot = 0; slot < 15; slot++) {
             int purchase = slot;
@@ -425,8 +438,7 @@ public final class GameMenus {
                 case 1 -> "kits";
                 case 2 -> "skills";
                 case 3 -> "cosmetics";
-                default -> config.eventNewYear ? "north"
-                        : config.eventHalloween ? "halloween_key" : "unknown_key";
+                default -> seasonalKey().model;
             };
             stack.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.parse(
                     "lbc:" + keyModel + "_x" + new int[] {1,5,10}[slot%3]));
@@ -461,25 +473,50 @@ public final class GameMenus {
 
     private void renderStats(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
         original(gui, player, 8, OriginalGuiDesign.button(player, "swrg", 0, 8, p, config), null, List.of(), null);
-        statsCard(gui, 10, net.minecraft.world.item.Items.IRON_SWORD,
+        statsCard(gui, 10, Items.IRON_SWORD, null,
                 t("stats.wins_kills", p.wins, p.kills));
-        statsCard(gui, 11, net.minecraft.world.item.Items.SKELETON_SKULL, t("stats.deaths", p.deaths));
-        statsCard(gui, 13, net.minecraft.world.item.Items.GOLD_NUGGET,
+        statsCard(gui, 11, Items.SKELETON_SKULL, null, t("stats.deaths", p.deaths));
+        statsCard(gui, 13, Items.GOLD_NUGGET, "lbc:coin_a",
                 Component.translatable("swrg.gui.coins"), Component.literal(Integer.toString(p.coins)));
-        statsCard(gui, 14, net.minecraft.world.item.Items.IRON_NUGGET,
+        statsCard(gui, 14, Items.IRON_NUGGET, "lbc:memcoin",
                 Component.translatable("swrg.gui.memcoins"), Component.literal(Integer.toString(p.memcoins)));
-        statsCard(gui, 16, net.minecraft.world.item.Items.TRIPWIRE_HOOK,
+        statsCard(gui, 16, Items.TRIPWIRE_HOOK, "lbc:classic_x1",
                 Component.translatable("swrg.gui.keys"),
-                t("stats.keys.list", p.keys[0], p.keys[1], p.keys[2], p.keys[3], p.keys[4]));
+                Component.translatable("skywars2.gui.stats.keys.classic", p.keys[0]).withColor(0xffffff),
+                Component.translatable("skywars2.gui.stats.keys.kits", p.keys[1]).withColor(0x80ff40),
+                Component.translatable("skywars2.gui.stats.keys.skills", p.keys[2]).withColor(0x55ccff),
+                Component.translatable("skywars2.gui.stats.keys.cosmetics", p.keys[3]).withColor(0xff85c4),
+                seasonalKeyLine(p.keys[4]));
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.HUB));
     }
 
-    private static void statsCard(Menu gui, int slot, net.minecraft.world.item.Item item,
+    private Component seasonalKeyLine(int count) {
+        return switch (seasonalKey()) {
+            case PANDORA -> Component.translatable("key_unknown").append(": " + count).withColor(0xbb66ff);
+            case HALLOWEEN -> Component.translatable("key_halloween").append(": " + count).withColor(0xff902b);
+            case NORTH -> Component.empty().withColor(0xffffff)
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.1"))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.2").withColor(0xeffaff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.3").withColor(0xdff5ff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.4").withColor(0xcff1ff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.5").withColor(0xbfecff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.6").withColor(0xafe7ff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.7").withColor(0x9fe2ff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.8").withColor(0x8fddff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.9").withColor(0x7fd8ff))
+                    .append(Component.translatable("skywars2.gui.stats.keys.north.10").withColor(0x6fd3ff))
+                    .append(Component.literal(": " + count).withColor(0x55ccff));
+        };
+    }
+
+    private static void statsCard(Menu gui, int slot, net.minecraft.world.item.Item item, String model,
             Component name, Component... lore) {
         var builder = new GuiElementBuilder(item).setComponent(DataComponents.CUSTOM_NAME,
                 name.copy().withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false)));
+        if (model != null) builder.setComponent(DataComponents.ITEM_MODEL, Identifier.parse(model));
         builder.setLoreRaw(java.util.Arrays.stream(lore)
-                .map(line -> line.copy().withStyle(style -> style.withColor(ChatFormatting.AQUA).withItalic(false)))
+                .map(line -> line.copy().withStyle(style -> (style.getColor() == null
+                        ? style.withColor(ChatFormatting.AQUA) : style).withItalic(false)))
                 .map(Component.class::cast).toList());
         gui.setSlot(slot, builder.build());
     }

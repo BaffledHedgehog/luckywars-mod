@@ -314,6 +314,11 @@ public final class GameChecks {
                                 case "snapshot" -> {
                                         snapshot(game);
                                 }
+                                case "stats-menu" -> {
+                                        var player = game.server().getPlayerList().getPlayers().getFirst();
+                                        checkKeyStatistics(game, player, game.players().get(player.getUUID()));
+                                        player.closeContainer();
+                                }
                                 case "menus" -> checkMenus(game);
                                 case "admin-controls" -> checkAdminControls(game);
                                 case "locked-perks" -> checkLockedPerks(game);
@@ -30703,6 +30708,63 @@ public final class GameChecks {
                 }
         }
 
+        private static void checkKeyStatistics(GameController game, ServerPlayer player, PlayerStore.Profile profile) {
+                var cfg = game.config();
+                boolean newYear = cfg.eventNewYear, halloween = cfg.eventHalloween;
+                int[] before = profile.keys.clone();
+                int[] balances = {0, 7, 23, 105, 4321};
+                try {
+                        System.arraycopy(balances, 0, profile.keys, 0, balances.length);
+                        for (int events = 0; events < 4; events++) {
+                                cfg.eventHalloween = (events & 1) != 0;
+                                cfg.eventNewYear = (events & 2) != 0;
+                                game.menus().open(player, GameMenus.Page.STATS);
+                                var stats = currentGui(player);
+                                int[] slots = {13, 14, 16};
+                                String[] models = {"lbc:coin_a", "lbc:memcoin", "lbc:classic_x1"};
+                                for (int i = 0; i < slots.length; i++) {
+                                        var item = stats.getGuiElement(slots[i]).getItemStack();
+                                        require(net.minecraft.resources.Identifier.parse(models[i]).equals(
+                                                        item.get(DataComponents.ITEM_MODEL)), "Statistics model " + models[i]);
+                                }
+                                var lore = stats.getGuiElement(16).getItemStack().get(DataComponents.LORE);
+                                require(lore != null && lore.lines().size() == 5, "Exactly five key balances");
+                                String[] names = {"skywars2.gui.stats.keys.classic", "skywars2.gui.stats.keys.kits",
+                                                "skywars2.gui.stats.keys.skills", "skywars2.gui.stats.keys.cosmetics"};
+                                int[] colors = {0xffffff, 0x80ff40, 0x55ccff, 0xff85c4};
+                                for (int i = 0; i < 5; i++) {
+                                        var row = lore.lines().get(i);
+                                        checkClientTranslation(row);
+                                        require(!row.getStyle().isItalic(), "Non-italic key row " + i);
+                                        if (i < 4) {
+                                                require(row.getContents() instanceof TranslatableContents text
+                                                                && text.getKey().equals(names[i])
+                                                                && text.getArgs()[0].toString().equals(Integer.toString(balances[i]))
+                                                                && row.getStyle().getColor().getValue() == colors[i], "Key row " + i);
+                                        }
+                                }
+                                var last = lore.lines().get(4);
+                                require(last.getString().endsWith(": 4321") && java.util.Arrays.equals(profile.keys, balances),
+                                                "Season changes retain a single fifth balance");
+                                if (cfg.eventNewYear) {
+                                        var parts = last.getSiblings();
+                                        require(parts.size() == 11 && last.getStyle().getColor().getValue() == 0xffffff
+                                                        && parts.getLast().getStyle().getColor().getValue() == 0x55ccff,
+                                                        "Northern key gradient from white to sky blue");
+                                } else {
+                                        require(last.getContents() instanceof TranslatableContents text
+                                                        && text.getKey().equals(cfg.eventHalloween ? "key_halloween" : "key_unknown")
+                                                        && last.getStyle().getColor().getValue() == (cfg.eventHalloween ? 0xff902b : 0xbb66ff),
+                                                        "Seasonal key matches the shop");
+                                }
+                        }
+                } finally {
+                        cfg.eventNewYear = newYear;
+                        cfg.eventHalloween = halloween;
+                        System.arraycopy(before, 0, profile.keys, 0, before.length);
+                }
+        }
+
         private static void checkDynamicDesign(GameController game, ServerPlayer player, PlayerStore.Profile profile) {
                 int kit = profile.kit, skill = profile.skill;
                 int games = profile.games, wins = profile.wins, kills = profile.kills, deaths = profile.deaths;
@@ -30769,15 +30831,8 @@ public final class GameChecks {
                                                         "Statistics reads current wallet balance "
                                                                         + walletSlots[index]);
                                 }
-                                var keys = stats.getGuiElement(16).getItemStack().get(DataComponents.LORE);
-                                require(keys != null && keys.lines().getFirst().equals(Component
-                                                .translatable("skywars2.gui.stats.keys.list",
-                                                                profile.keys[0], profile.keys[1], profile.keys[2],
-                                                                profile.keys[3], profile.keys[4])
-                                                .withStyle(style -> style.withColor(net.minecraft.ChatFormatting.AQUA)
-                                                                .withItalic(false))),
-                                                "Statistics includes all five key balances");
                         }
+                        checkKeyStatistics(game, player, profile);
                 } finally {
                         profile.kit = kit;
                         profile.skill = skill;

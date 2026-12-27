@@ -1,0 +1,16 @@
+{
+  "skywars2.gui.stats.keys.classic": "\u041e\u0431\u044b\u0447\u043d\u044b\u0439 \u043a\u043b\u044e\u0447: %s",
+  "skywars2.gui.stats.keys.kits": "\u041a\u043b\u044e\u0447 \u043d\u0430\u0431\u043e\u0440\u043e\u0432: %s",
+  "skywars2.gui.stats.keys.skills": "\u041a\u043b\u044e\u0447 \u043d\u0430\u0432\u044b\u043a\u043e\u0432: %s",
+  "skywars2.gui.stats.keys.cosmetics": "\u041a\u043b\u044e\u0447 \u043a\u043e\u0441\u043c\u0435\u0442\u0438\u043a\u0438: %s",
+  "skywars2.gui.stats.keys.north.1": "\u041a",
+  "skywars2.gui.stats.keys.north.2": "\u043b",
+  "skywars2.gui.stats.keys.north.3": "\u044e",
+  "skywars2.gui.stats.keys.north.4": "\u0447 ",
+  "skywars2.gui.stats.keys.north.5": "\u0421",
+  "skywars2.gui.stats.keys.north.6": "\u0435",
+  "skywars2.gui.stats.keys.north.7": "\u0432",
+  "skywars2.gui.stats.keys.north.8": "\u0435",
+  "skywars2.gui.stats.keys.north.9": "\u0440",
+  "skywars2.gui.stats.keys.north.10": "\u0430"
+}
