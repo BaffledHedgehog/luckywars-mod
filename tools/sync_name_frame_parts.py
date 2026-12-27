@@ -69,7 +69,7 @@ def split_sheet(sheet):
         return [image.crop((i * width, 0, (i + 1) * width, image.height)) for i in range(COUNT)]
 
 
-def metal_cap(original, right):
+def metal_cap(original, right, *, legacy=False):
     # The inventory atlas and the dialog font both read these pixels directly.
     # Preserve the nearly transparent advance marker as well as the silhouette.
     cap = original.copy()
@@ -81,10 +81,13 @@ def metal_cap(original, right):
     highlight = tuple(round(v * .24 + 255 * .76) for v in base)
     for y in range(4, 17):
         for x in range(cap.width):
-            if cap.getpixel((x, y))[3] != 255:
+            if original.getpixel((x, y))[3] != 255:
                 continue
             edge = 10 - x if right else x - 5
-            if edge == 0:
+            if not legacy and edge in (2, 3):
+                # The last two exposed pixels meet the middle on both rails.
+                tone = shadow if right else light
+            elif edge == 0:
                 tone = highlight if y in (5, 6, 13) else light if y < 9 else shadow
             elif edge == 3:
                 # This is the join with the stretched middle in a name tag.
@@ -93,8 +96,46 @@ def metal_cap(original, right):
                 tone = highlight if edge in (1, 2, 6, 7) else light
             else:
                 tone = highlight if edge in (5, 6) else light if edge in (4, 7) else shadow
-            cap.putpixel((x, y), (*tone, 255))
+            if not legacy and y == 4:
+                cap.putpixel((x, y), (0, 0, 0, 0))
+                cap.putpixel((x, 5), (*tone, 255))
+            else:
+                cap.putpixel((x, y), (*tone, 255))
     return cap
+
+
+def metal_middle(index, left, right):
+    """One stretched reflection per rail. The two outer quarters cover the cap overlaps."""
+    strip = Image.new("RGBA", (24, 20))
+    # Stagger the gleam, its width and the order of the facets for the 16 dyes.
+    center = 9 + (index * 3) % 4
+    shine = 2 + (index // 4) % 2
+    reverse = index >= 8
+    for y in (5, 16):
+        light, dark = left.getpixel((8, y)), right.getpixel((7, y))
+        glint = left.getpixel((6, 5))
+        mid = tuple((a + b) // 2 for a, b in zip(light, dark))
+        # A slight slant gives the lower reflection a different profile.
+        offset = 1 if y == 16 else 0
+        for x in range(strip.width):
+            u = 23 - x if reverse else x
+            d = u - center - offset
+            if x < 7:
+                tone = light
+            elif x >= 17:
+                tone = dark
+            elif d < -1:
+                tone = mid
+            elif d < 0:
+                tone = light
+            elif d < shine:
+                tone = glint
+            elif d < shine + 2:
+                tone = dark
+            else:
+                tone = mid
+            strip.putpixel((x, y), tone)
+    return strip
 
 
 def png_bytes(image):
@@ -156,9 +197,10 @@ def sync(pack):
     cap_widths = {"start": [], "end": []}
     finishes = [0] * 16
     animated = [0] * 3
+    stock_parts = [split_sheet(SOURCE / sheet) for sheet in sheets]
     for part, sheet in enumerate(sheets):
         source = pack / sheet if (pack / sheet).exists() else SOURCE / sheet
-        originals = split_sheet(SOURCE / sheet)
+        originals = stock_parts[part]
         tiles = None
         for i in range(COUNT):
             name = part_name(i + 1, PARTS[part])
@@ -173,12 +215,15 @@ def sync(pack):
                     else:
                         tiles[i].save(stream, format="PNG")
             if i < 16:
-                stock = originals[i]
-                if part != 1:
-                    metal = metal_cap(stock, part == 2)
-                    if name not in legacy and target.read_bytes() == png_bytes(stock):
-                        write_changed(target, png_bytes(metal))
-                    stock = metal
+                previous = [png_bytes(originals[i])]
+                if part == 1:
+                    stock = metal_middle(i, metal_cap(stock_parts[0][i], False),
+                                         metal_cap(stock_parts[2][i], True))
+                else:
+                    previous.append(png_bytes(metal_cap(originals[i], part == 2, legacy=True)))
+                    stock = metal_cap(originals[i], part == 2)
+                if name not in legacy and target.read_bytes() in previous:
+                    write_changed(target, png_bytes(stock))
             elif i >= 31:
                 stock = legendary_sprite(i + 1, part)
                 if name not in legacy and target.read_bytes() == png_bytes(originals[i]):
@@ -187,7 +232,8 @@ def sync(pack):
                 w, h = image.size
                 bounds = image.convert("RGBA").getchannel("A").getbbox()
                 if i < 16:
-                    # Restrict cap clipping and the middle gradient to the stock art.
+                    # Only clip stock caps. Baked metallic strips use normal stretching,
+                    # never the old one-pixel gradient shader (bit 2).
                     if image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                         finishes[i] |= 1 << part
                 elif i >= 31 and image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
@@ -213,6 +259,13 @@ def sync(pack):
     # The prefix starts the middle at x=7 and the left cap at x=1. Reserve
     # one pixel of overlap per join and leave the authored ornaments intact.
     for i, width in enumerate(middle_widths):
+        if i < 16 and finishes[i] == 7:
+            # One pixel under each cap, without changing the nickname's advance.
+            spaces[chr(0xe800 + i)] = -2
+            spaces[chr(0xea00 + i)] = 2
+            spaces[chr(0xeb00 + i)] = 1
+            spaces[chr(0xe900 + i)] = -1
+            continue
         if width != 2:
             continue
         left_shift = spaces[chr(0xe800 + i)]
@@ -243,7 +296,7 @@ def sync(pack):
     write_changed(font, text.replace("\n", newline).encode("utf-8"))
     values = ", ".join(map(str, middle_widths))
     include = f"const int FrameWidths[{COUNT}] = int[{COUNT}]({values});\n"
-    include += "const int FrameFinishes[16] = int[16](" + ", ".join(map(str, finishes)) + ");\n"
+    include += "const int FrameFinishes[16] = int[16](" + ", ".join(str(bits & 5) for bits in finishes) + ");\n"
     include += "const int AnimatedParts[3] = int[3](" + ", ".join(map(str, animated)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
     if pack != OVERLAY.resolve():  # The source overlay already owns items.json.
