@@ -37,71 +37,37 @@ def radius_angle(x,y):
     return math.hypot(dx,dy),math.degrees(math.atan2(dx,-dy))%360
 
 
-# bly44 steel and cyan ramps shared by Magnum and the Techrunner katana.
-STEEL = tuple(bytes.fromhex(c+'ff') for c in (
-    '21162e','1e2947','283a58','375266','526e75','7a918d','a3b29f','d3d8be','eff1e2'))
-CYAN = tuple(bytes.fromhex(c+'ff') for c in (
-    '1d4257','334f88','386d9b','4394b0','5ec1c7','80dfcf','a5ebfc','eff1e2'))
+# Restrict the bly44 dithering to the transition on the outer rim.
+OUTLINE = rgba((33,22,46))
+DIAL = rgba((30,41,71))
+TRACK = rgba((55,82,102))
+RIM = rgba((67,148,176))
+CYAN = rgba((94,193,199))
+GLINT = rgba((165,235,252))
+ENERGY = rgba((255,216,64))
 
 
 def base(x,y):
-    r,a=radius_angle(x,y)
+    r,_=radius_angle(x,y)
     if r>30:return bytes(4)
-    dx,dy=x-31.5,y-31.5
-    light=(-dx*.6-dy*.8)/r
-    checker=(x+y)&1
-    # Keep the track exactly congruent to arc(). Only the track's shaded
-    # side is stippled, leaving the edge of even a 1px win sector distinct.
-    if 19<=r<26:
-        if r>24.9:return STEEL[1 if light>.1 else 2]
-        if r<20.1:return STEEL[4 if light<-.35 else 3]
-        shade=light+(r-22.5)*.24
-        return STEEL[2 if shade>.58 else 2+checker if shade>-.2 else 3]
-
-    # Machined rim with eight countersunk fasteners and two light strips
-    # per segment. The upper-left edge catches the key light.
-    if r>=26:
-        if r<26.85:return STEEL[0]
-        seam=abs((a+22.5)%45-22.5)
-        if seam<3.6:
-            if seam<2 and 27.5<r<28.9:return STEEL[7 if light>.1 else 5]
-            return STEEL[1]
-        if 27.65<r<28.85 and 7<seam<20:
-            return CYAN[6 if light>.5 else 5 if light>-.45 else 3]
-        if r>=28.85:
-            if light>.92 and seam<13:return STEEL[8]
-            return STEEL[6 if light>.68 else 4 if light>0 else 2]
-        if r<27.65:return STEEL[2 if light>0 else 4]
-        return STEEL[3 if light>0 else 2]
-
-    # Inset dial, interrupted scale marks and stepped diagonal reflections.
-    if r>=17.9:return STEEL[0]
-    if r>=16.65:return STEEL[2 if light>0 else 4]
-    if r>=15.7:return STEEL[1]
-    tick=abs((a+15)%30-15)
-    if r>12.8 and tick<4:return CYAN[4 if r>14 else 3]
-    if r>14.45 and tick>12:return STEEL[4]
-    if r>7:
-        band=dx+dy*.65
-        if -13<band<-9 or -6<band<-3:return STEEL[2+checker]
-        if -9<=band<=-6:return STEEL[3]
-        if band>10 or r<8.5:return STEEL[1]
-        return STEEL[1+checker if band>6 else 2]
-
-    # Faceted cyan pivot. Leave the start of the pointer visible at r=5.
-    if r>6:return STEEL[0]
-    if r>4.7:return STEEL[6 if light>.45 else 4 if light>-.25 else 2]
-    if r>3.9:return STEEL[1]
-    if dx<0 and dy<0 and abs(dx+1.5)+abs(dy+1.5)<=1:return CYAN[7]
-    if abs(dx)+abs(dy)<2.5:return CYAN[5]
-    return CYAN[4 if dy<0 else 3 if dx<0 else 2]
+    if r>=28:
+        light=(31.5-x)*.6+(31.5-y)*.8
+        if light>26:return GLINT
+        if light>6 or (light>-1 and (x+y)&1):return CYAN
+        return RIM
+    if r>=26:return OUTLINE
+    if r>=19:return TRACK
+    if r>=17:return OUTLINE
+    if r>5:return DIAL
+    if r>3:return RIM
+    return GLINT if x+y<62 else CYAN
 
 
 def arc(degrees,x,y):
     r,a=radius_angle(x,y)
     # Preserve one covered raster column even for a sub-pixel gold sector.
     covered=a<degrees or degrees>0 and x==32 and y<32
-    return rgba((255,204,64) if y<32 else (211,145,35)) if 19<=r<26 and covered else bytes(4)
+    return ENERGY if 19<=r<26 and covered else bytes(4)
 
 
 def pointer(degrees,x,y):
