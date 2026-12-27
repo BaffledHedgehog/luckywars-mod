@@ -197,7 +197,7 @@ public final class SantofactChecks {
             require(image.equals(p.casePending),"accepted Santa strip rehydrates without reroll");
             p.casePending="";cases.onLeave(f.owner);
         }
-        require(artifacts>0&&artifacts<total*.15,"artifact family has one common ticket within the80percent seasonal catalog");
+        require(artifacts>total*.07&&artifacts<total*.29,"artifact family appears in about 17.44 percent of Santa slots");
         require(chosen!=null,"Santa contains artifact rewards");
         var payout=new LbcCases.Payout("new_year_drop:"+JSON.toJson(chosen.seasonal()),0,0,"skywars2.santofact.received",true);
         p.casePending=JSON.toJson(new LbcCases.Pending(2,4,java.util.Collections.nCopies(27,chosen),24,0,payout,false));
@@ -340,17 +340,18 @@ public final class SantofactChecks {
         var input=baseline();var output=NewYearDrops.Drop.artifact(Santofact.generate(new Random(197),2,t->SantofactIcons.supported(f.owner,t)));
         p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,UUID.randomUUID().toString(),input.id(),1,2,output,99));
         service.joined(f.owner);service.open(f.owner);service.tick();
-        var first=nativeDialog(f);require(goldFrames(first).equals(List.of(0xE000)),"success automatically opens output page with one golden reward border");
+        var first=nativeDialog(f);require(goldFrames(first).equals(java.util.stream.IntStream.range(0xE000,0xE018).boxed().toList()),"success automatically opens output page with one golden reward border");
         var pick=action(first,"pick",3);var source=p.newYearDrops;
-        var actions=NewDropGuiChecks.actions(first).toList();service.tick();service.tick();
-        require(!goldFrames(nativeDialog(f)).equals(goldFrames(first))&&NewDropGuiChecks.actions(nativeDialog(f)).toList().equals(actions),
-                "gold glint advances while preserving clickable capabilities");
+        NewDropGuiChecks.export(f,"reward");
+        int idlePackets=f.client.packets().size();
+        for(int i=0;i<100;i++)service.tick();
+        require(f.client.packets().size()==idlePackets,"visible gold animation never reopens the idle dialog or resets scrolling");
         click(f,pick);require(NewDropGuiChecks.actions(nativeDialog(f)).anyMatch(id->id.getPath().endsWith("/target/0"))
-                &&goldFrames(nativeDialog(f)).size()==1,"pre-animation click still selects the new artifact with gold mark intact");
+                &&goldFrames(nativeDialog(f)).size()==24,"pre-animation click still selects the new artifact with gold mark intact");
         click(f,action(nativeDialog(f),"page",0));require(goldFrames(nativeDialog(f)).isEmpty(),"mark follows identity and never jumps to same slot on another page");
         int packets=f.client.packets().size();for(int i=0;i<4;i++)service.tick();
         require(f.client.packets().size()==packets,"offscreen reward does not stream redundant dialog updates");
-        click(f,action(nativeDialog(f),"page",1));require(goldFrames(nativeDialog(f)).size()==1,"paging back restores only the correct identity's golden mark");
+        click(f,action(nativeDialog(f),"page",1));require(goldFrames(nativeDialog(f)).size()==24,"paging back restores only the correct identity's golden mark");
         require(p.newYearDrops.equals(source),"reward animation never mutates inventory");
         click(f,action(nativeDialog(f),"target",0));long stoppedLoss=stops(f.client,"loss"),stoppedWin=stops(f.client,"win");
         click(f,action(nativeDialog(f),"roll",0));

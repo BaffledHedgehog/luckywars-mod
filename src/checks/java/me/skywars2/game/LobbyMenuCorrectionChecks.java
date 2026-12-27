@@ -68,8 +68,7 @@ public final class LobbyMenuCorrectionChecks {
             ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.encode(buffer,packet);
             var result=ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
             require(((SimpleDialog)result).mainActions().stream().allMatch(b->!b.button().label().getString().isBlank()),"no blank buttons in any native dialog");
-            require(result.common().body().stream().filter(ItemBody.class::isInstance).map(ItemBody.class::cast)
-                    .allMatch(b->me.skywars2.game.gui.NewDropRoulette.MODEL.equals(b.item().get(DataComponents.ITEM_MODEL))),"only roulette canvas, no unwanted header item in selection dialogs");
+            require(result.common().body().stream().noneMatch(ItemBody.class::isInstance),"no leftover item model or header above the glyph canvas");
             require(result.common().body().stream().filter(PlainMessage.class::isInstance).map(PlainMessage.class::cast)
                     .noneMatch(b->b.contents().getContents() instanceof TranslatableContents text&&text.getKey().equals("skywars2.upgrader.hidden_stats")),"removed unwanted hidden-stats/shape paragraph");
             return result;
@@ -213,10 +212,10 @@ public final class LobbyMenuCorrectionChecks {
         require(ownedLore==null||ownedLore.lines().isEmpty(),"empty hint removed when an owned input exists");
         click(f,5,ClickType.MOUSE_LEFT);var main=dialog(f);
         require(main instanceof net.minecraft.server.dialog.NoticeDialog,"single icon canvas has pinned Close footer");
-        var help=(PlainMessage)main.common().body().getFirst();
+        var help=(PlainMessage)main.common().body().get(1);
         require(help.contents().getStyle().getColor().equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.AQUA))&&!help.contents().getStyle().isItalic(),"requested help paragraph aqua and non-italic");
         dialogClick(f,"pick",0);
-        require(((SimpleDialog)dialog(f)).mainActions().size()==1&&NewDropGuiChecks.actions(dialog(f)).filter(id->id.getPath().contains("/target/")).count()==6,"four artifact modes, gift and request icons and only Close footer before choosing mode");
+        require(((SimpleDialog)dialog(f)).mainActions().size()==1&&NewDropGuiChecks.actions(dialog(f)).filter(id->id.getPath().contains("/target/")).count()==9,"full 3x3 grid and only Close footer before choosing mode");
         dialogClick(f,"target",0);require(((SimpleDialog)dialog(f)).mainActions().size()==2,"ready canvas has only Upgrade and Close footer");
         dialogClick(f,"close",0);
         for(int season=0;season<3;season++) {

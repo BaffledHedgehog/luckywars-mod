@@ -53,6 +53,8 @@ public final class NewYearFrameChecks {
             for(int code:literal.text().codePoints().toArray()){
                 if(code>=0xe000&&code<0xe022||code>=0xe200&&code<0xe222)value+=17;
                 else if(code>=0xe100&&code<0xe122)value+=2;
+                else if(code>=0xe300&&code<0xe322||code>=0xe500&&code<0xe522)value-=17;
+                else if(code>=0xe400&&code<0xe422)value-=2;
                 else if(code>=0xf000&&code<=0xf200)value+=code-0xf000;
                 else if(code>=0xf400&&code<=0xf600)value-=code-0xf400;
             }
@@ -61,14 +63,19 @@ public final class NewYearFrameChecks {
     }
     private static void catalogAndMenus(WoolBucketChecks.Fixture f)throws Exception{
         var game=f.game;var p=game.players().get(f.owner.getUUID());p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
-        require(NewYearDrops.fixedOutputs().size()==37&&SeasonalLoot.ARTIFACT_WEIGHT==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has exactly one common ticket");
-        require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.ARTIFACT_WEIGHT,"Q500 legendary weight is inverse quality");
+        require(NewYearDrops.fixedOutputs().size()==37&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
+        require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"Q500 legendary weight is inverse quality");
+        require(SeasonalLoot.total()==18353&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"fourfold probability against the original seasonal denominator");
         for(int id=1;id<=34;id++){
             String kind=NewYearDrops.frameKind(id);var entry=NewYearDrops.entry(kind);
             require(entry.quality()==(id<=16?10:id<=26?100:id<=31?200:500),"16common/10rare/5epic/3legendary qualities");
             NewYearDrops.grant(p,NewYearDrops.Drop.fixed(kind));
         }
-        game.menus().open(f.owner,GameMenus.Page.COSMETIC_FRAMES);
+        game.menus().open(f.owner,GameMenus.Page.COSMETICS);
+        var category=gui(f).getGuiElement(20).getItemStack().get(DataComponents.CUSTOM_NAME);
+        require(!category.getStyle().applyTo(net.minecraft.network.chat.Style.EMPTY.withItalic(true)).isItalic()&&category.getSiblings().stream()
+                .map(c->c.getStyle().getColor()).distinct().count()==13,"rainbow frame category explicitly opts out of item italics");
+        gui(f).click(20,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         require(gui(f).getGuiElement(17)!=null&&gui(f).getGuiElement(26)!=null,"first18 frames and next arrow");
         gui(f).click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         require(gui(f).getGuiElement(15)!=null&&gui(f).getGuiElement(16)==null&&gui(f).getGuiElement(26)==null,"last16 frames, no empty cells or next arrow");
@@ -86,7 +93,14 @@ public final class NewYearFrameChecks {
         var decorated=NameFrames.decorate(original,f.owner.getScoreboardName(),34);
         require(decorated.getString().startsWith("[prefix] ")&&decorated.getString().endsWith(" postfix"),"original prefix/postfix remain outside frame");
         for(int id=1;id<=34;id++)for(var name:List.of("i","WWWW","TestAlpha","a_b0123456789xyz"))for(boolean bold:List.of(false,true))
-            require(advance(NameFrames.prefix(id,name,bold))==9,"all native-width three-part frame prefixes consume only nine-pixel padding");
+        {
+            var prefix=NameFrames.prefix(id,name,bold);
+            require(advance(prefix)==9,"default cap metrics consume nine pixels before the nickname");
+            var center=NewDropGuiChecks.components(prefix).filter(c->c.getSiblings().isEmpty()
+                    &&c.getString().chars().anyMatch(x->x>=0xe100&&x<0xe122)).toList();
+            require(center.size()==1&&(center.getFirst().getStyle().getColor().getValue()&255)==NameFrames.width(name,bold)+4,
+                    "one stretched middle covers the full regular or bold nickname");
+        }
         int before=f.client.packets().size();game.items().cosmetics().refreshSuffixes(List.of(f.owner));
         require(SmokeVolumeChecks.flatten(f.client.packets()).stream()
                 .filter(ClientboundSetPlayerTeamPacket.class::isInstance).map(ClientboundSetPlayerTeamPacket.class::cast)
@@ -101,9 +115,13 @@ public final class NewYearFrameChecks {
         game.players().saveAtomic();require(PlayerStore.load().get(f.owner.getUUID()).killEffect==4,"new kill selection is not clamped away on save/reload");
         f.owner.closeContainer();var service=game.menus().newDrop();service.open(f.owner);click(f,"pick",0);
         var modes=new HashSet<Integer>();
-        for(int page=0;page<7;page++){
+        for(int page=0;page<5;page++){
+            if(page==0)NewDropGuiChecks.export(f,"grid");
+            int priorModes=modes.size();
             NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().contains("/target/")).forEach(a->modes.add(Integer.parseInt(a.getPath().substring(a.getPath().lastIndexOf('/')+1))));
-            if(page<6)click(f,"offers",page+1);
+            require(modes.size()-priorModes==(page==4?5:9),"three by three unique results and a partial last page");
+            if(page<4)click(f,"offers",page+1);
+            else require(NewDropGuiChecks.actions(dialog(f)).noneMatch(a->a.getPath().endsWith("/offers/5")),"no empty result page");
         }
         require(modes.contains(6)&&modes.contains(40)&&modes.size()==41,"all34 frames and Ledality reachable on same-screen result pages");
         service.left(f.owner);
@@ -114,7 +132,7 @@ public final class NewYearFrameChecks {
             for(var token:pending.strip()){total++;if(token.seasonal()!=null){seasonal++;if(token.seasonal().kind().equals(NewYearDrops.ARTIFACT))artifacts++;}}
             game.cases().onLeave(f.owner);p.casePending="";
         }
-        require(seasonal>total*.68&&seasonal<total*.9&&artifacts>0&&artifacts<total*.12,"native strip uses80percent seasonal catalog without artifact saturation");
+        require(seasonal>total*.68&&seasonal<total*.9&&artifacts>total*.08&&artifacts<total*.28,"native strip uses80percent seasonal catalog without artifact saturation");
         game.config().eventNewYear=false;p.keys[4]=1;require(game.cases().open(f.owner,4),"off-event Pandora opens");
         require(JSON.fromJson(p.casePending,LbcCases.Pending.class).strip().stream().noneMatch(t->t.seasonal()!=null),"no new frame/effect/artifact in off-event Pandora");
         game.cases().onLeave(f.owner);p.casePending="";
@@ -179,7 +197,7 @@ public final class NewYearFrameChecks {
     }
     public static void tick(GameController game){
         if(running==null)return;var scene=running;
-        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (34rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;41same-screen result modes;80percentseasonal gate and common artifact ticket; actual credited Ledality kill/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
+        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (34rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;41same-screen result modes;80percentseasonal gate and quadrupled artifact probability; actual credited Ledality kill/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
         catch(Throwable failure){running=null;try{scene.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}SkyWars2.LOGGER.error("[check] FAIL new-year-frames",failure);}
     }
 }

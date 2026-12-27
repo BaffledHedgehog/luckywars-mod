@@ -599,12 +599,31 @@ public final class GameMenus {
             });
     }
 
+    private static Component frameCategoryName() {
+        var title=Component.empty().withStyle(style->style.withItalic(false));
+        // Each translation uses the same palette, with empty trailing glyphs in English.
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.00","N").withColor(0xff5454));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.01","a").withColor(0xff844a));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.02","m").withColor(0xffad41));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.03","e").withColor(0xffda42));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.04"," ").withColor(0xe5f64b));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.05","F").withColor(0x92f759));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.06","r").withColor(0x49ec91));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.07","a").withColor(0x3ae6bc));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.08","m").withColor(0x44dfea));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.09","e").withColor(0x54b6ff));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.10","").withColor(0x8585ff));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.11","").withColor(0xbf70ff));
+        title.append(Component.translatableWithFallback("skywars2.name_frame.category.12","").withColor(0xf36ee4));
+        return title;
+    }
+
     private void renderCosmetics(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
         var pages=perkPages.computeIfAbsent(player.getUUID(),ignored->new java.util.EnumMap<>(Page.class));
         var frameCategory=NewYearRewardIcons.entry(me.skywars2.game.players.NewYearDrops.frameKind(32),500,1);
         frameCategory.remove(DataComponents.LORE);
         original(gui,player,20,frameCategory,
-                Component.translatable("skywars2.name_frame.category"),List.of(),()->{pages.put(Page.COSMETIC_FRAMES,0);open(player,Page.COSMETIC_FRAMES);});
+                frameCategoryName(),List.of(),()->{pages.put(Page.COSMETIC_FRAMES,0);open(player,Page.COSMETIC_FRAMES);});
         for (int slot : new int[] { 4, 10, 12, 14, 16 }) {
             Page target = switch (slot) {
                 case 4 -> Page.COSMETIC_KILLS;
@@ -634,7 +653,7 @@ public final class GameMenus {
             },p.nameFrame==id,0,()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));
         }
         originalTable(gui,player,18,"swrg:gui/back",null,List.of(),()->open(player,Page.COSMETICS));
-        original(gui,player,24,new ItemStack(Items.BARRIER),Component.translatable("skywars2.name_frame.remove"),List.of(),()->{
+        original(gui,player,24,new ItemStack(Items.BARRIER),Component.translatable("skywars2.name_frame.remove").withStyle(style->style.withItalic(false)),List.of(),()->{
             p.nameFrame=0;players.save();controller.items().cosmetics().refreshSuffixes(List.of(player));open(player,Page.COSMETIC_FRAMES);
         });
         if(page>0)originalTable(gui,player,25,"swrg:gui/back",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page-1);open(player,Page.COSMETIC_FRAMES);});

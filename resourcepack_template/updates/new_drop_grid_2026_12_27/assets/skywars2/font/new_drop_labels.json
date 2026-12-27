@@ -1,0 +1,95 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/new_drop/mode_0.png",
+      "height": 14,
+      "ascent": 12,
+      "chars": [
+        "\ue120"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/new_drop/mode_1.png",
+      "height": 14,
+      "ascent": 12,
+      "chars": [
+        "\ue121"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/new_drop/mode_2.png",
+      "height": 14,
+      "ascent": 12,
+      "chars": [
+        "\ue122"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/new_drop/mode_3.png",
+      "height": 14,
+      "ascent": 12,
+      "chars": [
+        "\ue123"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/seasonal_quality.png",
+      "height": 14,
+      "ascent": 12,
+      "chars": [
+        "\ue100\ue101\ue102\ue103\ue104"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\ue200": 6,
+        "\ue201": 5,
+        "\ue202": 5,
+        "\ue203": 5,
+        "\ue204": 4,
+        "\ue205": 4,
+        "\ue206": 4,
+        "\ue207": 4,
+        "\ue208": 4,
+        "\ue209": 4,
+        "\ue20a": 4,
+        "\ue20b": 4,
+        "\ue20c": 4,
+        "\ue20d": 4,
+        "\ue20e": 4,
+        "\ue20f": 4,
+        "\ue210": 4,
+        "\ue211": 4,
+        "\ue212": 4,
+        "\ue213": 4,
+        "\ue214": 4,
+        "\ue215": 4,
+        "\ue216": 4,
+        "\ue217": 4,
+        "\ue218": 4,
+        "\ue219": 4,
+        "\ue21a": 4,
+        "\ue21b": 4,
+        "\ue21c": 4,
+        "\ue21d": 4,
+        "\ue21e": 4,
+        "\ue21f": 4,
+        "\ue220": 4,
+        "\ue221": 4,
+        "\ue222": 4,
+        "\ue223": 4,
+        "\ue224": 4,
+        "\ue225": 4,
+        "\ue226": 4,
+        "\ue227": 4,
+        "\ue228": 4
+      }
+    }
+  ]
+}

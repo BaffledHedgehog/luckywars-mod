@@ -68,11 +68,22 @@ public final class NameFrames {
     }
     public static Component prefix(int id,String name,boolean bold){
         if(id<1||id>34)return Component.empty();int width=width(name,bold),variant=id-1;
-        var out=Component.empty().append(gap(9)).append(gap(-2));
-        // Middle first, so an ornament which is wider than its cap paints over it.
-        for(int i=0;i<width+4;i++)out.append(glyph(0xe100+variant)).append(gap(-1));
-        return out.append(gap(-(width+4))).append(gap(-6)).append(glyph(0xe000+variant)).append(gap(-17))
-                .append(gap(width+1)).append(glyph(0xe200+variant)).append(gap(-width-10));
+        // A single, untiled middle. The shader expands its right edge to the
+        // encoded nickname width. Pack-owned spaces cancel measured advances,
+        // including transparent margins and overhanging ornaments.
+        int marker=0xfe9600+(variant<<8)+Math.min(255,width+4);
+        return Component.empty()
+                .append(gap(7)).append(glyph(0xe600+variant))
+                .append(glyph(0xe100+variant).withColor(marker)).append(glyph(0xe400+variant))
+                .append(glyph(0xec00+variant)).append(gap(-6))
+                .append(glyph(0xe800+variant)).append(glyph(0xe000+variant))
+                .append(glyph(0xe300+variant)).append(glyph(0xea00+variant))
+                .append(glyph(0xe600+variant)).append(gap(width+1))
+                .append(glyph(0xeb00+variant)).append(glyph(0xe200+variant))
+                .append(glyph(0xe500+variant)).append(glyph(0xe900+variant)).append(gap(7-width));
+    }
+    public static MutableComponent suffix(int id){
+        return gap(9).append(glyph(0xe700+id-1));
     }
     public static Component decorate(Component original,String nickname,int id){
         if(id<1||id>34)return original;
@@ -85,7 +96,7 @@ public final class NameFrames {
             for(int i=0;i<args.length;i++)if(args[i] instanceof Component child)args[i]=decorate(child,nickname,id,effective,done);
             copy=Component.translatableWithFallback(translated.getKey(),translated.getFallback(),args).setStyle(c.getStyle());
         }else if(!done[0]&&c.getContents() instanceof PlainTextContents literal&&literal.text().equals(nickname)){
-            done[0]=true;copy=Component.empty().setStyle(c.getStyle()).append(prefix(id,nickname,effective.isBold())).append(c.plainCopy().setStyle(c.getStyle())).append(gap(9));
+            done[0]=true;copy=Component.empty().setStyle(c.getStyle()).append(prefix(id,nickname,effective.isBold())).append(c.plainCopy().setStyle(c.getStyle())).append(suffix(id));
         }else copy=c.plainCopy().setStyle(c.getStyle());
         for(var child:c.getSiblings())copy.append(decorate(child,nickname,id,effective,done));return copy;
     }

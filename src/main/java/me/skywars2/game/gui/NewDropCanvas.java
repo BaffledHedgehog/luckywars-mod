@@ -16,11 +16,16 @@ import net.minecraft.resources.Identifier;
 public final class NewDropCanvas {
     public static final Identifier FONT=Identifier.parse("skywars2:new_drop_gui");
     public static final Identifier REWARD_FONT=Identifier.parse("skywars2:new_drop_reward");
-    public static final int REWARD_FRAMES=24;
+    private static final int REWARD_FRAMES=24;
+    private static final FontDescription.Resource LABELS=new FontDescription.Resource(Identifier.parse("skywars2:new_drop_labels"));
     public static final Identifier SEASONAL_FONT=Identifier.parse("skywars2:seasonal_catalog");
-    public static final int COLUMNS=6, ROWS=7, PAGE_SIZE=18, WIDTH=384;
+    public static final int COLUMNS=6, ROWS=4, PAGE_SIZE=18, WIDTH=404;
+    public static final int OFFER_COLUMNS=3, OFFER_COUNT=OFFER_COLUMNS*(ROWS-1), OFFER_WIDTH=50;
     private static final List<String> FORMS=List.of("rhombus","cube","sphere","rod");
-    private static final int[] ADVANCES={16,15,16,16};
+    // Padding comes from the pack, measured from each actual item texture.
+    private static Component padding(int index) {
+        return glyph(0xE200+index).withStyle(style->style.withFont(LABELS));
+    }
     private NewDropCanvas() {}
 
     private static MutableComponent glyph(int code) {
@@ -37,14 +42,16 @@ public final class NewDropCanvas {
                 .withClickEvent(id==null?null:new ClickEvent.Custom(id,Optional.empty())));
     }
     private static MutableComponent crystal(int form,int color,boolean selected) {
+        // Avoid the two pack control ranges when a random tint happens to match.
+        int tint=(color>=0xfe9600&&color<0xfeb800||color>=0xffe6c0&&color<0xffe6d8)?color-0x10000:color;
         return Component.empty().append(glyph(selected?0xE111:0xE110)).append(gap(-23)).append(gap(3))
-                .append(glyph(0xE100+form).withStyle(style->style.withColor(color)))
-                .append(gap(21-ADVANCES[form]));
+                .append(glyph(0xE100+form).withStyle(style->style.withColor(tint)))
+                .append(padding(form));
     }
     public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id) {
-        return artifact(player,drop,selected,id,-1);
+        return artifact(player,drop,selected,id,false);
     }
-    public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id,int rewardFrame) {
+    public static MutableComponent artifact(net.minecraft.server.level.ServerPlayer player,NewYearDrops.Drop drop,boolean selected,Identifier id,boolean highlight) {
         var stack=NewYearRewardIcons.drop(player,drop);
         var hint=stack.getHoverName().copy().withStyle(style->style.withItalic(false));
         for(var line:stack.get(DataComponents.LORE).lines())hint.append("\n").append(line);
@@ -56,24 +63,28 @@ public final class NewDropCanvas {
             if(form<0)throw new IllegalArgumentException("Unknown artifact form");
             icon=crystal(form,drop.artifact().color(),selected);
         } else icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),selected);
-        if(rewardFrame>=0)icon.append(gap(-24)).append(glyph(0xE000+Math.floorMod(rewardFrame,REWARD_FRAMES))
-                .withStyle(style->style.withFont(new FontDescription.Resource(REWARD_FONT)))).append(gap(1));
+        // A single dialog contains the entire cycle. The pack selects the visible
+        // glyph using GameTime so vanilla keeps its scroll position and hover.
+        if(highlight)for(int i=0;i<REWARD_FRAMES;i++){
+            int marker=0xffe6c0+i;
+            icon.append(gap(-24)).append(glyph(0xE000+i).withStyle(style->style
+                    .withFont(new FontDescription.Resource(REWARD_FONT)).withColor(marker))).append(gap(1));
+        }
         return interactive(icon,hint,id);
     }
     public static MutableComponent target(int mode,boolean selected,boolean enabled,Component hint,Identifier id) {
         var icon=Component.empty().append(crystal(0,enabled?0xc2a5ff:0x65727c,selected))
-                .append(glyph(0xE120+mode).withStyle(style->style.withColor(enabled?0xffffff:0x65727c)))
-                .append(gap(39));
+                .append(glyph(0xE120+mode).withStyle(style->style.withFont(LABELS).withColor(enabled?0xffffff:0x65727c)));
         return interactive(icon,hint,enabled?id:null);
     }
     private static MutableComponent seasonalCell(int index,boolean selected) {
         return Component.empty().append(glyph(selected?0xE111:0xE110)).append(gap(-23)).append(gap(3))
                 .append(glyph(0xE000+index).withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT))))
-                .append(gap(4));
+                .append(padding(FORMS.size()+index));
     }
     public static MutableComponent fixedTarget(int index,boolean selected,boolean enabled,Component hint,Identifier id) {
         var icon=seasonalCell(index,selected).append(glyph(0xE100+(NewYearDrops.fixedOutputs().get(index).quality()>=10000?4:NewYearDrops.fixedOutputs().get(index).quality()>=500?3:NewYearDrops.fixedOutputs().get(index).quality()>=200?2:NewYearDrops.fixedOutputs().get(index).quality()>=100?1:0))
-                .withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT)))).append(gap(39));
+                .withStyle(s->s.withFont(LABELS)));
         return interactive(icon,hint,enabled?id:null);
     }
     public static MutableComponent navigation(boolean next,Identifier id,Component pageHint) {

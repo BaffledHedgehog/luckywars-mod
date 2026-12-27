@@ -1,19 +1,9 @@
 package me.skywars2.game.gui;
 
-import java.util.List;
-import java.util.Optional;
 import me.skywars2.game.skills.levelups.SantofactMath;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.dialog.body.ItemBody;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomModelData;
 
 /** A projection of the committed result: animation never performs another draw. */
 public final class NewDropRoulette {
-    public static final Identifier MODEL=Identifier.parse("skywars2:new_drop_roulette");
     public static final int DEGREES=360;
     public static final int TICKS=100;
     private static final int HOLD_TICKS=8;
@@ -38,14 +28,5 @@ public final class NewDropRoulette {
         double eased=1-Math.pow(1-t,3);
         int pointer=(int)Math.round((3*DEGREES+end)*eased)%DEGREES;
         return new Frame(sector,pointer);
-    }
-
-    public static ItemBody body(Frame frame){
-        var stack=new ItemStack(Items.CLOCK);
-        stack.set(DataComponents.ITEM_MODEL,MODEL);
-        stack.set(DataComponents.CUSTOM_MODEL_DATA,new CustomModelData(
-                List.of((float)frame.sector(),(float)frame.pointer()),List.of(),List.of(),List.of()));
-        // This is the roulette canvas, never an output artifact or a header icon.
-        return new ItemBody(ItemStackTemplate.fromNonEmptyStack(stack,1),Optional.empty(),false,false,80,80);
     }
 }
