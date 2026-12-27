@@ -19,6 +19,7 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 
@@ -126,27 +127,35 @@ final class BulkCaseChecks {
         int coinDelta = accepted.batch().stream().mapToInt(LbcCases.Payout::coins).sum();
         int memDelta = accepted.batch().stream().mapToInt(LbcCases.Payout::memcoins).sum();
         boolean colorChanged = false;
-        for (int tick = 1; tick <= 72; tick++) {
+        int previousShift = 0;
+        for (int tick = 1; tick <= 80; tick++) {
+            int beforeTick = client.packets().size();
             cases.tick();
             gui(player).onTick();
-            require(cases.hasPending(player) == (tick < 72), "exact end at tick 72, tick " + tick);
-            require(Arrays.equals(p.keys, keys) && p.coins == coins + (tick < 62 ? 0 : coinDelta)
-                    && p.memcoins == memcoins + (tick < 62 ? 0 : memDelta), "wallet at tick " + tick);
-            if (tick == 72) break;
+            require(cases.hasPending(player) == (tick < 80), "exact end at tick 80, tick " + tick);
+            require(Arrays.equals(p.keys, keys) && p.coins == coins + (tick < 70 ? 0 : coinDelta)
+                    && p.memcoins == memcoins + (tick < 70 ? 0 : memDelta), "wallet at tick " + tick);
+            if (tick == 80) break;
             var current = JSON.fromJson(p.casePending, LbcCases.Pending.class);
             int shifted = Math.min(37, current.phase() - 3);
-            require((tick != 1 || shifted == 1) && current.batch().equals(accepted.batch())
+            long clicks = client.packets().subList(beforeTick, client.packets().size()).stream()
+                    .filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast)
+                    .filter(packet -> packet.getSound().value().location().equals(SoundEvents.UI_BUTTON_CLICK.value().location()))
+                    .count();
+            require(clicks == shifted - previousShift, "one click per move at tick " + tick);
+            previousShift = shifted;
+            require((tick > 23 || shifted == tick) && current.batch().equals(accepted.batch())
                     && current.strip().equals(accepted.strip().subList(shifted, 71))
-                    && current.paid() == (tick >= 62), "immutable cards at tick " + tick);
-            if (tick <= 10 || tick == 62) {
+                    && current.paid() == (tick >= 70), "immutable cards at tick " + tick);
+            if (tick <= 10 || tick == 70) {
                 colorChanged |= initialColor != checkBoard(gui(player), cases.renderView(player));
             }
-            if (tick == 62) {
+            if (tick == 70) {
                 require(current.phase() == 48 && current.strip().subList(0, 10).equals(accepted.strip().subList(37, 47)),
                         "ten accepted winners reach slots 0 through 8 and 17");
                 checkAwards(accepted, player, p);
             }
-            if (tick == 1 || tick == 62) {
+            if (tick == 1 || current.timer() == 3 || tick == 70) {
                 String journal = p.casePending;
                 cases.onLeave(player);
                 cases.onJoin(player);
@@ -160,8 +169,14 @@ final class BulkCaseChecks {
         checkAwards(accepted, player, p);
         var packets = client.packets().subList(from, client.packets().size());
         var sounds = packets.stream().filter(ClientboundSoundPacket.class::isInstance)
-                .map(ClientboundSoundPacket.class::cast).map(packet -> packet.getSound().value().location()).toList();
-        require(sounds.equals(java.util.List.of(SoundEvents.ANVIL_PLACE.location())), "one payout sound " + sounds);
+                .map(ClientboundSoundPacket.class::cast).toList();
+        require(sounds.size() == 39 && sounds.getLast().getSound().value().location().equals(SoundEvents.ANVIL_PLACE.location()),
+                "38 roll clicks and one payout sound, got " + sounds.size());
+        for (var sound : sounds.subList(0, 38)) {
+            require(sound.getSound().value().location().equals(SoundEvents.UI_BUTTON_CLICK.value().location())
+                    && sound.getSource() == (kind == 3 ? SoundSource.MASTER : SoundSource.PLAYERS)
+                    && sound.getVolume() == .5f && sound.getPitch() == 1, "same click as single rolls");
+        }
         long messages = packets.stream().filter(ClientboundSystemChatPacket.class::isInstance).count();
         require(messages == 10, "ten payout messages for kind " + kind + ", received " + messages);
         player.closeContainer();

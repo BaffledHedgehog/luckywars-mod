@@ -145,7 +145,7 @@ public final class LbcCases {
             return false;
         }
         active.add(player.getUUID());
-        if (!bulk) clickSound(player, kind);
+        clickSound(player, kind);
         return true;
     }
 
@@ -169,6 +169,7 @@ public final class LbcCases {
         try {
             if (old.isBulk()) {
                 next = advanceBatch(old);
+                click = next.strip().size() < old.strip().size();
                 award = !old.paid() && next.paid();
                 if (award) for (var reward : next.batch()) apply(profile, reward);
                 complete = next.phase() == BULK_END;
@@ -231,8 +232,8 @@ public final class LbcCases {
         if (complete) { active.remove(player.getUUID()); icons.remove(player.getUUID()); decoded.remove(player.getUUID()); }
     }
 
-    // 37 remaining moves + 17 braking ticks. Pay on tick 62, finish on tick 72
-    // (twice the single roll's 31 and 36). Drop spent cards instead of repeating the tail.
+    // 37 remaining moves + 25 braking ticks. Pay on tick 70, return on tick 80.
+    // Only the braking curve changes so in-flight rolls retain their cards and paid marker.
     private static Pending advanceBatch(Pending old) {
         int phase = old.phase();
         int timer = old.timer();
@@ -241,7 +242,7 @@ public final class LbcCases {
         else {
             if (phase < BULK_LAST_MOVE) {
                 strip = strip.subList(1, strip.size());
-                timer = phase < 30 ? 0 : phase < 35 ? 1 : phase < 38 ? 2 : 3;
+                timer = phase < 26 ? 0 : phase < 33 ? 1 : phase < 36 ? 2 : 3;
             }
             phase++;
         }

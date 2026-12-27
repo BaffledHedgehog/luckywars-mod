@@ -37,6 +37,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts",type=Path,required=True)
     parser.add_argument("--suite",nargs="*",default=["santofacts-native","mana-levelups","build-manager","cases-native"])
+    parser.add_argument("--lobby-suite",nargs="*",default=[],
+                        help="Run lobby-only scenarios such as bulk-cases before starting the match")
     parser.add_argument("--production-smoke",action="store_true")
     parser.add_argument("--production-only",action="store_true")
     parser.add_argument("--work",type=Path,default=WORK)
@@ -100,6 +102,8 @@ def main():
             active=NativeServer("native")
             active.expect("LOADING -> LOBBY",timeout=300);active.expect("Selected map ready:",timeout=300)
             active.check("bots");active.send("op TestAlpha","op TestBeta");active.check("loot-test-catalog")
+            for suite in args.lobby_suite:
+                active.check(suite);result["passed"].append(suite)
             cursor=active.send("sw start");active.expect("COUNTDOWN -> PLAYING",cursor,timeout=120)
             for suite in args.suite:
                 active.check(suite);result["passed"].append(suite)
