@@ -30,7 +30,15 @@ final class PlayerLatencyChecks {
             require(game.server().getScoreboard().getDisplayObjective(net.minecraft.world.scores.DisplaySlot.LIST).getName().equals(PlayerLatency.TAB_OBJECTIVE),"native numeric column immediately before the ping icon");
             require(PlayerLatency.format(-1).format(-1).getString().equals("\u2014"),"unknown ping is a dash, not zero");
             PlayerLatency.tick(game.server());
-            require(f.audience.packets().stream().filter(ClientboundTabListPacket.class::isInstance).map(ClientboundTabListPacket.class::cast).anyMatch(p->p.header().getString().matches("TPS: [0-9]+\\.[0-9]")),"actual native TAB header publishes the measured TPS");
+            String number="[0-9]+\\.[0-9]";
+            var pattern="TPS: 1с "+number+" \\| 5с "+number+" \\| 10с "+number
+                    +" \\| 1мин "+number+" \\| 5мин "+number+"  Макс. тик \\(1мин\\) "+number+" мс";
+            require(f.audience.packets().stream().filter(ClientboundTabListPacket.class::isInstance)
+                    .map(ClientboundTabListPacket.class::cast).anyMatch(p->p.header().getString().matches(pattern)),
+                    "actual TAB header publishes five TPS windows and the one-minute peak");
+            long last=me.skywars2.game.net.metrics.ServerTickMetrics.completedTickNanos(game.server(),game.server().getTickCount()-1);
+            require(last>0&&me.skywars2.game.net.metrics.ServerTickMetrics.longestTickNanos(game.server(),System.nanoTime())>=last,
+                    "peak includes the last full native tick");
             f.client.packets().clear();sent=System.nanoTime();PlayerLatency.request(f.owner.connection);id=latest(f.client);at=game.server().getTickCount();
             f.owner.connection.handlePong(new ServerboundPongPacket(id-50));require(PlayerLatency.millis(f.owner.connection)<0,"unmatched Pong cannot supply a reading");
         }

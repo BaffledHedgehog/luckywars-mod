@@ -64,14 +64,34 @@ public final class TabPresentation {
         }
         return Component.literal(text.toString()).setStyle(HEART_STYLE);
     }
+    private static Component rate(int seconds,double target){
+        double value=ServerTickMetrics.recentTps(seconds,target);
+        var color=target<=0?ChatFormatting.GRAY:value>=target*.9?ChatFormatting.GREEN:
+                value>=target*.75?ChatFormatting.YELLOW:ChatFormatting.RED;
+        return Component.literal(String.format(Locale.ROOT,"%.1f",value)).withStyle(color);
+    }
+
+    private static Component performanceHeader(MinecraftServer server,long now){
+        double target=server.tickRateManager().isFrozen()?0:server.tickRateManager().tickrate();
+        double peak=ServerTickMetrics.longestTickNanos(server,now)/1_000_000d;
+        var peakColor=target<=0?ChatFormatting.GRAY:peak<=1000/target?ChatFormatting.GREEN:
+                peak<=2000/target?ChatFormatting.YELLOW:ChatFormatting.RED;
+        var rates=Component.translatableWithFallback("skywars2.tab.tps.windows",
+                "1с %s | 5с %s | 10с %s | 1мин %s | 5мин %s",
+                rate(1,target),rate(5,target),rate(10,target),rate(60,target),rate(300,target))
+                .withStyle(ChatFormatting.GRAY);
+        var longest=Component.translatableWithFallback("skywars2.tab.tps.peak",
+                "  Макс. тик (1мин) %s мс",Component.literal(String.format(Locale.ROOT,"%.1f",peak)).withStyle(peakColor));
+        return Component.literal("TPS: ").withStyle(s->s.withColor(ChatFormatting.AQUA).withoutShadow())
+                .append(rates).append(longest);
+    }
+
     public static void tick(MinecraftServer server){
         if(owner!=server){stop();owner=server;}
         long now=System.nanoTime();boolean resample=header==null||now-sampled>=1_000_000_000L;
         if(resample){
-            sampled=now;double target=server.tickRateManager().isFrozen()?0:server.tickRateManager().tickrate();double value=ServerTickMetrics.tps(60_000_000_000L,now,target);
-            var color=target<=0?ChatFormatting.GRAY:value>=target*.9?ChatFormatting.GREEN:value>=target*.75?ChatFormatting.YELLOW:ChatFormatting.RED;
-            header=Component.literal("TPS: ").withStyle(s->s.withColor(ChatFormatting.AQUA).withoutShadow())
-                    .append(Component.literal(String.format(Locale.ROOT,"%.1f",value)).withStyle(color));
+            sampled=now;
+            header=performanceHeader(server,now);
         }
         HEADERS.keySet().removeIf(c->c.player.connection!=c||server.getPlayerList().getPlayer(c.player.getUUID())!=c.player);
         for(var player:server.getPlayerList().getPlayers()){var c=player.connection;if(c!=null&&c.hasClientLoaded()&&!header.equals(HEADERS.get(c))){c.send(new ClientboundTabListPacket(header,Component.empty()));HEADERS.put(c,header);}}

@@ -51,12 +51,14 @@ final class BulkCaseChecks {
                 "expected " + expected + " at " + slot);
     }
 
-    private static int checkBoard(SimpleGui gui, LbcCases.View view) {
+    private static int checkBoard(SimpleGui gui, LbcCases.View view, LbcCases.Pending pending) {
         require(gui.getVirtualSize() == 54 && view.isBulk() && view.strip().size() == ROUTE.length,
                 "54-slot board with 34 visible cards");
         for (int i = 0; i < ROUTE.length; i++) {
-            require(ItemStack.matches(item(gui, ROUTE[i]), view.strip().get(i)),
+            var card = item(gui, ROUTE[i]);
+            require(ItemStack.matches(card, view.strip().get(i)),
                     "native card " + i + " at " + ROUTE[i] + " in phase " + view.phase());
+            CaseCosmeticChecks.checkCoinModel(pending, i, card);
         }
         for (int slot = 9; slot <= 16; slot++) {
             model(gui, slot, slot == 16 ? "lbc:case_bulk_corner" : "lbc:case_bulk_arrow");
@@ -119,7 +121,7 @@ final class BulkCaseChecks {
                 "frozen opening " + kind);
         if (kind == 1) require(accepted.strip().stream().allMatch(t -> t.family().equals("rewardcoin")),
                 "owned kit strip fully compensated");
-        int initialColor = checkBoard(gui(player), cases.renderView(player));
+        int initialColor = checkBoard(gui(player), cases.renderView(player), accepted);
         menu.click(9 + kind, ClickType.MOUSE_LEFT, ContainerInput.PICKUP);
         cases.openTen(player, (kind + 1) % 5);
         require(accepted.equals(JSON.fromJson(p.casePending, LbcCases.Pending.class))
@@ -148,7 +150,7 @@ final class BulkCaseChecks {
                     && current.strip().equals(accepted.strip().subList(shifted, 71))
                     && current.paid() == (tick >= 70), "immutable cards at tick " + tick);
             if (tick <= 10 || tick == 70) {
-                colorChanged |= initialColor != checkBoard(gui(player), cases.renderView(player));
+                colorChanged |= initialColor != checkBoard(gui(player), cases.renderView(player), current);
             }
             if (tick == 70) {
                 require(current.phase() == 48 && current.strip().subList(0, 10).equals(accepted.strip().subList(37, 47)),
@@ -159,7 +161,7 @@ final class BulkCaseChecks {
                 String journal = p.casePending;
                 cases.onJoin(player);
                 require(journal.equals(p.casePending), "crash recovery retains journal at tick " + tick);
-                checkBoard(gui(player), cases.renderView(player));
+                checkBoard(gui(player), cases.renderView(player), current);
             }
         }
         require(colorChanged, "moving arrow color");

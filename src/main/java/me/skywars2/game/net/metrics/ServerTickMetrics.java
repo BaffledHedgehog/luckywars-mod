@@ -1,6 +1,7 @@
 package me.skywars2.game.net.metrics;
 
 import com.mojang.brigadier.CommandDispatcher;
+import java.util.ArrayDeque;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -12,6 +13,7 @@ public final class ServerTickMetrics {
     private static final long[] TIMES=new long[18_001];
     private static final long[] DURATIONS=new long[100];
     private static final int[] DURATION_TICKS=new int[100];
+    private static final MinutePeak PEAK=new MinutePeak();
     private static MinecraftServer durationOwner;
     private static int durationCount;
     private static MinecraftServer owner;
@@ -22,6 +24,11 @@ public final class ServerTickMetrics {
         record(System.nanoTime());
     }
     static void record(long now){TIMES[cursor]=now;cursor=(cursor+1)%TIMES.length;count=Math.min(count+1,TIMES.length);}
+    /** Measure start-to-start. The TAB update itself runs near the end of the current tick. */
+    public static double recentTps(int seconds,double target){
+        if(count<2)return target;
+        return tps(seconds*1_000_000_000L,TIMES[Math.floorMod(cursor-1,TIMES.length)],target);
+    }
     public static double tps(long window,long now,double target){
         if(count<2)return target;
         int newest=Math.floorMod(cursor-1,TIMES.length),oldest=newest,intervals=0;
@@ -34,9 +41,31 @@ public final class ServerTickMetrics {
     }
     /** Called outside the real tick method, after all Fabric/mod end callbacks finish. */
     public static void recordDuration(MinecraftServer server,long nanos){
-        if(durationOwner!=server){durationOwner=server;durationCount=0;java.util.Arrays.fill(DURATIONS,0);java.util.Arrays.fill(DURATION_TICKS,Integer.MIN_VALUE);}
+        if(durationOwner!=server){durationOwner=server;durationCount=0;PEAK.samples.clear();java.util.Arrays.fill(DURATIONS,0);java.util.Arrays.fill(DURATION_TICKS,Integer.MIN_VALUE);}
+        PEAK.add(System.nanoTime(),nanos);
         int tick=server.getTickCount(),index=Math.floorMod(tick,DURATIONS.length);
         DURATIONS[index]=nanos;DURATION_TICKS[index]=tick;durationCount=Math.min(DURATIONS.length,durationCount+1);
+    }
+    public static long longestTickNanos(MinecraftServer server,long now){
+        return durationOwner==server?PEAK.max(now):0;
+    }
+
+    /** A later, longer tick outlives every smaller candidate it replaces. */
+    static final class MinutePeak {
+        private record Sample(long end,long duration){}
+        private final ArrayDeque<Sample> samples=new ArrayDeque<>();
+        private void expire(long now){
+            while(!samples.isEmpty()&&now-samples.getFirst().end()>=60_000_000_000L)samples.removeFirst();
+        }
+        void add(long now,long duration){
+            expire(now);
+            while(!samples.isEmpty()&&samples.getLast().duration()<=duration)samples.removeLast();
+            samples.addLast(new Sample(now,duration));
+        }
+        long max(long now){
+            expire(now);
+            return samples.isEmpty()?0:samples.getFirst().duration();
+        }
     }
     public static long completedTickNanos(MinecraftServer server,int tick){
         int index=Math.floorMod(tick,DURATIONS.length);

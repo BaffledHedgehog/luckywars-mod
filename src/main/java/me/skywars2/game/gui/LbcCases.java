@@ -321,9 +321,14 @@ public final class LbcCases {
         int size = state.isBulk() ? SNAKE.length : 9;
         var visible = new ArrayList<ItemStack>(size);
         for (int n=0;n<size;n++) {
-            var icon = cached.get(state.strip().get(n));
+            var token = state.strip().get(n);
+            var icon = cached.get(token);
             if (icon == null) throw new IllegalStateException("Missing immutable case icon");
-            visible.add(OriginalGuiDesign.pandoraCoinIcon(icon.copy()));
+            // Both currencies use rewardcoin. Only the Pandora slot pays memcoins.
+            var card = icon.copy();
+            if (state.kind() == 4 && token.family().equals("rewardcoin"))
+                OriginalGuiDesign.pandoraCoinIcon(card, token.value());
+            visible.add(card);
         }
         return new View(state.kind(),5100+100*state.kind(),state.phase(),state.timer(),List.copyOf(visible),state.isBulk()?0:2,state.paid());
     }
