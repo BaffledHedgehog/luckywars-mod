@@ -58,11 +58,12 @@ def merge_gradient(text, *, vertex):
     return text[:start] + block + text[end:]
 
 
-EPIC_VERTEX = """    // Epic frames 27..31 use two equally wide tiles. Round the quad up to the
+EPIC_VERTEX = """    // Epic frames 27..31 use equal-width tiles. Round the quad up to the
     // same complete tile count as the pack's epic spacing advances.
     if (checkColor.r == 254 && checkColor.g >= 176 && checkColor.g <= 180) {
         int columns = FrameWidths[checkColor.g - 150];
-        int period = max(1, columns / 2);
+        bool fourTiles = checkColor.g == 177;
+        int period = max(1, columns / (fourTiles ? 4 : 2));
         int extra = (period - checkColor.b % period) % period;
         float u = UV0.x * 256.0;
         float side = step(0.5, fract(u));
@@ -74,14 +75,19 @@ EPIC_VERTEX = """    // Epic frames 27..31 use two equally wide tiles. Round the
 #endif
         // The extra phase gives different name widths different stable patterns.
         float x = side * float(checkColor.b + extra) + float((checkColor.b & 31) * period);
-        frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(period) / 1024.0);
+        // Store the variant flag above the period byte, still in (-0.5, 0).
+        int tag = period + (fourTiles ? 256 : 0);
+        frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(tag) / 1024.0);
     }
 """
 EPIC_FRAGMENT = """    if (frameSurface.z < 0.0 && frameSurface.z > -0.5) {
-        int period = int(round(-frameSurface.z * 1024.0));
+        int tag = int(round(-frameSurface.z * 1024.0));
+        int period = tag & 255;
         int pixel = int(floor(frameSurface.x));
-        // Pick whole vertebrae in an irregular sequence. Never animate the choice.
-        uint variant = (0x69b4d2c9u >> uint((pixel / period) & 31)) & 1u;
+        // The extra bit distributes A/B/C/D evenly, without identical neighbours.
+        uint phase = uint((pixel / period) & 31);
+        uint variant = (0x69b4d2c9u >> phase) & 1u;
+        if (tag >= 256) variant |= ((0xbae69894u >> phase) & 1u) << 1u;
         int x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
         int y = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
         texColor = texelFetch(Sampler0, ivec2(x, y), 0);
@@ -96,7 +102,16 @@ def merge_epic_repeat(source, vertex):
         return source
     if source.count(anchor) != 1:
         raise ValueError("Check custom name frame shading before installing epic repeats")
-    return source.replace(anchor, snippet + anchor)
+    marker = "    // Epic frames 27..31" if vertex else "    if (frameSurface.z < 0.0 && frameSurface.z > -0.5)"
+    previous = ("e3a4c49aba6c2361ff5954f6d46452b0c251565cfdb95e84efbe90d5c0847f46" if vertex else
+                "4cf447448f701a2ad32d872c6078c9485a4adc0292b27f9b41ec67924328bce9")
+    end = source.index(anchor)
+    start = source.find(marker)
+    if start < 0:
+        start = end
+    elif hashlib.sha256(source[start:end].encode()).hexdigest() != previous:
+        raise ValueError("Preserve customized epic frame shader. Merge manually.")
+    return source[:start] + snippet + source[end:]
 
 
 GRADIENT_VERTEX = """    // Each rare middle is a row of colour stops. Other frames opt in with two columns.

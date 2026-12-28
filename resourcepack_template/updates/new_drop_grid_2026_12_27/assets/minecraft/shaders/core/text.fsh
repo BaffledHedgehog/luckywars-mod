@@ -93,10 +93,13 @@ void main() {
         texColor.rgb = radius > 9.0 / 11.0 ? edge : fill;
     }
     if (frameSurface.z < 0.0 && frameSurface.z > -0.5) {
-        int period = int(round(-frameSurface.z * 1024.0));
+        int tag = int(round(-frameSurface.z * 1024.0));
+        int period = tag & 255;
         int pixel = int(floor(frameSurface.x));
-        // Pick whole vertebrae in an irregular sequence. Never animate the choice.
-        uint variant = (0x69b4d2c9u >> uint((pixel / period) & 31)) & 1u;
+        // The extra bit distributes A/B/C/D evenly, without identical neighbours.
+        uint phase = uint((pixel / period) & 31);
+        uint variant = (0x69b4d2c9u >> phase) & 1u;
+        if (tag >= 256) variant |= ((0xbae69894u >> phase) & 1u) << 1u;
         int x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
         int y = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
         texColor = texelFetch(Sampler0, ivec2(x, y), 0);

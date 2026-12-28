@@ -227,36 +227,39 @@ def placeholder_variant(stock):
     return alternate
 
 
+def epic_variants(number):
+    pair = ("middle", "middle_alt")
+    return pair + ("middle_c", "middle_d") if number == 28 else pair
+
+
 def epic_middle(pack, number, stock):
-    """Keep A and B editable. The font samples both from one atlas rectangle."""
+    """Keep each tile editable. The font samples one horizontal atlas strip."""
     folder = pack / TEXTURES
     a = folder / part_name(number, "middle")
-    b = folder / part_name(number, "middle_alt")
     with Image.open(a) as image:
         primary = image.convert("RGBA")
     art = EPIC_ART.get(number)
-    if art and a.read_bytes() == png_bytes(art("middle")):
-        # Replace only the old generated 1px placeholder, never an edited B tile.
-        if not b.exists() or (stock is not None and b.read_bytes() == png_bytes(placeholder_variant(stock))):
-            write_changed(b, png_bytes(art("middle_alt")))
-    elif not b.exists():
-        alternate = primary.copy()
-        if primary.size == stock.size and primary.tobytes() == stock.tobytes():
-            # Give the old one-pixel placeholders intermittent highlights.
-            alternate = placeholder_variant(primary)
-        write_changed(b, png_bytes(alternate))
-    with Image.open(b) as image:
-        alternate = image.convert("RGBA")
+    original = art and a.read_bytes() == png_bytes(art("middle"))
+    variants = epic_variants(number)
     w, h = primary.size
-    if w > 128 or h > 256:
-        raise ValueError(f"{a}: two tiles must fit the 256px font atlas")
-    if alternate.size != primary.size:
-        # Never stretch, replace or truncate a hand-drawn variant during a resize.
-        print(f"{b.name}: expected {w}x{h}, using the primary tile until both sizes match")
-        alternate = primary
-    sheet = Image.new("RGBA", (2*w, h))
+    if w * len(variants) > 256 or h > 256:
+        raise ValueError(f"{a}: all tiles must fit the 256px font atlas")
+    sheet = Image.new("RGBA", (len(variants) * w, h))
     sheet.paste(primary, (0, 0))
-    sheet.paste(alternate, (w, 0))
+    for index, part in enumerate(variants[1:], 1):
+        path = folder / part_name(number, part)
+        if original and (not path.exists() or path.read_bytes() == png_bytes(placeholder_variant(stock))):
+            write_changed(path, png_bytes(art(part)))
+        elif not path.exists():
+            alternate = placeholder_variant(primary) if primary == stock else primary
+            write_changed(path, png_bytes(alternate))
+        with Image.open(path) as image:
+            tile = image.convert("RGBA")
+        if tile.size != primary.size:
+            # Keep resized work in progress intact on disk.
+            print(f"{path.name}: expected {w}x{h}, using the primary tile until sizes match")
+            tile = primary
+        sheet.paste(tile, (index * w, 0))
     name = f"name_frame_tiles/{number}_epic.png"
     write_changed(folder / name, png_bytes(sheet))
     return name
@@ -267,7 +270,7 @@ def epic_spacing(pack, widths):
     # a pack sync, even for name tags whose suffix is a separate team field.
     advances = {}
     for index, columns in enumerate(widths[26:31]):
-        period = columns // 2
+        period = columns // len(epic_variants(27 + index))
         for span in range(256):
             extra = (-span) % period
             right = (extra + 1) // 2
