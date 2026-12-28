@@ -223,6 +223,7 @@ public final class LbcNameplates {
     /** No profile, scoreboard, world or team reads occur on this packet path. */
     @SuppressWarnings({"unchecked","rawtypes"})
     public Packet<?> project(ServerPlayer recipient,Packet<?> original){
+        original=FrameChat.project(recipient,original);
         if(emitting.get()||!(original instanceof ClientboundSetPlayerTeamPacket)&&!(original instanceof ClientboundBundlePacket))return original;
         var view = view(recipient);
         synchronized(view){

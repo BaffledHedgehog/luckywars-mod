@@ -44,5 +44,6 @@
   "skywars2.name_frame.33.letter.3": "\u0411",
   "skywars2.name_frame.33.letter.4": "\u0422",
   "skywars2.name_frame.34.name": "\u0414\u0432\u0438\u0436\u0443\u0445\u0430!",
-  "skywars2.name_frame.35.name": "\u041b\u0443\u0434\u043e\u043c\u0430\u043d"
+  "skywars2.name_frame.35.name": "\u041b\u0443\u0434\u043e\u043c\u0430\u043d",
+  "skywars2.chat.framed": "\n%1$s\n\n%2$s"
 }

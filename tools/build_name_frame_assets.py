@@ -101,6 +101,7 @@ def build(pack):
         ru[f"skywars2.name_frame.{i:02d}.name"]=r + (" именная рамка" if i<=16 else "")
         en[f"skywars2.name_frame.{i:02d}.name"]=e + (" Name Frame" if i<=16 else "")
     for locale,values in [('ru_ru',ru),('en_us',en)]:
+        values["skywars2.chat.framed"] = "\n%1$s\n\n%2$s"
         for i,letter in enumerate(values["skywars2.name_frame.33.name"],1):
             values[f"skywars2.name_frame.33.letter.{i}"]=letter
         write(OVERLAY/f'assets/minecraft/lang/{locale}.json',values)

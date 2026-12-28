@@ -22,10 +22,15 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.chat.FilterMask;
+import net.minecraft.network.chat.LastSeenMessages;
+import net.minecraft.network.chat.SignedMessageBody;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.dialog.Dialog;
@@ -99,8 +104,34 @@ public final class NewYearFrameChecks {
         require(args.length==2&&f.owner.getScoreboardName().equals(args[0])&&f.other.getScoreboardName().equals(args[1])
                 &&line.getStyle().isBold()&&line.getStyle().getColor().getValue()==0x55ffff,"aqua bold attacker then victim");
     }
+    private static void chatLayout(WoolBucketChecks.Fixture f,Component framed){
+        var plates=f.game.items().cosmetics().nameplates();
+        var body=new SignedMessageBody.Packed("hello",java.time.Instant.now(),17,LastSeenMessages.Packed.EMPTY);
+        var type=ChatType.bind(ChatType.CHAT,f.owner.registryAccess(),framed);
+        var packet=new ClientboundPlayerChatPacket(12,f.owner.getUUID(),5,Optional.empty(),body,Optional.empty(),FilterMask.PASS_THROUGH,type);
+        var result=(ClientboundPlayerChatPacket)plates.project(f.owner,packet);
+        require(result.chatType().decorate(Component.literal("hello")).getContents() instanceof TranslatableContents decoration
+                &&decoration.getKey().equals("skywars2.chat.framed")&&result.chatType().name()==framed
+                &&result.body()==body&&result.globalIndex()==12&&result.index()==5&&result.filterMask()==packet.filterMask()
+                &&result.unsignedContent().isEmpty(),"separate sender row preserves chat payload");
+        var death=Component.translatable("death.attack.player",framed,framed);
+        var inline=(ClientboundSystemChatPacket)plates.project(f.owner,new ClientboundSystemChatPacket(death,false));
+        require(inline.content().getString().equals(death.getString())&&inline.content().getContents() instanceof TranslatableContents msg
+                &&java.util.Arrays.stream(msg.getArgs()).allMatch(arg->NewDropGuiChecks.components((Component)arg)
+                .filter(c->c.getStyle().getColor()!=null&&c.getStyle().getColor().getValue()>>>16==253).count()==3),
+                "both names inside a death sentence use compact glyphs without line breaks");
+        var plain=new ClientboundSystemChatPacket(Component.literal("unchanged"),false);
+        var hud=new ClientboundSystemChatPacket(death,true);
+        require(plates.project(f.owner,plain)==plain&&plates.project(f.owner,hud)==hud,"unframed and action bar text untouched");
+    }
     private static void catalogAndMenus(WoolBucketChecks.Fixture f)throws Exception{
         var game=f.game;var p=game.players().get(f.owner.getUUID());p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
+        var savedUnlocks=new HashSet<>(p.lbcUnlocks);
+        try{
+            for(String gate:List.of("snowball_cannon","santa_contract","father_frost_staff","snowferz","ice_queen"))
+                p.lbcUnlocks.add("lbc:true_advancements/event/new_year/"+gate);
+            require(!game.menus().newDrop().hasInputs(f.owner),"achievement-only winter perks never provide deposits");
+        }finally{p.lbcUnlocks.clear();p.lbcUnlocks.addAll(savedUnlocks);}
         require(NewYearDrops.fixedOutputs().size()==41&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"Q500 legendary weight is inverse quality");
         require(SeasonalLoot.total()==18543&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
@@ -108,6 +139,12 @@ public final class NewYearFrameChecks {
                 "seasonal drop requests use the same lucky block model as Halloween");
         var rolls=new java.util.Random(20261227);
         var catalog=NewYearDrops.fixedOutputs();
+        var rewards=new HashSet<>(List.of(NewYearDrops.GIFT_CAGE,NewYearDrops.REQUEST,NewYearDrops.LEDALITY,
+                NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL,NewYearDrops.DEATH_DISCONNECT));
+        for(int id=1;id<=35;id++)rewards.add(NewYearDrops.frameKind(id));
+        require(catalog.stream().allMatch(entry->rewards.contains(entry.kind())),
+                "fixed Santa rewards and New Drop targets exclude all achievement perks");
+        rewards.add(NewYearDrops.ARTIFACT);
         require(catalog.get(37).kind().equals(NewYearDrops.DEATH_STON)&&catalog.get(38).kind().equals(NewYearDrops.DEATH_ANVIL)
                 &&catalog.get(39).kind().equals("name_frame_35")&&catalog.get(39).depositable()&&SeasonalLoot.weight(catalog.get(39))==20,
                 "frame 35 appends a Q500 reward without changing existing glyph or target IDs");
@@ -184,6 +221,7 @@ public final class NewYearFrameChecks {
         finally{java.nio.file.Files.deleteIfExists(temporary);upgrade.left(f.owner);}
         var original=Component.literal("[prefix] ").append(Component.literal(f.owner.getScoreboardName()).withStyle(ChatFormatting.BOLD)).append(" postfix");
         var decorated=NameFrames.decorate(original,f.owner.getScoreboardName(),35);
+        chatLayout(f,decorated);
         require(decorated.getString().startsWith("[prefix] ")&&decorated.getString().endsWith(" postfix"),"original prefix/postfix remain outside frame");
         for(int id=1;id<=35;id++)for(var name:List.of("i","WWWW","TestAlpha","a_b0123456789xyz"))for(boolean bold:List.of(false,true))
         {
@@ -273,7 +311,17 @@ public final class NewYearFrameChecks {
         for(int i=0;i<20;i++){
             p.keys[4]=1;p.casePending="";require(game.cases().open(f.owner,4),"Santa native weighted opening");
             var pending=JSON.fromJson(p.casePending,LbcCases.Pending.class);
-            for(var token:pending.strip()){total++;if(token.seasonal()!=null){seasonal++;if(token.seasonal().kind().equals(NewYearDrops.ARTIFACT))artifacts++;}}
+            for(var token:pending.strip()){
+                total++;
+                if(token.seasonal()==null){
+                    require(token.family().equals("suffix")||token.family().equals("rewardcoin"),
+                            "ordinary Santa slots contain suffixes or compensation only");
+                }else{
+                    require(rewards.contains(token.seasonal().kind()),"Santa strip excludes achievement perks");
+                    seasonal++;
+                    if(token.seasonal().kind().equals(NewYearDrops.ARTIFACT))artifacts++;
+                }
+            }
             game.cases().onLeave(f.owner);p.casePending="";
         }
         require(seasonal>total*.68&&seasonal<total*.9&&artifacts>total*.36&&artifacts<total*.60,"native strip uses 80 percent seasonal rewards and about 48 percent artifacts");

@@ -458,6 +458,7 @@ def sync(pack):
     frames, spaces, middle_widths = [], {}, []
     cap_widths = {"start": [], "end": []}
     middle_centers = {}
+    chat_ink = []
     frame31_scale = 1
     flag = (0, 0, 0)
     finishes = [0] * 16
@@ -508,10 +509,11 @@ def sync(pack):
                 target = pack / TEXTURES / name
             with Image.open(target) as image:
                 w, h = image.size
-                bounds = image.convert("RGBA").getchannel("A").getbbox()
+                alpha = image.convert("RGBA").getchannel("A")
+                bounds = alpha.getbbox()
+                visible = alpha.point(lambda a: 255 if a >= 26 else 0).getbbox()
                 if part == 1 and 16 <= i < 31:
                     # Ignore low-alpha advance markers that the text shader discards.
-                    visible = image.convert("RGBA").getchannel("A").point(lambda a: 255 if a >= 26 else 0).getbbox()
                     if visible:
                         middle_centers[i] = ((visible[1] + visible[3] + 1) // 2, h)
                 if i == 30:
@@ -550,6 +552,11 @@ def sync(pack):
                         animated[i - 31] |= 1 << part
                 elif i >= 31 and image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                     animated[i - 31] |= 1 << part
+                # Animated fragments can appear anywhere in the glyph quad.
+                if visible and i < 31:
+                    chat_ink.append((visible[1] * h / image.height, visible[3] * h / image.height))
+                else:
+                    chat_ink.append((0, h))
             # At 1:1 scale the bitmap provider advances one pixel past the last
             # nontransparent column. Trailing transparent columns do not count.
             spaces[chr(0xe300 + part * 0x100 + i)] = -((bounds[2] if bounds else 0) + 1)
@@ -622,6 +629,24 @@ def sync(pack):
     include += f"const int ReelCount = {reel_count};\n"
     include += "const ivec3 FlagWidths = ivec3(%d, %d, %d);\n" % flag
     include += f"const int Frame31Scale = {frame31_scale};\n"
+    # A vanilla chat row is nine pixels. Keep one vertical transform per frame
+    # across all three pieces, even when their heights differ (notably #30).
+    shifts = []
+    for i in range(COUNT):
+        pieces = [frames[part * COUNT + i] for part in range(3)]
+        tops = [7 - p["ascent"] for p in pieces]
+        bottoms = [y + p["height"] for y, p in zip(tops, pieces)]
+        ink = [chat_ink[part * COUNT + i] for part in range(3)]
+        top = min(y + extent[0] for y, extent in zip(tops, ink))
+        bottom = max(y + extent[1] for y, extent in zip(tops, ink))
+        # Do not magnify tiny hand-drawn accents.
+        height = max(9, bottom - top)
+        def shift(y):
+            return (y - (top + bottom) / 2) * 9 / height + 3.5 - y
+        for a, b in zip(tops, bottoms):
+            shifts.append(f"vec2({shift(a):.5f}, {shift(b):.5f})")
+    include += f"const vec2 ChatFrameShift[{len(shifts)}] = vec2[{len(shifts)}](\n    "
+    include += ",\n    ".join(", ".join(shifts[i:i+3]) for i in range(0, len(shifts), 3)) + ");\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
     epic_spacing(pack, middle_widths, flag)
     sync_frame_models(SOURCE if pack == OVERLAY.resolve() else pack, pack)
