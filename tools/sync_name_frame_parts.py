@@ -29,8 +29,9 @@ LEGACY_COUNT = 34  # Frozen number of cells in the original migration sheets.
 COUNT = 35
 EPIC_ART = {27: departed_sprite, 28: stool_sprite, 30: prisoner_sprite}
 OLD_PRISONER_CAPS = {
-    "start": "99b3af327011a3425f3c5167ecfdfafe69800dcdbc8098c92a25900a75747f2b",
-    "end": "10db118167b6b0411f4f106ee07957df6f979f8f832091671cdd49cb24dc120b",
+    "start": {"99b3af327011a3425f3c5167ecfdfafe69800dcdbc8098c92a25900a75747f2b"},
+    "end": {"10db118167b6b0411f4f106ee07957df6f979f8f832091671cdd49cb24dc120b",
+            "1a6d7ab6eaf924d5c5eaf266ff219ad92a8c364d3fa11473ec5c7896b2beae62"},
 }
 OLD_COIN_SHA256 = "c24f7b4de0d0d5c1fc58e297c472ff0a848013d943cec25f99381abbcdcc63f0"
 
@@ -489,7 +490,7 @@ def sync(pack):
                 if name not in legacy and target.read_bytes() in previous:
                     write_changed(target, png_bytes(stock))
             elif (i == 29 and part != 1 and name not in legacy
-                  and hashlib.sha256(target.read_bytes()).hexdigest() == OLD_PRISONER_CAPS[PARTS[part]]):
+                  and hashlib.sha256(target.read_bytes()).hexdigest() in OLD_PRISONER_CAPS[PARTS[part]]):
                 write_changed(target, png_bytes(prisoner_sprite(PARTS[part])))
             elif i + 1 in EPIC_ART and name not in legacy and target.read_bytes() == png_bytes(originals[i]):
                 write_changed(target, png_bytes(EPIC_ART[i + 1](PARTS[part])))
