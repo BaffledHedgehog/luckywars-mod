@@ -1,4 +1,5 @@
 {
+  "skywars2.gingerbread.skip": "Skip (right-click)",
   "skywars2.gui.title.hub": "Menu",
   "skywars2.gui.title.settings": "Settings",
   "skywars2.gui.title.maps": "Maps",
@@ -314,5 +315,7 @@
   "skywars2.new_year.win.8000.38": "R",
   "skywars2.new_year.win.8000.39": "!",
   "skywars2.new_year.win.8000.40": "!",
-  "skywars2.new_year.win.8000.41": "!"
+  "skywars2.new_year.win.8000.41": "!",
+  "skywars2.new_year.gingerbread.name": "Gingerbread",
+  "skywars2.upgrader.type.win_effect": "Victory Effect - %s"
 }

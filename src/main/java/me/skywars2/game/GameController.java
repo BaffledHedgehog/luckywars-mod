@@ -21,6 +21,7 @@ import me.skywars2.game.entities.LbcDimensionItems;
 import me.skywars2.game.entities.bots.LbcCarpetBots;
 import me.skywars2.game.entities.mobs.hedgehogs.LbcHedgehogDimensions;
 import me.skywars2.game.gui.GameMenus;
+import me.skywars2.game.gui.GingerbreadVictory;
 import me.skywars2.game.gui.LbcCases;
 import me.skywars2.game.gui.hud.AttributeHud;
 import me.skywars2.game.gui.loadouts.LbcLoadouts;
@@ -261,6 +262,13 @@ public final class GameController {
     private int countdownTicks;
     private int gameTicks;
     private int finishTicks;
+    private final GingerbreadVictory gingerbread=new GingerbreadVictory(this);
+    public GingerbreadVictory gingerbread(){return gingerbread;}
+    public boolean skipGingerbread(ServerPlayer player,net.minecraft.world.InteractionHand hand){
+        if(stage!=Stage.ENDING||!gingerbread.skip(player,hand))return false;
+        finishTicks=1;
+        return true;
+    }
     private int lastAliveTicks = 5;
     private int lifetimeTicks;
     private int lastCountdownTitleSeconds = -1;
@@ -317,7 +325,7 @@ public final class GameController {
     public UUID host() { return host; }
     public boolean inLobby() { return stage == Stage.LOBBY && lobbyReady; }
     public boolean canUseMenus() { return !stopped && !runeRestarting() && (inLobby() || stage == Stage.LOADING); }
-    public boolean canUseMenus(ServerPlayer player) { return !runeRestarting() && (canUseMenus() || !stopped && (isObserver(player)
+    public boolean canUseMenus(ServerPlayer player) { return !gingerbread.closedShop() && !runeRestarting() && (canUseMenus() || !stopped && (isObserver(player)
             || menus != null && menus.debugAccess(player))); }
     public static boolean operator(ServerPlayer player) {
         return net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS)
@@ -342,7 +350,7 @@ public final class GameController {
     public Spectators spectators() { return spectators; }
     public boolean inventoryLocked() { return runeRestarting() || canUseMenus(); }
     public boolean inventoryLocked(ServerPlayer player) {
-        return isObserver(player) || inventoryLocked() && !isDeveloper(player);
+        return gingerbread.owns(player) || isObserver(player) || inventoryLocked() && !isDeveloper(player);
     }
     /** Item abilities can be tested by tagged developers in the lobby, but observer inventory stays powerless. */
     public boolean canUseGameplayItems(ServerPlayer player) {
@@ -769,6 +777,7 @@ public final class GameController {
             if (maps.level() != null) teleport(player, maps.look(), 0, 0);
         }
         zoneBarrier.playerJoined(player);
+        gingerbread.join(player);
         lbc.joined(player);
         items.stand().joined(player);
         givePendingBalanceRewards(player);
@@ -783,6 +792,7 @@ public final class GameController {
     }
 
     public void leave(ServerPlayer player) {
+        gingerbread.leave(player);
         chessroom.leave(player);
         LbcModeScroll.forget(player);
         carpetBots.forget(player);
@@ -1287,6 +1297,7 @@ public final class GameController {
             else if (--lastAliveTicks <= 0) finish();
         } else if (stage == Stage.ENDING) {
             items.stonekivi().tick();
+            if(gingerbread.tick()){finishRolls();gingerbread.closeMenus();}
             ServerPlayer winner= victoryWinner==null?null:server.getPlayerList().getPlayer(victoryWinner);
             if(finishTicks>1&&(victoryWinner==null||winner!=null))events.victoryTick(winner,finishTicks-1);
             if (--finishTicks <= 0) restoreLobby();
@@ -1788,6 +1799,7 @@ public final class GameController {
         transition(Stage.ENDING); finishTicks = Math.max(1, config.endingSeconds) * 20;
         // В исходном конце игры первая четвёрка ракет появляется сразу, затем раз в секунду.
         if(winner!=null)items.cosmetics().winner(winner,gameTicks);
+        if(gingerbread.active())finishTicks=GingerbreadVictory.DURATION;
         events.victoryTick(winner,finishTicks);
     }
 
@@ -1810,6 +1822,7 @@ public final class GameController {
     }
 
     private void resetForLoading() {
+        gingerbread.stop();
         finishRolls();
         chessroom.cancelAll();
         synchroRanked.clear();
@@ -1880,6 +1893,7 @@ public final class GameController {
 
     /** Fixed lobby contents, also repairs server-side grants without allowing client mutations. */
     public void enforceLobbyInventory(ServerPlayer player) {
+        if(gingerbread.owns(player)){gingerbread.repair(player);return;}
         if (isObserver(player)) return;
         if (!inventoryLocked(player)) return;
         var inventory = player.getInventory();
@@ -2080,6 +2094,7 @@ public final class GameController {
     }
 
     public void shutdown() {
+        gingerbread.stop();
         chessroom.close();
         items.genie().close();
         itemQueue.close(); // Closing the process is not a round reset; native SavedData retains dormant loot.

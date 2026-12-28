@@ -5,6 +5,7 @@ public final class NativeCheckBackend implements NativeCheckHooks {
     @Override public void run(GameController game, String suite) {
         try {
         if(suite.equals("snowball-cannon")) SnowballCannonChecks.run(game);
+        else if(suite.equals("gingerbread")) GingerbreadVictoryChecks.run(game);
         else if(suite.equals("father-frost-staff")) FatherFrostStaffChecks.run(game);
         else if(suite.equals("north-pole")) {try{NorthPoleChecks.run(game);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}
         else if(suite.equals("christmas-snowman")) ChristmasSnowmanChecks.run(game);
@@ -30,7 +31,7 @@ public final class NativeCheckBackend implements NativeCheckHooks {
             throw failure;
         }
     }
-    @Override public void tick(GameController game) { GameChecks.tick(game); ChristmasDonkeyChecks.tick(game); NewYearFallbackChecks.tick(game); me.skywars2.game.world.maps.RuntimeStructureCleanupChecks.tick(game); ProxyUnregisterChecks.tick(game); GenieTransportChecks.tick(game); TwilightSpeedChecks.tick(game); ChessClockChecks.tick(game); ChessroomChecks.tick(game); ChessroomLifecycleChecks.tick(game); CunnyVitalityChecks.tick(game); CunnySunChecks.tick(game); }
+    @Override public void tick(GameController game) { GameChecks.tick(game); GingerbreadVictoryChecks.tick(game); ChristmasDonkeyChecks.tick(game); NewYearFallbackChecks.tick(game); me.skywars2.game.world.maps.RuntimeStructureCleanupChecks.tick(game); ProxyUnregisterChecks.tick(game); GenieTransportChecks.tick(game); TwilightSpeedChecks.tick(game); ChessClockChecks.tick(game); ChessroomChecks.tick(game); ChessroomLifecycleChecks.tick(game); CunnyVitalityChecks.tick(game); CunnySunChecks.tick(game); }
     @Override public void startupPhase(GameController game, String name) { MatchStartup24Checks.phase(game, name); }
     @Override public void startupResetStep(GameController game, String name) { MatchStartup24Checks.resetStep(game, name); }
 }

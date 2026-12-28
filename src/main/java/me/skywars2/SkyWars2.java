@@ -294,6 +294,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return allowed;
         });
         UseItemCallback.EVENT.register((player, level, hand) -> {
+            if(game!=null&&player instanceof ServerPlayer viewer&&game.skipGingerbread(viewer,hand))return InteractionResult.SUCCESS;
             if(game!=null&&player instanceof ServerPlayer owner&&game.chessroom().targetedFallback(owner))return InteractionResult.SUCCESS;
             if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player)){
                 if(game!=null&&player instanceof ServerPlayer owner)game.chessroom().clickAir(owner,hand);
@@ -498,6 +499,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return InteractionResult.PASS;
         });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if(game!=null&&player instanceof ServerPlayer viewer&&game.skipGingerbread(viewer,hand))return InteractionResult.SUCCESS;
             if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player)){
                 if(game!=null&&player instanceof ServerPlayer owner&&hand==net.minecraft.world.InteractionHand.MAIN_HAND)game.chessroom().clickBlock(owner,hit);
                 return InteractionResult.SUCCESS;
@@ -536,6 +538,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             return InteractionResult.PASS;
         });
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if(game!=null&&player instanceof ServerPlayer viewer&&game.skipGingerbread(viewer,hand))return InteractionResult.SUCCESS;
             if(me.skywars2.game.world.chess.Chessroom.protectedEntity(player)){
                 if(game!=null&&player instanceof ServerPlayer owner&&hand==net.minecraft.world.InteractionHand.MAIN_HAND)game.chessroom().clickEntity(owner,entity);
                 return InteractionResult.SUCCESS;

@@ -119,6 +119,8 @@ public final class LbcCosmetics {
         }
         if(kind==Kind.SUFFIX&&id==NewYearDrops.IGOR_ID)
             return NewYearDrops.count(game.players().get(player.getUUID()),NewYearDrops.IGOR)>0;
+        if(kind==Kind.WIN&&id==NewYearDrops.GINGERBREAD_ID)
+            return NewYearDrops.count(game.players().get(player.getUUID()),NewYearDrops.GINGERBREAD)>0;
         if(kind==Kind.CAGE&&id==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID)
             return me.skywars2.game.players.NewYearDrops.count(game.players().get(player.getUUID()),me.skywars2.game.players.NewYearDrops.GIFT_CAGE)>0;
         if(kind==Kind.KILL&&id==me.skywars2.game.players.NewYearDrops.LEDALITY_ID)
@@ -298,6 +300,7 @@ public final class LbcCosmetics {
     public boolean winner(ServerPlayer winner,int sourceTicker){
         if(restoring||!policy.winner(winner))return false;int id=choice(winner,Kind.WIN);if(id==0)return false;
         var cause=game.items().indirectKills().wildCause(winner);var level=(ServerLevel)winner.level();
+        if(id==NewYearDrops.GINGERBREAD_ID){game.gingerbread().start(winner);return game.gingerbread().active();}
         if(id==NORTH_POLE){
             if(level!=game.maps().level()||!policy.postgame(game.items().epoch()))return false;
             if(jobs.stream().anyMatch(job->job.effect==Effect.NORTH_POLE&&job.active()))return true;

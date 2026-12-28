@@ -21,6 +21,8 @@ public final class NewYearDrops {
     public static final String DEATH_DISCONNECT = "death_disconnect";
     public static final String IGOR = "suffix_30";
     public static final int IGOR_ID = 30;
+    public static final String GINGERBREAD = "win_gingerbread";
+    public static final int GINGERBREAD_ID = 4;
     public record DeathSound(int id,String kind,String event,int quality) {}
     private static final List<DeathSound> SOUNDS=List.of(
             new DeathSound(14,DEATH_STON,"skywars2:death.zhostkii_ston",500),
@@ -46,6 +48,7 @@ public final class NewYearDrops {
         entries.add(frameEntry(35));
         entries.add(soundEntry(16));
         entries.add(new Entry(IGOR,500,true));
+        entries.add(new Entry(GINGERBREAD,500,true));
         for(int id=36;id<=FRAME_COUNT;id++)entries.add(frameEntry(id));
         return List.copyOf(entries);
     }
@@ -165,6 +168,10 @@ public final class NewYearDrops {
         if(input!=null&&IGOR.equals(input.kind())&&values.stream().noneMatch(d->IGOR.equals(d.kind()))) {
             if(profile.suffix==IGOR_ID)profile.suffix=0;
             me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"suffix",IGOR_ID);
+        }
+        if(input!=null&&GINGERBREAD.equals(input.kind())&&values.stream().noneMatch(d->GINGERBREAD.equals(d.kind()))) {
+            if(profile.winEffect==GINGERBREAD_ID)profile.winEffect=0;
+            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"winEffect",GINGERBREAD_ID);
         }
         for(var sound:SOUNDS)if(input!=null&&sound.kind().equals(input.kind())
                 &&values.stream().noneMatch(d->sound.kind().equals(d.kind()))) {

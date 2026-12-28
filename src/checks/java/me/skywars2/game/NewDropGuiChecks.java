@@ -144,7 +144,8 @@ final class NewDropGuiChecks {
         require(targets(dialog(f)).equals(legendaryPage),"new postfix follows previous legendary items");
         slotColor(dialog(f),"target/45",0xffe6db);
         click(f,"offers",5);
-        require(targets(dialog(f)).equals(List.of(5)),"last page contains the Q10000 request alone");
+        require(targets(dialog(f)).equals(List.of(46,5)),"last legendary followed by the Q10000 request");
+        slotColor(dialog(f),"target/46",0xffe6db);
         slotColor(dialog(f),"target/5",0xffe6dc);
         click(f,"offers",4);
         click(f,"target",42);

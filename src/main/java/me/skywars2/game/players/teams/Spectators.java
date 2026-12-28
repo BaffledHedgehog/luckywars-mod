@@ -144,7 +144,7 @@ public final class Spectators {
         ItemStack targets = new ItemStack(Items.PLAYER_HEAD);
         targets.set(DataComponents.CUSTOM_NAME, Component.translatable("skywars2.spectator.players")
                 .withStyle(s -> s.withColor(ChatFormatting.YELLOW).withItalic(false)));
-        player.getInventory().setItem(4, compass);
+        if(!game.gingerbread().closedShop())player.getInventory().setItem(4, compass);
         player.getInventory().setItem(6, targets);
         ItemStack toggle = new ItemStack(Items.ENDER_EYE);
         toggle.set(DataComponents.CUSTOM_NAME, Component.translatable("skywars2.spectator.vanilla")

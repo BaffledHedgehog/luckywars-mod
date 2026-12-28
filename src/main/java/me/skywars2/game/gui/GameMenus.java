@@ -811,11 +811,18 @@ public final class GameMenus {
                 },owned&&selected==NewYearDrops.IGOR_ID,0,source);
                 continue;
             }
-            if(page==7500&&slot==3){
-                original(gui,player,slot,NewYearRewardIcons.menu(player,p,me.skywars2.game.players.NewYearDrops.LEDALITY),null,List.of(),()->{
-                    if(me.skywars2.game.players.NewYearDrops.count(p,me.skywars2.game.players.NewYearDrops.LEDALITY)>0){p.killEffect=4;players.save();open(player,gui.page);}
-                    else player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
-                },p.killEffect==4,0,()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));continue;
+            if((page==7400||page==7500)&&slot==3){
+                String kind=page==7400?NewYearDrops.GINGERBREAD:NewYearDrops.LEDALITY;
+                int id=page==7400?NewYearDrops.GINGERBREAD_ID:NewYearDrops.LEDALITY_ID;
+                Runnable source=()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                boolean owned=NewYearDrops.count(p,kind)>0;
+                original(gui,player,slot,NewYearRewardIcons.menu(player,p,kind),null,List.of(),()->{
+                    if(NewYearDrops.count(p,kind)==0){source.run();return;}
+                    if(page==7400)p.winEffect=id;else p.killEffect=id;
+                    players.save();
+                    open(player,gui.page);
+                },owned&&selected==id,0,source);
+                continue;
             }
             if(page==7200&&slot==22) {
                 var item=NewYearRewardIcons.cageMenu(player,p);

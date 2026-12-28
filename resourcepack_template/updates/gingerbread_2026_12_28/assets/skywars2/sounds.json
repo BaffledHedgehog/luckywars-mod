@@ -1,0 +1,11 @@
+{
+  "gingerbread.win": {
+    "sounds": [
+      {
+        "name": "skywars2:gingerbread/win",
+        "stream": true,
+        "attenuation_distance": 65536
+      }
+    ]
+  }
+}
