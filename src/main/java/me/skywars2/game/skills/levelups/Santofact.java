@@ -36,13 +36,72 @@ public record Santofact(String id, int version, String form, int color,
                     || (polarity != 1 && polarity != -1))
                 throw new IllegalArgumentException("Invalid Santofact effect");
         }
-        // A live balance multiplier, separate from the roll used to price the item.
-        public double amount() { return trait.base() * coefficient * (polarity < 0 ? -2.5 : 1); }
+        // Balance is resolved at use time. Saved coefficients and utility weights
+        // still validate the price of each v1/v2 roll without rewriting profiles.
+        double basis() {
+            if (trait.key().equals("block_break_speed")) return trait.base() * .25;
+            if (trait.operation().equals("add_value")) return trait.base();
+            return trait.base() * switch (trait.key()) {
+                case "attack_damage", "fall_damage_multiplier", "mana_regeneration" -> .6;
+                case "armor", "armor_toughness", "scale", "gravity" -> .8;
+                case "jump_strength" -> .42;
+                case "movement_speed" -> .5;
+                case "entity_interaction_range" -> .48;
+                case "block_interaction_range" -> .525;
+                case "max_health" -> 2.0 / 3;
+                case "step_height" -> .4;
+                case "attack_speed" -> .64;
+                case "safe_fall_distance", "maximum_mana" -> .75;
+                case "sneaking_speed" -> .4875;
+                case "friction_modifier" -> .7;
+                default -> 1;
+            };
+        }
+    }
+
+    // Living balance only. The original validator remains authoritative for
+    // old snapshots, including accepted case and upgrader payouts.
+    static double cost(Trait trait) {
+        return .75 + .25 * trait.utility();
+    }
+
+    static double bonusLimit(double quality) {
+        if (quality <= 1) return .75 * Math.sqrt(quality);
+        if (quality <= 100) return .75 + .25 * (quality - 1) / 99;
+        return 1 + .5 * (quality - 100) / 900;
+    }
+
+    static double penaltyLimit(double quality) {
+        return 2 * (1 - bonusLimit(quality) / 1.5);
+    }
+
+    // Only the last tenth of the budget depends on the drawback. Even a
+    // maximal penalty cannot buy a pair above the quality's positive ceiling.
+    static double budget(double quality, Effect penalty) {
+        double remaining = penaltyLimit(quality);
+        double credit = Math.min(remaining, penalty.coefficient()) * penalty.trait().utility();
+        return bonusLimit(quality) * (1 - .05 * (remaining - credit));
+    }
+
+    double bases(Effect effect) {
+        // Stored 0..2 becomes 0..4, and only then receives the live multiplier.
+        if (effect.polarity() < 0) return -(effect.coefficient() * 2) * 2.5;
+        if (version == 3) return effect.coefficient() / cost(effect.trait());
+        var a = effects.get(0);
+        var b = effects.get(1);
+        double total = a.coefficient() + b.coefficient();
+        if (total == 0) return 0;
+        double available = Math.min(total * .375, bonusLimit(quality));
+        return available * (effect.coefficient() / total) / cost(effect.trait());
+    }
+
+    public double amount(Effect effect) {
+        return effect.basis() * bases(effect);
     }
 
     public Santofact {
         UUID.fromString(id);
-        if ((version != 1 && version != 2) || !FORMS.contains(form) || color < 0 || color > 0xffffff)
+        if ((version < 1 || version > 3) || !FORMS.contains(form) || color < 0 || color > 0xffffff)
             throw new IllegalArgumentException("Invalid Santofact appearance/version");
         effects = List.copyOf(effects);
         if (effects.size() != 3 || effects.get(0).polarity() != 1 || effects.get(1).polarity() != 1
@@ -50,11 +109,21 @@ public record Santofact(String id, int version, String form, int color,
                 || new HashSet<>(effects.stream().map(e -> e.trait().key()).toList()).size() != 3)
             throw new IllegalArgumentException("Expected two distinct good traits and one distinct bad trait");
         SantofactMath.qualityRange(quality);
-        double calculated = SantofactMath.quality(effects.get(0).coefficient(), effects.get(1).coefficient(),
-                effects.get(2).coefficient(), (effects.get(0).trait().utility() + effects.get(1).trait().utility()) / 2,
-                version == 1);
-        if (Math.abs(calculated - quality) > 1e-7)
-            throw new IllegalArgumentException("Stored Santofact quality disagrees with frozen effects");
+        if (version == 3) {
+            // V3 stores shares of the weighted positive budget. Validate them
+            // against the paid quality without repricing accepted rewards.
+            var bad = effects.get(2);
+            if (bad.coefficient() > penaltyLimit(quality) + 1e-9
+                    || Math.abs(effects.get(0).coefficient() + effects.get(1).coefficient()
+                            - budget(quality, bad)) > 1e-9)
+                throw new IllegalArgumentException("Stored Santofact budget disagrees with quality");
+        } else {
+            double calculated = SantofactMath.quality(effects.get(0).coefficient(), effects.get(1).coefficient(),
+                    effects.get(2).coefficient(), (effects.get(0).trait().utility() + effects.get(1).trait().utility()) / 2,
+                    version == 1);
+            if (Math.abs(calculated - quality) > 1e-7)
+                throw new IllegalArgumentException("Stored Santofact quality disagrees with frozen effects");
+        }
     }
 
     public static List<Trait> traits() { return CATALOG.traits(); }
@@ -80,32 +149,19 @@ public record Santofact(String id, int version, String form, int color,
         SantofactMath.qualityRange(quality);
         var available = traits().stream().filter(supported).toList();
         if (available.size() < 3) throw new IllegalStateException("Too few supported Santofact traits");
-        record Pair(Trait first, Trait second) {}
-        var eligible = new ArrayList<Pair>();
-        for (int i = 0; i < available.size(); i++) for (int j = i + 1; j < available.size(); j++) {
-            var a = available.get(i); var b = available.get(j);
-            double ceiling = Math.exp(Math.log(1000) * (a.utility() + b.utility()) / 2);
-            if (quality <= ceiling + 1e-8) eligible.add(new Pair(a, b));
-        }
-        if (eligible.isEmpty()) throw new IllegalStateException("No supported pair can reach target quality");
-        Pair pair = eligible.get(random.nextInt(eligible.size()));
-        var negative = available.stream().filter(t -> !t.key().equals(pair.first().key())
-                && !t.key().equals(pair.second().key())).toList();
-        Trait bad = negative.get(random.nextInt(negative.size()));
-        double utility = (pair.first().utility() + pair.second().utility()) / 2;
-        double strength = SantofactMath.requiredStrength(quality, utility);
-        // Bias toward the largest penalty compatible with the exact requested quality.
-        double penaltyFraction=Math.min(Math.nextDown(1.0),Math.cbrt(random.nextDouble()));
-        double penalty = penaltyFraction * SantofactMath.maxPenalty(strength);
-        double totalGood = SantofactMath.totalBonus(strength, penalty);
-        double low = Math.max(0, totalGood - 2), high = Math.min(2, totalGood);
-        double first = low + random.nextDouble() * Math.max(0, high - low);
-        double second = Math.clamp(totalGood - first, 0, 2);
-        return new Santofact(new UUID(random.nextLong(), random.nextLong()).toString(), 2,
+        // Draw without replacement before choosing the operation. Every pair
+        // can reach every quality, including the MAX upgrade.
+        var pool = new ArrayList<>(available);
+        var a = variant(pool.remove(random.nextInt(pool.size())), random, supported);
+        var b = variant(pool.remove(random.nextInt(pool.size())), random, supported);
+        var bad = variant(pool.get(random.nextInt(pool.size())), random, supported);
+        var penalty = new Effect(bad, Math.cbrt(random.nextDouble()) * penaltyLimit(quality), -1);
+        double availableBudget = budget(quality, penalty);
+        // Endpoints are deliberate. Both 0/100 and 100/0 are valid.
+        double first = availableBudget * (random.nextInt(1001) / 1000.0);
+        return new Santofact(new UUID(random.nextLong(), random.nextLong()).toString(), 3,
                 FORMS.get(random.nextInt(FORMS.size())), random.nextInt(0x1000000),
-                List.of(new Effect(variant(pair.first(),random,supported), Math.clamp(first, 0, 2), 1),
-                        new Effect(variant(pair.second(),random,supported), second, 1),
-                        new Effect(variant(bad,random,supported), penalty, -1)), quality);
+                List.of(new Effect(a, first, 1), new Effect(b, availableBudget - first, 1), penalty), quality);
     }
 
     private static JsonObject resource(String path) {

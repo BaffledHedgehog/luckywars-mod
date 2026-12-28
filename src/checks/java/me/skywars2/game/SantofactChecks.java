@@ -116,27 +116,27 @@ public final class SantofactChecks {
                 new Santofact.Trait("scale","minecraft:scale","","add_value",.25,.15),hp);
         for(var item:List.of(first,second,legacy))NewYearDrops.grant(p,item);
         var text=SantofactIcons.artifact(first).get(DataComponents.LORE).lines();
-        require(text.get(0).getString().contains("+0.02")&&text.get(1).getString().contains("-10")
-                &&text.get(1).getString().contains("%")&&text.get(2).getString().contains("+37.5"),
+        require(text.get(0).getString().contains("+0.007895")&&text.get(1).getString().contains("-3.81")
+                &&text.get(1).getString().contains("%")&&text.get(2).getString().contains("+60"),
                 "fractional healing and signed multiplication in tooltips");
         var belt=game.items().regenerationBelt();double rate=belt.rate(f.owner);
         double gravity=f.owner.getAttributeValue(Attributes.GRAVITY),scale=f.owner.getAttributeValue(Attributes.SCALE);
         p.santofactSlots[0]=first.id();p.santofactSlots[1]=second.id();
         for(int i=0;i<2;i++) {
             game.lbc().apply(f.owner,false);
-            require(Math.abs(belt.rate(f.owner)-rate-.02)<1e-8,"fractional HP per tick applied once");
-            require(Math.abs(f.owner.getAttributeValue(Attributes.SCALE)-scale*.9)<1e-8
-                    &&Math.abs(f.owner.getAttributeValue(Attributes.GRAVITY)-gravity*1.375)<1e-8,
+            require(Math.abs(belt.rate(f.owner)-rate-.0075/.95)<1e-8,"fractional HP per tick applied once");
+            require(Math.abs(f.owner.getAttributeValue(Attributes.SCALE)-scale*(1-.03/.7875))<1e-8
+                    &&Math.abs(f.owner.getAttributeValue(Attributes.GRAVITY)-gravity*1.6)<1e-8,
                     "negative size bonus and positive gravity penalty");
-            require(mana.maximum(f.owner)==7000&&mana.get(f.owner)==5000,"maximum only");
+            require(mana.maximum(f.owner)==5789&&mana.get(f.owner)==5000,"maximum only");
         }
         p.santofactSlots[1]=null;p.levelups[1]=32;game.lbc().apply(f.owner,false);
-        require(mana.maximum(f.owner)==0&&Math.abs(belt.rate(f.owner)-rate-.02)<1e-8,
+        require(mana.maximum(f.owner)==0&&Math.abs(belt.rate(f.owner)-rate-.0075/.95)<1e-8,
                 "Nulla leaves health regeneration active");
         game.lbc().clear(f.owner);p.levelups[1]=0;mana.resetResources(f.owner);
         p.santofactSlots[0]=legacy.id();game.lbc().apply(f.owner,false);
-        require(mana.get(f.owner)==6500&&Math.abs(belt.rate(f.owner)-rate+.05)<1e-8
-                &&Math.abs(f.owner.getAttributeValue(Attributes.SCALE)-scale-.25)<1e-8,
+        require(mana.get(f.owner)==5600&&Math.abs(belt.rate(f.owner)-rate+.1)<1e-8
+                &&Math.abs(f.owner.getAttributeValue(Attributes.SCALE)-scale-.09375/.7875)<1e-8,
                 "legacy stored bases retained, HP penalty subtracts from bonus");
         game.lbc().clear(f.owner);
         require(mana.get(f.owner)==5000&&Math.abs(belt.rate(f.owner)-rate)<1e-8,"clear restores resource rates");
@@ -147,11 +147,11 @@ public final class SantofactChecks {
         NewYearDrops.grant(p,multiplier);
         p.santofactSlots[0]=multiplier.id();p.santofactSlots[1]=second.id();
         game.lbc().apply(f.owner,false);
-        require(mana.maximum(f.owner)==8400&&mana.baseRegen(f.owner)==12,"multiply after flat values");
-        require(f.owner.getAttributeValue(Attributes.OXYGEN_BONUS)==-2.5,"signed oxygen applied at zero base");
+        require(mana.maximum(f.owner)==6132&&mana.baseRegen(f.owner)==10,"multiply after flat values");
+        require(f.owner.getAttributeValue(Attributes.OXYGEN_BONUS)==-5,"signed oxygen applied at zero base");
         var lines=SantofactIcons.artifact(multiplier).get(DataComponents.LORE).lines();
-        require(lines.get(1).getString().contains("+20")&&lines.get(1).getString().contains("%")
-                &&lines.get(2).getString().contains("-71.4"),"fractional multipliers and expected underwater time");
+        require(lines.get(1).getString().contains("+4.5")&&lines.get(1).getString().contains("%")
+                &&lines.get(2).getString().contains("-83.3"),"fractional multipliers and expected underwater time");
         game.lbc().clear(f.owner);
         require(mana.maximum(f.owner)==5000&&mana.baseRegen(f.owner)==10,"reversible multiplied delta");
         var friction=trait("friction_modifier");
@@ -161,10 +161,10 @@ public final class SantofactChecks {
         Arrays.fill(p.santofactSlots,null);
         double initial=f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER);
         p.santofactSlots[0]=grip.id();game.lbc().apply(f.owner,false);
-        require(f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER)==initial+.5,"positive friction increases grip");
+        require(Math.abs(f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER)-initial-.1875/.8375)<1e-8,"positive friction increases grip");
         p.santofactSlots[0]=slip.id();game.lbc().apply(f.owner,false);
         require(f.owner.getAttribute(Attributes.FRICTION_MODIFIER).getModifiers().stream()
-                .anyMatch(m->m.id().toString().startsWith("skywars2:santofact/")&&m.amount()==-1.25),
+                .anyMatch(m->m.id().toString().startsWith("skywars2:santofact/")&&m.amount()==-2.5),
                 "amplified friction penalty before vanilla clamping");
         game.lbc().clear(f.owner);
         require(f.owner.getAttributeValue(Attributes.FRICTION_MODIFIER)==initial,"friction restored on unequip");
@@ -181,11 +181,11 @@ public final class SantofactChecks {
         require(game.lbc().statisticsChoices(f.owner).get(statCategory).equals(List.of(1)),"accepted match snapshot includes the owned artifact identity");
         double damage=f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE),armor=f.owner.getAttributeValue(Attributes.ARMOR);
         game.lbc().apply(f.owner,false);
-        require(Math.abs(f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage-.8)<1e-8,"pure-perk native damage basis");
-        require(f.owner.getAttribute(Attributes.ARMOR).getModifiers().stream().anyMatch(m->m.id().toString().startsWith("skywars2:santofact/")&&m.amount()==-10),"native amplified armor penalty, even when vanilla clamps its final value");
-        require(mana.baseRegen(f.owner)==15,"artifact mana regen shares ordinary resource layer");
-        game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==15,"reapplying never stacks artifact resources");
-        p.santofactSlots[1]=a.id();game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==15,"malformed duplicate slots do not stack");
+        require(Math.abs(f.owner.getAttributeValue(Attributes.ATTACK_DAMAGE)-damage-.3)<1e-8,"scaled native damage from the original perk basis");
+        require(f.owner.getAttribute(Attributes.ARMOR).getModifiers().stream().anyMatch(m->m.id().toString().startsWith("skywars2:santofact/")&&m.amount()==-20),"native amplified armor penalty, even when vanilla clamps its final value");
+        require(mana.baseRegen(f.owner)==12,"artifact mana regen shares ordinary resource layer");
+        game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==12,"reapplying never stacks artifact resources");
+        p.santofactSlots[1]=a.id();game.lbc().apply(f.owner,false);require(mana.baseRegen(f.owner)==12,"malformed duplicate slots do not stack");
         require(game.lbc().statisticsChoices(f.owner).get(statCategory).equals(List.of(1)),"duplicate artifact slots cannot multiply statistics");
         game.lbc().clear(f.owner);p.santofactSlots[1]=null;p.levelups[1]=32;mana.resetResources(f.owner);
         game.lbc().apply(f.owner,false);require(mana.get(f.owner)==0&&mana.maximum(f.owner)==0&&mana.baseRegen(f.owner)==0,"Nulla remains final over artifact resource bonuses");

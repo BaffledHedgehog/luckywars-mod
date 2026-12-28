@@ -11,23 +11,71 @@ public final class SantofactGenerationChecks {
                     throw new AssertionError("Generated quality changed");
                 if(!a.equals(Santofact.generate(new Random(n),q,t->true)))
                     throw new AssertionError("Deterministic case recovery changed");
-                if(a.version()!=2)throw new AssertionError("Unexpected roll version");
-                for(var effect:a.effects())if(Math.abs(effect.amount()-effect.trait().base()*effect.coefficient()*(effect.polarity()<0?-2.5:1))>1e-9)
-                    throw new AssertionError("Incorrect live bonus or penalty amount");
+                if(a.version()!=3)throw new AssertionError("Unexpected roll version");
+                double total=0,raw=0;
+                for(var effect:a.effects()){
+                    double bases=a.amount(effect)/effect.basis();
+                    if(!Double.isFinite(bases)||Math.signum(effect.basis())!=Math.signum(effect.trait().base()))
+                        throw new AssertionError("Incorrect live effect");
+                    if(effect.polarity()>0) {
+                        total+=bases*Santofact.cost(effect.trait());
+                        raw+=bases;
+                    } else if(Math.abs(bases+effect.coefficient()*2*2.5)>1e-9)
+                        throw new AssertionError("Incorrect live penalty");
+                }
+                if(total>Santofact.bonusLimit(q)+1e-9 || total<.9*Santofact.bonusLimit(q)-1e-9
+                        || raw>2+1e-9 || (q==1000 && Math.abs(total-1.5)>1e-9))
+                    throw new AssertionError("Joint budget at "+q+": "+total);
+                if(q==1000 && a.amount(a.effects().get(2))!=0)throw new AssertionError("Maximum penalty");
             }
         }
+        var pairs=new java.util.HashSet<java.util.Set<String>>();
+        int endpoints=0;
+        var rng=new Random(98765);
+        for(int i=0;i<50000;i++) {
+            var roll=Santofact.generate(rng,1000,t->true);
+            var first=roll.effects().get(0);
+            var second=roll.effects().get(1);
+            pairs.add(java.util.Set.of(first.trait().key(),second.trait().key()));
+            if(first.coefficient()==0 || second.coefficient()==0)endpoints++;
+        }
+        if(pairs.size()!=465 || endpoints<50 || endpoints>150)throw new AssertionError("Maximum pair and endpoint coverage");
+        System.out.println("Q1000: "+pairs.size()+" distinct pairs, "+endpoints+"/50000 single-stat splits");
         var maximum=Santofact.generate(new Random(5),1000,t->true);
-        if(maximum.effects().get(0).coefficient()!=2 || maximum.effects().get(1).coefficient()!=2
-                || maximum.effects().get(2).coefficient()!=0)throw new AssertionError("Maximum anchors");
-        var oldEffects=java.util.List.of(maximum.effects().get(0),maximum.effects().get(1),
-                new Santofact.Effect(maximum.effects().get(2).trait(),1,-1));
+        var attack=Santofact.traits().stream().filter(t->t.key().equals("attack_damage")).findFirst().orElseThrow();
+        var regen=Santofact.traits().stream().filter(t->t.key().equals("mana_regeneration")).findFirst().orElseThrow();
+        var armor=Santofact.traits().stream().filter(t->t.key().equals("armor")).findFirst().orElseThrow();
+        var oldEffects=java.util.List.of(new Santofact.Effect(attack,2,1),new Santofact.Effect(regen,2,1),
+                new Santofact.Effect(armor,1,-1));
         var old=new Santofact(maximum.id(),1,maximum.form(),maximum.color(),oldEffects,10);
         var fresh=new Santofact(maximum.id(),2,maximum.form(),maximum.color(),oldEffects,100);
         if(old.withUniqueIdentity().quality()!=10 || fresh.quality()!=100
-                || old.effects().get(2).amount()!=fresh.effects().get(2).amount())
+                || old.amount(oldEffects.get(2))!=fresh.amount(oldEffects.get(2)))
             throw new AssertionError("Legacy pricing and common live penalty");
-        var attack=Santofact.traits().stream().filter(t->t.key().equals("attack_damage")).findFirst().orElseThrow();
         if(attack.base()!=.8)throw new AssertionError("Single-perk basis not used");
+        var mining=new Santofact.Trait("block_break_speed","minecraft:block_break_speed","","add_multiplied_total",1,.45);
+        var reach=new Santofact.Trait("block_interaction_range","minecraft:block_interaction_range","","add_value",3,.5);
+        var saved=java.util.List.of(new Santofact.Effect(attack,2,1),new Santofact.Effect(mining,1.98,1),
+                new Santofact.Effect(reach,1.31/7.5,-1));
+        double price=SantofactMath.quality(2,1.98,1.31/7.5,.725);
+        var item=new Santofact(maximum.id(),2,"cube",0,saved,price);
+        if(Math.abs(item.quality()-108.1)>.1 || Math.abs(item.amount(saved.get(0))-.4038213733)>1e-9
+                || Math.abs(item.amount(saved.get(1))-.1448489709)>1e-9 || Math.abs(item.amount(saved.get(2))+2.62)>1e-9)
+            throw new AssertionError("Stored price and rebalanced amounts");
+        var flatMining=new Santofact.Trait("block_break_speed","minecraft:block_break_speed","","add_value",1,.45);
+        for(int slot=0;slot<3;slot++) {
+            var duplicate=new java.util.ArrayList<Santofact.Effect>();
+            for(int i=0;i<3;i++) {
+                var trait=i==slot?mining:i==(slot+1)%3?flatMining:attack;
+                duplicate.add(new Santofact.Effect(trait,1,i==2?-1:1));
+            }
+            try {
+                new Santofact(item.id(),2,"cube",0,duplicate,1);
+                throw new AssertionError("Same attribute accepted twice across operations");
+            } catch(IllegalArgumentException ex) {
+                if(!ex.getMessage().contains("distinct"))throw ex;
+            }
+        }
         for(double q:new double[]{0,1e-8,1,1000}) {
             var edge=Santofact.generate(new Random(5){@Override public double nextDouble(){return Math.nextDown(1.0);}},q,t->true);
             if(!Double.isFinite(edge.effects().get(0).coefficient()))throw new AssertionError("Penalty RNG edge generated NaN");
@@ -37,8 +85,11 @@ public final class SantofactGenerationChecks {
         var counts=new java.util.HashMap<String,int[]>();
         for(int n=0;n<count;n++) {
             var a=Santofact.drop(random,t->true);totalQuality+=a.quality();
+            var targets=new java.util.HashSet<String>();
             for(var effect:a.effects()) {
                 var trait=effect.trait();
+                if(!targets.add(trait.attribute().isEmpty()?trait.resource():trait.attribute()))
+                    throw new AssertionError("Duplicate Santofact target: "+trait.key());
                 if(trait.key().equals("mana")||trait.operation().equals("add_multiplied_base"))
                     throw new AssertionError("Retired mana or wrong multiplier");
                 int[] seen=counts.computeIfAbsent(trait.key(),k->new int[2]);
@@ -48,8 +99,8 @@ public final class SantofactGenerationChecks {
                 if(trait.key().equals("friction_modifier")&&trait.base()!=.5)
                     throw new AssertionError("Friction must increase for either bonus operation");
             }
-            var bad=a.effects().get(2);double utility=(a.effects().get(0).trait().utility()+a.effects().get(1).trait().utility())/2;
-            double maximumPenalty=Math.min(2,4-SantofactMath.requiredStrength(a.quality(),utility));
+            var bad=a.effects().get(2);
+            double maximumPenalty=Santofact.penaltyLimit(a.quality());
             double fraction=bad.coefficient()/maximumPenalty;
             totalPenalty+=bad.coefficient();totalFraction+=fraction;
             if(fraction>=.5)upperHalf++;if(bad.coefficient()>=1)strong++;

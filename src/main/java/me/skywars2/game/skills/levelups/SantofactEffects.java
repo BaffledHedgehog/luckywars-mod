@@ -37,24 +37,26 @@ public final class SantofactEffects {
             if(profile.levelups[slot]!=0 || id==null || !unique.add(id))continue;
             var drop=NewYearDrops.find(profile,id);
             if(drop==null || !NewYearDrops.ARTIFACT.equals(drop.kind()))continue;
-            for(var effect:drop.artifact().effects()) {
+            var artifact=drop.artifact();
+            for(var effect:artifact.effects()) {
                 var trait=effect.trait();
+                double value=artifact.amount(effect);
                 if(!trait.resource().isEmpty()) {
                     if(trait.resource().equals("health_regeneration")) {
-                        healthRegen+=effect.amount();
+                        healthRegen+=value;
                         continue;
                     }
                     // Nulla's established rule remains final for all initial resource bonuses.
                     if(suppressMana)continue;
                     if(trait.operation().equals("add_multiplied_total")) {
                         switch(trait.resource()) {
-                            case "maximum" -> maximumFactor*=1+effect.amount();
-                            case "regeneration" -> regenerationFactor*=1+effect.amount();
+                            case "maximum" -> maximumFactor*=1+value;
+                            case "regeneration" -> regenerationFactor*=1+value;
                             default -> throw new IllegalStateException("Unknown multiplier resource");
                         }
                         continue;
                     }
-                    int amount=resourceAmount(effect.amount());
+                    int amount=resourceAmount(value);
                     switch(trait.resource()) {
                         // Pre-rebalance items carry their original initial mana in the snapshot.
                         case "mana" -> mana=Math.addExact(mana,amount);
@@ -73,7 +75,7 @@ public final class SantofactEffects {
                     default -> throw new IllegalStateException("Unknown artifact operation");
                 };
                 var key=key(slot,trait);attribute.removeModifier(key);
-                attribute.addTransientModifier(new AttributeModifier(key,effect.amount(),operation));
+                attribute.addTransientModifier(new AttributeModifier(key,value,operation));
             }
         }
         game.lbc().resolvedLevelups().healthRegen(player,healthRegen);

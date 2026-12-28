@@ -78,7 +78,7 @@ public final class SantofactIcons {
                         "skywars2.santofact.stat.health_regeneration","Health regeneration per tick");
                 default -> throw new IllegalStateException("Unknown artifact resource");
             };
-            double amount=effect.amount();
+            double amount=artifact.amount(effect);
             boolean percent=!trait.operation().equals("add_value");
             if(!percent && trait.attribute().equals("minecraft:oxygen_bonus")) {
                 // Relative to unmodified breathing. Vanilla skips air loss with
