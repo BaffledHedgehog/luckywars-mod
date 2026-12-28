@@ -5,6 +5,9 @@ import me.skywars2.SkyWars2;
 import me.skywars2.game.GameController;
 import me.skywars2.game.ElementalGrimoireChecks;
 import me.skywars2.game.combat.LbcSpellSource;
+import me.skywars2.game.entities.mobs.summons.LbcSpecialEggs.Kind;
+import me.skywars2.game.items.ItemData;
+import me.skywars2.game.items.drops.LbcSpecialDrops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -91,17 +94,14 @@ public final class SantaContractChecks {
                 finally{game.items().magic().unloaded(shield);shield.discard();}
                 for(int i=0;i<241;i++)service.advance();require(service.count()==0&&service.snapshot().isEmpty(),"last released presents finish with bounded lifetime");
                 // Invoke each real finite operation directly, so random luck cannot hide an absent outcome.
-                var hostiles=service.giftHostiles();
-                require(hostiles.contains(EntityTypes.ZOMBIE)&&!hostiles.contains(EntityTypes.GIANT)
-                        &&!hostiles.contains(EntityTypes.WITHER)&&!hostiles.contains(EntityTypes.ENDER_DRAGON)
-                        &&!hostiles.contains(EntityTypes.WARDEN),"Santa monster pool keeps zombies and excludes giants and bosses");
                 var flight=new LbcSantaContract.Flight(p,game.items().epoch(),p.position(),new Vec3(1,0,0));
+                giftPools(game,service,flight);
                 for(int selected=0;selected<4;selected++){
                     var existing=entities(game);service.outcome(flight,p,p.position().add(3,0,0),selected);
                     var produced=entities(game);produced.removeAll(existing);require(!produced.isEmpty(),"native gift branch "+selected+" publishes payload");
                     if(selected==0)require(produced.stream().anyMatch(e->e instanceof PrimedTnt t&&t.getFuse()==40&&LbcSpellSource.unownedHazard(t)),"native 40-tick ownerless TNT");
-                    if(selected==1)require(produced.stream().anyMatch(e->e instanceof Mob&&e.getType().getCategory()==MobCategory.MONSTER
-                            &&hostiles.contains(e.getType())&&LbcSpellSource.unownedHazard(e)),"wild vanilla hostile comes from the gift pool");
+                    if(selected==1)require(produced.stream().anyMatch(e->e instanceof Mob mob&&mob.getMaxHealth()<=100
+                            &&LbcSpellSource.unownedHazard(e)),"wild non-boss lucky mob");
                     if(selected>=2)require(produced.stream().anyMatch(ItemEntity.class::isInstance),"existing trap/public mod item native dropped stack");
                     produced.forEach(Entity::discard);
                 }
@@ -123,8 +123,48 @@ public final class SantaContractChecks {
                 random.restore(level.getRandom());
             }
         }
-        SkyWars2.LOGGER.info("[check] PASS santa-contract (native block input, spell reforge, sound minimum gain through100/none beyond, sevenfold mean gift rate with four-block disk scatter, actual 300-step flight/freeze/finale, late presents, four native payloads, author-independent lifetime/reset cleanup)");
+        SkyWars2.LOGGER.info("[check] PASS santa-contract (native block input, spell reforge, contract volume 1000 within and beyond 100 blocks, sevenfold mean gift rate with four-block disk scatter, actual 300-step flight/freeze/finale, late presents, four native payloads, author-independent lifetime/reset cleanup)");
     }
+    private static void giftPools(GameController game,LbcSantaContract service,LbcSantaContract.Flight flight){
+        var at=flight.author.position().add(3,0,0);
+        var allowed=EnumSet.of(Kind.SLAB,Kind.LOW_VEX,Kind.SARVATRA_CREEPER,Kind.FAT_SKELETON,
+                Kind.LUCKY_PIG,Kind.HONEY_BEE,Kind.ANT);
+        require(allowed.equals(Set.copyOf(LbcSantaContract.Gifts.MOBS)),"only direct lucky mob payloads");
+        for(var kind:Kind.values()){
+            var before=entities(game);
+            service.luckyMob(flight,at,kind);
+            var added=entities(game);added.removeAll(before);
+            if(!allowed.contains(kind)){
+                require(added.isEmpty(),"no boss or indirect token via "+kind);continue;
+            }
+            require(added.size()==1,"single actor from "+kind);
+            var actor=added.iterator().next();
+            var payload=new ItemStack(kind.item()).get(DataComponents.ENTITY_DATA);
+            require(actor instanceof Mob mob&&mob.getType()==payload.type()&&mob.isAlive()&&mob.getMaxHealth()<=100
+                    &&mob.position().distanceToSqr(at)<1e-8&&LbcSpellSource.unownedHazard(mob)
+                    &&game.items().currentEpoch(mob),"native positioned, unowned and epoch-bound "+kind);
+            actor.discard();
+        }
+        var expected=new HashSet<>(List.of("explode","korrosion","creepers","bob","skeleton","vex","badspawner",
+                "bullets","slab","evilluckyblock","zombietnt","aimbob","forest","ultraponos"));
+        for(var trap:LbcSantaContract.Gifts.TRAPS){
+            var result=game.items().chaosTraps().spawnSanta(flight.level,flight.author,at,trap);
+            require(result.size()==1,"one Santa token for "+trap);
+            var token=result.getFirst();var stack=token.getItem();
+            require(expected.remove(trap.flag)&&ItemData.intValue(stack,trap.flag,0)==1
+                    &&LbcSpecialDrops.nativeRecognized(stack)&&!LbcSantaContract.ordinaryGift(stack)
+                    &&token.position().distanceToSqr(at)<1e-8&&game.items().specialDrops().owner(token)==flight.author,
+                    "canonical local trap with retained author "+trap);
+            token.discard();
+        }
+        require(expected.isEmpty(),"all local trap entries represented");
+        for(var key:List.of("clone","hole","obsidian","screamer","sauvojen_tuntija","hohol","potion")){
+            var forbidden=game.lbc().rollTable(flight.level,at,flight.author,"lbc:items/trap_"+key);
+            require(!forbidden.isEmpty()&&forbidden.stream().noneMatch(LbcSantaContract::ordinaryGift),
+                    "blocked public pool bypass "+key);
+        }
+    }
+
     private static final class GiftFlightProbe {
         final LbcSantaContract service;final Entity boat;final Set<UUID> seen=new HashSet<>();
         int ticks,quadrants,lastBirth=-2;boolean consecutive;double widest;long total,peak;
@@ -159,10 +199,10 @@ public final class SantaContractChecks {
                 var heard=client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSoundPacket.class::isInstance)
                         .map(net.minecraft.network.protocol.game.ClientboundSoundPacket.class::cast)
                         .filter(packet->packet.getSound().value().location().toString().equals("minecraft:lbcsounds.santa_contract")).toList();
-                require(heard.size()==(distance<=100?1:0),"listener sound selector includes100 and excludes100.5");
+                require(heard.size()==1,"contract sound also reaches listeners beyond 100 blocks");
                 if(!heard.isEmpty()){
                     var packet=heard.getFirst();var at=new Vec3(packet.getX(),packet.getY(),packet.getZ());
-                    require(packet.getVolume()==1&&packet.getPitch()==1&&at.distanceTo(viewer.position())>1.8&&at.distanceTo(viewer.position())<2.2,"native minimum-volume packet projects sound near distant listener");
+                    require(packet.getVolume()==1000&&packet.getPitch()==1&&at.distanceTo(viewer.position())>40,"contract music uses the source location and world-wide volume");
                 }
                 service.stop();
             }

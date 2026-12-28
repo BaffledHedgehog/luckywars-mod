@@ -160,13 +160,13 @@ public final class LbcCosmetics {
             // Only defer this listener, and only if a real respawn will return them to the arena.
             if(listener==victim&&victim.isDeadOrDying()&&victim.level()!=game.maps().level()){
                 returningSounds.put(victim,new PendingSound(id,seed));
-            }else sendDeathSound(id,listener,listener==victim,seed);
+            }else sendDeathSound(id,listener,listener==victim,seed,10_000_000f);
         }
     }
     public void respawned(ServerPlayer retired,ServerPlayer replacement){
         var pending=returningSounds.remove(retired);
         if(pending!=null&&!restoring&&retired.getUUID().equals(replacement.getUUID()))
-            sendDeathSound(pending.id(),replacement,true,pending.seed());
+            sendDeathSound(pending.id(),replacement,true,pending.seed(),10_000_000f);
     }
     void previewDeathSound(ServerPlayer player){
         if(restoring)return;
@@ -174,9 +174,9 @@ public final class LbcCosmetics {
         var random=java.util.concurrent.ThreadLocalRandom.current();
         var sound=NewYearDrops.deathSound(id);
         boolean alternate=sound!=null&&sound.kind().equals(NewYearDrops.DEATH_DISCONNECT)&&random.nextBoolean();
-        sendDeathSound(id,player,alternate,random.nextLong());
+        sendDeathSound(id,player,alternate,random.nextLong(),1);
     }
-    private static void sendDeathSound(int id,ServerPlayer listener,boolean owner,long seed){
+    private static void sendDeathSound(int id,ServerPlayer listener,boolean owner,long seed,float volume){
         var seasonal=NewYearDrops.deathSound(id);
         String event=seasonal==null?"minecraft:"+SOUNDS[id-1]:seasonal.event();
         // The client uses the resolved audio sample's attenuation_distance, ignoring SoundEvent's
@@ -186,7 +186,7 @@ public final class LbcCosmetics {
         var sound=Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse(event)));
         float pitch=id==1?.8f:id==3?.9f:1;
         var at=LbcFpvDrone.viewpoint(listener);
-        listener.connection.send(new ClientboundSoundPacket(sound,SoundSource.MASTER,at.x,at.y,at.z,1,pitch,seed));
+        listener.connection.send(new ClientboundSoundPacket(sound,SoundSource.MASTER,at.x,at.y,at.z,volume,pitch,seed));
     }
     static final int IGOR_MARKER=0xFEBA01;
     public static final net.minecraft.network.chat.FontDescription.Resource IGOR_FONT =

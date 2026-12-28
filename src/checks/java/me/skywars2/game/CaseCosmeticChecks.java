@@ -385,12 +385,12 @@ public final class CaseCosmeticChecks {
                 String alternate="skywars2:death.disconnect_owner";
                 int regular=soundPackets(client,a,event).size(),special=soundPackets(client,a,alternate).size();
                 require(regular+special==(allowed?1:0),"exactly one random variant per unlocked disconnect preview");
-                if(allowed)checkSound(client,a,regular==1?event:alternate,pitch);
+                if(allowed)checkSound(client,a,regular==1?event:alternate,pitch,1);
                 require(soundPackets(audience,b,event).isEmpty()&&soundPackets(audience,b,alternate).isEmpty(),
                         "neither disconnect preview reaches another player");
                 return;
             }
-            if(allowed)checkSound(client,a,event,pitch);
+            if(allowed)checkSound(client,a,event,pitch,1);
             else require(soundPackets(client,a,event).isEmpty(),"no preview of locked, lost or reset sound "+event);
             require(soundPackets(audience,b,event).isEmpty(),"private sound preview "+event);
         }
@@ -444,8 +444,11 @@ public final class CaseCosmeticChecks {
             return packets(listener).subList(from,packets(listener).size()).stream().filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast).filter(p->p.getSound().value().location().toString().equals(sound)).toList();
         }
         void checkSound(RegenerationBeltChecks.ScheduledClient listener,int from,String sound,float pitch){
+            checkSound(listener,from,sound,pitch,10_000_000f);
+        }
+        void checkSound(RegenerationBeltChecks.ScheduledClient listener,int from,String sound,float pitch,float volume){
             var actual=soundPackets(listener,from,sound);
-            require(actual.size()==1,"one victim-selected native sound publication "+sound);var packet=actual.getFirst();var at=listener.player.position();require(packet.getSource()==SoundSource.MASTER&&packet.getVolume()==1&&packet.getPitch()==pitch&&Math.abs(packet.getX()-at.x)<.126&&Math.abs(packet.getY()-at.y)<.126&&Math.abs(packet.getZ()-at.z)<.126,"source death sound at listener's own position/category/volume/pitch");
+            require(actual.size()==1,"one victim-selected native sound publication "+sound);var packet=actual.getFirst();var at=listener.player.position();require(packet.getSource()==SoundSource.MASTER&&packet.getVolume()==volume&&packet.getPitch()==pitch&&Math.abs(packet.getX()-at.x)<.126&&Math.abs(packet.getY()-at.y)<.126&&Math.abs(packet.getZ()-at.z)<.126,"source death sound at listener's own position/category/volume/pitch");
         }
         String effect(Object job){return get(job,"effect").toString();}
         List<Object> effectJobs(String name){return jobs().stream().filter(j->effect(j).equals(name)).toList();}

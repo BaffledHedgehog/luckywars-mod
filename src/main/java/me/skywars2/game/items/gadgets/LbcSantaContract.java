@@ -4,6 +4,13 @@ import eu.pb4.polymer.core.api.item.SimplePolymerItem;
 import java.util.*;
 import me.skywars2.game.GameController;
 import me.skywars2.game.entities.LbcDimensionItems;
+import me.skywars2.game.entities.mobs.summons.LbcSpecialEggs;
+import me.skywars2.game.entities.mobs.summons.LbcSpecialEggs.Kind;
+import me.skywars2.game.items.drops.LbcChaosTraps.SantaTrap;
+import me.skywars2.game.items.drops.LbcSpecialDrops;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import me.skywars2.game.effects.magic.LbcOverload;
 import me.skywars2.game.effects.ItemEffectLevels;
 import me.skywars2.game.items.ItemData;
@@ -34,7 +41,12 @@ public final class LbcSantaContract {
     private final GameController game;
     private final List<Flight> flights=new ArrayList<>();
     private int lastTick=Integer.MIN_VALUE;
-    private List<EntityType<?>> hostiles;
+    // Lazy so loading the contract's registry item never registers spawn eggs.
+    static final class Gifts {
+        static final List<Kind> MOBS=List.of(Kind.SLAB,Kind.LOW_VEX,Kind.SARVATRA_CREEPER,
+                Kind.FAT_SKELETON,Kind.LUCKY_PIG,Kind.HONEY_BEE,Kind.ANT);
+        static final List<SantaTrap> TRAPS=List.of(SantaTrap.values());
+    }
     private static final class Gift {
         final Display.ItemDisplay body; int age;
         Gift(Display.ItemDisplay body){this.body=body;}
@@ -82,7 +94,7 @@ public final class LbcSantaContract {
         if(!spawnFamily(flight)){cleanup(flight,false);return false;}
         flights.add(flight);p.awardStat(Stats.ITEM_USED.get(stack.getItem()));stack.consume(1,p);p.getInventory().setChanged();
         game.items().mana().award(p,"lbc:true_advancements/event/new_year/santa_contract");
-        LbcOverload.sound(p.level(),target,"minecraft:lbcsounds.santa_contract",1,1,100,1);
+        LbcOverload.sound(p.level(),target,"minecraft:lbcsounds.santa_contract",1000,1,0,0);
         return true;
     }
     private boolean insert(Flight f,Entity body,Vec3 at){
@@ -172,9 +184,10 @@ public final class LbcSantaContract {
     void outcome(Flight f,ServerPlayer owner,Vec3 at,int selected){
         switch(selected){
             case 0->{var tnt=new PrimedTnt(f.level,at.x,at.y+.1,at.z,null);tnt.setFuse(40);publishHazard(f,tnt,at.add(0,.1,0));}
-            case 1->hostile(f,at.add(0,.1,0));
-            case 2->game.items().chaosTraps().spawnUnjammed(f.level,owner,at.add(0,.1,0));
-            case 3->{for(var stack:game.lbc().rollTable(f.level,at,owner,"lbc:uniform/custom")){
+            case 1->luckyMob(f,at.add(0,.1,0),Gifts.MOBS.get(f.level.getRandom().nextInt(Gifts.MOBS.size())));
+            case 2->game.items().chaosTraps().spawnSanta(f.level,owner,at.add(0,.1,0),
+                    Gifts.TRAPS.get(f.level.getRandom().nextInt(Gifts.TRAPS.size())));
+            case 3->{for(var stack:publicLoot(f.level,owner,at)){
                 var item=new ItemEntity(f.level,at.x,at.y+.1,at.z,stack);item.setDefaultPickUpDelay();
                 game.items().markCurrentItemEpoch(item);f.level.addFreshEntity(item);}}
             default->throw new IllegalArgumentException("Santa outcome 0..3");
@@ -185,18 +198,30 @@ public final class LbcSantaContract {
         if(body instanceof Mob){body.entityTags().add("skywars2.players_only_trap");((Mob)body).setPersistenceRequired();}
         if(!f.level.addFreshEntity(body))body.discard();
     }
-    List<EntityType<?>> giftHostiles(){
-        if(hostiles==null){var entries=new ArrayList<EntityType<?>>();for(var type:BuiltInRegistries.ENTITY_TYPE)
-            if(BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals("minecraft")&&type.getCategory()==MobCategory.MONSTER
-                    &&type!=EntityTypes.WITHER&&type!=EntityTypes.ENDER_DRAGON&&type!=EntityTypes.WARDEN
-                    &&type!=EntityTypes.GIANT)entries.add(type);
-            hostiles=List.copyOf(entries);}
-        return hostiles;
+    static boolean ordinaryGift(ItemStack stack){
+        return !stack.isEmpty()&&ItemData.intValue(stack,"drop",0)!=1&&!LbcSpecialDrops.nativeRecognized(stack);
     }
-    private void hostile(Flight f,Vec3 at){
-        var pool=giftHostiles();
-        if(pool.isEmpty())return;var mob=pool.get(f.level.getRandom().nextInt(pool.size())).create(f.level,EntitySpawnReason.TRIGGERED);
-        if(mob!=null)publishHazard(f,mob,at);
+    private List<ItemStack> publicLoot(ServerLevel level,ServerPlayer owner,Vec3 at){
+        // The public pool also contains auto-activating tokens. Never let a
+        // second route back to unrestricted traps bypass the Santa pool.
+        for(int i=0;i<5;i++){
+            var stacks=game.lbc().rollTable(level,at,owner,"lbc:uniform/custom");
+            if(!stacks.isEmpty()&&stacks.stream().allMatch(LbcSantaContract::ordinaryGift))return stacks;
+        }
+        return game.lbc().rollTable(level,at,owner,"lbc:items/heart_apple");
+    }
+    void luckyMob(Flight f,Vec3 at,Kind kind){
+        if(!Gifts.MOBS.contains(kind))return;
+        var egg=new ItemStack(kind.item());
+        var data=egg.get(DataComponents.ENTITY_DATA);
+        if(data==null||!(data.type().create(f.level,EntitySpawnReason.TRIGGERED) instanceof Mob mob))return;
+        mob.load(TagValueInput.create(ProblemReporter.DISCARDING,f.level.registryAccess(),data.copyTagWithoutId()));
+        // Check the configured actor before registering any AI or body. Some
+        // lucky bosses use the same underlying vanilla entity as small mobs.
+        if(!mob.isAlive()||mob.getMaxHealth()>100||mob.getHealth()>100){mob.discard();return;}
+        mob.setPos(at);
+        LbcSpecialEggs.adopt(game,mob,null,egg);
+        publishHazard(f,mob,at);
     }
     private void cleanup(Flight f,boolean finale){
         for(var g:f.gifts)g.body.discard();f.gifts.clear();
