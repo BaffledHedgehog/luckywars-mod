@@ -61,8 +61,8 @@ public final class SantofactIcons {
         var stack = new ItemStack(Items.AMETHYST_SHARD);
         stack.set(DataComponents.ITEM_MODEL, Identifier.parse("lbc:santofact_"+artifact.form()));
         stack.set(DataComponents.CUSTOM_MODEL_DATA,
-                new CustomModelData(List.of(),List.of(),List.of(),List.of(artifact.color())));
-        stack.set(DataComponents.CUSTOM_NAME,Component.translatable("skywars2.santofact.name")
+                new CustomModelData(List.of(),List.of(),List.of(),List.of(artifact.displayColor())));
+        stack.set(DataComponents.CUSTOM_NAME,SantofactNames.title(artifact)
                 .withStyle(style->style.withColor(ChatFormatting.WHITE).withItalic(false)));
         var lore = new ArrayList<Component>();
         for(var effect:artifact.effects()) {
@@ -83,7 +83,7 @@ public final class SantofactIcons {
             if(!percent && trait.attribute().equals("minecraft:oxygen_bonus")) {
                 // Relative to unmodified breathing. Vanilla skips air loss with
                 // probability x/(1+x), while signed oxygen spends 1+abs(x) per tick.
-                label=Component.translatableWithFallback("skywars2.santofact.stat.air_duration","Time underwater");
+                label=Component.translatableWithFallback("skywars2.santofact.stat.air_duration","Underwater breathing");
                 if(amount<0)amount=amount/(1-amount);
                 percent=true;
             }

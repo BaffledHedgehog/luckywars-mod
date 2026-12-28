@@ -78,7 +78,7 @@ public final class NewDropCanvas {
             var artifact=drop.artifact();
             int form=FORMS.indexOf(artifact.form());
             if(form<0)throw new IllegalArgumentException("Unknown artifact form");
-            icon=crystal(form,artifact.color(),slot(selected,highlight?Double.NaN:artifact.quality()));
+            icon=crystal(form,artifact.displayColor(),slot(selected,highlight?Double.NaN:artifact.quality()));
         } else {
             icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),slot(selected,highlight?Double.NaN:drop.quality()));
             if(copies>1) {

@@ -29,6 +29,17 @@ public final class SantofactGenerationChecks {
                 if(q==1000 && a.amount(a.effects().get(2))!=0)throw new AssertionError("Maximum penalty");
             }
         }
+        for(int seed=0;seed<100;seed++) {
+            int previous=-1;
+            for(double q:new double[]{0,1,10,100,500,1000}) {
+                var a=Santofact.generate(new Random(seed),q,t->true);
+                int rgb=a.displayColor();
+                int value=Math.max(rgb>>16,Math.max(rgb>>8&255,rgb&255));
+                if(value<=previous || value>255 || a.withUniqueIdentity().displayColor()!=rgb)
+                    throw new AssertionError("Non-monotone or unstable appearance at "+q);
+                previous=value;
+            }
+        }
         var pairs=new java.util.HashSet<java.util.Set<String>>();
         int endpoints=0;
         var rng=new Random(98765);

@@ -126,6 +126,21 @@ public record Santofact(String id, int version, String form, int color,
         }
     }
 
+    /** Keep the persisted hue seed intact, including old inventory and pending upgrade rolls. */
+    public int displayColor() {
+        int red = color >> 16, green = color >> 8 & 255, blue = color & 255;
+        int low = Math.min(red, Math.min(green, blue));
+        int high = Math.max(red, Math.max(green, blue));
+        double strength = Math.log1p(quality) / Math.log1p(1000);
+        int value = 104 + (int)Math.round(151 * strength);
+        if (high == low) return value * 0x010101;
+        double scale = value * (.43 + .26 * strength) / (high - low);
+        int r = value - (int)Math.round((high - red) * scale);
+        int g = value - (int)Math.round((high - green) * scale);
+        int b = value - (int)Math.round((high - blue) * scale);
+        return (r << 16) | (g << 8) | b;
+    }
+
     public static List<Trait> traits() { return CATALOG.traits(); }
 
     // Choose the operation after picking distinct stats. A second operation
