@@ -58,6 +58,18 @@ public final class CaseCosmeticChecks {
     private static void set(Object object,String name,Object value){try{field(object,name).set(object,value);}catch(IllegalAccessException e){throw new IllegalStateException(e);}}
     private static Object invoke(Object target,String name,Class<?>[] types,Object... args){try{var method=target.getClass().getDeclaredMethod(name,types);method.setAccessible(true);return method.invoke(target,args);}catch(ReflectiveOperationException e){throw new IllegalStateException("Native fixture call "+name,e instanceof InvocationTargetException i?i.getCause():e);}}
     public static void runCases(GameController game){checkDropRequests();start(game,0);}
+    private static final List<String> COIN_MODELS = List.of("lbc:coin_a", "lbc:coin_b", "lbc:coin_c", "lbc:coin_d");
+    private static final List<String> MEMCOIN_MODELS = List.of("lbc:memcoin", "lbc:memcoin_silver", "lbc:memcoin_epic", "lbc:memcoin_gold");
+
+    static void checkCoinModel(LbcCases.Pending pending, int index, ItemStack card) {
+        var token = pending.strip().get(index);
+        if (!token.family().equals("rewardcoin")) return;
+        var expected = (pending.kind() == 4 ? MEMCOIN_MODELS : COIN_MODELS).get(token.tier() - 1);
+        var actual = card.get(DataComponents.ITEM_MODEL);
+        require(expected.equals(String.valueOf(actual)), "case " + pending.kind() + " phase " + pending.phase()
+                + " card " + index + " tier " + token.tier() + " expected " + expected + ", got " + actual);
+    }
+
     private static void checkLootText(GameController game){
         var player=Objects.requireNonNull(game.server().getPlayerList().getPlayer(GameChecks.offlineUuid("TestAlpha")));
         var literal=Component.literal("Ordinary loot").withColor(0x12abcd);
@@ -221,7 +233,12 @@ public final class CaseCosmeticChecks {
                     || k==4&&game.config().eventNewYear&&t.seasonal()!=null),"all-owned legacy same-rarity compensation preserves accumulating Santa artifacts "+k);
             startingStrip=accepted.strip();stale.click(k,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);gui().click(k,ClickType.MOUSE_DOUBLE_CLICK,ContainerInput.PICKUP_ALL);require(profile().keys[k]==1&&pending().equals(accepted),"stale/double click cannot debit or reroll accepted session");
             var state=MatchRandomState.capture(level.getRandom());long expected=level.getRandom().nextLong();state.restore(level.getRandom());for(int i=0;i<8;i++){var view=cases.renderView(owner);require(view.strip().size()==9&&view.winnerSlot()==2&&view.page()==5100+100*k,"native source nine-card frame/Slot2 mapping");}require(level.getRandom().nextLong()==expected,"render consumes no gameplay RNG");state.restore(level.getRandom());
-            for(int i=0;i<9;i++)require(ItemStack.matches(gui().getGuiElement(9+i).getItemStack(),cases.renderView(owner).strip().get(i)),"actual GUI copies native visible source slot "+i);
+            var visible=cases.renderView(owner).strip();
+            for(int i=0;i<9;i++){
+                var card=gui().getGuiElement(9+i).getItemStack();
+                require(ItemStack.matches(card,visible.get(i)),"actual GUI copies native visible source slot "+i);
+                checkCoinModel(accepted,i,card);
+            }
             checkedOffline=checkedPaid=false;normalized=null;owner.closeContainer();next(0);
         }
         boolean caseStep(){
@@ -231,6 +248,8 @@ public final class CaseCosmeticChecks {
                 if(caseKind<4){beginCase(caseKind+1);return false;}manualClaim();next(2);return false;
             }
             var current=pending();
+            var visible=cases.renderView(owner).strip();
+            for(int i=0;i<visible.size();i++)checkCoinModel(current,i,visible.get(i));
             require(current.payout().equals(accepted.payout()),"future ownership changes cannot replace the accepted outcome");
             if(!checkedOffline&&caseKind==0&&current.phase()>=7&&current.phase()<15){
                 // Simulate recovery without the clean disconnect callback. BulkCaseChecks covers orderly exit.
@@ -536,7 +555,7 @@ public final class CaseCosmeticChecks {
             require(game.items().shooters().selfStun(owner,200)&&game.items().actionsBlocked(owner),"actual player control lock before victory");
             int beforeWin=profile().memcoins;
             endingStarted=true;invoke(game,"finish",new Class<?>[0]);require(game.stage()==GameController.Stage.ENDING&&!game.playing()&&game.items().currentEpoch(epoch),"actual canonical finish enters ENDING and retains accepted entity epoch until lobby");
-            if(game.config().eventNewYear)require(Set.of(50,700,8000).contains(profile().memcoins-beforeWin),"one festive win at real finish");
+            if(game.config().eventNewYear)require(Set.of(30,350,4300).contains(profile().memcoins-beforeWin),"one festive win at real finish");
             require(!game.items().shooters().stunned(owner)&&!game.items().actionsBlocked(owner),"victory releases player controls while retaining accepted ability entities");
             require(effectJobs("HAMMER").size()==1,"final-kill hammer remains the same accepted job");hammer=effectJobs("HAMMER").getFirst();
             require(effectJobs("WINNER").size()==1,"actual canonical winner transition enrolls one golden source producer");move(owner,origin);owner.setYRot(0);owner.setXRot(0);endingAge=(int)get(effectJobs("WINNER").getFirst(),"age");next(40);

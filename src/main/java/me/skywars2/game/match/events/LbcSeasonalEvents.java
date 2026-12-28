@@ -175,28 +175,28 @@ public final class LbcSeasonalEvents {
         LbcSourceUnlocks.publish(player,profile);
     }
     private static final String[] JACKPOT_KEYS={
-        "skywars2.new_year.win.8000.01","skywars2.new_year.win.8000.02","skywars2.new_year.win.8000.03",
-        "skywars2.new_year.win.8000.04","skywars2.new_year.win.8000.05","skywars2.new_year.win.8000.06",
-        "skywars2.new_year.win.8000.07","skywars2.new_year.win.8000.08","skywars2.new_year.win.8000.09",
-        "skywars2.new_year.win.8000.10","skywars2.new_year.win.8000.11","skywars2.new_year.win.8000.12",
-        "skywars2.new_year.win.8000.13","skywars2.new_year.win.8000.14","skywars2.new_year.win.8000.15",
-        "skywars2.new_year.win.8000.16","skywars2.new_year.win.8000.17","skywars2.new_year.win.8000.18",
-        "skywars2.new_year.win.8000.19","skywars2.new_year.win.8000.20","skywars2.new_year.win.8000.21",
-        "skywars2.new_year.win.8000.22","skywars2.new_year.win.8000.23","skywars2.new_year.win.8000.24",
-        "skywars2.new_year.win.8000.25","skywars2.new_year.win.8000.26","skywars2.new_year.win.8000.27",
-        "skywars2.new_year.win.8000.28","skywars2.new_year.win.8000.29","skywars2.new_year.win.8000.30",
-        "skywars2.new_year.win.8000.31","skywars2.new_year.win.8000.32","skywars2.new_year.win.8000.33",
-        "skywars2.new_year.win.8000.34","skywars2.new_year.win.8000.35","skywars2.new_year.win.8000.36",
-        "skywars2.new_year.win.8000.37","skywars2.new_year.win.8000.38","skywars2.new_year.win.8000.39",
-        "skywars2.new_year.win.8000.40","skywars2.new_year.win.8000.41"
+        "skywars2.new_year.win.4300.01","skywars2.new_year.win.4300.02","skywars2.new_year.win.4300.03",
+        "skywars2.new_year.win.4300.04","skywars2.new_year.win.4300.05","skywars2.new_year.win.4300.06",
+        "skywars2.new_year.win.4300.07","skywars2.new_year.win.4300.08","skywars2.new_year.win.4300.09",
+        "skywars2.new_year.win.4300.10","skywars2.new_year.win.4300.11","skywars2.new_year.win.4300.12",
+        "skywars2.new_year.win.4300.13","skywars2.new_year.win.4300.14","skywars2.new_year.win.4300.15",
+        "skywars2.new_year.win.4300.16","skywars2.new_year.win.4300.17","skywars2.new_year.win.4300.18",
+        "skywars2.new_year.win.4300.19","skywars2.new_year.win.4300.20","skywars2.new_year.win.4300.21",
+        "skywars2.new_year.win.4300.22","skywars2.new_year.win.4300.23","skywars2.new_year.win.4300.24",
+        "skywars2.new_year.win.4300.25","skywars2.new_year.win.4300.26","skywars2.new_year.win.4300.27",
+        "skywars2.new_year.win.4300.28","skywars2.new_year.win.4300.29","skywars2.new_year.win.4300.30",
+        "skywars2.new_year.win.4300.31","skywars2.new_year.win.4300.32","skywars2.new_year.win.4300.33",
+        "skywars2.new_year.win.4300.34","skywars2.new_year.win.4300.35","skywars2.new_year.win.4300.36",
+        "skywars2.new_year.win.4300.37","skywars2.new_year.win.4300.38","skywars2.new_year.win.4300.39",
+        "skywars2.new_year.win.4300.40","skywars2.new_year.win.4300.41"
     };
     private static Component festiveWin(int amount){
-        if(amount==50)return Component.translatableWithFallback("skywars2.new_year.win.50",
-                "How festive! You get 50 memcoins for winning!").withStyle(ChatFormatting.YELLOW);
-        if(amount==700)return Component.translatableWithFallback("skywars2.new_year.win.700",
-                "INCREDIBLY PATRIOTIC! You won a whopping 700 MEMCOINS!").withStyle(ChatFormatting.GOLD);
+        if(amount==30)return Component.translatableWithFallback("skywars2.new_year.win.30",
+                "How festive! You get 30 memcoins for winning!").withStyle(ChatFormatting.YELLOW);
+        if(amount==350)return Component.translatableWithFallback("skywars2.new_year.win.350",
+                "INCREDIBLY PATRIOTIC! You won a whopping 350 MEMCOINS!").withStyle(ChatFormatting.GOLD);
         var result=Component.empty();
-        String fallback="8000 FOR YOUR GAMBLING! HAPPY NEW YEAR!!!";
+        String fallback="4300 FOR YOUR GAMBLING! HAPPY NEW YEAR!!!";
         for(int i=0;i<JACKPOT_KEYS.length;i++){
             float t=(float)i/(JACKPOT_KEYS.length-1);
             int rgb=0xff0000|(Math.round(85*t)<<8)|Math.round(255*t);
@@ -210,7 +210,7 @@ public final class LbcSeasonalEvents {
         // shared holiday key, New Year takes priority if both flags are set.
         if(game.config().eventNewYear&&!winners.isEmpty()){
             int roll=game.maps().level().getRandom().nextInt(100);
-            int amount=roll<90?50:roll<99?700:8000;
+            int amount=roll<90?30:roll<99?350:4300;
             var message=festiveWin(amount);
             for(var id:winners){
                 game.players().get(id).memcoins+=amount;

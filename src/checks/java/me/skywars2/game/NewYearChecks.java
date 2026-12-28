@@ -45,7 +45,7 @@ public final class NewYearChecks {
                         .map(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::cast).toList();
                 require(messages.size()==1&&!messages.getFirst().overlay(),"one private win message");
                 var message=messages.getFirst().content();
-                if(delta==8000){
+                if(delta==4300){
                     totals[2]++;
                     var letters=message.getSiblings();
                     require(letters.size()==41&&letters.getFirst().getStyle().getColor().getValue()==0xff0000
@@ -53,11 +53,11 @@ public final class NewYearChecks {
                     for(int i=1;i<letters.size();i++)require(letters.get(i).getStyle().getColor().getValue()>
                             letters.get(i-1).getStyle().getColor().getValue(),"smooth RGB progression");
                 }else{
-                    require(delta==50||delta==700,"known seasonal amount");
-                    totals[delta==50?0:1]++;
-                    require(message.getStyle().getColor().getValue()==(delta==50?0xffff55:0xffaa00)
+                    require(delta==30||delta==350,"known seasonal amount");
+                    totals[delta==30?0:1]++;
+                    require(message.getStyle().getColor().getValue()==(delta==30?0xffff55:0xffaa00)
                             &&message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
-                            &&tr.getKey().equals(delta==50?"skywars2.new_year.win.50":"skywars2.new_year.win.700"),"tier text and color");
+                            &&tr.getKey().equals(delta==30?"skywars2.new_year.win.30":"skywars2.new_year.win.350"),"tier text and color");
                 }
             }
             require(Arrays.equals(totals,new int[]{90,9,1}),"every percentile paid exactly once");
@@ -67,7 +67,7 @@ public final class NewYearChecks {
             settings.eventHalloween=true;service.finished(List.of(first));
             require(Set.of(100,250,1500).contains(a.memcoins-before),"Halloween still pays its own tier");
             settings.eventNewYear=true;before=a.memcoins;service.finished(List.of(first));
-            require(Set.of(50,700,8000).contains(a.memcoins-before),"one holiday award if both flags are set");
+            require(Set.of(30,350,4300).contains(a.memcoins-before),"one holiday award if both flags are set");
         } finally {
             resolver.putIfAbsent(second,f.other);
             original.restore(random);a.memcoins=wallet;b.memcoins=otherWallet;

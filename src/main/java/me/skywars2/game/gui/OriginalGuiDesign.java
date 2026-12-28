@@ -50,11 +50,9 @@ public final class OriginalGuiDesign {
 
     private OriginalGuiDesign() {}
 
-    /** All Pandora reward denominations share these models across every case and season. */
-    public static ItemStack pandoraCoinIcon(ItemStack stack) {
-        var data=stack.get(DataComponents.CUSTOM_DATA);
-        if(data==null)return stack;
-        String model=switch(data.copyTag().getIntOr("rewardcoin",0)) {
+    /** The seasonal skins of Pandora share the same four memcoin denominations. */
+    static void pandoraCoinIcon(ItemStack stack, int tier) {
+        String model=switch(tier) {
             case 1 -> "lbc:memcoin";
             case 2 -> "lbc:memcoin_silver";
             case 3 -> "lbc:memcoin_epic";
@@ -62,7 +60,6 @@ public final class OriginalGuiDesign {
             default -> null;
         };
         if(model!=null)stack.set(DataComponents.ITEM_MODEL,Identifier.parse(model));
-        return stack;
     }
 
     /** Shared source text for gameplay messages, with the same selectors, keys and formatting as GUI. */
@@ -525,7 +522,7 @@ public final class OriginalGuiDesign {
                 ItemStack result = stack.copy();
                 applySourceText(result, id, player, profile, config);
                 appendMissingPerkStatistics(result, id, player);
-                return pandoraCoinIcon(result);
+                return result;
             }
         }
         throw failure("Source GUI loot table produced no item: " + id);
