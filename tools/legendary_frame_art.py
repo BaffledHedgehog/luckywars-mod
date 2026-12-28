@@ -117,36 +117,25 @@ _MACHINE = (
     "...02345544444444354",
     "...00000000000000012",
 )
-_PAYOUT = (
-    "211.............",
-    "452.........5...",
-    "232........5w5..",
-    ".1...00000..5...",
-    "...004555400....",
-    "..04552223540...",
-    "..05334443320...",
-    ".0453441443320..",
-    ".0543411114320..",
-    ".0433414444320..",
-    ".0433411144320..",
-    ".0433444144320..",
-    ".0323111145320..",
-    "..02343145320...",
-    "..01233444310...",
-    "...012333210....",
-    ".1...01110...5..",
-    "232.........5w5.",
-    "452..........5..",
-    "211.............",
-)
+
+
+def lucky_block_face(texture: Path) -> Image.Image:
+    """Pad the native cube_all face to the existing right-hand glyph metrics."""
+    with Image.open(texture) as face:
+        if face.size != (16, 16):
+            raise ValueError(f"{texture}: expected a 16x16 Lucky Block face")
+        sprite = Image.new("RGBA", (16, 20))
+        sprite.paste(face.convert("RGBA"), (0, 2))
+        return sprite
 
 
 def casino_sprite(part):
-    if part == 1:
+    if part in (1, 2):
         source = Path(__file__).resolve().parents[1] / "resourcepack_template/updates/name_frame_parts_2026_12_27"
-        with Image.open(source / "assets/skywars2/textures/font/name_frames/35_legendary_middle.png") as sheet:
+        stem = "middle" if part == 1 else "end"
+        with Image.open(source / f"assets/skywars2/textures/font/name_frames/35_legendary_{stem}.png") as sheet:
             return sheet.convert("RGBA")
-    rows = _MACHINE if part == 0 else _PAYOUT
+    rows = _MACHINE
     sprite = Image.new("RGBA", (len(rows[0]), 20))
     for y, row in enumerate(rows):
         assert len(row) == sprite.width

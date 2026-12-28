@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 from departed_frame_art import sprite as departed_sprite
-from legendary_frame_art import sprite as legendary_sprite
+from legendary_frame_art import lucky_block_face, sprite as legendary_sprite
 from stool_frame_art import sprite as stool_sprite
 
 UPDATES = Path(__file__).resolve().parents[1] / "resourcepack_template/updates"
@@ -27,6 +27,7 @@ PARTS = ("start", "middle", "end")
 LEGACY_COUNT = 34  # Frozen number of cells in the original migration sheets.
 COUNT = 35
 EPIC_ART = {27: departed_sprite, 28: stool_sprite}
+OLD_COIN_SHA256 = "c24f7b4de0d0d5c1fc58e297c472ff0a848013d943cec25f99381abbcdcc63f0"
 
 
 def part_name(number, part):
@@ -275,6 +276,25 @@ def sync_reel(pack):
     write_changed(manifest, (json.dumps(metadata, indent=2, ensure_ascii=True) + "\n").encode())
 
 
+def sync_lucky_block(pack):
+    """Migrate only the stock coin or a previously generated block face."""
+    target = pack / TEXTURES / part_name(35, "end")
+    template = OVERLAY / TEXTURES / part_name(35, "end")
+    if pack == OVERLAY:
+        return True
+    previous = pack / TEXTURES / "name_35_donotuse/block.sha256"
+    known = {OLD_COIN_SHA256, hashlib.sha256(template.read_bytes()).hexdigest()}
+    if previous.is_file():
+        known.add(previous.read_text(encoding="ascii").strip())
+    if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() not in known:
+        return False
+    texture = pack / "assets/minecraft/textures/block/lucky_block.png"
+    data = png_bytes(lucky_block_face(texture)) if texture.exists() else template.read_bytes()
+    write_changed(target, data)
+    write_changed(previous, (hashlib.sha256(data).hexdigest() + "\n").encode("ascii"))
+    return True
+
+
 def placeholder_variant(stock):
     alternate = stock.copy()
     for y, inner in ((3, 4), (17, 16)):
@@ -401,6 +421,7 @@ def sync(pack):
     animated = [0] * (COUNT - 31)
     reel_count = 0
     sync_reel(pack)
+    cube_enabled = sync_lucky_block(pack)
     stock_parts = [split_sheet(SOURCE / sheet) for sheet in sheets]
     for part, sheet in enumerate(sheets):
         source = pack / sheet if (pack / sheet).exists() else SOURCE / sheet
@@ -456,6 +477,9 @@ def sync(pack):
                     if bounds:
                         bounds = (*bounds[:2], int(bounds[2] * 20 / h + 0.5), bounds[3])
                     w, h = 20, 20
+                elif i == 34 and part == 2:
+                    if cube_enabled and image.size == (16, 20):
+                        animated[i - 31] |= 1 << part
                 elif i >= 31 and image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                     animated[i - 31] |= 1 << part
             # At 1:1 scale the bitmap provider advances one pixel past the last

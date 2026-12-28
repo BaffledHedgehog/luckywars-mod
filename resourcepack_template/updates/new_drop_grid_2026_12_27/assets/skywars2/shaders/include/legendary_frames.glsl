@@ -139,33 +139,101 @@ float casinoStar(vec2 d, float r) {
            (1.0-smoothstep(0.15,r+0.2,max(d.x,d.y)));
 }
 
-vec4 casinoCap(vec4 ink, vec2 uv, bool payout, float t) {
-    vec2 p=floor(uv*vec2(payout?16.0:20.0,20.0));
+// The lever pivots out of the cabinet. Reuse the four-pixel red knob from
+// the inventory sprite, moving it independently of the fixed axle.
+vec4 casinoLever(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
+    float phase=mod(t,20.0);
+    float stroke=smoothstep(3.0,10.0,phase)-smoothstep(11.0,19.0,phase);
+    vec2 knob=vec2(2.0,6.0+10.5*stroke);
+    vec2 ax=vec2(2.0,12.0);
+    vec4 c=vec4(0.0);
+    if (xy.y>=min(knob.y,ax.y) && xy.y<=max(knob.y,ax.y)) {
+        c=vec4(0.125,0.067,0.145,1.0);
+        if (xy.x>=1.0 && xy.x<3.0)
+            c.rgb=xy.x<2.0 ? vec3(1.0,0.85,0.24) : vec3(0.73,0.31,0.07);
+    }
+    if (xy.y>=11.0 && xy.y<14.0 && xy.x>=1.0) {
+        c=vec4(0.125,0.067,0.145,1.0);
+        if (floor(xy.y)==12.0 && xy.x>=2.0) c.rgb=vec3(0.96,0.62,0.11);
+    }
+    ivec2 d=ivec2(floor(xy-knob+2.0));
+    if (d.y>=0 && d.y<4) {
+        vec4 cap=texelFetch(atlas,origin+ivec2(0,5)+d,0);
+        if (cap.a>0.5) {
+            if (cap.r>0.5) cap.rgb+=vec3(0.18,0.12,0.04)*stroke;
+            if (d==ivec2(1,1)) cap.rgb=vec3(1.0,0.60,0.57);
+            return cap;
+        }
+    }
+    return c;
+}
+
+// Orthographic cube_all, pitched 30 degrees like the inventory model.
+// In block space, the nearest outward plane determines the visible face
+// and its UVs. Keep both side faces' question marks upright at every yaw.
+vec4 luckyCubeSample(sampler2D atlas, ivec2 origin, vec2 pixel, mat3 camera) {
+    vec3 ray=camera[2];
+    vec3 point=camera[0]*pixel.x+camera[1]*pixel.y;
+    vec3 side=mix(vec3(-1.0),vec3(1.0),greaterThanEqual(ray,vec3(0.0)));
+    vec3 dist=(vec3(1.0)-side*point)/max(abs(ray),vec3(0.00001));
+    vec3 hit=point+ray*min(dist.y,min(dist.x,dist.z));
+    if (any(greaterThan(abs(hit),vec3(1.0001)))) return vec4(0.0);
+    vec2 face;
+    float shade;
+    if (dist.y<=min(dist.x,dist.z)) {
+        face=hit.xz;
+        shade=1.08;
+    } else if (dist.x<dist.z) {
+        face=vec2(-side.x*hit.z,-hit.y);
+        shade=0.82-0.18*camera[0].x*side.x;
+    } else {
+        face=vec2(side.z*hit.x,-hit.y);
+        shade=0.82-0.18*camera[0].z*side.z;
+    }
+    ivec2 texel=clamp(ivec2((face+1.0)*8.0),ivec2(0),ivec2(15));
+    vec4 c=texelFetch(atlas,origin+ivec2(0,2)+texel,0);
+    return vec4(c.rgb*shade*c.a,c.a);
+}
+
+vec4 casinoBlock(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
+    float yaw=0.78539816+mod(t,80.0)*0.078539816;
+    float s=sin(yaw), c=cos(yaw);
+    mat3 camera=mat3(vec3(c,0,-s),vec3(0.5*s,-0.8660254,0.5*c),
+                     vec3(0.8660254*s,0.5,0.8660254*c));
+    vec2 d=(xy-vec2(8.15,10.0))/5.35;
+    // Sample within each screen pixel to stabilise the silhouette as it turns.
+    vec2 aa=clamp(fwidth(d)*0.25,vec2(0.0),vec2(0.05));
+    vec4 cube=0.25*(luckyCubeSample(atlas,origin,d+aa,camera)
+                   +luckyCubeSample(atlas,origin,d-aa,camera)
+                   +luckyCubeSample(atlas,origin,d+vec2(aa.x,-aa.y),camera)
+                   +luckyCubeSample(atlas,origin,d+vec2(-aa.x,aa.y),camera));
+    cube.rgb/=max(cube.a,0.0001);
+    vec2 p=floor(xy);
+    if (cube.a<0.1 && p.x<3.0 && min(p.y,19.0-p.y)<3.0)
+        cube=vec4(min(p.y,19.0-p.y)==1.0 ? vec3(1,0.82,0.22) : vec3(0.78,0.37,0.06),1.0);
+    float flash=1.0-smoothstep(0.0,3.8,abs(mod(t,20.0)-11.0));
+    float glint=casinoStar(p-vec2(1,10),6.0*flash)*flash;
+    glint=max(glint,casinoStar(p-vec2(12,3),2.6*flash)*flash);
+    cube.rgb+=vec3(0.22,0.16,0.07)*flash;
+    return mix(cube,vec4(1.0,0.98,0.73,1.0),glint);
+}
+
+vec4 casinoCap(vec4 ink, vec2 local, bool payout, float t, sampler2D atlas, vec2 uv) {
+    vec2 size=vec2(payout?16.0:20.0,20.0);
+    vec2 xy=local*size;
+    ivec2 origin=ivec2(round(uv*256.0-xy));
+    if (payout) return casinoBlock(xy,t,atlas,origin);
+    if (xy.x<4.0 && xy.y<18.5) return casinoLever(xy,t,atlas,origin);
+    vec2 p=floor(xy);
     float sweep=mod(p.x+0.48*p.y-1.6*t+20.0,40.0)-20.0;
     float shine=1.0-smoothstep(0.0,3.8,abs(sweep));
-    if (!payout) {
-        if (p.y==3.0 && p.x>=8.0 && p.x<=14.0 && mod(p.x,2.0)==0.0)
-            return vec4(casinoLamp(int(p.x-8.0)/2,t),1.0);
-        float neon=0.5+0.5*sin(t*0.62831853);
-        if (ink.r>0.58 && ink.g<0.29) ink.rgb+=vec3(0.22,0.12,0.11)*neon;
-        if (ink.g>0.38) ink.rgb+=shine*vec3(0.34,0.42,0.45);
-        float s=casinoStar(p-vec2(12,1),2.6*neon);
-        return mix(ink,vec4(1.0,1.0,0.83,1.0),s*neon);
-    }
-    float phase=mod(t-10.0,20.0);
-    float burst=1.0-smoothstep(0.0,4.0,abs(phase-1.0));
-    vec2 d=p-vec2(6.0,9.5);
-    float ring=abs(length(d)-phase*1.35);
-    float ray=casinoStar(p-vec2(1,10),7.0*burst)*burst;
-    ray=max(ray,casinoStar(p-vec2(12,3),3.0*burst)*burst);
-    if (p.x>=3.0 || (p.y>3.0 && p.y<16.0)) {
-        // The small coin reveals outwards, catches a white glint and fades.
-        ink.a*=smoothstep(0.0,1.0,phase*2.7-length(d)+1.0)*(1.0-smoothstep(16.0,20.0,phase));
-        if (ink.g>0.25) ink.rgb+=shine*vec3(0.34,0.50,0.6);
-        if (phase<8.0 && ring<0.68 && mod(p.x+3.0*p.y,5.0)<2.0)
-            ray=max(ray,1.0-phase/9.0);
-    }
-    return mix(ink,vec4(1.0,0.98,0.73,1.0),ray);
+    if (p.y==3.0 && p.x>=8.0 && p.x<=14.0 && mod(p.x,2.0)==0.0)
+        return vec4(casinoLamp(int(p.x-8.0)/2,t),1.0);
+    float neon=0.5+0.5*sin(t*0.62831853);
+    if (ink.r>0.58 && ink.g<0.29) ink.rgb+=vec3(0.22,0.12,0.11)*neon;
+    if (ink.g>0.38) ink.rgb+=shine*vec3(0.34,0.42,0.45);
+    float s=casinoStar(p-vec2(12,1),2.6*neon);
+    return mix(ink,vec4(1.0,1.0,0.83,1.0),s*neon);
 }
 
 // Each glyph contains a square bank of 16px icons. Clamp within the cell
@@ -226,7 +294,7 @@ vec4 slotReel(sampler2D atlas, vec2 uv, vec2 local, float width, float t, int co
 
 vec4 animatedFrame(vec4 texel, vec3 surface, float ticks, sampler2D atlas, vec2 uv) {
     int key=int(round(surface.z));
-    if (key==10 || key==11) return casinoCap(texel,surface.xy,key==11,ticks);
+    if (key==10 || key==11) return casinoCap(texel,surface.xy,key==11,ticks,atlas,uv);
     if (key<256) return legendCap(texel,surface.xy,key,ticks);
     float width=float(key&255);
     if (key>1024) return slotReel(atlas,uv,surface.xy,width,ticks,(key>>8)-4);
