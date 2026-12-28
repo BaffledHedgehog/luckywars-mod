@@ -13,6 +13,7 @@ import java.util.PriorityQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
 import me.skywars2.game.GameController;
+import me.skywars2.game.combat.LbcDamage;
 import me.skywars2.game.core.config.GameConfig;
 import me.skywars2.game.effects.ItemEffectLevels;
 import me.skywars2.game.entities.LbcDimensionItems;
@@ -482,8 +483,12 @@ public final class MatchEvents {
                 if (victim.distanceTo(attacker) <= 20 && chance(0.50)) lightning(victim);
             }
             case 11 -> {
-                giveEffect(attacker, "minecraft:regeneration", 1, 5);
-                if (chance(0.25)) giveEffect(attacker, "minecraft:instant_health", 0, 1);
+                if (!LbcDamage.isMeleeAttack(source, attacker)) return;
+                var random = attacker.getRandom();
+                boolean regenerate = random.nextInt(100) < 75;
+                boolean heal = random.nextInt(100) < 15;
+                if (regenerate) giveEffect(attacker, "minecraft:regeneration", 1, 5);
+                if (heal) giveEffect(attacker, "minecraft:instant_health", 0, 1);
             }
             default -> { }
         }

@@ -6154,6 +6154,14 @@
                       }
                     ],
                     "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
+                        "storagePath": "lore.skill.d2.Lore[1]"
+                      }
+                    ],
+                    "mode": "replace_all"
                   }
                 ]
               }
@@ -24517,30 +24525,6 @@
                     "terms": [
                       {
                         "literalComponent": {
-                          "translate": "skywars2.skill.zero_field.lore.4",
-                          "italic": false,
-                          "color": "gray"
-                        }
-                      }
-                    ],
-                    "mode": "replace_all"
-                  },
-                  {
-                    "terms": [
-                      {
-                        "literalComponent": {
-                          "translate": "skywars2.skill.zero_field.lore.5",
-                          "italic": false,
-                          "color": "gray"
-                        }
-                      }
-                    ],
-                    "mode": "replace_all"
-                  },
-                  {
-                    "terms": [
-                      {
-                        "literalComponent": {
                           "translate": "pick_rate",
                           "italic": false,
                           "color": "gold"
@@ -35868,7 +35852,12 @@
       "lore.skill.d2": {
         "Lore": [
           {
-            "text": "- Attack: Regeneration II (5 sec.) and 25% for Instant Health I",
+            "text": "- 75% chance of Regeneration II for 5 s and 15% chance of Instant Health I",
+            "color": "gray",
+            "italic": false
+          },
+          {
+            "text": "Melee hits only!",
             "color": "gray",
             "italic": false
           }
@@ -38432,7 +38421,12 @@
       "lore.skill.d2": {
         "Lore": [
           {
-            "text": "- Шанс 100% Регенерация 2 на 5 с. и 25% Моментальное исцеление 1 при атаке",
+            "text": "- Шанс 75% на Регенерацию II на 5 с. и 15% на Моментальное исцеление I",
+            "color": "gray",
+            "italic": false
+          },
+          {
+            "text": "Только удары в ближнем бою!",
             "color": "gray",
             "italic": false
           }
@@ -39916,6 +39910,11 @@
           "color": "gray",
           "italic": false,
           "translate": "skywars2.gui.source.lore.skill.d2.part0"
+        },
+        {
+          "color": "gray",
+          "italic": false,
+          "translate": "skywars2.gui.source.lore.skill.d2.part1"
         }
       ]
     },

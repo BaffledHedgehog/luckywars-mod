@@ -36,16 +36,6 @@
                   "italic": false,
                   "color": "gray"
                 },
-                {
-                  "translate": "skywars2.skill.zero_field.lore.4",
-                  "italic": false,
-                  "color": "gray"
-                },
-                {
-                  "translate": "skywars2.skill.zero_field.lore.5",
-                  "italic": false,
-                  "color": "gray"
-                },
                 [
                   {
                     "translate": "pick_rate",

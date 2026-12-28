@@ -8,7 +8,9 @@ import me.skywars2.game.match.events.MatchEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,6 +33,7 @@ public final class VanillaSkillFeedbackChecks {
                     require(health==16?effect==null:effect!=null&&effect.getAmplifier()==(health==10?1:0)&&effect.getDuration()==60,
                             "native Furious preserves10/15HP thresholds and60ticks, with requested Strength II/I: health="+health+", actualHealth="+f.owner.getHealth()+", effect="+effect+", timeline="+game.events().checkpointTimeline()+", alive="+game.alivePlayers().contains(f.owner));
                 }
+                vampire(game,f);
                 f.owner.removeAllEffects();f.owner.setHealth(1000);profile.skill=10;
                 boolean hit=false;
                 for(int attempt=0;attempt<64&&!hit;attempt++){
@@ -45,7 +48,47 @@ public final class VanillaSkillFeedbackChecks {
                 require(hit,"at least one actual native50-percent Thunderer reaction within64 accepted attacks");
             }finally{for(var body:f.level.getAllEntities())if(!before.contains(body.getUUID()))f.own(body);}
         }
-        SkyWars2.LOGGER.info("[check] PASS vanilla-skill-feedback (native wind acceleration and motion packets stop in Imprinted/Nexus and resume after return; ordinary Nether/End flight retained; Furious thresholds; melee Thunderer targets victim)");
+        SkyWars2.LOGGER.info("[check] PASS vanilla-skill-feedback (native wind acceleration and motion packets stop in Imprinted/Nexus and resume after return; ordinary Nether/End flight retained; Furious thresholds; direct melee Vampire independent 75/15 rolls; melee Thunderer targets victim)");
+    }
+
+    private static void vampire(GameController game,WoolBucketChecks.Fixture f){
+        var owner=f.owner;
+        game.players().get(owner.getUUID()).skill=11;
+        require(game.events().selectedSkill(owner)==11,"ordinary Vampire selected");
+        owner.removeAllEffects();
+        var random=owner.getRandom();
+        var physical=owner.damageSources().playerAttack(owner);
+        var arrow=new Arrow(EntityTypes.ARROW,f.level);
+        arrow.setOwner(owner);
+        long both=-1;
+        var outcomes=new BitSet(4);
+        var boundaries=new BitSet(4);
+        for(long seed=0;seed<10000&&(outcomes.cardinality()<4||boundaries.cardinality()<4);seed++){
+            random.setSeed(seed);
+            int regen=random.nextInt(100),heal=random.nextInt(100);
+            int mask=(regen<75?1:0)|(heal<15?2:0);
+            if(outcomes.get(mask)&&regen!=74&&regen!=75&&heal!=14&&heal!=15)continue;
+            if(regen==74||regen==75)boundaries.set(regen-74);
+            if(heal==14||heal==15)boundaries.set(heal-12);
+            if(mask==3)both=seed;
+            outcomes.set(mask);
+            owner.removeAllEffects();random.setSeed(seed);
+            game.events().onPlayerAttack(owner,f.other,physical,1);
+            var received=owner.getEffect(MobEffects.REGENERATION);
+            var instant=owner.getEffect(MobEffects.INSTANT_HEALTH);
+            require(regen<75?received!=null&&received.getAmplifier()==1&&received.getDuration()==100:received==null,
+                    "Vampire Regen II 100 ticks, percentile "+regen);
+            require(heal<15?instant!=null&&instant.getAmplifier()==0&&instant.getDuration()==1:instant==null,
+                    "Vampire instant heal I, percentile "+heal);
+        }
+        require(outcomes.cardinality()==4&&boundaries.cardinality()==4,"both independent rolls and threshold neighbours");
+        owner.removeAllEffects();
+        for(var source:List.of(owner.damageSources().arrow(arrow,owner),owner.damageSources().indirectMagic(owner,owner),physical)){
+            random.setSeed(both);
+            game.events().onPlayerAttack(owner,f.other,source,source==physical?0:1);
+            require(!owner.hasEffect(MobEffects.REGENERATION)&&!owner.hasEffect(MobEffects.INSTANT_HEALTH),
+                    "no Vampire procs from arrows, attributed magic or zero damage");
+        }
     }
 
     private static void windDimensions(GameController game,WoolBucketChecks.Fixture f){

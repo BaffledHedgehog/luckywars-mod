@@ -17,6 +17,13 @@
                   "interpret": true,
                   "source": "storage",
                   "type": "nbt"
+                },
+                {
+                  "nbt": "lore.skill.d2.Lore[1]",
+                  "storage": "swrg:lang",
+                  "interpret": true,
+                  "source": "storage",
+                  "type": "nbt"
                 }
               ],
               "mode": "replace_all",
