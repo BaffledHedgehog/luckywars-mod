@@ -31,7 +31,8 @@ EPIC_ART = {27: departed_sprite, 28: stool_sprite, 30: prisoner_sprite}
 OLD_PRISONER_CAPS = {
     "start": {"99b3af327011a3425f3c5167ecfdfafe69800dcdbc8098c92a25900a75747f2b"},
     "end": {"10db118167b6b0411f4f106ee07957df6f979f8f832091671cdd49cb24dc120b",
-            "1a6d7ab6eaf924d5c5eaf266ff219ad92a8c364d3fa11473ec5c7896b2beae62"},
+            "1a6d7ab6eaf924d5c5eaf266ff219ad92a8c364d3fa11473ec5c7896b2beae62",
+            "b2952979cb7941b41516641b005881f3cae85e2a9172f16c843726ed63d5d4b2"},
 }
 OLD_COIN_SHA256 = "c24f7b4de0d0d5c1fc58e297c472ff0a848013d943cec25f99381abbcdcc63f0"
 
