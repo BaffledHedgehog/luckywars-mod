@@ -534,7 +534,9 @@ public final class CaseCosmeticChecks {
             for(var e:level.getAllEntities())if(!beforeHole.contains(e.getUUID()))endingHoleActors.add(e.getUUID());
             require(!endingHoleActors.isEmpty(),"hole has actual native visual/anchor graph");
             require(game.items().shooters().selfStun(owner,200)&&game.items().actionsBlocked(owner),"actual player control lock before victory");
+            int beforeWin=profile().memcoins;
             endingStarted=true;invoke(game,"finish",new Class<?>[0]);require(game.stage()==GameController.Stage.ENDING&&!game.playing()&&game.items().currentEpoch(epoch),"actual canonical finish enters ENDING and retains accepted entity epoch until lobby");
+            if(game.config().eventNewYear)require(Set.of(50,700,8000).contains(profile().memcoins-beforeWin),"one festive win at real finish");
             require(!game.items().shooters().stunned(owner)&&!game.items().actionsBlocked(owner),"victory releases player controls while retaining accepted ability entities");
             require(effectJobs("HAMMER").size()==1,"final-kill hammer remains the same accepted job");hammer=effectJobs("HAMMER").getFirst();
             require(effectJobs("WINNER").size()==1,"actual canonical winner transition enrolls one golden source producer");move(owner,origin);owner.setYRot(0);owner.setXRot(0);endingAge=(int)get(effectJobs("WINNER").getFirst(),"age");next(40);

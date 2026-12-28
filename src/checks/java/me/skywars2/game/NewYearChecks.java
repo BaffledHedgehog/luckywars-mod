@@ -16,6 +16,64 @@ import net.minecraft.world.level.block.Blocks;
 public final class NewYearChecks {
     private NewYearChecks(){}
     static void require(boolean value,String why){if(!value)throw new IllegalStateException("New Year: "+why);}
+    private static void winRewards(GameController game,WoolBucketChecks.Fixture f){
+        var service=game.items().seasonal();
+        var first=f.owner.getUUID();var second=f.other.getUUID();
+        var a=game.players().get(first);var b=game.players().get(second);
+        var resolver=game.server().getPlayerList().getPlayersByUUID();
+        var random=game.maps().level().getRandom();
+        var original=me.skywars2.game.match.checkpoints.MatchRandomState.capture(random);
+        var settings=game.config();
+        boolean halloween=settings.eventHalloween,newYear=settings.eventNewYear,tournament=settings.eventTournament;
+        int wallet=a.memcoins,otherWallet=b.memcoins;
+        try {
+            settings.eventNewYear=true;settings.eventHalloween=false;settings.eventTournament=false;
+            service.finished(List.of());
+            require(a.memcoins==wallet&&b.memcoins==otherWallet,"no award for draw");
+            require(resolver.remove(second,f.other),"offline teammate fixture");
+            var covered=new BitSet(100);
+            int[] totals=new int[3];
+            for(int seed=0;seed<100000&&covered.cardinality()<100;seed++){
+                random.setSeed(seed);int roll=random.nextInt(100);
+                if(covered.get(roll))continue;
+                covered.set(roll);random.setSeed(seed);
+                int before=a.memcoins,offline=b.memcoins;f.client.packets().clear();
+                service.finished(List.of(first,second));
+                int delta=a.memcoins-before;
+                require(delta==b.memcoins-offline,"same award to offline teammate");
+                var messages=f.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance)
+                        .map(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::cast).toList();
+                require(messages.size()==1&&!messages.getFirst().overlay(),"one private win message");
+                var message=messages.getFirst().content();
+                if(delta==8000){
+                    totals[2]++;
+                    var letters=message.getSiblings();
+                    require(letters.size()==41&&letters.getFirst().getStyle().getColor().getValue()==0xff0000
+                            &&letters.getLast().getStyle().getColor().getValue()==0xff55ff,"jackpot gradient endpoints");
+                    for(int i=1;i<letters.size();i++)require(letters.get(i).getStyle().getColor().getValue()>
+                            letters.get(i-1).getStyle().getColor().getValue(),"smooth RGB progression");
+                }else{
+                    require(delta==50||delta==700,"known seasonal amount");
+                    totals[delta==50?0:1]++;
+                    require(message.getStyle().getColor().getValue()==(delta==50?0xffff55:0xffaa00)
+                            &&message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+                            &&tr.getKey().equals(delta==50?"skywars2.new_year.win.50":"skywars2.new_year.win.700"),"tier text and color");
+                }
+            }
+            require(Arrays.equals(totals,new int[]{90,9,1}),"every percentile paid exactly once");
+            int before=a.memcoins;
+            settings.eventNewYear=false;service.finished(List.of(first));
+            require(a.memcoins==before,"no New Year reward off season");
+            settings.eventHalloween=true;service.finished(List.of(first));
+            require(Set.of(100,250,1500).contains(a.memcoins-before),"Halloween still pays its own tier");
+            settings.eventNewYear=true;before=a.memcoins;service.finished(List.of(first));
+            require(Set.of(50,700,8000).contains(a.memcoins-before),"one holiday award if both flags are set");
+        } finally {
+            resolver.putIfAbsent(second,f.other);
+            original.restore(random);a.memcoins=wallet;b.memcoins=otherWallet;
+            settings.eventNewYear=newYear;settings.eventHalloween=halloween;settings.eventTournament=tournament;
+        }
+    }
     public static void run(GameController game){
         require(game.items().newYear().treeCount()>0,"actual map preparation generated festive trees");
         require(game.items().newYear().treePositions().stream().allMatch(game.items().newYear()::awayFromCages),"all generated trees stay10blocks fromcagecenters");
@@ -25,6 +83,7 @@ public final class NewYearChecks {
         require(Arrays.equals(counts,new int[]{1000,100,10,1}),"exact denomination weights");
         try(var f=new WoolBucketChecks.Fixture(game,false)){
             f.prepareParticipants();var at=f.owner.blockPosition().above(8);var service=game.items().newYear();
+            winRewards(game,f);
             for(var p:BlockPos.betweenClosed(at.offset(-4,-1,-4),at.offset(4,12,4))){f.level.getChunkAt(p);f.remember(p);f.level.setBlock(p,p.getY()==at.getY()-1?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState(),2|16);}
             service.plant(f.level,at);int ornaments=0,boxes=0;
             for(var p:BlockPos.betweenClosed(at.offset(-3,0,-3),at.offset(3,11,3))){

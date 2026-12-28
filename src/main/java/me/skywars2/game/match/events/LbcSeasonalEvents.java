@@ -174,8 +174,50 @@ public final class LbcSeasonalEvents {
         // The common finish transaction saves profiles after all seasonal recipients.
         LbcSourceUnlocks.publish(player,profile);
     }
+    private static final String[] JACKPOT_KEYS={
+        "skywars2.new_year.win.8000.01","skywars2.new_year.win.8000.02","skywars2.new_year.win.8000.03",
+        "skywars2.new_year.win.8000.04","skywars2.new_year.win.8000.05","skywars2.new_year.win.8000.06",
+        "skywars2.new_year.win.8000.07","skywars2.new_year.win.8000.08","skywars2.new_year.win.8000.09",
+        "skywars2.new_year.win.8000.10","skywars2.new_year.win.8000.11","skywars2.new_year.win.8000.12",
+        "skywars2.new_year.win.8000.13","skywars2.new_year.win.8000.14","skywars2.new_year.win.8000.15",
+        "skywars2.new_year.win.8000.16","skywars2.new_year.win.8000.17","skywars2.new_year.win.8000.18",
+        "skywars2.new_year.win.8000.19","skywars2.new_year.win.8000.20","skywars2.new_year.win.8000.21",
+        "skywars2.new_year.win.8000.22","skywars2.new_year.win.8000.23","skywars2.new_year.win.8000.24",
+        "skywars2.new_year.win.8000.25","skywars2.new_year.win.8000.26","skywars2.new_year.win.8000.27",
+        "skywars2.new_year.win.8000.28","skywars2.new_year.win.8000.29","skywars2.new_year.win.8000.30",
+        "skywars2.new_year.win.8000.31","skywars2.new_year.win.8000.32","skywars2.new_year.win.8000.33",
+        "skywars2.new_year.win.8000.34","skywars2.new_year.win.8000.35","skywars2.new_year.win.8000.36",
+        "skywars2.new_year.win.8000.37","skywars2.new_year.win.8000.38","skywars2.new_year.win.8000.39",
+        "skywars2.new_year.win.8000.40","skywars2.new_year.win.8000.41"
+    };
+    private static Component festiveWin(int amount){
+        if(amount==50)return Component.translatableWithFallback("skywars2.new_year.win.50",
+                "How festive! You get 50 memcoins for winning!").withStyle(ChatFormatting.YELLOW);
+        if(amount==700)return Component.translatableWithFallback("skywars2.new_year.win.700",
+                "INCREDIBLY PATRIOTIC! You won a whopping 700 MEMCOINS!").withStyle(ChatFormatting.GOLD);
+        var result=Component.empty();
+        String fallback="8000 FOR YOUR GAMBLING! HAPPY NEW YEAR!!!";
+        for(int i=0;i<JACKPOT_KEYS.length;i++){
+            float t=(float)i/(JACKPOT_KEYS.length-1);
+            int rgb=0xff0000|(Math.round(85*t)<<8)|Math.round(255*t);
+            result.append(Component.translatableWithFallback(JACKPOT_KEYS[i],fallback.substring(i,i+1)).withColor(rgb));
+        }
+        return result;
+    }
+
     public void finished(List<UUID> winners){
-        if(game.config().eventHalloween&&!winners.isEmpty()){
+        // One roll for the winning team, including absent members. As with the
+        // shared holiday key, New Year takes priority if both flags are set.
+        if(game.config().eventNewYear&&!winners.isEmpty()){
+            int roll=game.maps().level().getRandom().nextInt(100);
+            int amount=roll<90?50:roll<99?700:8000;
+            var message=festiveWin(amount);
+            for(var id:winners){
+                game.players().get(id).memcoins+=amount;
+                var player=game.server().getPlayerList().getPlayer(id);
+                if(player!=null)player.sendSystemMessage(message);
+            }
+        }else if(game.config().eventHalloween&&!winners.isEmpty()){
             int roll=1+game.maps().level().getRandom().nextInt(100),amount=roll<=70?100:roll<=99?250:1500;
             for(var id:winners){game.players().get(id).memcoins+=amount;var player=game.server().getPlayerList().getPlayer(id);
                 if(player!=null)player.sendSystemMessage(Component.translatable(roll<=70?"get_memcoin1":roll<=99?"get_memcoin2":"get_memcoin3").withStyle(ChatFormatting.RED));}
