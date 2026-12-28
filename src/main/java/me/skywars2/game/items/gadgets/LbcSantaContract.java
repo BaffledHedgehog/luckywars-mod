@@ -185,12 +185,17 @@ public final class LbcSantaContract {
         if(body instanceof Mob){body.entityTags().add("skywars2.players_only_trap");((Mob)body).setPersistenceRequired();}
         if(!f.level.addFreshEntity(body))body.discard();
     }
-    private void hostile(Flight f,Vec3 at){
+    List<EntityType<?>> giftHostiles(){
         if(hostiles==null){var entries=new ArrayList<EntityType<?>>();for(var type:BuiltInRegistries.ENTITY_TYPE)
             if(BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals("minecraft")&&type.getCategory()==MobCategory.MONSTER
-                    &&type!=EntityTypes.WITHER&&type!=EntityTypes.ENDER_DRAGON&&type!=EntityTypes.WARDEN)entries.add(type);
+                    &&type!=EntityTypes.WITHER&&type!=EntityTypes.ENDER_DRAGON&&type!=EntityTypes.WARDEN
+                    &&type!=EntityTypes.GIANT)entries.add(type);
             hostiles=List.copyOf(entries);}
-        if(hostiles.isEmpty())return;var mob=hostiles.get(f.level.getRandom().nextInt(hostiles.size())).create(f.level,EntitySpawnReason.TRIGGERED);
+        return hostiles;
+    }
+    private void hostile(Flight f,Vec3 at){
+        var pool=giftHostiles();
+        if(pool.isEmpty())return;var mob=pool.get(f.level.getRandom().nextInt(pool.size())).create(f.level,EntitySpawnReason.TRIGGERED);
         if(mob!=null)publishHazard(f,mob,at);
     }
     private void cleanup(Flight f,boolean finale){

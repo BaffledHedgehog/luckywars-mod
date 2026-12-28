@@ -91,13 +91,17 @@ public final class SantaContractChecks {
                 finally{game.items().magic().unloaded(shield);shield.discard();}
                 for(int i=0;i<241;i++)service.advance();require(service.count()==0&&service.snapshot().isEmpty(),"last released presents finish with bounded lifetime");
                 // Invoke each real finite operation directly, so random luck cannot hide an absent outcome.
+                var hostiles=service.giftHostiles();
+                require(hostiles.contains(EntityTypes.ZOMBIE)&&!hostiles.contains(EntityTypes.GIANT)
+                        &&!hostiles.contains(EntityTypes.WITHER)&&!hostiles.contains(EntityTypes.ENDER_DRAGON)
+                        &&!hostiles.contains(EntityTypes.WARDEN),"Santa monster pool keeps zombies and excludes giants and bosses");
                 var flight=new LbcSantaContract.Flight(p,game.items().epoch(),p.position(),new Vec3(1,0,0));
                 for(int selected=0;selected<4;selected++){
                     var existing=entities(game);service.outcome(flight,p,p.position().add(3,0,0),selected);
                     var produced=entities(game);produced.removeAll(existing);require(!produced.isEmpty(),"native gift branch "+selected+" publishes payload");
                     if(selected==0)require(produced.stream().anyMatch(e->e instanceof PrimedTnt t&&t.getFuse()==40&&LbcSpellSource.unownedHazard(t)),"native 40-tick ownerless TNT");
                     if(selected==1)require(produced.stream().anyMatch(e->e instanceof Mob&&e.getType().getCategory()==MobCategory.MONSTER
-                            &&e.getType()!=EntityTypes.WITHER&&e.getType()!=EntityTypes.ENDER_DRAGON&&e.getType()!=EntityTypes.WARDEN&&LbcSpellSource.unownedHazard(e)),"wild vanilla hostile excludes bosses");
+                            &&hostiles.contains(e.getType())&&LbcSpellSource.unownedHazard(e)),"wild vanilla hostile comes from the gift pool");
                     if(selected>=2)require(produced.stream().anyMatch(ItemEntity.class::isInstance),"existing trap/public mod item native dropped stack");
                     produced.forEach(Entity::discard);
                 }
