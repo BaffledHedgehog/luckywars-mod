@@ -51,8 +51,18 @@ vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
     if (right) p.x=width-1.0-p.x;
     if (id<6) return windCone(p,ticks+(right?5.0:0.0));
     if (p.x>14.0) return vec4(0.0);
-    if (texel.a<0.1) return texel;
     if (id<8) {
+        // The middle completes an integer number of colour cycles. Both
+        // ends can continue that phase into the bend without knowing its length.
+        if (texel.a<0.1) {
+            float rail=abs(p.y-9.5);
+            if (p.x>=14.0 || p.x<7.0 || rail>=6.5) return vec4(0.0);
+            float along=(p.x-13.5)*(right?-1.0:1.0);
+            float bend=1.0-smoothstep(7.0,14.0,p.x);
+            float alpha=0.39*smoothstep(6.0,9.0,p.x);
+            float hue=(along+p.y+0.5+sign(along)*bend*(6.5-rail))/28.0;
+            return vec4(spectrum(hue-ticks/16.0),alpha);
+        }
         // Keep the cloud highlights white while the coloured arc races by.
         if ((p.y<6.0 || p.y>=14.0) && min(texel.r,min(texel.g,texel.b))<0.6 && p.x>=7.0) {
             float arc=(p.x-14.0)-max(0.0,6.5-abs(p.y-9.5));
@@ -62,6 +72,7 @@ vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
         }
         return texel;
     }
+    if (texel.a<0.1) return texel;
     // A six-tone ignition pulse propagates out from each explosion.
     float d=length(p-vec2(7.0,9.5));
     float ring=mod(ticks+(right?7.0:0.0),15.0);
@@ -195,11 +206,15 @@ vec4 luckyCubeSample(sampler2D atlas, ivec2 origin, vec2 pixel, mat3 camera) {
     return vec4(c.rgb*shade*c.a,c.a);
 }
 
-vec4 casinoBlock(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
+mat3 casinoCamera(float t) {
     float yaw=0.78539816+mod(t,80.0)*0.078539816;
     float s=sin(yaw), c=cos(yaw);
-    mat3 camera=mat3(vec3(c,0,-s),vec3(0.5*s,-0.8660254,0.5*c),
-                     vec3(0.8660254*s,0.5,0.8660254*c));
+    return mat3(vec3(c,0,-s),vec3(0.5*s,-0.8660254,0.5*c),
+                vec3(0.8660254*s,0.5,0.8660254*c));
+}
+
+vec4 casinoBlock(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
+    mat3 camera=casinoCamera(t);
     vec2 d=(xy-vec2(8.15,10.0))/5.35;
     // Sample within each screen pixel to stabilise the silhouette as it turns.
     vec2 aa=clamp(fwidth(d)*0.25,vec2(0.0),vec2(0.05));
@@ -209,8 +224,6 @@ vec4 casinoBlock(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
                    +luckyCubeSample(atlas,origin,d+vec2(-aa.x,aa.y),camera));
     cube.rgb/=max(cube.a,0.0001);
     vec2 p=floor(xy);
-    if (cube.a<0.1 && p.x<3.0 && min(p.y,19.0-p.y)<3.0)
-        cube=vec4(min(p.y,19.0-p.y)==1.0 ? vec3(1,0.82,0.22) : vec3(0.78,0.37,0.06),1.0);
     float flash=1.0-smoothstep(0.0,3.8,abs(mod(t,20.0)-11.0));
     float glint=casinoStar(p-vec2(1,10),6.0*flash)*flash;
     glint=max(glint,casinoStar(p-vec2(12,3),2.6*flash)*flash);
@@ -245,10 +258,25 @@ vec4 reelSample(sampler2D atlas, ivec2 origin, ivec2 p) {
 }
 
 vec4 slotReel(sampler2D atlas, vec2 uv, vec2 local, float width, float t, int count) {
-    vec2 xy=local*vec2(width,20.0);
+    bool payout=(AnimatedParts[3] & 4)!=0;
+    vec2 xy=local*vec2(width+(payout ? 8.0 : 0.0),20.0);
     vec2 p=floor(xy);
     float edge=min(p.y,19.0-p.y);
     float x=xy.x-width;
+    // Curve both rails into the payout. Mask the moving silhouette even
+    // when the font renderer batches the cube and reel on different atlases.
+    if (x>0.0) {
+        edge-=floor(0.10*x*x);
+        if (edge<0.0) return vec4(0.0);
+        mat3 camera=casinoCamera(t);
+        vec2 d=(vec2(x,xy.y)-vec2(8.15,10.0))/5.35;
+        vec3 point=camera[0]*d.x+camera[1]*d.y;
+        vec3 ray=camera[2];
+        vec3 side=mix(vec3(-1.0),vec3(1.0),greaterThanEqual(ray,vec3(0.0)));
+        vec3 dist=(vec3(1.0)-side*point)/max(abs(ray),vec3(0.00001));
+        vec3 hit=point+ray*min(dist.y,min(dist.x,dist.z));
+        if (all(lessThanEqual(abs(hit),vec3(1.0001)))) return vec4(0.0);
+    }
     float shine=1.0-smoothstep(0.0,6.0,abs(mod(x+p.y*0.65-t*1.6+20.0,40.0)-20.0));
     float flash=1.0-smoothstep(0.0,4.0,abs(mod(t,20.0)-11.0));
     if (edge<3.0) {
@@ -267,6 +295,7 @@ vec4 slotReel(sampler2D atlas, vec2 uv, vec2 local, float width, float t, int co
     // Keep fractional time throughout the scroll. Blend only near texel
     // boundaries to keep the pixel-art silhouette crisp at high GUI scales.
     float distanceToGate=t-x;
+    if (distanceToGate<0.0) distanceToGate+=24000.0;
     float lane=20.0-mod(distanceToGate,20.0);
     uint slot=uint(floor(distanceToGate/20.0))%1200u;
     uint hash=slot*0x9e3779b9u;
@@ -288,7 +317,7 @@ vec4 slotReel(sampler2D atlas, vec2 uv, vec2 local, float width, float t, int co
     }
     float glint=casinoStar(vec2(mod(x-1.6*t+20.0,40.0)-20.0,p.y-3.0),3.0);
     glint=max(glint,casinoStar(vec2(mod(x+1.6*t+8.0,40.0)-20.0,p.y-16.0),2.5));
-    glint=max(glint,flash*max(0.0,1.0+0.16*x)*max(0.0,1.0-abs(xy.y-10.0)*0.13));
+    glint=max(glint,flash*max(0.0,1.0-0.16*abs(x))*max(0.0,1.0-abs(xy.y-10.0)*0.13));
     return vec4(mix(base,vec3(1.0,0.96,0.64),glint),0.94);
 }
 

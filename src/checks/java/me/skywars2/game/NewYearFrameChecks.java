@@ -116,10 +116,10 @@ public final class NewYearFrameChecks {
                 &&result.unsignedContent().isEmpty(),"separate sender row preserves chat payload");
         var death=Component.translatable("death.attack.player",framed,framed);
         var inline=(ClientboundSystemChatPacket)plates.project(f.owner,new ClientboundSystemChatPacket(death,false));
-        require(inline.content().getString().equals(death.getString())&&inline.content().getContents() instanceof TranslatableContents msg
-                &&java.util.Arrays.stream(msg.getArgs()).allMatch(arg->NewDropGuiChecks.components((Component)arg)
-                .filter(c->c.getStyle().getColor()!=null&&c.getStyle().getColor().getValue()>>>16==253).count()==3),
-                "both names inside a death sentence use compact glyphs without line breaks");
+        var lines=inline.content().getString().split("\n",-1);
+        require(lines.length==3&&lines[1].equals(death.getString())
+                &&inline.content().getSiblings().stream().anyMatch(c->c==death),
+                "one shared margin each side, original full-size names stay in the death sentence");
         var plain=new ClientboundSystemChatPacket(Component.literal("unchanged"),false);
         var hud=new ClientboundSystemChatPacket(death,true);
         require(plates.project(f.owner,plain)==plain&&plates.project(f.owner,hud)==hud,"unframed and action bar text untouched");

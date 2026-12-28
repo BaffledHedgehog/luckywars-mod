@@ -13,23 +13,15 @@ REQUEST = "skywars2:font/new_drop/lucky_block.png"
 LEDALITY = "skywars2:font/new_drop/ice_crystal_small.png"
 DISCONNECT = "skywars2:item/new_year_disconnect.png"
 FIXED = ("skywars2:item/new_year_gift_cage.png", REQUEST, LEDALITY)
-INLINE_FRAME = """#ifdef IS_GUI
-    // Chat decorations embedded in a sentence keep all original horizontal
-    // advances. Fit the artwork between the adjacent native text baselines.
-    bool inlineMiddle = checkColor.r == 253 && checkColor.g >= 150 && checkColor.g < 185;
-    bool inlineCap = checkColor.r == 253 && checkColor.g == 251 && checkColor.b < 70;
-    if (inlineMiddle || inlineCap) {
-        int id = inlineMiddle ? checkColor.g - 150 : checkColor.b % 35;
-        int part = inlineMiddle ? 1 : (checkColor.b < 35 ? 0 : 2);
-        vec2 shift = ChatFrameShift[3 * id + part];
-        gl_Position.y += ProjMat[1][1] * (fract(UV0.y * 256.0) < 0.5 ? shift.x : shift.y);
-        if (inlineMiddle) checkColor.r = 254;
-        else if (id < 16) checkColor = ivec3(255, 252, 192 + id + 8 * part);
-        else if (id >= 31) checkColor = ivec3(255, 252, 224 + 2 * (id - 31) + part / 2);
-        else checkColor = ivec3(255);
-        vertexColor.rgb = vec3(1.0);
-    }
+REEL_OVERLAP = """            // Carry the last half-slot under the spinning block, without
+            // changing the font advances or the position of the nickname.
+            if (index == 3 && (AnimatedParts[3] & 4) != 0 && fract(UV0.x * 256.0) > 0.5) {
+#ifdef IS_GUI
+                gl_Position.x += ProjMat[0][0] * 8.0;
+#else
+                gl_Position.x += ProjMat[0][0] * (0.025 * 8.0);
 #endif
+            }
 """
 LEGEND = """    // Legendary ornaments use the same local coordinates at every GUI scale.
     if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 232) {
@@ -55,6 +47,9 @@ LEGEND = """    // Legendary ornaments use the same local coordinates at every G
 FRAME_ICONS = tuple(start_texture(i) + ".png" for i in range(1, COUNT + 1))
 ROD = "skywars2:font/new_drop/end_rod.png"
 BOWL = "minecraft:item/bowl.png"
+REEL_LEGEND = LEGEND.replace("            int tag =", REEL_OVERLAP + "            int tag =")
+
+
 def merge_gradient(text, *, vertex):
     """Upgrade only the unedited two-stop block, keeping unrelated shader changes."""
     if vertex:
@@ -424,12 +419,11 @@ def install(pack):
         assert "frameSurface" not in text and text.count(STRETCH)==1
         text = text.replace("void main() {", "layout(location = 4) out vec3 frameSurface;\n\nvoid main() {\n    frameSurface = vec3(0.0);")
         text = text.replace(STRETCH, FINISH+STRETCH)
+    text = text.replace(REEL_LEGEND, LEGEND)
     if LEGEND not in text:
         assert text.count(FINISH)==1 and "AnimatedParts[" not in text
         text = text.replace(FINISH, LEGEND+FINISH)
-    if INLINE_FRAME not in text:
-        assert text.count(LEGEND) == 1 and "ChatFrameShift" not in text
-        text = text.replace(LEGEND, INLINE_FRAME + LEGEND)
+    text = text.replace(LEGEND, REEL_LEGEND)
     text = merge_gradient(text, vertex=True)
     include = "skywars2/shaders/include/legendary_frames.glsl"
     changes[include] = (OUT / include).read_text(encoding="utf-8")
@@ -449,9 +443,11 @@ def install(pack):
     frag = frag.replace(old_call, new_call)
     if frag.count(new_call) != 1:
         raise ValueError("Check custom animated frame shader before installing the slot reel")
-    if "#include <skywars2:frame_widths.glsl>" not in frag:
-        frag = frag.replace("#include <skywars2:legendary_frames.glsl>",
-                            "#include <skywars2:legendary_frames.glsl>\n#include <skywars2:frame_widths.glsl>")
+    # The reel uses AnimatedParts to keep custom replacement caps independent.
+    metrics = "#include <skywars2:frame_widths.glsl>"
+    legends = "#include <skywars2:legendary_frames.glsl>"
+    if metrics not in frag or frag.index(metrics) > frag.index(legends):
+        frag = frag.replace(metrics+"\n", "").replace(legends, metrics+"\n"+legends)
     changes[fragment] = merge_epic_repeat(merge_slot_shader(frag, False), False)
     changes[shader] = merge_epic_repeat(merge_slot_shader(text, True), True)
 

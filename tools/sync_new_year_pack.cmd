@@ -3,7 +3,7 @@ setlocal
 set "packDir=%APPDATA%\FreesmLauncher\instances\26.3(1)\minecraft\resourcepacks\all_in_one_1.21.8"
 set "packPython=%LOCALAPPDATA%\LuckyWars\tools\development\.venv\Scripts\python.exe"
 if not exist "%packPython%" set "packPython=python"
-"%packPython%" -B "%~dp0sync_name_frame_parts.py" --pack "%packDir%"
+"%packPython%" -B "%~dp0sync_name_frame_parts.py" --pack "%packDir%" --server-metrics
 if errorlevel 1 goto failed
 "%packPython%" -B "%~dp0sync_new_drop_grid.py" --pack "%packDir%"
 if errorlevel 1 goto failed

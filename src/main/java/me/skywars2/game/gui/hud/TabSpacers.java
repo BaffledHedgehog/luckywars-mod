@@ -16,10 +16,16 @@ import net.minecraft.world.level.GameType;
 
 /** Packet-only rows: never ServerPlayers, world entities, profiles or scoreboard members. */
 public final class TabSpacers {
-    private static final Map<ServerGamePacketListenerImpl,List<UUID>> VIEWS=new IdentityHashMap<>();
+    private static final int LIMIT=80, STEP=9;
+    private record Layout(List<UUID> people,List<Integer> positions,int total){
+        int fillers(){return total-people.size();}
+    }
+    private static final Map<ServerGamePacketListenerImpl,Layout> VIEWS=new IdentityHashMap<>();
     private static List<UUID> order=List.of();
-    private static List<UUID> spacers=List.of();
+    private static List<FrameBounds> bounds=List.of();
+    private static Layout layout;
     private static List<Entry> rows=List.of();
+    private static List<Entry> fillers=List.of();
     private static final Comparator<ServerPlayer> PLAYER_ORDER=Comparator
             .comparingInt((ServerPlayer p)->-p.getTabListOrder())
             .thenComparingInt(p->p.isSpectator()?1:0)
@@ -27,12 +33,52 @@ public final class TabSpacers {
             .thenComparing(ServerPlayer::getScoreboardName,String.CASE_INSENSITIVE_ORDER);
     private TabSpacers(){}
 
-    /** Match vanilla's twenty rows/column, with even columns so gaps never change phase. */
-    private static int fillerCount(int players){
-        if(players==0||players>40)return 0;
-        int columns=(players*2+19)/20;
-        int pairs=(players+columns-1)/columns;
-        return columns*pairs*2-players;
+    private static int edge(FrameBounds b,int slot,int height){
+        int y=slot%height*STEP;
+        return Math.max(0,-y-b.top())+Math.max(0,y+b.bottom()-height*STEP);
+    }
+    private static int overlap(List<FrameBounds> frames,int i,int last,int slot,int height){
+        if(last<0||last/height!=slot/height)return 0;
+        return Math.max(0,frames.get(i-1).bottom()-frames.get(i).top()-(slot-last)*STEP);
+    }
+    /** Vanilla recomputes column height from the final packet population. At each
+     * height the earliest legal slot leaves the most room for the rest. */
+    private static Layout plan(List<UUID> people,List<FrameBounds> frames){
+        int n=people.size();
+        if(n==0||n>=LIMIT)return new Layout(people,List.of(),n);
+        for(int total=n;total<=LIMIT;total++){
+            int height=Math.ceilDiv(total,Math.ceilDiv(total,20));
+            var positions=new ArrayList<Integer>(n);
+            int slot=0,last=-1;
+            for(int i=0;i<n;i++){
+                while(slot<total&&(edge(frames.get(i),slot,height)>0||overlap(frames,i,last,slot,height)>0))slot++;
+                if(slot==total)break;
+                positions.add(slot);last=slot++;
+            }
+            if(positions.size()==n)return new Layout(people,List.copyOf(positions),total);
+        }
+        // All smaller layouts fit inside four 20-row columns. With insufficient
+        // space, minimize squared intrusion in pixels rather than losing people
+        // or spending every available gap on the first few names.
+        int[][] cost=new int[n][LIMIT],previous=new int[n][LIMIT];
+        for(int i=0;i<n;i++){
+            for(int slot=i;slot<=LIMIT-n+i;slot++){
+                int best=i==0?0:Integer.MAX_VALUE;
+                for(int last=i-1;last>=0&&last<slot;last++){
+                    int intrusion=overlap(frames,i,last,slot,20);
+                    int candidate=cost[i-1][last]+intrusion*intrusion;
+                    if(candidate<best){best=candidate;previous[i][slot]=last;}
+                }
+                int clip=edge(frames.get(i),slot,20);
+                cost[i][slot]=best+clip*clip;
+            }
+        }
+        int end=n-1;
+        for(int slot=n;slot<LIMIT;slot++)if(cost[n-1][slot]<cost[n-1][end])end=slot;
+        var positions=new ArrayList<Integer>(n);
+        for(int i=n-1;i>=0;i--){positions.add(end);end=previous[i][end];}
+        // 77 entries already force a height of 20. No trailing padding beyond that is needed.
+        return new Layout(people,List.copyOf(positions.reversed()),Math.max(77,positions.getFirst()+1));
     }
     private static UUID spacer(int index){return UUID.nameUUIDFromBytes(("skywars2:tab-spacer:"+index).getBytes(StandardCharsets.UTF_8));}
     private static ClientboundPlayerInfoUpdatePacket packet(EnumSet<Action> actions,List<Entry> entries){
@@ -43,47 +89,59 @@ public final class TabSpacers {
     private static Entry player(ServerPlayer player,int position){
         return new Entry(player.getUUID(),player.getGameProfile(),true,0,player.gameMode.getGameModeForPlayer(),null,false,position,null);
     }
-    private static void capture(List<ServerPlayer> players){
+    private static void capture(List<ServerPlayer> players,List<FrameBounds> frames){
         var current=players.stream().map(ServerPlayer::getUUID).toList();
-        if(!current.equals(order)){
-            order=current;
-            int count=fillerCount(players.size()),total=players.size()+count;
-            var nextSpacers=new ArrayList<UUID>();var nextRows=new ArrayList<Entry>();
-            if(count>0){
-                int slot=0,index=0;
-                // Leading gaps also clear the top of each column without spending extra TAB slots.
-                for(var p:players){
-                    UUID id=spacer(index++);nextSpacers.add(id);
-                    nextRows.add(new Entry(id,new GameProfile(id," "),true,-1,GameType.SPECTATOR,Component.empty(),false,total-slot++,null));
-                    nextRows.add(player(p,total-slot++));
+        if(layout!=null&&current.equals(order)&&frames.equals(bounds))return;
+        order=current;bounds=List.copyOf(frames);
+        var next=plan(order,bounds);
+        if(next.equals(layout))return;
+        layout=next;
+        var nextRows=new ArrayList<Entry>(layout.total());
+        var nextFillers=new ArrayList<Entry>(layout.fillers());
+        if(layout.fillers()==0){
+            for(var p:players)nextRows.add(player(p,p.getTabListOrder()));
+        }else{
+            int index=0;
+            for(int slot=0;slot<layout.total();slot++){
+                int position=layout.total()-slot;
+                if(index<players.size()&&layout.positions().get(index)==slot){
+                    nextRows.add(player(players.get(index++),position));
+                }else{
+                    UUID id=spacer(slot-index);
+                    var filler=new Entry(id,new GameProfile(id," "),true,-1,GameType.SPECTATOR,Component.empty(),false,position,null);
+                    nextRows.add(filler);nextFillers.add(filler);
                 }
-                // Padding keeps every column even (e.g. eleven people need 24 rows).
-                while(index<count){
-                    UUID id=spacer(index++);nextSpacers.add(id);
-                    nextRows.add(new Entry(id,new GameProfile(id," "),true,-1,GameType.SPECTATOR,Component.empty(),false,total-slot++,null));
-                }
-            }else for(var p:players)nextRows.add(player(p,p.getTabListOrder()));
-            spacers=List.copyOf(nextSpacers);rows=List.copyOf(nextRows);
+            }
         }
+        rows=List.copyOf(nextRows);
+        fillers=List.copyOf(nextFillers);
+    }
+    private static void publish(ServerGamePacketListenerImpl connection){
+        var previous=VIEWS.get(connection);
+        if(previous==layout)return;
+        int old=previous==null?0:previous.fillers();
+        if(old>layout.fillers()){
+            var obsolete=new ArrayList<UUID>();
+            for(int i=layout.fillers();i<old;i++)obsolete.add(spacer(i));
+            connection.send(new ClientboundPlayerInfoRemovePacket(obsolete));
+        }
+        if(old<layout.fillers()){
+            var added=fillers.subList(old,fillers.size());
+            connection.send(packet(EnumSet.of(Action.ADD_PLAYER,Action.UPDATE_LISTED,Action.UPDATE_GAME_MODE,
+                    Action.UPDATE_LATENCY,Action.UPDATE_DISPLAY_NAME,Action.UPDATE_LIST_ORDER,Action.UPDATE_HAT),added));
+        }
+        if(!rows.isEmpty())connection.send(packet(EnumSet.of(Action.UPDATE_LIST_ORDER),rows));
+        VIEWS.put(connection,layout);
     }
     public static void tick(MinecraftServer server){
-        var players=new ArrayList<>(server.getPlayerList().getPlayers());players.sort(PLAYER_ORDER);capture(players);
+        var players=new ArrayList<>(server.getPlayerList().getPlayers());players.sort(PLAYER_ORDER);
+        capture(players,players.stream().map(FrameBounds::of).toList());
         VIEWS.keySet().removeIf(c->c.player.connection!=c||server.getPlayerList().getPlayer(c.player.getUUID())!=c.player);
         for(var p:players){
             var connection=p.connection;if(connection==null||!connection.hasClientLoaded())continue;
-            var previous=VIEWS.get(connection);if(previous==order)continue;
-            if(previous!=null){
-                int count=fillerCount(previous.size());var obsolete=new ArrayList<UUID>();
-                for(int i=spacers.size();i<count;i++)obsolete.add(spacer(i));
-                if(!obsolete.isEmpty())connection.send(new ClientboundPlayerInfoRemovePacket(obsolete));
-            }
-            var added=rows.stream().filter(e->spacers.contains(e.profileId())).toList();
-            if(!added.isEmpty())connection.send(packet(EnumSet.of(Action.ADD_PLAYER,Action.UPDATE_LISTED,Action.UPDATE_GAME_MODE,
-                    Action.UPDATE_LATENCY,Action.UPDATE_DISPLAY_NAME,Action.UPDATE_LIST_ORDER,Action.UPDATE_HAT),added));
-            if(!rows.isEmpty())connection.send(packet(EnumSet.of(Action.UPDATE_LIST_ORDER),rows));
-            VIEWS.put(connection,order);
+            publish(connection);
         }
     }
     static void forget(ServerPlayer player){VIEWS.keySet().removeIf(c->c.player==player);}
-    static void stop(){VIEWS.clear();order=List.of();spacers=List.of();rows=List.of();}
+    static void stop(){VIEWS.clear();order=List.of();bounds=List.of();rows=List.of();fillers=List.of();layout=null;}
 }

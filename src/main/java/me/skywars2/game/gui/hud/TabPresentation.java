@@ -21,7 +21,12 @@ public final class TabPresentation {
     private static final int[] NUMBER_ADVANCES=numberAdvances();
     private static final int NUMBER_CELL=Arrays.stream(NUMBER_ADVANCES).max().orElseThrow();
     private static final Map<ServerGamePacketListenerImpl,Component> HEADERS=new IdentityHashMap<>();
-    private static final Map<UUID,Component> NAMES=new HashMap<>();
+    private record PublishedName(Component name,FrameBounds bounds){}
+    private static final Map<UUID,PublishedName> NAMES=new HashMap<>();
+    static FrameBounds bounds(ServerPlayer player){
+        var cached=NAMES.get(player.getUUID());
+        return cached==null?FrameBounds.measure(player.getTabListDisplayName()):cached.bounds();
+    }
     private static boolean namesDirty=true;
     private static MinecraftServer owner;private static long sampled;private static Component header;
     private TabPresentation(){}
@@ -61,7 +66,6 @@ public final class TabPresentation {
     }
     public static void tick(MinecraftServer server){
         if(owner!=server){stop();owner=server;}
-        TabSpacers.tick(server);
         long now=System.nanoTime();boolean resample=header==null||now-sampled>=1_000_000_000L;
         if(resample){
             sampled=now;double target=server.tickRateManager().isFrozen()?0:server.tickRateManager().tickrate();double value=ServerTickMetrics.tps(60_000_000_000L,now,target);
@@ -77,6 +81,7 @@ public final class TabPresentation {
             var present=new HashSet<UUID>();for(var player:players)present.add(player.getUUID());
             NAMES.keySet().retainAll(present);publishNames(server,players,false);
         }
+        TabSpacers.tick(server);
     }
     static void namesChanged(){namesDirty=true;}
     public static void refreshNames(MinecraftServer server,Collection<ServerPlayer> players){
@@ -87,8 +92,10 @@ public final class TabPresentation {
         var changed=new ArrayList<ServerPlayer>();
         for(var player:new LinkedHashSet<>(players)){
             if(player.connection==null)continue;var id=player.getUUID();var name=player.getTabListDisplayName();
-            if(force||!NAMES.containsKey(id)||!Objects.equals(NAMES.get(id),name)){
-                NAMES.put(id,name==null?null:LbcNameplates.frozen(name));changed.add(player);
+            var previous=NAMES.get(id);
+            if(force||previous==null||!Objects.equals(previous.name(),name)){
+                NAMES.put(id,new PublishedName(name==null?null:LbcNameplates.frozen(name),FrameBounds.measure(name)));
+                changed.add(player);
             }
         }
         if(!changed.isEmpty())server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(

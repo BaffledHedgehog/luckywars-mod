@@ -9,8 +9,8 @@
 #include <minecraft:oit.glsl>
 
 #include <minecraft:globals.glsl>
-#include <skywars2:legendary_frames.glsl>
 #include <skywars2:frame_widths.glsl>
+#include <skywars2:legendary_frames.glsl>
 
 uniform sampler2D Sampler0;
 

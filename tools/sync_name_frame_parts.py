@@ -421,7 +421,7 @@ def remove_old_sheets(pack, sheets):
             target.unlink()
 
 
-def sync(pack):
+def sync(pack, *, server_metrics=False):
     pack = pack.resolve()
     if pack == SOURCE.resolve():
         raise ValueError("The original sheets are retained as the migration source")
@@ -458,7 +458,7 @@ def sync(pack):
     frames, spaces, middle_widths = [], {}, []
     cap_widths = {"start": [], "end": []}
     middle_centers = {}
-    chat_ink = []
+    frame_ink = []
     frame31_scale = 1
     flag = (0, 0, 0)
     finishes = [0] * 16
@@ -553,10 +553,10 @@ def sync(pack):
                 elif i >= 31 and image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                     animated[i - 31] |= 1 << part
                 # Animated fragments can appear anywhere in the glyph quad.
-                if visible and i < 31:
-                    chat_ink.append((visible[1] * h / image.height, visible[3] * h / image.height))
+                if visible and (i < 31 or i == 32):
+                    frame_ink.append((visible[1] * h / image.height, visible[3] * h / image.height))
                 else:
-                    chat_ink.append((0, h))
+                    frame_ink.append((0, h))
             # At 1:1 scale the bitmap provider advances one pixel past the last
             # nontransparent column. Trailing transparent columns do not count.
             spaces[chr(0xe300 + part * 0x100 + i)] = -((bounds[2] if bounds else 0) + 1)
@@ -574,13 +574,13 @@ def sync(pack):
                                ascent=min(h, 14 + (h - 20) // 2),
                                chars=[chr(0xe000 + part * 0x100 + i)]))
 
-    # Native letters occupy rows 0..6 plus a one-pixel shadow. Shift all three
-    # pieces together, so asymmetric decorations cannot move either join.
+    # GlyphBitmap.getTop() is 7 - ascent. Centre the middle on the 8px
+    # nickname including shadow and preserve the relative offsets of both caps.
     for i, (center, height) in middle_centers.items():
         for part in range(3):
             provider = frames[part * COUNT + i]
             h = provider["height"]
-            provider["ascent"] = min(h, 4 + center + (h - height) // 2)
+            provider["ascent"] = min(h, 3 + center + (h - height) // 2)
 
     # The prefix starts the middle at x=7 and the left cap at x=1.
     for i, width in enumerate(middle_widths):
@@ -629,24 +629,19 @@ def sync(pack):
     include += f"const int ReelCount = {reel_count};\n"
     include += "const ivec3 FlagWidths = ivec3(%d, %d, %d);\n" % flag
     include += f"const int Frame31Scale = {frame31_scale};\n"
-    # A vanilla chat row is nine pixels. Keep one vertical transform per frame
-    # across all three pieces, even when their heights differ (notably #30).
-    shifts = []
-    for i in range(COUNT):
-        pieces = [frames[part * COUNT + i] for part in range(3)]
-        tops = [7 - p["ascent"] for p in pieces]
-        bottoms = [y + p["height"] for y, p in zip(tops, pieces)]
-        ink = [chat_ink[part * COUNT + i] for part in range(3)]
-        top = min(y + extent[0] for y, extent in zip(tops, ink))
-        bottom = max(y + extent[1] for y, extent in zip(tops, ink))
-        # Do not magnify tiny hand-drawn accents.
-        height = max(9, bottom - top)
-        def shift(y):
-            return (y - (top + bottom) / 2) * 9 / height + 3.5 - y
-        for a, b in zip(tops, bottoms):
-            shifts.append(f"vec2({shift(a):.5f}, {shift(b):.5f})")
-    include += f"const vec2 ChatFrameShift[{len(shifts)}] = vec2[{len(shifts)}](\n    "
-    include += ",\n    ".join(", ".join(shifts[i:i+3]) for i in range(0, len(shifts), 3)) + ");\n"
+    if server_metrics:
+        # Tab rows are 9px apart. Store the union of visible pixels for each
+        # frame in server resources, including full animated quads and the
+        # nickname's shadow. A custom client pack cannot report these to a server.
+        extents = []
+        for i in range(COUNT):
+            parts = [part * COUNT + i for part in range(3)]
+            y = [7 - frames[k]["ascent"] for k in parts]
+            top = min(0, math.floor(min(a + frame_ink[k][0] for a, k in zip(y, parts))))
+            bottom = max(8, math.ceil(max(a + frame_ink[k][1] for a, k in zip(y, parts))))
+            extents.append([top, bottom])
+        target = UPDATES.parents[1] / "src/main/resources/skywars2/name_frame_bounds.json"
+        write_changed(target, ("[\n  " + ",\n  ".join(map(str, extents)) + "\n]\n").encode("ascii"))
     write_changed(pack / WIDTHS, include.encode("ascii"))
     epic_spacing(pack, middle_widths, flag)
     sync_frame_models(SOURCE if pack == OVERLAY.resolve() else pack, pack)
@@ -659,7 +654,8 @@ def sync(pack):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pack", type=Path, default=OVERLAY)
+    parser.add_argument("--server-metrics", action="store_true", help="Export visible TAB row bounds for the server build")
     args = parser.parse_args()
     if args.pack != OVERLAY and not (args.pack / FONT).is_file():
         parser.error("--pack must point to an existing resource pack with name_frames.json")
-    sync(args.pack)
+    sync(args.pack, server_metrics=args.server_metrics)

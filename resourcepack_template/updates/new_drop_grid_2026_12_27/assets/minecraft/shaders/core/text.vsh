@@ -64,23 +64,6 @@ void main() {
     texCoord0 = UV0;
 
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
-#ifdef IS_GUI
-    // Chat decorations embedded in a sentence keep all original horizontal
-    // advances. Fit the artwork between the adjacent native text baselines.
-    bool inlineMiddle = checkColor.r == 253 && checkColor.g >= 150 && checkColor.g < 185;
-    bool inlineCap = checkColor.r == 253 && checkColor.g == 251 && checkColor.b < 70;
-    if (inlineMiddle || inlineCap) {
-        int id = inlineMiddle ? checkColor.g - 150 : checkColor.b % 35;
-        int part = inlineMiddle ? 1 : (checkColor.b < 35 ? 0 : 2);
-        vec2 shift = ChatFrameShift[3 * id + part];
-        gl_Position.y += ProjMat[1][1] * (fract(UV0.y * 256.0) < 0.5 ? shift.x : shift.y);
-        if (inlineMiddle) checkColor.r = 254;
-        else if (id < 16) checkColor = ivec3(255, 252, 192 + id + 8 * part);
-        else if (id >= 31) checkColor = ivec3(255, 252, 224 + 2 * (id - 31) + part / 2);
-        else checkColor = ivec3(255);
-        vertexColor.rgb = vec3(1.0);
-    }
-#endif
     // Legendary ornaments use the same local coordinates at every GUI scale.
     if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 232) {
         int side = checkColor.b - 224;
@@ -97,6 +80,15 @@ void main() {
     if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 185) {
         int index = checkColor.g - 181;
         if ((AnimatedParts[index] & 2) != 0) {
+            // Carry the last half-slot under the spinning block, without
+            // changing the font advances or the position of the nickname.
+            if (index == 3 && (AnimatedParts[3] & 4) != 0 && fract(UV0.x * 256.0) > 0.5) {
+#ifdef IS_GUI
+                gl_Position.x += ProjMat[0][0] * 8.0;
+#else
+                gl_Position.x += ProjMat[0][0] * (0.025 * 8.0);
+#endif
+            }
             int tag = index == 3 ? 4 + ReelCount : index + 1;
             frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(tag*256 + checkColor.b));
         }

@@ -3,34 +3,71 @@ package me.skywars2.game;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import me.skywars2.SkyWars2;
+import me.skywars2.game.gui.hud.FrameBounds;
 import me.skywars2.game.gui.hud.TabSpacers;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.GameType;
 
 /** Native protocol round-trip and vanilla column layout oracle, without adding world entities. */
 public final class TabSpacerChecks {
     private static void require(boolean value,String why){if(!value)throw new IllegalStateException("TAB spacer: "+why);}
+    private static final FrameBounds PLAIN=new FrameBounds(0,8),COMMON=new FrameBounds(-2,10),TALL=new FrameBounds(-10,16);
+    private static int height(int size){
+        int cols=1,h=size;
+        while(h>20)h=(size+ ++cols-1)/cols;
+        return h;
+    }
+    /** Independent feasibility oracle: keep all possible slots for the preceding player. */
+    private static boolean fits(List<FrameBounds> frames,int size){
+        var ends=new BitSet();
+        int h=height(size);
+        for(int i=0;i<frames.size();i++){
+            var next=new BitSet();var b=frames.get(i);
+            for(int s=i;s<size;s++){
+                int y=(s%h)*9;
+                if(y+b.top()<0||y+b.bottom()>h*9)continue;
+                if(i==0){next.set(s);continue;}
+                for(int prev=ends.previousSetBit(s-1);prev>=0;prev=ends.previousSetBit(prev-1)){
+                    if(prev/h!=s/h||(prev%h)*9+frames.get(i-1).bottom()<=y+b.top()){
+                        next.set(s);break;
+                    }
+                }
+            }
+            if(next.isEmpty())return false;
+            ends=next;
+        }
+        return true;
+    }
     @SuppressWarnings("unchecked")
     public static void run(GameController game){
         var server=game.server();var owner=Objects.requireNonNull(server.getPlayerList().getPlayer(GameChecks.offlineUuid("TestAlpha")));
         var before=List.copyOf(server.getPlayerList().getPlayers());
         try(var client=new RegenerationBeltChecks.ScheduledClient(game,owner)){
-            var capture=TabSpacers.class.getDeclaredMethod("capture",List.class);capture.setAccessible(true);
+            var capture=TabSpacers.class.getDeclaredMethod("capture",List.class,List.class);capture.setAccessible(true);
+            var publish=TabSpacers.class.getDeclaredMethod("publish",ServerGamePacketListenerImpl.class);publish.setAccessible(true);
             var rowField=TabSpacers.class.getDeclaredField("rows");rowField.setAccessible(true);
             var packet=TabSpacers.class.getDeclaredMethod("packet",EnumSet.class,List.class);packet.setAccessible(true);
             var reset=TabSpacers.class.getDeclaredMethod("stop");reset.setAccessible(true);
             var population=new ArrayList<ServerPlayer>();
-            for(int i=0;i<41;i++)population.add(new ServerPlayer(server,owner.level(),
+            for(int i=0;i<81;i++)population.add(new ServerPlayer(server,owner.level(),
                     new GameProfile(GameChecks.offlineUuid("SpacerCheck"+i),"SpacerCheck"+i),ClientInformation.createDefault()));
-            for(int n=0;n<=41;n++){
-                capture.invoke(null,population.subList(0,n));
+            for(int n=0;n<=81;n++){
+                var roster=population.subList(0,n);
+                capture.invoke(null,roster,Collections.nCopies(n,PLAIN));
+                require(((List<?>)rowField.get(null)).size()==n,"plain roster compact at "+n);
+                var frames=new ArrayList<FrameBounds>();
+                for(int i=0;i<n;i++)frames.add(switch(i%5){case 0,1->PLAIN;case 2->COMMON;default->TALL;});
+                capture.invoke(null,roster,frames);
                 var rows=(List<Entry>)rowField.get(null);
-                require(rows.size()<=80,"native maximum80 cannot truncate a real person");
+                require(rows.size()<=Math.max(80,n),"never push real players beyond the native limit");
+                if(n>=80)require(rows.size()==n,"no placeholders when the roster fills the list");
                 var raw=(ClientboundPlayerInfoUpdatePacket)packet.invoke(null,EnumSet.of(Action.ADD_PLAYER,Action.UPDATE_LISTED,
                         Action.UPDATE_GAME_MODE,Action.UPDATE_LATENCY,Action.UPDATE_DISPLAY_NAME,Action.UPDATE_LIST_ORDER,Action.UPDATE_HAT),rows);
                 var wire=new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),server.registryAccess());
@@ -41,28 +78,58 @@ public final class TabSpacerChecks {
                 require(new HashSet<>(sorted.stream().map(Entry::profileId).toList()).size()==sorted.size(),"unique wire identities");
                 var people=new HashSet<>(population.subList(0,n).stream().map(ServerPlayer::getUUID).toList());
                 require(sorted.stream().filter(e->people.contains(e.profileId())).count()==n,"every real player retained");
-                if(n>40){require(sorted.size()==n,"above40 removes gaps instead of hiding players");continue;}
-                // This is the actual vanilla loop, deliberately independent of the planner formula.
-                int columns=1,rowsPerColumn=sorted.size();while(rowsPerColumn>20)rowsPerColumn=(sorted.size()+ ++columns-1)/columns;
-                require(rowsPerColumn%2==0,"even column height at population "+n);
+                int minimum=n;
+                while(minimum<=80&&!fits(frames,minimum))minimum++;
+                if(minimum<=80)require(sorted.size()==minimum,"minimal legal size at "+n);
+                int h=height(sorted.size()),next=0,last=-1,bottom=0;
                 for(int i=0;i<sorted.size();i++){
                     var row=sorted.get(i);boolean real=people.contains(row.profileId());
-                    if(i%rowsPerColumn==0)require(!real,"each column starts with an empty row at population "+n);
-                    if(real)require((i%rowsPerColumn)%2==1 && row.profileId().equals(population.get(i/2).getUUID()),
-                            "one leading gap per player, preserving roster order at population "+n);
+                    if(real){
+                        require(row.profileId().equals(population.get(next).getUUID()),"roster order at "+n);
+                        var frame=frames.get(next++);int y=i%h*9;
+                        if(minimum<=80){
+                            require(y+frame.top()>=0&&y+frame.bottom()<=h*9,"column edges at "+n);
+                            require(last!=i/h||bottom<=y+frame.top(),"adjacent ink at "+n);
+                        }
+                        last=i/h;bottom=y+frame.bottom();
+                    }
                     else require(row.listed()&&row.gameMode()==GameType.SPECTATOR&&row.latency()<0
                             &&row.displayName()!=null&&row.displayName().getString().isEmpty()&&!row.showHat(),"empty spectator rows suppress scores and use hidden unknown-ping sprite");
                 }
             }
-            reset.invoke(null);client.packets().clear();TabSpacers.tick(server);
-            require(client.packets().stream().anyMatch(p->p instanceof ClientboundPlayerInfoUpdatePacket info&&info.actions().contains(Action.ADD_PLAYER)),"actual connection receives filler initialization");
-            int sent=client.packets().size();TabSpacers.tick(server);require(client.packets().size()==sent,"unchanged tick sends no packets");
-            try(var reconnected=new RegenerationBeltChecks.ScheduledClient(game,owner)){
-                TabSpacers.tick(server);require(reconnected.packets().stream().anyMatch(p->p instanceof ClientboundPlayerInfoUpdatePacket info&&info.actions().contains(Action.ADD_PLAYER)),"replacement connection receives fillers despite same UUID");
+            reset.invoke(null);
+            var pair=population.subList(0,2);
+            int previous=0;
+            for(var frame:List.of(PLAIN,COMMON,TALL,COMMON,PLAIN)){
+                var input=List.of(frame,frame);
+                int gaps=frame==PLAIN?0:frame==COMMON?1:2;
+                client.packets().clear();
+                capture.invoke(null,pair,input);publish.invoke(null,owner.connection);
+                var current=(List<Entry>)rowField.get(null);
+                var ids=current.stream().map(Entry::profileId).toList();
+                int first=ids.indexOf(pair.getFirst().getUUID()),second=ids.indexOf(pair.getLast().getUUID());
+                require(first==gaps&&second-first-1==gaps,"leading and internal gaps "+gaps);
+                require(ids.size()-second-1==(frame==PLAIN?0:1),"trailing protection "+gaps);
+                int count=current.size()-pair.size();
+                if(count>previous)require(client.packets().stream().anyMatch(p->p instanceof ClientboundPlayerInfoUpdatePacket info
+                        &&info.actions().contains(Action.ADD_PLAYER)),"added placeholders for changed frame");
+                if(count<previous)require(client.packets().stream().anyMatch(p->p instanceof ClientboundPlayerInfoRemovePacket),
+                        "removed obsolete placeholders after frame shrink");
+                previous=count;
+                int sent=client.packets().size();
+                capture.invoke(null,pair,input);publish.invoke(null,owner.connection);
+                require(client.packets().size()==sent,"unchanged bounds send no packets");
+                if(frame==TALL)try(var reconnected=new RegenerationBeltChecks.ScheduledClient(game,owner)){
+                    publish.invoke(null,owner.connection);
+                    require(reconnected.packets().stream().anyMatch(p->p instanceof ClientboundPlayerInfoUpdatePacket info
+                            &&info.actions().contains(Action.ADD_PLAYER)),"replacement connection receives placeholders");
+                }
             }
+            reset.invoke(null);client.packets().clear();TabSpacers.tick(server);
+            int sent=client.packets().size();TabSpacers.tick(server);require(client.packets().size()==sent,"unchanged tick sends no packets");
             require(server.getPlayerList().getPlayers().equals(before),"packet fillers never enter the real online list");
             reset.invoke(null);TabSpacers.tick(server);
-            SkyWars2.LOGGER.info("[check] PASS tab-spacers (native packet round-trip0..41;80entry limit; vanilla column parity; no hidden real players; unchanged tick no packets; same UUID reconnect; no world players)");
+            SkyWars2.LOGGER.info("[check] PASS tab-spacers (wire 0..81, minimal columns, 0/1/2 gaps, frame change/removal, no spam, reconnect)");
         }catch(Exception error){throw new IllegalStateException("Native TAB spacer qualification",error);}
     }
 }
