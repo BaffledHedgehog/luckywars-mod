@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Objects;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.gui.GameMenus;
+import me.skywars2.game.gui.GingerbreadVictory;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -49,7 +51,7 @@ public final class GingerbreadVictoryChecks {
             if(!f.step())return;
             running=null;
             f.close();
-            SkyWars2.LOGGER.info("[check] PASS gingerbread (native audio start/stop for both clients, skip repair and authorization, menu closure, {} houses, two centered mansions at ticks {}/{}, skip to lobby)",f.houses,f.firstTick,f.secondTick);
+            SkyWars2.LOGGER.info("[check] PASS gingerbread (audio, skip, menu, {} houses, mansions {}/{}, 20 items + 40 paintings per viewer, natural lobby, {})",f.houses,f.firstTick,f.secondTick,f.progress);
         }catch(Throwable failure){
             running=null;
             try{f.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}
@@ -61,7 +63,7 @@ public final class GingerbreadVictoryChecks {
         final ServerPlayer player;
         final RegenerationBeltChecks.ScheduledClient client;
         final boolean wasDebug;
-        int plays,stops,clears;
+        int plays,stops,clears,paintings,displays;
         Identifier filter;
         Listener(GameController game,String name){
             player=Objects.requireNonNull(game.server().getPlayerList().getPlayer(GameChecks.offlineUuid(name)));
@@ -79,6 +81,10 @@ public final class GingerbreadVictoryChecks {
         void sample(){
             client.acknowledge();
             for(var packet:SmokeVolumeChecks.flatten(client.packets())){
+                if(packet instanceof ClientboundAddEntityPacket add){
+                    if(add.getType()==EntityTypes.PAINTING)paintings++;
+                    if(add.getType()==EntityTypes.ITEM_DISPLAY)displays++;
+                }
                 if(packet instanceof ClientboundSoundPacket p&&MUSIC.equals(p.getSound().value().location()))plays++;
                 if(packet instanceof ClientboundSoundEntityPacket p&&MUSIC.equals(p.getSound().value().location()))plays++;
                 if(packet instanceof ClientboundStopSoundPacket p&&MUSIC.equals(p.getName()))stops++;
@@ -103,7 +109,8 @@ public final class GingerbreadVictoryChecks {
         Cow cow;
         int firstTick,secondTick,houses,lowerRoof;
         Identifier lastFilter;
-        boolean removedSkip,restoredSkip,shopOpened,checkedShop,skipped;
+        boolean removedSkip,restoredSkip,shopOpened,checkedShop;
+        GingerbreadVictory.Progress progress;
         Fixture(GameController game){this.game=game;started=game.server().getTickCount();}
 
         void start()throws ReflectiveOperationException{
@@ -116,10 +123,20 @@ public final class GingerbreadVictoryChecks {
             cow.setPos(owner.player.position().add(0,3,0));
             require(level.addFreshEntity(cow),"victory mob witness");
             field("stage").set(game,GameController.Stage.ENDING);
-            field("finishTicks").setInt(game,1200);
+            field("finishTicks").setInt(game,GingerbreadVictory.DURATION);
             field("victoryWinner").set(game,owner.player.getUUID());
             game.gingerbread().start(owner.player);
             require(game.gingerbread().active(),"scene started");
+            owner.sample();
+            viewer.sample();
+            game.skipGingerbread(owner.player,InteractionHand.MAIN_HAND);
+            owner.sample();
+            viewer.sample();
+            require(!game.gingerbread().active()&&field("finishTicks").getInt(game)==1&&owner.stops>0&&viewer.stops>0,
+                    "winner skip stops both tracks and requests normal cleanup");
+            owner.plays=viewer.plays=owner.stops=viewer.stops=0;
+            field("finishTicks").setInt(game,GingerbreadVictory.DURATION);
+            game.gingerbread().start(owner.player);
         }
 
         int centralRoof(){
@@ -138,13 +155,15 @@ public final class GingerbreadVictoryChecks {
             owner.sample();
             viewer.sample();
             var scene=game.gingerbread();
-            if(skipped){
-                require(!scene.active()&&(game.stage()==GameController.Stage.LOADING||game.stage()==GameController.Stage.LOBBY),
-                        "real ending loop retires on next tick");
+            if(!scene.active()){
+                require(progress!=null&&scene.age()==GingerbreadVictory.DURATION
+                        &&(game.stage()==GameController.Stage.LOADING||game.stage()==GameController.Stage.LOBBY),
+                        "natural lobby transition at cue");
+                require(owner.stops>0&&viewer.stops>0&&owner.filter==null&&viewer.filter==null,"sound and filters cleared");
                 return true;
             }
             int age=scene.age();
-            require(game.server().getTickCount()-started<1150&&scene.active()&&age<=1100,
+            require(game.server().getTickCount()-started<1250&&age<GingerbreadVictory.DURATION,
                     "show deadline, age="+age+" houses="+scene.housesPlaced()+" mansions="+scene.mansionsPlaced());
             var winner=owner.player;
             if(age>=3&&!removedSkip){
@@ -194,20 +213,26 @@ public final class GingerbreadVictoryChecks {
                 secondTick=age;
                 require(firstTick<secondTick&&centralRoof()>lowerRoof+8,"second mansion rises above first roof");
             }
-            if(age<320||secondTick==0||scene.housesPlaced()<21)return false;
+            if(age==920||age==935||age==1010||age==1155){
+                String name=age==920?"photo_freeze":age==935?"photo":"negative";
+                require(Identifier.parse("skywars2:gingerbread/"+name).equals(owner.filter)&&owner.filter.equals(viewer.filter),
+                        "forced filter "+name+" at "+age);
+            }
+            if(age==970)require(owner.filter==null&&viewer.filter==null,"video resumes after freeze");
+            if(age==1066)owner.displays=viewer.displays=0;
+            if(age==1086)require(owner.displays>=20&&viewer.displays>=20,"private item grids");
+            if(age==1126)owner.displays=viewer.displays=0;
+            if(age!=1158)return false;
+            progress=scene.progress();
+            SkyWars2.LOGGER.info("[check] gingerbread {} gallery {}/{} displays {}/{}",progress,owner.paintings,viewer.paintings,owner.displays,viewer.displays);
+            require(owner.paintings==40&&viewer.paintings==40&&owner.displays>=40&&viewer.displays>=40,"paintings and replacements");
+            require(progress.small()>0&&progress.small()<=16&&progress.giant()>0&&progress.restored()>0,"compression and reversal");
+            require(progress.pillars()==16&&progress.falling()==20&&progress.filled()==14,"houses, pillars and rain");
+            require(progress.shots()>=10&&progress.transformed()==10,"squad firing and conversion");
             houses=scene.housesPlaced();
             require(houses==21&&checkedShop&&restoredSkip&&cow.isRemoved(),"houses, mob replacement, shop and skip cues");
             require(owner.plays==1&&viewer.plays==1,"one opening sound each, actual="+owner.plays+"/"+viewer.plays);
-            int stops=owner.stops,otherStops=viewer.stops;
-            winner.getInventory().setSelectedSlot(8);
-            game.skipGingerbread(winner,InteractionHand.MAIN_HAND);
-            require(!scene.active()&&field("finishTicks").getInt(game)==1,"winner skip requests normal ending cleanup");
-            owner.sample();
-            viewer.sample();
-            require(owner.stops>stops&&viewer.stops>otherStops,"skip sends both clients the music stop packet");
-            require(owner.filter==null&&viewer.filter==null&&winner.getInventory().getItem(8).isEmpty(),
-                    "skip clears both post effects and the winner control");
-            skipped=true;
+            require(secondTick>0&&scene.holdsSkip(winner),"both mansions and skip through the last scene");
             return false;
         }
 

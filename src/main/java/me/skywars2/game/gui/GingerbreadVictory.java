@@ -35,7 +35,10 @@ import org.joml.Vector3f;
 
 /** One server clock drives the scene, including the skip control and the sound cut. */
 public final class GingerbreadVictory {
-    public static final int DURATION=1200;
+    // Source time 361.660 -> 420.000 s, rounded to the closest server tick.
+    public static final int DURATION=1167;
+    private static final int SPIN=607, ACTION=827, TRANSFORM=868, FREEZE=907, PHOTO=927, VIDEO=967,
+            INVERT=1007, ITEMS=1067, PAINTINGS=1087, GALLERY=1127;
     private static final int SLOT=8,RECIPE=89,RECIPE_END=152,CLOSE_SHOP=255;
     private static final Identifier TRACK=Identifier.parse("skywars2:gingerbread.win");
     private static final Identifier SKIP=Identifier.parse("lbc:gingerbread_skip");
@@ -45,12 +48,18 @@ public final class GingerbreadVictory {
     private static final int[] NOTES={47,56,66,124,134,143,202,211,221,279,289,298,
             357,366,376,434,444,453,512,521,531,589,599,608,667,676,686,744,754,763,
             822,831,841,899,909,918,977,986,996,1054,1064,1073,1132,1141,1151};
-    private static final List<Identifier> FILTERS=List.of("nausea_5","contrast_8","invert_5","bright_3","fried_5")
+    private static final int RANDOM_FILTERS=5;
+    private static final List<Identifier> FILTERS=List.of("nausea_5","contrast_8","invert_5","bright_3","fried_5",
+                    "photo_freeze","photo","negative")
             .stream().map(name->Identifier.parse("skywars2:gingerbread/"+name)).toList();
     private final GameController game;
     private final Set<UUID> viewers=new HashSet<>();
     private final ArrayDeque<Mob> pending=new ArrayDeque<>();
     private final List<Display.ItemDisplay> cakes=new ArrayList<>();
+    private final List<Mob> squad=new ArrayList<>();
+    private final GingerbreadGallery gallery=new GingerbreadGallery();
+    private GingerbreadCompression compression;
+    private int shots,transformed;
     private UUID winner;
     private GingerbreadBuildings buildings;
     private ElementHolder holder;
@@ -75,8 +84,10 @@ public final class GingerbreadVictory {
         if(active()||game.stage()!=GameController.Stage.ENDING||owner.level()!=game.maps().level())return;
         winner=owner.getUUID();
         age=note=0;
+        shots=transformed=0;
         filter=-1;
         buildings=new GingerbreadBuildings(game,owner);
+        compression=new GingerbreadCompression(game,owner);
         // Reuse the zone projection transport. The model contains only the 57
         // data quads. Lengths of its axes carry phase, sun and moon separately.
         signal=new ItemDisplayElement(model(SIGNAL));
@@ -98,7 +109,7 @@ public final class GingerbreadVictory {
 
     private void updateSignal(){
         var attributes=game.maps().level().environmentAttributes();
-        signal.setScale(new Vector3f(Math.min(age,170)+1,
+        signal.setScale(new Vector3f(age+1,
                 361+attributes.getDimensionValue(EnvironmentAttributes.SUN_ANGLE),
                 361+attributes.getDimensionValue(EnvironmentAttributes.MOON_ANGLE)));
     }
@@ -166,16 +177,89 @@ public final class GingerbreadVictory {
         for(int i=0;i<amount;i++){
             var mob=pending.remove();
             if(!mob.isAlive()||mob.level()!=level||!MapManager.insideArena(mob.blockPosition()))continue;
-            var display=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,level);
-            display.setItemStack(model(CAKE));
-            display.setNoGravity(true);
-            display.setPos(mob.position().add(0,.45,0));
-            display.setYRot(mob.getYRot());
-            if(level.addFreshEntity(display)){
-                cakes.add(display);
-                mob.discard();
+            bake(mob,CAKE);
+        }
+    }
+
+    private boolean bake(Mob mob,Identifier id){
+        var level=game.maps().level();
+        var display=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,level);
+        display.setItemStack(model(id));
+        display.setNoGravity(true);
+        display.setPos(mob.position().add(0,.45,0));
+        display.setYRot(mob.getYRot());
+        if(!level.addFreshEntity(display))return false;
+        cakes.add(display);
+        mob.discard();
+        return true;
+    }
+
+    private boolean advanceFilter(){
+        // Consume muted beats too, or the cursor would stall on the first hidden note.
+        boolean beat=note<NOTES.length&&age==NOTES[note];
+        if(beat)note++;
+        if(age==FREEZE)filter=RANDOM_FILTERS;
+        else if(age==PHOTO)filter=RANDOM_FILTERS+1;
+        else if(age==VIDEO)filter=-1;
+        else if(age==INVERT)filter=RANDOM_FILTERS+2;
+        else if(beat&&age<INVERT&&(age<FREEZE||age>VIDEO)){
+            int next=game.maps().level().getRandom().nextInt(RANDOM_FILTERS-(filter<0?0:1));
+            filter=filter>=0&&next>=filter?next+1:next;
+        }else return false;
+        return true;
+    }
+
+    private void action(ServerPlayer owner){
+        if(age==ACTION){
+            var center=owner==null?game.maps().look():owner.position();
+            for(int i=0;i<10;i++){
+                float yaw=i*36;
+                var at=center.add(Vec3.directionFromRotation(0,yaw).scale(6)).add(0,1.3,0);
+                var actor=game.items().stalin().victoryActor(at,yaw);
+                if(actor!=null)squad.add(actor);
             }
         }
+        if(age==TRANSFORM){
+            var id=Identifier.parse("skywars2:gingerbread_photo_mob");
+            for(var mob:squad){
+                if(mob.isAlive()&&bake(mob,id))transformed++;
+                else mob.discard();
+            }
+            squad.clear();
+        }else for(int i=(age-ACTION)%5;i<squad.size();i+=5){
+            game.items().ak47().victoryShot(squad.get(i));
+            shots++;
+        }
+    }
+
+    private void finale(){
+        switch(age){
+            case 347 -> compression.small();
+            case 387 -> buildings.roofHouse();
+            case 447 -> buildings.fillRoofHouse();
+            case 507 -> buildings.nearHouses();
+            case 547 -> compression.large();
+            case 667 -> compression.giant();
+            case 707 -> buildings.surfaceHouses();
+            case INVERT -> compression.reverse();
+        }
+        compression.tick();
+        if(age>=767&&age<847&&(age-767)%5==0)buildings.pillar();
+        if(age>=807&&age<=TRANSFORM){
+            var owner=game.server().getPlayerList().getPlayer(winner);
+            if(owner!=null&&owner.level()!=game.maps().level())owner=null;
+            if(age<ACTION){
+                if(owner!=null)buildings.falling(owner);
+            }else action(owner);
+        }
+    }
+
+    public record Progress(int small,int moved,int giant,int restored,int peakMoves,long maxNanos,
+                           int filled,int pillars,int falling,int shots,int transformed){}
+    public Progress progress(){
+        return new Progress(compression.smallCount(),compression.moved(),compression.giantMoved(),
+                compression.restored(),compression.peakMoves(),compression.worstTickNanos(),
+                buildings.filledHouses(),buildings.pillarCount(),buildings.fallingCount(),shots,transformed);
     }
 
     /** Returns true exactly once on the vocal cue to settle any open shop rolls. */
@@ -184,20 +268,19 @@ public final class GingerbreadVictory {
         if(game.stage()!=GameController.Stage.ENDING){stop();return false;}
         age++;
         if(age>=DURATION){stop();return false;}
-        boolean pulse=note<NOTES.length&&age==NOTES[note];
-        if(pulse){
-            note++;
-            int next=game.maps().level().getRandom().nextInt(FILTERS.size()-(filter<0?0:1));
-            filter=filter>=0&&next>=filter?next+1:next;
-        }
+        boolean pulse=advanceFilter();
         for(var player:game.server().getPlayerList().getPlayers()){
             if(pulse)applyFilter(player);
             repair(player);
+            if(age>=ITEMS&&age<PAINTINGS)gallery.items(player);
+            if(age>=PAINTINGS&&age<GALLERY)gallery.paintings(player);
+            if(age==GALLERY)gallery.replace(player);
         }
-        if(age<=170||age%10==0){updateSignal();holder.tick();}
+        if(age<=170||age>=SPIN||age%10==0){updateSignal();holder.tick();}
         if(age>=RECIPE&&age<RECIPE_END&&(age-RECIPE)%3==0)buildings.house();
         if(age==RECIPE||!pending.isEmpty())replaceMobs();
         if(age==204||age==299)buildings.mansion();
+        finale();
         buildings.tick();
         return age==CLOSE_SHOP;
     }
@@ -210,6 +293,7 @@ public final class GingerbreadVictory {
     }
 
     private void clear(ServerPlayer player){
+        gallery.clear(player);
         if(holdsSkip(player)){
             player.getInventory().setItem(SLOT,ItemStack.EMPTY);
             player.inventoryMenu.broadcastChanges();
@@ -223,10 +307,15 @@ public final class GingerbreadVictory {
         if(!active())return;
         for(var player:game.server().getPlayerList().getPlayers())if(viewers.contains(player.getUUID()))clear(player);
         viewers.clear();
+        gallery.clearAll();
+        squad.forEach(Mob::discard);
+        squad.clear();
         pending.clear();
         cakes.forEach(Display.ItemDisplay::discard);
         cakes.clear();
         buildings.stop();
+        compression.stop();
+        compression=null;
         buildings=null;
         holder.destroy();
         holder=null;signal=null;

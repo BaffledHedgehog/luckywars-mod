@@ -70,15 +70,39 @@ public final class LbcStalin {
     /** Dispatcher owns debit; source summon keeps fractional token XYZ and adds only .5Y. */
     public void spawn(ItemEntity token) {
         if(!ready(token)) return;
-        var level=(ServerLevel)token.level();var actor=new Actor(level);
+        var level=(ServerLevel)token.level();
+        var actor=equipped(level,token.position().add(0,.5,0));
+        adoptEgg(actor,game.items().specialDrops().owner(token));
+        if(!level.addFreshEntity(actor)) {terminal(actor);return;}
+        game.items().timeStop().prepareFrozen(actor);
+    }
+
+    private Actor equipped(ServerLevel level,Vec3 at) {
+        var actor=new Actor(level);
         try {
             actor.load(TagValueInput.create(ProblemReporter.DISCARDING,actor.registryAccess(),TagParser.parseCompoundFully(
                     "{Silent:1b,CustomNameVisible:1b,PersistenceRequired:1b,Health:500f,CustomName:{color:'red',italic:false,translate:'stalin'},equipment:{mainhand:{id:'minecraft:carrot_on_a_stick',components:{'minecraft:item_model':'lbc:ak47'},count:1},feet:{id:'minecraft:leather_boots',components:{'minecraft:equippable':{slot:'feet',asset_id:'lbc:stalin'}},count:1},legs:{id:'minecraft:leather_leggings',count:1},chest:{id:'minecraft:leather_chestplate',components:{'minecraft:equippable':{slot:'chest',asset_id:'lbc:stalin'}},count:1},head:{id:'minecraft:leather_helmet',components:{'minecraft:unbreakable':{},'minecraft:equippable':{slot:'head',asset_id:'lbc:stalin'}},count:1}},active_effects:[{id:'minecraft:fire_resistance',duration:2000000},{id:'minecraft:invisibility',duration:2000000}],attributes:[{id:'minecraft:max_health',base:500d},{id:'minecraft:follow_range',base:100d}],drop_chances:{chest:0f,feet:0f,legs:0f,head:0f,mainhand:0f},DeathLootTable:'lbc:stalin'}")));
         } catch(com.mojang.brigadier.exceptions.CommandSyntaxException error) {throw new IllegalStateException(error);}
-        actor.setInvisible(true);actor.setPos(token.position().add(0,.5,0));
-        adoptEgg(actor,game.items().specialDrops().owner(token));
-        if(!level.addFreshEntity(actor)) {terminal(actor);return;}
-        game.items().timeStop().prepareFrozen(actor);
+        actor.setInvisible(true);
+        actor.setPos(at);
+        return actor;
+    }
+
+    // The match dispatcher retires ordinary encounters at ENDING. The scene
+    // owns these transient actors, including removal on skip, without loot.
+    public ZombifiedPiglin victoryActor(Vec3 at,float yaw) {
+        if(game.stage()!=Stage.ENDING||!game.gingerbread().active())return null;
+        var level=game.maps().level();
+        if(!resident(level,BlockPos.containing(at)))return null;
+        var actor=equipped(level,at);
+        actor.setNoGravity(true);
+        actor.setNoAi(true);
+        actor.setYRot(yaw);
+        actor.setYBodyRot(yaw);
+        actor.setYHeadRot(yaw);
+        actor.setXRot(-12);
+        actor.setAggressive(true);
+        return level.addFreshEntity(actor)?actor:null;
     }
     /** Attach only encounter state; native egg placement and its distinct equipment remain intact. */
     public void adoptEgg(ZombifiedPiglin actor,LivingEntity author) {
