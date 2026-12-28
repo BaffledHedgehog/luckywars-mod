@@ -74,8 +74,8 @@ void main() {
     // New Drop slot. Walk the square perimeter clockwise, one turn every 40 ticks.
     if (frameSurface.z > 0.0 && frameSurface.z < 0.5) {
         int tier = int(round(16.0 * frameSurface.z)) - 1;
-        const vec3 edges[4] = vec3[4](vec3(163, 173, 187), vec3(58, 191, 201),
-                                      vec3(198, 83, 200), vec3(223, 148, 45));
+        const vec3 edges[4] = vec3[4](vec3(58, 191, 201), vec3(223, 148, 45),
+                                      vec3(198, 83, 200), vec3(212, 65, 65));
         vec2 p = (floor(frameSurface.xy * 22.0) + 0.5) / 11.0 - 1.0;
         float radius = max(abs(p.x), abs(p.y));
         vec3 edge;
@@ -107,10 +107,7 @@ void main() {
     if (frameSurface.z < -0.5) {
         int columns = int(round(-frameSurface.z));
         float u = clamp(frameSurface.x, 0.0, 1.0);
-        if (columns == 1) {
-            // A single colour gets a gentle highlight and shade without changing coverage.
-            texColor.rgb = mix(mix(texColor.rgb, vec3(1.0), 0.18), texColor.rgb * 0.78, smoothstep(0.0, 1.0, u));
-        } else {
+        if (columns > 1) {
             // Read only adjacent stops on this row. Blend premultiplied colours
             // so transparent artwork never bleeds black into the visible rail.
             float position = u * float(columns - 1);

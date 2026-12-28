@@ -54,7 +54,8 @@ def merge_gradient(text, *, vertex):
     start = text.find(marker)
     if start < 0:
         start = end
-    elif hashlib.sha256(text[start:end].encode()).hexdigest() != previous:
+    elif hashlib.sha256(text[start:end].encode()).hexdigest() not in (
+            previous, "620e203efe593f3eef06275ed7f422937588b2da5e2a858600d16ac0dc6eb914"):
         raise ValueError("Preserve customized name frame gradient shader. Merge manually.")
     return text[:start] + block + text[end:]
 
@@ -133,10 +134,7 @@ GRADIENT_VERTEX = """    // Each rare middle is a row of colour stops. Other fra
 GRADIENT_FRAGMENT = """    if (frameSurface.z < -0.5) {
         int columns = int(round(-frameSurface.z));
         float u = clamp(frameSurface.x, 0.0, 1.0);
-        if (columns == 1) {
-            // A single colour gets a gentle highlight and shade without changing coverage.
-            texColor.rgb = mix(mix(texColor.rgb, vec3(1.0), 0.18), texColor.rgb * 0.78, smoothstep(0.0, 1.0, u));
-        } else {
+        if (columns > 1) {
             // Read only adjacent stops on this row. Blend premultiplied colours
             // so transparent artwork never bleeds black into the visible rail.
             float position = u * float(columns - 1);
@@ -206,8 +204,8 @@ SLOT_VERTEX = """#ifdef IS_GUI
 SLOT_FRAGMENT = """    // New Drop slot. Walk the square perimeter clockwise, one turn every 40 ticks.
     if (frameSurface.z > 0.0 && frameSurface.z < 0.5) {
         int tier = int(round(16.0 * frameSurface.z)) - 1;
-        const vec3 edges[4] = vec3[4](vec3(163, 173, 187), vec3(58, 191, 201),
-                                      vec3(198, 83, 200), vec3(223, 148, 45));
+        const vec3 edges[4] = vec3[4](vec3(58, 191, 201), vec3(223, 148, 45),
+                                      vec3(198, 83, 200), vec3(212, 65, 65));
         vec2 p = (floor(frameSurface.xy * 22.0) + 0.5) / 11.0 - 1.0;
         float radius = max(abs(p.x), abs(p.y));
         vec3 edge;
@@ -232,6 +230,11 @@ def merge_slot_shader(source, vertex):
     anchor = ANIMATION if vertex else GRADIENT_FRAGMENT
     if snippet in source:
         return source
+    if not vertex and "New Drop slot." in source:
+        start = source.index("    // New Drop slot.")
+        end = source.index(EPIC_FRAGMENT, start)
+        if hashlib.sha256(source[start:end].encode()).hexdigest() == "3f7fb4d7f917daf802b99dc531f5a8848e8147086ecb98da7353ce03a8a08165":
+            return source[:start] + snippet + source[end:]
     if "New Drop slot." in source or source.count(anchor) != 1:
         raise ValueError("Check customized slot shading before merging")
     return source.replace(anchor, snippet + anchor)

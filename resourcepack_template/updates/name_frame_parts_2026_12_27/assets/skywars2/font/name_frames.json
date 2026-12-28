@@ -148,7 +148,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/17_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue010"
       ]
@@ -157,7 +157,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/18_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue011"
       ]
@@ -166,7 +166,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/19_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue012"
       ]
@@ -175,7 +175,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/20_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue013"
       ]
@@ -184,7 +184,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/21_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue014"
       ]
@@ -193,7 +193,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/22_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue015"
       ]
@@ -202,7 +202,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/23_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue016"
       ]
@@ -211,7 +211,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/24_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue017"
       ]
@@ -220,7 +220,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/25_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue018"
       ]
@@ -229,7 +229,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/26_rare_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue019"
       ]
@@ -247,7 +247,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/28_epic_start.png",
       "height": 22,
-      "ascent": 15,
+      "ascent": 16,
       "chars": [
         "\ue01b"
       ]
@@ -256,7 +256,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/29_epic_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue01c"
       ]
@@ -265,7 +265,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/30_epic_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue01d"
       ]
@@ -274,7 +274,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/31_epic_start.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue01e"
       ]
@@ -463,7 +463,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/17_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue110"
       ]
@@ -472,7 +472,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/18_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue111"
       ]
@@ -481,7 +481,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/19_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue112"
       ]
@@ -490,7 +490,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/20_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue113"
       ]
@@ -499,7 +499,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/21_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue114"
       ]
@@ -508,7 +508,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/22_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue115"
       ]
@@ -517,7 +517,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/23_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue116"
       ]
@@ -526,7 +526,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/24_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue117"
       ]
@@ -535,7 +535,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/25_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue118"
       ]
@@ -544,7 +544,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/26_rare_middle.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue119"
       ]
@@ -562,7 +562,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frame_tiles/28_epic.png",
       "height": 22,
-      "ascent": 15,
+      "ascent": 16,
       "chars": [
         "\ue11b"
       ]
@@ -571,7 +571,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frame_tiles/29_epic.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue11c"
       ]
@@ -580,7 +580,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frame_tiles/30_epic.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue11d"
       ]
@@ -589,7 +589,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frame_tiles/31_epic.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue11e"
       ]
@@ -778,7 +778,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/17_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue210"
       ]
@@ -787,7 +787,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/18_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue211"
       ]
@@ -796,7 +796,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/19_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue212"
       ]
@@ -805,7 +805,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/20_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue213"
       ]
@@ -814,7 +814,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/21_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue214"
       ]
@@ -823,7 +823,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/22_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue215"
       ]
@@ -832,7 +832,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/23_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue216"
       ]
@@ -841,7 +841,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/24_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue217"
       ]
@@ -850,7 +850,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/25_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue218"
       ]
@@ -859,7 +859,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/26_rare_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue219"
       ]
@@ -877,7 +877,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/28_epic_end.png",
       "height": 22,
-      "ascent": 15,
+      "ascent": 16,
       "chars": [
         "\ue21b"
       ]
@@ -886,7 +886,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/29_epic_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue21c"
       ]
@@ -895,7 +895,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/30_epic_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue21d"
       ]
@@ -904,7 +904,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/31_epic_end.png",
       "height": 20,
-      "ascent": 14,
+      "ascent": 15,
       "chars": [
         "\ue21e"
       ]

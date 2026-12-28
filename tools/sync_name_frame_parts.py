@@ -417,6 +417,7 @@ def sync(pack):
         write_changed(fragment, (UPDATES / "new_drop_grid_2026_12_27" / FRAGMENT).read_bytes())
     frames, spaces, middle_widths = [], {}, []
     cap_widths = {"start": [], "end": []}
+    middle_centers = {}
     finishes = [0] * 16
     animated = [0] * (COUNT - 31)
     reel_count = 0
@@ -461,6 +462,11 @@ def sync(pack):
             with Image.open(target) as image:
                 w, h = image.size
                 bounds = image.convert("RGBA").getchannel("A").getbbox()
+                if part == 1 and 16 <= i < 31:
+                    # Ignore low-alpha advance markers that the text shader discards.
+                    visible = image.convert("RGBA").getchannel("A").point(lambda a: 255 if a >= 26 else 0).getbbox()
+                    if visible:
+                        middle_centers[i] = ((visible[1] + visible[3] + 1) // 2, h)
                 if i < 16:
                     # Only clip stock caps. Baked metallic strips use normal stretching,
                     # never the old one-pixel gradient shader (bit 2).
@@ -498,6 +504,14 @@ def sync(pack):
             frames.append(dict(type="bitmap", file="skywars2:font/" + name, height=h,
                                ascent=min(h, 14 + (h - 20) // 2),
                                chars=[chr(0xe000 + part * 0x100 + i)]))
+
+    # Native letters occupy rows 0..6 plus a one-pixel shadow. Shift all three
+    # pieces together, so asymmetric decorations cannot move either join.
+    for i, (center, height) in middle_centers.items():
+        for part in range(3):
+            provider = frames[part * COUNT + i]
+            h = provider["height"]
+            provider["ascent"] = min(h, 4 + center + (h - height) // 2)
 
     # The prefix starts the middle at x=7 and the left cap at x=1.
     for i, width in enumerate(middle_widths):
