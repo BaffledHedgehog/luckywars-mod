@@ -13,6 +13,7 @@ from pathlib import Path
 from PIL import Image
 from departed_frame_art import sprite as departed_sprite
 from legendary_frame_art import lucky_block_face, sprite as legendary_sprite
+from prisoner_frame_art import sprite as prisoner_sprite
 from stool_frame_art import sprite as stool_sprite
 
 UPDATES = Path(__file__).resolve().parents[1] / "resourcepack_template/updates"
@@ -26,7 +27,7 @@ TEXTURES = Path("assets/skywars2/textures/font")
 PARTS = ("start", "middle", "end")
 LEGACY_COUNT = 34  # Frozen number of cells in the original migration sheets.
 COUNT = 35
-EPIC_ART = {27: departed_sprite, 28: stool_sprite}
+EPIC_ART = {27: departed_sprite, 28: stool_sprite, 30: prisoner_sprite}
 OLD_COIN_SHA256 = "c24f7b4de0d0d5c1fc58e297c472ff0a848013d943cec25f99381abbcdcc63f0"
 
 

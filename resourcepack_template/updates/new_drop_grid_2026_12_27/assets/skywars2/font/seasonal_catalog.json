@@ -291,8 +291,8 @@
     {
       "type": "bitmap",
       "file": "skywars2:font/name_frames/30_epic_start.png",
-      "height": 16,
-      "ascent": 13,
+      "height": 13,
+      "ascent": 11,
       "chars": [
         "\ue020"
       ]
