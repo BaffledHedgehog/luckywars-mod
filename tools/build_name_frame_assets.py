@@ -12,11 +12,11 @@ COLORS=[0xf9fffe,0xf9801d,0xc74ebd,0x3ab3da,0xfed83d,0x80c71f,0xf38baa,0x474f52,
 RU_NAMES=['Белая','Оранжевая','Пурпурная','Голубая','Жёлтая','Лаймовая','Розовая','Серая',
           'Светло-серая','Бирюзовая','Фиолетовая','Синяя','Коричневая','Зелёная','Красная','Чёрная',
           'Лёд','Регрессия','Порочность бытия','Мудрый Ель','Нексус','Гем','Уголь','Авантюрист','С яйцами','В каждой злой частице доброго зла есть добрая частица злого добра',
-          'Усопший','Скайварс с лаки блоками','Хрустальная','Праздничная гирлянда','Зимний венок',
+          'Усопший','Скайварс с лаки блоками','Всемирный Заговор','Праздничная гирлянда','Зимний венок',
           'Вихрь','ЛГБТ','Движуха!','Лудоман']
 EN_NAMES=['White','Orange','Magenta','Light Blue','Yellow','Lime','Pink','Gray','Light Gray','Cyan','Purple','Blue','Brown','Green','Red','Black',
           'Ice','Regression','The Depravity of Being','Wise Spruce','Nexus','Gem','Coal','Adventurer','With Eggs','In every evil speck of good evil there is a good speck of evil good',
-          'The Departed','SkyWars with Lucky Blocks','Crystal','Festive Garland','Winter Wreath','Whirlwind','LGBT','Overdrive!','Gambler']
+          'The Departed','SkyWars with Lucky Blocks','World Conspiracy','Festive Garland','Winter Wreath','Whirlwind','LGBT','Overdrive!','Gambler']
 
 
 def rgba(color):return ((color>>16)&255,(color>>8)&255,color&255,255)
