@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:globals.glsl>
+#include <skywars2:igor.glsl>
 #include <minecraft:light.glsl>
 #include <minecraft:fog.glsl>
 #include <minecraft:dynamictransforms.glsl>
@@ -157,6 +158,11 @@ void main() {
     zoneMaterial = all(equal(ivec3(round(Color.rgb * 255.0)), LBC_ZONE_TINT)) ? 1 : 0;
     zoneRelativePosition = Position;
     ivec3 itemTint = ivec3(round(Color.rgb * 255.0));
+    // The unshaded suffix quad addresses the first tile of the shared sheet.
+    if (all(equal(itemTint, ivec3(254, 186, 1)))) {
+        texCoord0 += igorOffset(GameTime) / vec2(textureSize(Sampler0, 0));
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+    }
     if (all(equal(itemTint, LBC_HAKUREI_TINT)) && lbc_hakurei_sprite(Sampler0, UV0)) {
         // Sphere references travel only through the outline buffer, including during OIT.
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

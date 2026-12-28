@@ -799,6 +799,18 @@ public final class GameMenus {
                 },owned&&selected==sound.id(),0,source);
                 continue;
             }
+            if(page==7310&&slot==5){
+                Runnable source=()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                boolean owned=NewYearDrops.count(p,NewYearDrops.IGOR)>0;
+                original(gui,player,slot,NewYearRewardIcons.menu(player,p,NewYearDrops.IGOR),null,List.of(),()->{
+                    if(NewYearDrops.count(p,NewYearDrops.IGOR)==0){source.run();return;}
+                    p.suffix=NewYearDrops.IGOR_ID;
+                    players.save();
+                    controller.items().cosmetics().refreshSuffixes(List.of(player));
+                    open(player,gui.page);
+                },owned&&selected==NewYearDrops.IGOR_ID,0,source);
+                continue;
+            }
             if(page==7500&&slot==3){
                 original(gui,player,slot,NewYearRewardIcons.menu(player,p,me.skywars2.game.players.NewYearDrops.LEDALITY),null,List.of(),()->{
                     if(me.skywars2.game.players.NewYearDrops.count(p,me.skywars2.game.players.NewYearDrops.LEDALITY)>0){p.killEffect=4;players.save();open(player,gui.page);}

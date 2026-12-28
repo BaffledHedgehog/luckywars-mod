@@ -90,7 +90,7 @@ public final class GameBuilds {
     }
     /** This cleanup participates in the same inventory-debit transaction. */
     public static void removeSeasonalSelection(PlayerStore.Profile profile,String field,int id) {
-        if(!java.util.Set.of("cage","killEffect","nameFrame","sound").contains(field))throw new IllegalArgumentException("Unknown selection");
+        if(!java.util.Set.of("cage","killEffect","nameFrame","sound","suffix").contains(field))throw new IllegalArgumentException("Unknown selection");
         if(profile.savedBuilds==null||profile.savedBuilds.isBlank())return;
         var builds=com.google.gson.JsonParser.parseString(profile.savedBuilds).getAsJsonArray();boolean changed=false;
         for(var value:builds)if(!value.isJsonNull()) {
@@ -261,6 +261,8 @@ public final class GameBuilds {
         var sound=NewYearDrops.deathSound(build.sound);
         if(sound!=null&&NewYearDrops.count(players.get(player.getUUID()),sound.kind())>0)
             rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(sound.kind(),sound.quality(),1),1,false,true));
+        if(build.suffix==NewYearDrops.IGOR_ID&&NewYearDrops.count(players.get(player.getUUID()),NewYearDrops.IGOR)>0)
+            rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(NewYearDrops.IGOR,NewYearDrops.entry(NewYearDrops.IGOR).quality(),1),1,false,true));
         if(NewYearDrops.ownsFrame(players.get(player.getUUID()),build.nameFrame))
             rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(NewYearDrops.frameKind(build.nameFrame),NewYearDrops.entry(NewYearDrops.frameKind(build.nameFrame)).quality(),1),1,false,true));
         int kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(build.kit,build.lbcSkill);

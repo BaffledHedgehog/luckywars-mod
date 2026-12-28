@@ -269,5 +269,7 @@
   "new_year.snowferz.mode.1": "Standard",
   "new_year.snowferz.mode.2": "At the Crosshair",
   "new_year.snowferz.mode.3": "Instant Blizzard",
-  "skywars2.chat.framed": "\n%1$s\n\n%2$s"
+  "skywars2.chat.framed": "\n%1$s\n\n%2$s",
+  "skywars2.new_year.suffix_30.name": "Scratch Igor",
+  "skywars2.upgrader.type.suffix": "Suffix - %s"
 }

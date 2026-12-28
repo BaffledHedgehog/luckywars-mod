@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "skywars2:item/new_year_suffix_30.png",
+      "height": 11,
+      "ascent": 9,
+      "chars": [
+        "\ue000"
+      ]
+    }
+  ]
+}

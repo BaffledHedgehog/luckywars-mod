@@ -12,6 +12,7 @@ FORMS = ("rhombus", "cube", "sphere", "rod")
 REQUEST = "skywars2:font/new_drop/lucky_block.png"
 LEDALITY = "skywars2:font/new_drop/ice_crystal_small.png"
 DISCONNECT = "skywars2:item/new_year_disconnect.png"
+IGOR = "skywars2:item/new_year_suffix_30.png"
 FIXED = ("skywars2:item/new_year_gift_cage.png", REQUEST, LEDALITY)
 REEL_OVERLAP = """            // Carry the last half-slot under the spinning block, without
             // changing the font advances or the position of the nickname.
@@ -326,7 +327,7 @@ def sync_fonts(pack):
     icons.extend(FIXED)
     # Keep signed NewYearDrops.catalog indices stable when appending frames.
     icons.extend(FRAME_ICONS[:34])
-    icons += [ROD, BOWL, FRAME_ICONS[34], DISCONNECT, *FRAME_ICONS[35:]]
+    icons += [ROD, BOWL, FRAME_ICONS[34], DISCONNECT, IGOR, *FRAME_ICONS[35:]]
     heights = {}
     for index, file in enumerate(icons):
         namespace, path = file.split(":")

@@ -9,9 +9,8 @@
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:projection.glsl>
 #include <skywars2:frame_widths.glsl>
-#ifdef IS_GUI
 #include <minecraft:globals.glsl>
-#endif
+#include <skywars2:igor.glsl>
 
 layout(location = 0) in vec3 Position;
 layout(location = 1) in vec4 Color;
@@ -64,6 +63,18 @@ void main() {
     texCoord0 = UV0;
 
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
+    if (all(equal(checkColor, ivec3(254, 186, 1)))) {
+        // One 240px glyph contains every pose. Atlas placement and batch
+        // vertex order are independent of the two opposite font UV insets.
+        vec2 corner = step(vec2(0.5), fract(UV0 * 256.0));
+        vec2 origin = round(UV0 * 256.0) - corner * 240.0;
+        texCoord0 = (origin + igorOffset(GameTime) + 0.01 + corner * 79.98) / 256.0;
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+        vertexColor *= sample_lightmap(Sampler2, UV2);
+#endif
+        return;
+    }
     // Legendary ornaments use the same local coordinates at every GUI scale.
     if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 232) {
         int side = checkColor.b - 224;

@@ -15,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 /** Vertical ink interval relative to the native nickname, bottom exclusive. */
 public record FrameBounds(int top, int bottom) {
     static final FrameBounds PLAIN = new FrameBounds(0, 8);
+    // The animated suffix uses an 11px glyph with ascent 9, including the ears and paws.
+    private static final FrameBounds IGOR = new FrameBounds(-2, 9);
     private static final FontDescription FONT =
             new FontDescription.Resource(Identifier.parse("skywars2:name_frames"));
     private static final FrameBounds[] FRAMES = load();
@@ -54,6 +56,10 @@ public record FrameBounds(int top, int bottom) {
                 int id = literal.text().charAt(i) - 0xe100;
                 if (id >= 0 && id < FRAMES.length) result = result.union(FRAMES[id]);
             }
+        } else if (part.getContents() instanceof PlainTextContents suffix
+                && me.skywars2.game.gui.LbcCosmetics.IGOR_FONT.equals(part.getStyle().getFont())
+                && suffix.text().indexOf('\uE000') >= 0) {
+            result = IGOR;
         } else if (part.getContents() instanceof TranslatableContents text) {
             for (var arg : text.getArgs()) if (arg instanceof Component child) result = result.union(measure(child));
         }

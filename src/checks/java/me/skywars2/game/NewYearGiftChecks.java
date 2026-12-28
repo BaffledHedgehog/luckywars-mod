@@ -153,7 +153,8 @@ public final class NewYearGiftChecks {
         require(gui(f).getGuiElement(5)!=null,"owned gift retains upgrader outside event");
         f.owner.closeContainer();service.open(f.owner);
         copies(dialog(f),2);
-        click(f,"pick",0);lastOffers(f);require(target(f,4)&&target(f,5),"gift and request outputs on final page");
+        click(f,"pick",0);lastOffers(f);require(target(f,4)&&target(f,45),"gift and postfix on legendary page");
+        click(f,"offers",5);require(target(f,5),"request on final page");
         require(Math.abs(SantofactMath.chance(500,10000)-.8*501/10001)<1e-12,"request10000 exact odds, no1000 clamp");
         for(int id=4;id<=6;id++){
             var request=NewYearDrops.Drop.request(id);boolean rejected=false;
@@ -162,7 +163,9 @@ public final class NewYearGiftChecks {
             NewYearDrops.receive(p,request);
         }
         service.left(f.owner);service.open(f.owner);click(f,"pick",0);
-        lastOffers(f);require(!target(f,5)&&target(f,4)&&LbcDropRequests.availableNewYear(f.owner,p).isEmpty(),"one request choice disappears after all three");
+        lastOffers(f);require(!target(f,5)&&target(f,4)&&LbcDropRequests.availableNewYear(f.owner,p).isEmpty()
+                &&NewDropGuiChecks.actions(dialog(f)).noneMatch(action->action.getPath().endsWith("/offers/5")),
+                "request page disappears after all three");
         service.left(f.owner);
         p.savedBuilds="[{\"name\":\"gift\",\"cage\":21,\"future\":7},{\"name\":\"other\",\"cage\":17}]";
         NewYearDrops.replace(p,a.id(),null);require(p.cage==21,"remaining copy preserves equipped cage");
@@ -172,6 +175,57 @@ public final class NewYearGiftChecks {
                 &&builds.get(0).getAsJsonObject().get("future").getAsInt()==7
                 &&builds.get(1).getAsJsonObject().get("cage").getAsInt()==17,"last deposit clears selected/saved gift only");
     }
+    private static void suffix(WoolBucketChecks.Fixture f) {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
+        p.suffix=0;game.menus().open(f.owner,GameMenus.Page.COSMETIC_SUFFIXES);
+        gui(f).click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        for(int i=0;i<5;i++)require(gui(f).getGuiElement(i)!=null,"existing suffix on second page "+i);
+        var locked=gui(f).getGuiElement(5).getItemStack();
+        require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL))
+                &&locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents source
+                &&source.getKey().equals("skywars2.new_year.from_santa"),"green lock and source for Igor");
+        gui(f).click(5,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        require(p.suffix==0&&!game.items().cosmetics().unlocked(f.owner,LbcCosmetics.Kind.SUFFIX,30),"locked postfix cannot be equipped");
+        f.owner.closeContainer();
+        NewYearDrops.grant(p,NewYearDrops.Drop.giftCage());
+        service.open(f.owner);click(f,"pick",0);lastOffers(f);click(f,"target",45);
+        long seed=0;
+        while(seed<100000&&net.minecraft.util.RandomSource.create(seed).nextDouble()>=SantofactMath.chance(500,500))seed++;
+        require(seed<100000,"bounded winning suffix seed");
+        f.owner.getRandom().setSeed(seed);click(f,"roll",0);service.left(f.owner);
+        require(NewYearDrops.count(p,NewYearDrops.IGOR)==1&&NewYearDrops.count(p,NewYearDrops.GIFT_CAGE)==0,
+                "winning target 45 replaces a gift with Igor");
+        NewYearDrops.receive(p,NewYearDrops.Drop.fixed(NewYearDrops.IGOR));
+        game.menus().open(f.owner,GameMenus.Page.COSMETIC_SUFFIXES_NEXT);
+        var owned=gui(f).getGuiElement(5).getItemStack();
+        var title=owned.get(DataComponents.CUSTOM_NAME);
+        require(owned.getCount()==2&&Identifier.parse("skywars2:new_year_suffix_30").equals(owned.get(DataComponents.ITEM_MODEL))
+                &&title.getStyle().getColor().getValue()==0xff5555&&!title.getStyle().isItalic()
+                &&title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents label
+                &&label.getKey().equals("skywars2.new_year.suffix_30.name"),"counted legendary suffix, animated model and title");
+        gui(f).click(5,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        require(p.suffix==30&&game.items().cosmetics().unlocked(f.owner,LbcCosmetics.Kind.SUFFIX,30)
+                &&Boolean.TRUE.equals(gui(f).getGuiElement(5).getItemStack().get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE)),
+                "owned Igor uses the standard selection marker");
+        f.owner.closeContainer();
+        p.savedBuilds="[{\"name\":\"Igor\",\"suffix\":30},{\"name\":\"Trophy\",\"suffix\":29}]";
+        long loss=0;
+        while(loss<100000&&net.minecraft.util.RandomSource.create(loss).nextDouble()<SantofactMath.chance(500,1000))loss++;
+        require(loss<100000,"bounded losing suffix seed");
+        for(int remaining=1;remaining>=0;remaining--){
+            service.open(f.owner);copies(dialog(f),remaining+1);
+            require(NewDropGuiChecks.contents(dialog(f)).anyMatch(c->c.getString().equals("\uE029")
+                    &&c.getStyle().getColor().getValue()==0xFEBA01),"animated suffix deposit glyph");
+            click(f,"pick",0);click(f,"target",0);f.owner.getRandom().setSeed(loss);click(f,"roll",0);service.left(f.owner);
+            var builds=JsonParser.parseString(p.savedBuilds).getAsJsonArray();
+            require(NewYearDrops.count(p,NewYearDrops.IGOR)==remaining&&p.suffix==30*remaining
+                    &&builds.get(0).getAsJsonObject().get("suffix").getAsInt()==p.suffix
+                    &&builds.get(1).getAsJsonObject().get("suffix").getAsInt()==29,
+                    "only spending the last copy clears current and saved Igor selections");
+        }
+        p.newYearDrops="[]";p.newYearUpgradeReceipt="";
+    }
+
     private static void payouts(WoolBucketChecks.Fixture f)throws Exception{
         var game=f.game;var p=game.players().get(f.owner.getUUID());var cases=game.cases();
         p.newYearDrops="[]";p.casePending="";int coins=p.coins,memcoins=p.memcoins;
@@ -195,7 +249,7 @@ public final class NewYearGiftChecks {
         p.revokedLegacyUnlocks.add(LbcDropRequests.earnedKey(6));
         me.skywars2.game.gui.loadouts.LbcSourceUnlocks.publish(f.owner,p);
         var service=game.menus().newDrop();var input=NewYearDrops.read(p).getLast();
-        service.open(f.owner);click(f,"pick",0);lastOffers(f);click(f,"target",5);
+        service.open(f.owner);click(f,"pick",0);lastOffers(f);click(f,"offers",5);click(f,"target",5);
         long seed=0;while(net.minecraft.util.RandomSource.create(seed).nextDouble()>=SantofactMath.chance(500,10000)&&seed<100000)seed++;
         require(seed<100000,"bounded winning native RNG seed");f.owner.getRandom().setSeed(seed);click(f,"roll",0);
         var pending=JSON.fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
@@ -257,7 +311,7 @@ public final class NewYearGiftChecks {
                 }
                 f.prepareParticipants();sf.set(game,GameController.Stage.LOBBY);rf.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.legacyUnlocks.removeIf(LbcDropRequests::requestFlag);
-                storageAndMenus(f);stackedFrames(f);payouts(f);scene(f);
+                storageAndMenus(f);stackedFrames(f);suffix(f);payouts(f);scene(f);
             }finally{
                 game.menus().newDrop().left(f.owner);game.cases().onLeave(f.owner);f.owner.closeContainer();
                 for(var entry:flags.entrySet())for(var criterion:entry.getKey().value().criteria().keySet()){

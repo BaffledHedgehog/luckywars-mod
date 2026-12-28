@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "skywars2:item/new_year_suffix_30",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16693761
+      }
+    ]
+  }
+}

@@ -102,6 +102,8 @@ public final class LbcCosmetics {
             var sound=NewYearDrops.deathSound(id);
             if(sound!=null)return NewYearDrops.count(game.players().get(player.getUUID()),sound.kind())>0;
         }
+        if(kind==Kind.SUFFIX&&id==NewYearDrops.IGOR_ID)
+            return NewYearDrops.count(game.players().get(player.getUUID()),NewYearDrops.IGOR)>0;
         if(kind==Kind.CAGE&&id==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID)
             return me.skywars2.game.players.NewYearDrops.count(game.players().get(player.getUUID()),me.skywars2.game.players.NewYearDrops.GIFT_CAGE)>0;
         if(kind==Kind.KILL&&id==me.skywars2.game.players.NewYearDrops.LEDALITY_ID)
@@ -169,7 +171,14 @@ public final class LbcCosmetics {
         var at=LbcFpvDrone.viewpoint(listener);
         listener.connection.send(new ClientboundSoundPacket(sound,SoundSource.MASTER,at.x,at.y,at.z,1,pitch,seed));
     }
+    static final int IGOR_MARKER=0xFEBA01;
+    public static final net.minecraft.network.chat.FontDescription.Resource IGOR_FONT =
+            new net.minecraft.network.chat.FontDescription.Resource(Identifier.parse("skywars2:suffix_30"));
     public static Component suffix(int id){
+        if(id==NewYearDrops.IGOR_ID)
+            return Component.literal(" ").withStyle(s->s.withBold(false).withItalic(false))
+                    .append(Component.literal("\uE000").withStyle(s->s.withFont(IGOR_FONT)
+                            .withColor(IGOR_MARKER).withBold(false).withItalic(false).withoutShadow()));
         if(id<=0||id>=SUFFIX.length)return Component.empty();var result=Component.literal(" "+SUFFIX[id]).withStyle(s->s.withBold(false));
         return id>=17?result.withStyle(s->s.withColor(0x4E5C24)):result;
     }

@@ -50,7 +50,7 @@ public final class NewDropCanvas {
     }
     private static MutableComponent crystal(int form,int color,MutableComponent background) {
         // Keep random tints out of the nickname, glint and metal-cap control ranges.
-        int tint=(color>=0xfe9600&&color<0xfeb900||color>=0xffe6c0&&color<0xffe6dd
+        int tint=(color>=0xfe9600&&color<0xfeb900||color==LbcCosmetics.IGOR_MARKER||color>=0xffe6c0&&color<0xffe6dd
                 ||color>=0xfffcc0&&color<0xfffce8)?color-0x10000:color;
         return Component.empty().append(background).append(gap(-23)).append(gap(3))
                 .append(glyph(0xE100+form).withStyle(style->style.withColor(tint)))
@@ -106,8 +106,9 @@ public final class NewDropCanvas {
         return interactive(icon,hint,enabled?id:null);
     }
     private static MutableComponent seasonalCell(int index,MutableComponent background) {
+        int tint=NewYearDrops.IGOR.equals(NewYearDrops.fixedOutputs().get(index).kind())?LbcCosmetics.IGOR_MARKER:0xffffff;
         return Component.empty().append(background).append(gap(-23)).append(gap(3))
-                .append(glyph(0xE000+index).withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT))))
+                .append(glyph(0xE000+index).withStyle(s->s.withFont(new FontDescription.Resource(SEASONAL_FONT)).withColor(tint)))
                 .append(padding(FORMS.size()+index));
     }
     public static MutableComponent fixedTarget(int index,boolean selected,boolean enabled,Component hint,Identifier id) {

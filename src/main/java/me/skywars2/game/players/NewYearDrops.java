@@ -19,6 +19,8 @@ public final class NewYearDrops {
     public static final String DEATH_STON = "death_ston";
     public static final String DEATH_ANVIL = "death_anvil";
     public static final String DEATH_DISCONNECT = "death_disconnect";
+    public static final String IGOR = "suffix_30";
+    public static final int IGOR_ID = 30;
     public record DeathSound(int id,String kind,String event,int quality) {}
     private static final List<DeathSound> SOUNDS=List.of(
             new DeathSound(14,DEATH_STON,"skywars2:death.zhostkii_ston",500),
@@ -43,6 +45,7 @@ public final class NewYearDrops {
         entries.add(soundEntry(15));
         entries.add(frameEntry(35));
         entries.add(soundEntry(16));
+        entries.add(new Entry(IGOR,500,true));
         for(int id=36;id<=FRAME_COUNT;id++)entries.add(frameEntry(id));
         return List.copyOf(entries);
     }
@@ -158,6 +161,10 @@ public final class NewYearDrops {
         if(input!=null&&LEDALITY.equals(input.kind())&&values.stream().noneMatch(d->LEDALITY.equals(d.kind()))) {
             if(profile.killEffect==LEDALITY_ID)profile.killEffect=0;
             me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"killEffect",LEDALITY_ID);
+        }
+        if(input!=null&&IGOR.equals(input.kind())&&values.stream().noneMatch(d->IGOR.equals(d.kind()))) {
+            if(profile.suffix==IGOR_ID)profile.suffix=0;
+            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"suffix",IGOR_ID);
         }
         for(var sound:SOUNDS)if(input!=null&&sound.kind().equals(input.kind())
                 &&values.stream().noneMatch(d->sound.kind().equals(d.kind()))) {

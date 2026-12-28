@@ -104,7 +104,7 @@ public final class NewYearFrameChecks {
         require(args.length==2&&f.owner.getScoreboardName().equals(args[0])&&f.other.getScoreboardName().equals(args[1])
                 &&line.getStyle().isBold()&&line.getStyle().getColor().getValue()==0x55ffff,"aqua bold attacker then victim");
     }
-    private static void chatLayout(WoolBucketChecks.Fixture f,Component framed){
+    private static void chatLayout(WoolBucketChecks.Fixture f,Component framed,int below){
         var plates=f.game.items().cosmetics().nameplates();
         var body=new SignedMessageBody.Packed("hello",java.time.Instant.now(),17,LastSeenMessages.Packed.EMPTY);
         var type=ChatType.bind(ChatType.CHAT,f.owner.registryAccess(),framed);
@@ -117,9 +117,9 @@ public final class NewYearFrameChecks {
         var death=Component.translatable("death.attack.player",framed,framed);
         var inline=(ClientboundSystemChatPacket)plates.project(f.owner,new ClientboundSystemChatPacket(death,false));
         var lines=inline.content().getString().split("\n",-1);
-        require(lines.length==3&&lines[1].equals(death.getString())
+        require(lines.length==2+below&&lines[1].equals(death.getString())
                 &&inline.content().getSiblings().stream().anyMatch(c->c==death),
-                "one shared margin each side, original full-size names stay in the death sentence");
+                "one shared top margin, bottom margin only for ink below the ninth pixel, full-size names in the death sentence");
         var plain=new ClientboundSystemChatPacket(Component.literal("unchanged"),false);
         var hud=new ClientboundSystemChatPacket(death,true);
         require(plates.project(f.owner,plain)==plain&&plates.project(f.owner,hud)==hud,"unframed and action bar text untouched");
@@ -132,15 +132,15 @@ public final class NewYearFrameChecks {
                 p.lbcUnlocks.add("lbc:true_advancements/event/new_year/"+gate);
             require(!game.menus().newDrop().hasInputs(f.owner),"achievement-only winter perks never provide deposits");
         }finally{p.lbcUnlocks.clear();p.lbcUnlocks.addAll(savedUnlocks);}
-        require(NewYearDrops.fixedOutputs().size()==41&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
+        require(NewYearDrops.fixedOutputs().size()==42&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"Q500 legendary weight is inverse quality");
-        require(SeasonalLoot.total()==18543&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
+        require(SeasonalLoot.total()==18563&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
         require(me.skywars2.game.gui.NewYearRewardIcons.model(NewYearDrops.REQUEST).equals("lbc:lucky_block"),
                 "seasonal drop requests use the same lucky block model as Halloween");
         var rolls=new java.util.Random(20261227);
         var catalog=NewYearDrops.fixedOutputs();
         var rewards=new HashSet<>(List.of(NewYearDrops.GIFT_CAGE,NewYearDrops.REQUEST,NewYearDrops.LEDALITY,
-                NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL,NewYearDrops.DEATH_DISCONNECT));
+                NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL,NewYearDrops.DEATH_DISCONNECT,NewYearDrops.IGOR));
         for(int id=1;id<=35;id++)rewards.add(NewYearDrops.frameKind(id));
         require(catalog.stream().allMatch(entry->rewards.contains(entry.kind())),
                 "fixed Santa rewards and New Drop targets exclude all achievement perks");
@@ -152,19 +152,24 @@ public final class NewYearFrameChecks {
         require(disconnect.kind().equals(NewYearDrops.DEATH_DISCONNECT)&&disconnect.quality()==100
                 &&disconnect.depositable()&&NewYearRewardIcons.iconIndex(disconnect.kind())==40,
                 "rare disconnect sound appends a counted reward after frame 35");
-        int frameCount=0,artifactCount=0,gamblerCount=0,disconnectCount=0;
+        var igor=catalog.get(41);
+        require(igor.kind().equals(NewYearDrops.IGOR)&&igor.quality()==500&&igor.depositable()
+                &&SeasonalLoot.weight(igor)==20&&NewYearRewardIcons.iconIndex(igor.kind())==41,"legendary postfix at stable index 41");
+        int frameCount=0,artifactCount=0,gamblerCount=0,disconnectCount=0,igorCount=0;
         for(int i=0;i<20000;i++){
             String kind=SeasonalLoot.drawKind(rolls);
             if(NewYearDrops.frameId(kind)>0)frameCount++;
             if("name_frame_35".equals(kind))gamblerCount++;
             if(NewYearDrops.DEATH_DISCONNECT.equals(kind))disconnectCount++;
+            if(NewYearDrops.IGOR.equals(kind))igorCount++;
             if(NewYearDrops.ARTIFACT.equals(kind))artifactCount++;
         }
         require(gamblerCount>0,"seeded Santa rolls reach the final legendary frame");
         require(disconnectCount>0,"seeded Santa rolls reach the new rare sound");
-        double oldFrames=(1-4000.0/18543)*17330/17543;
+        require(igorCount>0,"seeded Santa rolls reach the new legendary postfix");
+        double oldFrames=(1-4000.0/18563)*17330/17563;
         require(Math.abs(frameCount/20000.0-oldFrames/2)<.01,"Santa halves the combined chance of all frames");
-        require(Math.abs(artifactCount/(20000.0-frameCount)-(4000.0/18543)/(1-oldFrames))<.005,
+        require(Math.abs(artifactCount/(20000.0-frameCount)-(4000.0/18563)/(1-oldFrames))<.005,
                 "artifacts retain their share of non-frame seasonal rewards");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_STON))==20
                 &&SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_ANVIL))==50
@@ -221,7 +226,14 @@ public final class NewYearFrameChecks {
         finally{java.nio.file.Files.deleteIfExists(temporary);upgrade.left(f.owner);}
         var original=Component.literal("[prefix] ").append(Component.literal(f.owner.getScoreboardName()).withStyle(ChatFormatting.BOLD)).append(" postfix");
         var decorated=NameFrames.decorate(original,f.owner.getScoreboardName(),35);
-        chatLayout(f,decorated);
+        chatLayout(f,decorated,1);
+        var postfix=me.skywars2.game.gui.LbcCosmetics.suffix(30);
+        var glyphStyle=postfix.getSiblings().getFirst().getStyle();
+        require(postfix.getString().equals(" \uE000")&&glyphStyle.getColor().getValue()==0xFEBA01
+                &&!glyphStyle.isBold()&&!glyphStyle.isItalic()&&glyphStyle.getFont().equals(
+                new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.parse("skywars2:suffix_30"))),
+                "Igor glyph uses a dedicated animation font outside the nickname");
+        chatLayout(f,Component.literal(f.owner.getScoreboardName()).append(postfix),0);
         require(decorated.getString().startsWith("[prefix] ")&&decorated.getString().endsWith(" postfix"),"original prefix/postfix remain outside frame");
         for(int id=1;id<=35;id++)for(var name:List.of("i","WWWW","TestAlpha","a_b0123456789xyz"))for(boolean bold:List.of(false,true))
         {
@@ -270,16 +282,19 @@ public final class NewYearFrameChecks {
         game.players().saveAtomic();require(PlayerStore.load().get(f.owner.getUUID()).killEffect==4,"new kill selection is not clamped away on save/reload");
         f.owner.closeContainer();var service=game.menus().newDrop();service.open(f.owner);click(f,"pick",0);
         var modes=new HashSet<Integer>();
-        for(int page=0;page<5;page++){
+        for(int page=0;page<6;page++){
             if(page==0)NewDropGuiChecks.export(f,"grid");
             if(page==4)NewDropGuiChecks.export(f,"sounds");
             int priorModes=modes.size();
             NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().contains("/target/")).forEach(a->modes.add(Integer.parseInt(a.getPath().substring(a.getPath().lastIndexOf('/')+1))));
-            require(modes.size()-priorModes==9,"three by three unique results on each page");
-            if(page<4)click(f,"offers",page+1);
-            else require(NewDropGuiChecks.actions(dialog(f)).noneMatch(a->a.getPath().endsWith("/offers/5")),"no empty result page");
+            require(modes.size()-priorModes==(page==5?1:9),"five full pages and a single request choice");
+            if(page<5)click(f,"offers",page+1);
+            else require(NewDropGuiChecks.actions(dialog(f)).noneMatch(a->a.getPath().endsWith("/offers/6")),"no empty result page");
         }
-        require(modes.containsAll(List.of(6,40,41,42,43,44))&&modes.size()==45,"all frames, Ledality and three sounds reachable");
+        require(modes.containsAll(List.of(6,40,41,42,43,44,45))&&modes.size()==46,"all seasonal targets reachable");
+        click(f,"offers",4);click(f,"target",45);
+        require(NewDropGuiChecks.contents(dialog(f)).anyMatch(c->c.getString().equals("\uE029")
+                &&c.getStyle().getColor().getValue()==0xFEBA01),"postfix target uses the animated catalog icon");
         click(f,"target",41);click(f,"target",42);click(f,"target",43);click(f,"offers",3);click(f,"target",44);
         service.left(f.owner);
         for(int id=14;id<=16;id++){
