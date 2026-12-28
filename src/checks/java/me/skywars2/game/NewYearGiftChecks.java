@@ -23,9 +23,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
+import net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.Dialog;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -331,11 +335,14 @@ public final class NewYearGiftChecks {
         for(int y=0;y<=3;y++)for(var d:List.of(new BlockPos(-1,0,0),new BlockPos(1,0,0),new BlockPos(0,0,-1),new BlockPos(0,0,1)))
             require(f.level.getBlockState(feet.offset(d).above(y)).is(Blocks.BARRIER),"exact Barrier17 cardinal walls");
         var scenes=game.items().cosmetics().giftCages().views();require(scenes.size()==1,"one scene per owner");
-        var holder=scenes.getFirst();require(holder.getElements().size()==4&&!holder.getAttachment().shouldTick(),"four tickless virtual models");
+        var holder=scenes.getFirst();require(holder.getElements().size()==4&&holder.getAttachment().shouldTick(),"four virtual models with animation clock");
         for(var element:holder.getElements()){
             require(element instanceof EntityElement<?>,"native pairing element");
-            var body=(Mob)((EntityElement<?>)element).entity();
-            require(f.level.getEntity(body.getId())==null&&body.isNoAi()&&body.noPhysics,"unregistered bodies cannot collide, tick or hurt");
+            var body=(Mannequin)((EntityElement<?>)element).entity();
+            require(f.level.getEntity(body.getId())==null&&body.noPhysics,"unregistered mannequins cannot collide or hurt");
+            require(body.getMainHandItem().isEmpty()&&body.getOffhandItem().isEmpty(),"empty hands");
+            for(var slot:List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET))
+                require(!body.getItemBySlot(slot).isEmpty(),"preserved costume "+slot);
             var direction=f.owner.getEyePosition().subtract(body.getEyePosition()).normalize();
             require(body.getLookAngle().dot(direction)>.99,"each appearance faces owner eyes at spawn");
         }
@@ -344,6 +351,22 @@ public final class NewYearGiftChecks {
                 .filter(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class::isInstance)
                 .map(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class::cast)
                 .filter(packet->holder.getEntityIds().contains(packet.getId())).count()==4,"actual native pairing sends four model bodies to viewer");
+        var rng=new java.util.Random(f.owner.getUUID().getLeastSignificantBits()^feet.asLong()^game.items().epoch().hashCode());
+        Collections.shuffle(new java.util.ArrayList<>(List.of(1,2,3,4,5,6)),rng);
+        for(int tick=1;tick<=60;tick++){
+            f.client.packets().clear();f.audience.packets().clear();
+            holder.tick();
+            var expected=new java.util.ArrayList<Integer>();
+            if(tick%3==0)for(int id:holder.getEntityIds())if(rng.nextInt(10)<3)expected.add(id);
+            for(var viewer:List.of(f.client,f.audience)){
+                var swings=SmokeVolumeChecks.flatten(viewer.packets()).stream()
+                        .filter(ClientboundSwingAnimationPacket.class::isInstance)
+                        .map(ClientboundSwingAnimationPacket.class::cast)
+                        .filter(s->s.hand()==InteractionHand.MAIN_HAND&&s.animation().equals(SwingAnimation.DEFAULT))
+                        .map(ClientboundSwingAnimationPacket::entityId).toList();
+                require(swings.equals(expected),"viewer receives independent 30% swings every third tick "+tick);
+            }
+        }
         game.maps().cages(false);
         require(game.items().cosmetics().giftCages().views().isEmpty()&&holder.getAttachment()==null,"normal cage removal destroys scene and attachment");
         game.maps().cages(false);require(game.items().cosmetics().giftCages().views().isEmpty(),"idempotent cleanup");
@@ -375,6 +398,6 @@ public final class NewYearGiftChecks {
         }catch(Exception failure){throw new IllegalStateException("Native counted seasonal rewards",failure);}
         finally{game.config().eventNewYear=event;game.players().restoreProfiles(profiles);
             try{game.players().saveAtomic();}catch(java.io.IOException failure){throw new IllegalStateException("Restore gift profiles",failure);}}
-        SkyWars2.LOGGER.info("[check] PASS new-year-gift (native counted copies/slot22 lock and selection/off-event gates/frozen repeat payouts/Q10000 request settlement/last-copy build cleanup/3x3 snow and Barrier17/four unregistered tickless native model pairings/eye-facing/removal)");
+        SkyWars2.LOGGER.info("[check] PASS new-year-gift (native counted copies/slot22 lock and selection/off-event gates/frozen repeat payouts/Q10000 request settlement/last-copy build cleanup/3x3 snow and Barrier17/four empty-handed mannequins/eye-facing/animation packets/removal)");
     }
 }
