@@ -48,7 +48,8 @@ public final class NameFrames {
             "skywars2.name_frame.31.name",
             "skywars2.name_frame.32.name",
             "skywars2.name_frame.33.name",
-            "skywars2.name_frame.34.name"};
+            "skywars2.name_frame.34.name",
+            "skywars2.name_frame.35.name"};
     private static final Style FONT=Style.EMPTY.withFont(new FontDescription.Resource(Identifier.parse("skywars2:name_frames")))
             .withBold(false).withItalic(false).withColor(0xffffff).withoutShadow();
     private static final Style EPIC_SPACING=FONT.withFont(new FontDescription.Resource(Identifier.parse("skywars2:epic_spacing")));
@@ -61,7 +62,7 @@ public final class NameFrames {
         }catch(java.io.IOException error){throw new IllegalStateException("Missing nickname glyph metrics",error);}
     }
     public static Component title(int id){
-        if(id<1||id>34)throw new IllegalArgumentException("Unknown frame");
+        if(id<1||id>KEYS.length)throw new IllegalArgumentException("Unknown frame");
         // The menu applies rarity color to the parent. Keep every letter on its own child.
         if(id==33)return Component.empty()
                 .append(Component.translatableWithFallback("skywars2.name_frame.33.letter.1","L").withColor(0xff5555))
@@ -70,7 +71,7 @@ public final class NameFrames {
                 .append(Component.translatableWithFallback("skywars2.name_frame.33.letter.4","T").withColor(0xff69b4));
         return Component.translatable(KEYS[id-1]);
     }
-    public static int selected(PlayerStore.Profile p){return p.nameFrame>=1&&p.nameFrame<=34&&NewYearDrops.count(p,NewYearDrops.frameKind(p.nameFrame))>0?p.nameFrame:0;}
+    public static int selected(PlayerStore.Profile p){return NewYearDrops.ownsFrame(p,p.nameFrame)?p.nameFrame:0;}
     public static int width(String name,boolean bold){return name.codePoints().map(c->WIDTHS.getOrDefault(c,6)+(bold?1:0)).sum();}
     private static MutableComponent glyph(int code){return Component.literal(String.valueOf((char)code)).setStyle(FONT);}
     private static MutableComponent cap(int variant,boolean right){
@@ -89,7 +90,7 @@ public final class NameFrames {
         return Component.literal(String.valueOf((char)code)).setStyle(EPIC_SPACING);
     }
     public static Component prefix(int id,String name,boolean bold){
-        if(id<1||id>34)return Component.empty();int width=width(name,bold),variant=id-1;
+        if(id<1||id>KEYS.length)return Component.empty();int width=width(name,bold),variant=id-1;
         int span=Math.min(255,width+4);
         int marker=0xfe9600+(variant<<8)+span;
         boolean epic=id>=27&&id<=31;
@@ -112,7 +113,7 @@ public final class NameFrames {
         return result;
     }
     public static Component decorate(Component original,String nickname,int id){
-        if(id<1||id>34)return original;
+        if(id<1||id>KEYS.length)return original;
         return decorate(original,nickname,id,Style.EMPTY,new boolean[1]);
     }
     private static MutableComponent decorate(Component c,String nickname,int id,Style inherited,boolean[] done){

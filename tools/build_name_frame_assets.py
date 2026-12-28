@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse, hashlib, io, json, zipfile
 from PIL import Image, ImageDraw
-from sync_name_frame_parts import COUNT, start_texture, sync_frame_models, sync_frame_sprites
+from sync_name_frame_parts import COUNT, LEGACY_COUNT, start_texture, sync_frame_models, sync_frame_sprites
 from build_santofact_assets import write, protected, merge_language
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,10 +13,10 @@ RU_NAMES=['Белая','Оранжевая','Пурпурная','Голубая
           'Светло-серая','Бирюзовая','Фиолетовая','Синяя','Коричневая','Зелёная','Красная','Чёрная',
           'Лёд','Регрессия','Порочность бытия','Мудрый Ель','Нексус','Гем','Уголь','Авантюрист','С яйцами','В каждой злой частице доброго зла есть добрая частица злого добра',
           'Усопший','Скайварс с лаки блоками','Хрустальная','Праздничная гирлянда','Зимний венок',
-          'Вихрь','ЛГБТ','Движуха!']
+          'Вихрь','ЛГБТ','Движуха!','Лудоман']
 EN_NAMES=['White','Orange','Magenta','Light Blue','Yellow','Lime','Pink','Gray','Light Gray','Cyan','Purple','Blue','Brown','Green','Red','Black',
           'Ice','Regression','The Depravity of Being','Wise Spruce','Nexus','Gem','Coal','Adventurer','With Eggs','In every evil speck of good evil there is a good speck of evil good',
-          'The Departed','SkyWars with Lucky Blocks','Crystal','Festive Garland','Winter Wreath','Whirlwind','LGBT','Overdrive!']
+          'The Departed','SkyWars with Lucky Blocks','Crystal','Festive Garland','Winter Wreath','Whirlwind','LGBT','Overdrive!','Gambler']
 
 
 def rgba(color):return ((color>>16)&255,(color>>8)&255,color&255,255)
@@ -55,13 +55,13 @@ def parts(index):
 
 
 def build(pack):
-    root=OVERLAY/'assets/skywars2';frames=[parts(i) for i in range(34)]
+    root=OVERLAY/'assets/skywars2';frames=[parts(i) for i in range(LEGACY_COUNT)]
     providers=[]
     for part,(width,base) in enumerate([(16,0xe000),(1,0xe100),(16,0xe200)]):
-        atlas=Image.new('RGBA',(width*34,20))
+        atlas=Image.new('RGBA',(width*LEGACY_COUNT,20))
         for i,parts_ in enumerate(frames):atlas.paste(parts_[part],(width*i,0))
         path=root/f'textures/font/name_frame_part_{part}.png';path.parent.mkdir(parents=True,exist_ok=True);atlas.save(path)
-        providers.append({'type':'bitmap','file':f'skywars2:font/name_frame_part_{part}.png','height':20,'ascent':14,'chars':[''.join(chr(base+i) for i in range(34))]})
+        providers.append({'type':'bitmap','file':f'skywars2:font/name_frame_part_{part}.png','height':20,'ascent':14,'chars':[''.join(chr(base+i) for i in range(LEGACY_COUNT))]})
     spaces={chr(0xf000+i):i for i in range(513)};spaces.update({chr(0xf400+i):-i for i in range(513)})
     providers.append({'type':'space','advances':spaces});write(root/'font/name_frames.json',{'providers':providers})
     # 3D items share the original models. Dialog fonts use native 128px renders.
@@ -79,7 +79,7 @@ def build(pack):
         d.point((i*40+39,3),fill=(255,255,255,1))
     labels.save(root/'textures/font/seasonal_quality.png')
     files = ["skywars2:item/new_year_gift_cage.png","skywars2:font/new_drop/lucky_block.png","skywars2:font/new_drop/ice_crystal_small.png"]
-    files.extend(start_texture(i) + ".png" for i in range(1, COUNT + 1))
+    files.extend(start_texture(i) + ".png" for i in range(1, LEGACY_COUNT + 1))
     providers = [dict(type="bitmap",file=file,height=16,ascent=13,chars=[chr(0xe000+i)])
                  for i,file in enumerate(files)]
     providers.append(dict(type="bitmap",file="skywars2:font/seasonal_quality.png",height=22,
@@ -133,7 +133,7 @@ def main():
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(p.read_bytes())
     after=protected(a.pack);assert all(after.get(p)==v for p,v in protected_before.items())
     assert all(hashlib.sha256((a.pack/p).read_bytes()).hexdigest()==v for p,v in pngs.items())
-    write(a.report,{'preservedFontsAndShaders':len(protected_before),'preservedExistingPngs':len(pngs),'frames':34,'qualityCounts':{'10':16,'100':10,'200':5,'500':3},'nativeMetrics':True})
-    print('34original frames and37seasonal icons added; all previous font/shader/PNG bytes preserved')
+    write(a.report,{'preservedFontsAndShaders':len(protected_before),'preservedExistingPngs':len(pngs),'frames':COUNT,'qualityCounts':{'10':16,'100':10,'200':5,'500':COUNT-31},'nativeMetrics':True})
+    print('Base frame catalog built. Run sync_new_year_pack.cmd for the live font layout.')
 
 if __name__=='__main__':main()

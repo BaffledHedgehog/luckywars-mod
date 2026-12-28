@@ -316,7 +316,7 @@ public final class PlayerStore {
             winEffect = Math.max(0, winEffect);
             cage = Math.max(0, cage);
             killEffect = Math.clamp(killEffect, 0, 4);
-            nameFrame = Math.clamp(nameFrame, 0, 34);
+            nameFrame = Math.clamp(nameFrame, 0, NewYearDrops.FRAME_COUNT);
             if (casePending == null) casePending = "";
             if (newYearDrops == null) newYearDrops = "[]";
             if (newYearUpgradeReceipt == null) newYearUpgradeReceipt = "";

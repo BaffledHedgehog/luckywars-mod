@@ -683,8 +683,9 @@ public final class GameMenus {
 
     private void renderFrames(Menu gui,ServerPlayer player,PlayerStore.Profile p){
         var pages=perkPages.computeIfAbsent(player.getUUID(),ignored->new java.util.EnumMap<>(Page.class));
-        int page=Math.clamp(pages.getOrDefault(Page.COSMETIC_FRAMES,0),0,1);
-        for(int slot=0;slot<18&&page*18+slot<34;slot++){
+        int lastPage=(NewYearDrops.FRAME_COUNT-1)/18;
+        int page=Math.clamp(pages.getOrDefault(Page.COSMETIC_FRAMES,0),0,lastPage);
+        for(int slot=0;slot<18&&page*18+slot<NewYearDrops.FRAME_COUNT;slot++){
             int id=page*18+slot+1;String kind=me.skywars2.game.players.NewYearDrops.frameKind(id);
             original(gui,player,slot,NewYearRewardIcons.menu(player,p,kind),null,List.of(),()->{
                 if(me.skywars2.game.players.NewYearDrops.count(p,kind)>0){p.nameFrame=id;players.save();controller.items().cosmetics().refreshSuffixes(List.of(player));open(player,Page.COSMETIC_FRAMES);}
@@ -696,7 +697,7 @@ public final class GameMenus {
             p.nameFrame=0;players.save();controller.items().cosmetics().refreshSuffixes(List.of(player));open(player,Page.COSMETIC_FRAMES);
         });
         if(page>0)originalTable(gui,player,25,"swrg:gui/back",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page-1);open(player,Page.COSMETIC_FRAMES);});
-        if(page<1)originalTable(gui,player,26,"swrg:gui/next",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page+1);open(player,Page.COSMETIC_FRAMES);});
+        if(page<lastPage)originalTable(gui,player,26,"swrg:gui/next",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page+1);open(player,Page.COSMETIC_FRAMES);});
     }
 
     private void renderPersonalSettings(Menu gui, ServerPlayer player, PlayerStore.Profile profile) {

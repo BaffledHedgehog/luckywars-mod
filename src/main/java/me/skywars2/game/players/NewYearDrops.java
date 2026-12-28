@@ -28,20 +28,25 @@ public final class NewYearDrops {
     }
     public static final int LEDALITY_ID = 4;
     public static final int GIFT_CAGE_ID = 21;
+    public static final int FRAME_COUNT = 35;
     public record Entry(String kind,double quality,boolean depositable) {}
     private static final List<Entry> FIXED = catalog();
     private static final Map<String,Entry> BY_KIND=FIXED.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(Entry::kind,e->e));
     private static List<Entry> catalog(){
         var entries=new ArrayList<>(List.of(new Entry(GIFT_CAGE,500,true),new Entry(REQUEST,10000,false),new Entry(LEDALITY,500,true)));
-        for(int id=1;id<=34;id++)entries.add(new Entry(frameKind(id),id<=16?10:id<=26?100:id<=31?200:500,true));
-        // Append only: icon glyphs and authenticated target IDs use catalog order.
+        // Keep the first 34 frames before the two sounds. Icon glyphs and
+        // authenticated target IDs must keep their original catalog indices.
+        for(int id=1;id<=34;id++)entries.add(frameEntry(id));
         for(var sound:SOUNDS)entries.add(new Entry(sound.kind(),sound.quality(),true));
+        for(int id=35;id<=FRAME_COUNT;id++)entries.add(frameEntry(id));
         return List.copyOf(entries);
     }
-    public static String frameKind(int id){if(id<1||id>34)throw new IllegalArgumentException("Unknown name frame");return (id<10?"name_frame_0":"name_frame_")+id;}
+    private static Entry frameEntry(int id){return new Entry(frameKind(id),id<=16?10:id<=26?100:id<=31?200:500,true);}
+    public static boolean ownsFrame(PlayerStore.Profile p,int id){return id>=1&&id<=FRAME_COUNT&&count(p,frameKind(id))>0;}
+    public static String frameKind(int id){if(id<1||id>FRAME_COUNT)throw new IllegalArgumentException("Unknown name frame");return (id<10?"name_frame_0":"name_frame_")+id;}
     public static int frameId(String kind){
         if(kind==null||kind.length()!=13||!kind.startsWith("name_frame_")||kind.charAt(11)<'0'||kind.charAt(11)>'9'||kind.charAt(12)<'0'||kind.charAt(12)>'9')return 0;
-        int id=(kind.charAt(11)-'0')*10+kind.charAt(12)-'0';return id>=1&&id<=34?id:0;
+        int id=(kind.charAt(11)-'0')*10+kind.charAt(12)-'0';return id>=1&&id<=FRAME_COUNT?id:0;
     }
     public static Entry entry(String kind){var entry=BY_KIND.get(kind);if(entry==null)throw new IllegalArgumentException("Unknown seasonal kind");return entry;}
     public static List<Entry> fixedOutputs(){return FIXED;}

@@ -225,7 +225,7 @@ public final class GameBuilds {
         p.suffix = cosmetic(player, LbcCosmetics.Kind.SUFFIX, build.suffix);
         p.winEffect = cosmetic(player, LbcCosmetics.Kind.WIN, build.winEffect);
         p.killEffect = cosmetic(player, LbcCosmetics.Kind.KILL, build.killEffect);
-        p.nameFrame = build.nameFrame>0&&build.nameFrame<=34&&NewYearDrops.count(p,NewYearDrops.frameKind(build.nameFrame))>0?build.nameFrame:0;
+        p.nameFrame = NewYearDrops.ownsFrame(p,build.nameFrame)?build.nameFrame:0;
         players.saveDeferred(); game.lbc().refreshKnowledgeView(player); cosmetics.refreshSuffixes(List.of(player));
         if (game.menus().debugAccess(player) && game.playing()) {
             game.events().giveDebugKit(player); game.events().giveSkill(player);
@@ -261,7 +261,7 @@ public final class GameBuilds {
         var sound=NewYearDrops.deathSound(build.sound);
         if(sound!=null&&NewYearDrops.count(players.get(player.getUUID()),sound.kind())>0)
             rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(sound.kind(),sound.quality(),1),1,false,true));
-        if(build.nameFrame>0&&build.nameFrame<=34&&NewYearDrops.count(players.get(player.getUUID()),NewYearDrops.frameKind(build.nameFrame))>0)
+        if(NewYearDrops.ownsFrame(players.get(player.getUUID()),build.nameFrame))
             rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(NewYearDrops.frameKind(build.nameFrame),NewYearDrops.entry(NewYearDrops.frameKind(build.nameFrame)).quality(),1),1,false,true));
         int kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(build.kit,build.lbcSkill);
         if (kit > 0) add(rows, OriginalGuiDesign.button(player, "swrg", 3000, kit - 1), 1, false);
