@@ -85,6 +85,12 @@ EPIC_VERTEX = """    // Epic frames 27..31 use complete repeats. Round the quad 
 #endif
         // The extra phase gives different name widths different stable patterns.
         float x = side * float(checkColor.b + extra) + float((checkColor.b & 31) * period);
+        // Move into atlas texels only after positioning the glyph in font pixels.
+        if (checkColor.g == 180) {
+            columns *= Frame31Scale;
+            period *= Frame31Scale;
+            x *= float(Frame31Scale);
+        }
         // Store the variant flag above the period byte, still in (-0.5, 0).
         int tag = period + (fourTiles ? 256 : 0);
         frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(tag) / 1024.0);
@@ -132,15 +138,19 @@ def merge_epic_repeat(source, vertex):
     if source.count(anchor) != 1:
         raise ValueError("Check custom name frame shading before installing epic repeats")
     marker = "    // Epic frames 27..31" if vertex else "    if (frameSurface.z < 0.0 && frameSurface.z > -0.5)"
-    previous = ("e3a4c49aba6c2361ff5954f6d46452b0c251565cfdb95e84efbe90d5c0847f46" if vertex else
-                "4cf447448f701a2ad32d872c6078c9485a4adc0292b27f9b41ec67924328bce9")
+    previous = (
+        "e3a4c49aba6c2361ff5954f6d46452b0c251565cfdb95e84efbe90d5c0847f46",
+        "8c485a46e40b88b6edfa026784e7fd8e24cadaa56909e69ff0fc30ec34ebb52b",
+        "a41cb23de8095f7e58d5eede9190d1b71a48759804579427e0e5750808ceda0e",
+    ) if vertex else (
+        "4cf447448f701a2ad32d872c6078c9485a4adc0292b27f9b41ec67924328bce9",
+        "bc57d2004bec5252b205ad04f59b58ade8c3194ba010adb816f1a2c1464a1d43",
+    )
     end = source.index(anchor)
     start = source.find(marker)
     if start < 0:
         start = end
-    elif hashlib.sha256(source[start:end].encode()).hexdigest() not in (
-            previous, "8c485a46e40b88b6edfa026784e7fd8e24cadaa56909e69ff0fc30ec34ebb52b" if vertex else
-            "bc57d2004bec5252b205ad04f59b58ade8c3194ba010adb816f1a2c1464a1d43"):
+    elif hashlib.sha256(source[start:end].encode()).hexdigest() not in previous:
         raise ValueError("Preserve customized epic frame shader. Merge manually.")
     return source[:start] + snippet + source[end:]
 

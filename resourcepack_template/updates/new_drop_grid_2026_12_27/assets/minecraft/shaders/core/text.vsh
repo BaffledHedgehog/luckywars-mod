@@ -129,6 +129,12 @@ void main() {
 #endif
         // The extra phase gives different name widths different stable patterns.
         float x = side * float(checkColor.b + extra) + float((checkColor.b & 31) * period);
+        // Move into atlas texels only after positioning the glyph in font pixels.
+        if (checkColor.g == 180) {
+            columns *= Frame31Scale;
+            period *= Frame31Scale;
+            x *= float(Frame31Scale);
+        }
         // Store the variant flag above the period byte, still in (-0.5, 0).
         int tag = period + (fourTiles ? 256 : 0);
         frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(tag) / 1024.0);

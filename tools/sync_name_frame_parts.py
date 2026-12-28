@@ -458,6 +458,7 @@ def sync(pack):
     frames, spaces, middle_widths = [], {}, []
     cap_widths = {"start": [], "end": []}
     middle_centers = {}
+    frame31_scale = 1
     flag = (0, 0, 0)
     finishes = [0] * 16
     animated = [0] * (COUNT - 31)
@@ -513,6 +514,21 @@ def sync(pack):
                     visible = image.convert("RGBA").getchannel("A").point(lambda a: 255 if a >= 26 else 0).getbbox()
                     if visible:
                         middle_centers[i] = ((visible[1] + visible[3] + 1) // 2, h)
+                if i == 30:
+                    # Card has a 16x20 start, two 16x20 motifs and a square end.
+                    # Keep high-resolution texels in the atlas. Bitmap advances
+                    # and the repeat period are measured in logical font pixels.
+                    logical = ((16, 20), (32, 20), (16, 16))[part]
+                    scale = w // logical[0]
+                    if scale > 1 and (w, h) == (logical[0] * scale, logical[1] * scale):
+                        w, h = logical
+                        if bounds:
+                            bounds = (*bounds[:2], int(bounds[2] / scale + 0.5), bounds[3])
+                        if part == 1:
+                            frame31_scale = scale
+                            if visible:
+                                center = (visible[1] + visible[3] + scale) // (2 * scale)
+                                middle_centers[i] = (center, h)
                 if i < 16:
                     # Only clip stock caps. Baked metallic strips use normal stretching,
                     # never the old one-pixel gradient shader (bit 2).
@@ -605,6 +621,7 @@ def sync(pack):
     include += f"const int AnimatedParts[{len(animated)}] = int[{len(animated)}](" + ", ".join(map(str, animated)) + ");\n"
     include += f"const int ReelCount = {reel_count};\n"
     include += "const ivec3 FlagWidths = ivec3(%d, %d, %d);\n" % flag
+    include += f"const int Frame31Scale = {frame31_scale};\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
     epic_spacing(pack, middle_widths, flag)
     sync_frame_models(SOURCE if pack == OVERLAY.resolve() else pack, pack)
