@@ -2,7 +2,7 @@
 from PIL import Image
 
 
-# Cold blued steel, leather and the brass collars on both ends.
+# Cold blued steel, leather and the brass collars on the grip.
 PALETTE = dict(zip("012345abcdef", (
     0x101020, 0x212037, 0x383950, 0x555F7A, 0x8B9EB0, 0xDBF2EF,
     0x311C30, 0x60303A, 0x9B4F38, 0xD17E41, 0xFFC665, 0xFFF3B5,
@@ -43,7 +43,7 @@ LINKS = (
 
 
 def sprite(part):
-    width, height = {"start": (24, 20), "end": (30, 26)}.get(part, (18, 20))
+    width, height = {"start": (29, 20), "end": (30, 26)}.get(part, (18, 20))
     canvas = Image.new("RGBA", (width, height))
 
     def stamp(x, y, *rows):
@@ -56,39 +56,42 @@ def sprite(part):
     if part in ("middle", "middle_alt"):
         stamp(0, 3, *LINKS[part == "middle_alt"])
     elif part == "start":
-        # Leather grip runs up to the iron ferrule, with overlapping wraps.
-        stamp(1, 5,
-              "..............00000",
-              "............00feca0",
-              "..........00edca0a0",
-              "........00edca0bba0",
-              "......00edca0bbba00",
-              "....00edca0bbba00",
-              "..00edca0bbba00",
-              "00edca0bbba00",
-              "0dca0bbba00",
-              "0a0bbba00",
-              "00bba00",
-              "..000")
-        stamp(0, 10,
-              ".0000",
-              "045430",
-              "053ed30",
+        # Straight grip. Only the leather seams slope across the shaft.
+        stamp(5, 6,
+              "0000000000000000",
+              "bcdcbcdcbcdcbcdc",
+              "bcdcbcdcbcdcbcdc",
+              "cabccabccabccabc",
+              "babbbabbbabbbabb",
+              "bbabbbabbbabbbab",
+              "aabaaabaaabaaaba",
+              "0000000000000000")
+        stamp(0, 4,
+              "..0000",
+              ".0544e0",
+              "0543ff0",
+              "0432ee0",
               "0421ed0",
-              "03211d0",
-              ".022100",
-              "..000")
-        stamp(13, 2,
-              "...000",
-              "..05430",
-              ".0542230",
-              "05431220",
-              "0e431110",
-              "0de32110000",
-              ".0de2103444",
-              "..0de202222",
-              "...0dc01111",
-              "....0000000")
+              "0321dc0",
+              "0321cb0",
+              "0211cb0",
+              "0211ba0",
+              "0121ba0",
+              ".022ca0",
+              "..0000")
+        stamp(20, 4,
+              ".00000",
+              "0e45430",
+              "0f543320",
+              "0e4320000",
+              "0e3203444",
+              "0d2102222",
+              "0c2101111",
+              "0c2110000",
+              "0b211120",
+              "0b21120",
+              "0a1220",
+              ".0000")
     elif part == "end":
         # Seven silhouette spikes. The left socket takes the eighth position.
         stamp(3, 2, "00", "05400", ".054300", ".0433210", "..032210", "..02110", "...000")
@@ -117,16 +120,7 @@ def sprite(part):
               "...00221111112200...",
               ".....0022222200.....",
               ".......000000.......")
-        # Raised band and the sockets of the foreshortened spikes.
-        stamp(6, 8,
-              "...............0000",
-              "............000dcba",
-              ".........000edcba00",
-              "......000edcba00",
-              "...000edcba00",
-              "000edcba00",
-              "edcba00",
-              "ba00")
+        # The front spikes sit directly on the steel body.
         stamp(7, 5, "00", "05400", "045430", ".043210", "..02110", "...000")
         stamp(16, 5, "...00", "..0530", ".05420", "043310", "03210", ".000")
         stamp(12, 10, "..0000", ".045430", "04554310", "03443210", "02332110", ".021110", "..0000")
