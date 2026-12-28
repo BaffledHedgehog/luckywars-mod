@@ -38,7 +38,7 @@ public final class SantofactMath {
     public static double chance(double input, double target) {
         if(!Double.isFinite(input)||!Double.isFinite(target)||input<0||target<0||input>10000||target>10000)
             throw new IllegalArgumentException("Upgrade quality outside [0,10000]");
-        if (target < input) throw new IllegalArgumentException("Target below input");
+        if (target < input) return .9;
         return .8 * ((input + 1) / (target + 1));
     }
 

@@ -1066,9 +1066,15 @@ public final class GameController {
         begin(online());
     }
 
+    private boolean finishRolls() {
+        // Try both journals independently, including rolls started by spectators.
+        boolean casesDone=cases.finishBeforeMatch();
+        boolean upgradesDone=menus==null||menus.newDrop().finishBeforeMatch();
+        return casesDone&&upgradesDone;
+    }
+
     private void begin(List<ServerPlayer> connected) {
-        // Settle frozen upgrades before closing lobby views or snapshotting any perks.
-        if(menus!=null&&!menus.newDrop().finishBeforeMatch())return;
+        if(!finishRolls())return;
         // A selected-map callback can start before the restart driver gets its next tick.
         // Entering the fresh round consumes every old lobby/start intent at this common boundary.
         cunnyRestart=null;runeRestart=null;startAfterSelection=false;pendingStarter=null;
@@ -1289,7 +1295,7 @@ public final class GameController {
     }
 
     private void startPlaying() {
-        if(menus!=null&&!menus.newDrop().finishBeforeMatch()){countdownTicks=20;return;}
+        if(!finishRolls()){countdownTicks=20;return;}
         // После открытия клеток переключаем участников в выживание и выдаём ванильные и LBC-наборы.
         if (alivePlayers().size() < (developerMode() ? 1 : 2)) { restoreLobby(); return; }
         NativeCheckHooks.phase(this,"enter");
@@ -1793,6 +1799,8 @@ public final class GameController {
         maps.lobby(result -> {
             if (stopped) return;
             if (!result.success()) { mapFailure = result.message(); SkyWars2.LOGGER.error("Lobby: {}", mapFailure.getString()); return; }
+            // Menus are also available while the lobby map is loading.
+            finishRolls();
             lobbyReady = true; transition(Stage.LOBBY);
             for (ServerPlayer player : online()) lobbyPlayer(player);
             pendingLobby.clear();
@@ -1802,6 +1810,7 @@ public final class GameController {
     }
 
     private void resetForLoading() {
+        finishRolls();
         chessroom.cancelAll();
         synchroRanked.clear();
         perkChoices.clear();

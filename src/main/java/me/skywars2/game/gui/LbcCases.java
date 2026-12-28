@@ -171,7 +171,6 @@ public final class LbcCases {
                 next = advanceBatch(old);
                 click = next.strip().size() < old.strip().size();
                 award = !old.paid() && next.paid();
-                if (award) for (var reward : next.batch()) apply(profile, reward);
                 complete = next.phase() == BULK_END;
             } else if (old.timer() > 0) {
                 next = new Pending(old.version(),old.kind(),old.strip(),old.phase(),old.timer()-1,old.payout(),old.paid());
@@ -197,13 +196,13 @@ public final class LbcCases {
                 boolean paid = old.paid();
                 if (phase == 25 && !paid) {
                     if (payout == null) throw new IllegalStateException("Payout not durably normalized before phase25");
-                    apply(profile, payout);
                     paid = true;
                     award = true;
                 }
                 next = new Pending(old.version(),old.kind(),strip,phase,timer,payout,paid);
                 complete = phase == 30;
             }
+            if (award) pay(profile, next);
             writePending(player,complete ? null : next);
             // Payout+paid are one atomic file replacement; projections occur only after success.
             // Ordinary animation is in-memory. Existing autosave can persist any intermediate
@@ -218,18 +217,82 @@ public final class LbcCases {
             return;
         }
         if (click) clickSound(player, old.kind());
-        if (award) {
-            LbcSourceUnlocks.publish(player, profile);
-            if (next.isBulk()) {
-                for (int i = 0; i < BULK_SIZE; i++) {
-                    Payout reward = next.batch().get(i);
-                    if (reward.manualClaim()) LbcDropRequests.announceCompact(player);
-                    else announce(player, reward, next.strip().get(i));
-                }
-            } else announce(player, next.payout(), next.strip().get(2));
-            notifySound(player,SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 1, 1);
+        if (award) publish(player, next);
+        if (complete) forget(player);
+    }
+
+    private static void pay(Profile profile, Pending roll) {
+        if (roll.isBulk()) for (var reward : roll.batch()) apply(profile, reward);
+        else apply(profile, roll.payout());
+    }
+
+    private void publish(ServerPlayer player, Pending roll) {
+        LbcSourceUnlocks.publish(player, profile(player));
+        if (roll.isBulk()) {
+            for (int i = 0; i < BULK_SIZE; i++) {
+                Payout reward = roll.batch().get(i);
+                if (reward.manualClaim()) LbcDropRequests.announceCompact(player);
+                else announce(player, reward, roll.strip().get(i));
+            }
+        } else announce(player, roll.payout(), roll.strip().get(2));
+        notifySound(player,SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 1, 1);
+    }
+
+    // Skip only the animation. Even the winning icons must come from the already
+    // accepted strip, independent of the current event or newly acquired unlocks.
+    private Pending finalCards(ServerPlayer player, Pending roll) {
+        if (roll.isBulk()) {
+            var strip = roll.strip().subList(roll.strip().size() - SNAKE.length, roll.strip().size());
+            return new Pending(3, roll.kind(), strip, BULK_PAY, 0, null, true, roll.batch());
         }
-        if (complete) { active.remove(player.getUUID()); icons.remove(player.getUUID()); decoded.remove(player.getUUID()); }
+        var strip = new ArrayList<>(roll.strip());
+        for (int phase = roll.phase(); phase <= 20; phase++) shift(strip);
+        Payout payout = roll.payout();
+        if (roll.version() == 1 && payout == null) {
+            // Legacy journals from before the up-front ownership pass.
+            compensate(player, profile(player), strip, roll.kind());
+            payout = normalize(strip.get(2), roll.kind());
+        }
+        return new Pending(roll.version(), roll.kind(), strip, 25, 0, payout, true);
+    }
+
+    /** Match start and spectator return settle all online reels in a single profile write. */
+    public boolean finishBeforeMatch() {
+        return finish(game.server().getPlayerList().getPlayers().stream().filter(this::hasPending).toList(), true);
+    }
+
+    private boolean finish(List<ServerPlayer> players, boolean notify) {
+        if (players.isEmpty()) return true;
+        var backups = new ArrayList<MatchValueSnapshot>();
+        var awards = new HashMap<ServerPlayer, Pending>();
+        try {
+            for (var player : players) {
+                var profile = profile(player);
+                var pending = read(player);
+                backups.add(new MatchValueSnapshot(profile));
+                if (!pending.paid()) {
+                    var roll = finalCards(player, pending);
+                    pay(profile, roll);
+                    awards.put(player, roll);
+                }
+                writePending(player, null);
+            }
+            game.players().saveAtomic();
+        } catch (IOException | RuntimeException failure) {
+            for (var backup : backups) backup.restore();
+            System.err.println("Case settlement retained accepted journals: " + failure.getMessage());
+            return false;
+        }
+        // A disconnected player's native tags/advancements are projected on join.
+        // A failed notification can never undo a durable settlement.
+        for (var player : players) {
+            try {
+                if (notify && awards.containsKey(player)) publish(player, awards.get(player));
+            } catch (RuntimeException failure) {
+                System.err.println("Committed case notification failed: " + failure.getMessage());
+            } finally { forget(player); }
+        }
+        return true;
     }
 
     // 37 remaining moves + 25 braking ticks. Pay on tick 70, return on tick 80.
@@ -266,6 +329,7 @@ public final class LbcCases {
     }
 
     public void onJoin(ServerPlayer player) {
+        forget(player);
         var profile = profile(player);
         var before = new MatchValueSnapshot(profile);
         try {
@@ -275,7 +339,13 @@ public final class LbcCases {
         if (hasPending(player)) { hydrate(player,read(player)); active.add(player.getUUID()); }
     }
 
-    public void onLeave(ServerPlayer player) { active.remove(player.getUUID()); icons.remove(player.getUUID()); decoded.remove(player.getUUID()); }
+    public void onLeave(ServerPlayer player) {
+        if (!hasPending(player) || !finish(List.of(player), false)) forget(player);
+    }
+
+    private void forget(ServerPlayer player) {
+        active.remove(player.getUUID()); icons.remove(player.getUUID()); decoded.remove(player.getUUID());
+    }
 
     /** Invoke after whole coordinator restored profiles AND native tags/advancements/RNG. */
     public void restored() {
@@ -286,7 +356,7 @@ public final class LbcCases {
     /** Delayed rollback login already restored canonical ownership; never import future tags. */
     public void restored(ServerPlayer player) {
         if(game.menus()!=null)game.menus().newDrop().joined(player);
-        active.remove(player.getUUID()); icons.remove(player.getUUID()); decoded.remove(player.getUUID());
+        forget(player);
         LbcSourceUnlocks.publish(player,profile(player));
         if (hasPending(player)) { hydrate(player,read(player)); active.add(player.getUUID()); }
     }

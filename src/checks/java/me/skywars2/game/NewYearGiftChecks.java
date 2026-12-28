@@ -51,6 +51,9 @@ public final class NewYearGiftChecks {
     private static boolean target(WoolBucketChecks.Fixture f,int index){
         return NewDropGuiChecks.actions(dialog(f)).anyMatch(a->a.getPath().endsWith("/target/"+index));
     }
+    private static void lastOffers(WoolBucketChecks.Fixture f){
+        for(int page=1;page<=4&&!target(f,4);page++)click(f,"offers",page);
+    }
     private static void copies(Dialog dialog,int... expected) {
         var counts=NewDropGuiChecks.contents(dialog)
                 .filter(c->c.getStyle().getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.Custom action
@@ -90,7 +93,7 @@ public final class NewYearGiftChecks {
                     "new copy highlights original cell with 124 badge, including after reconnect");
             if(pass==0){NewDropGuiChecks.export(f,"stacks");service.left(f.owner);service.open(f.owner);}
         }
-        click(f,"pick",0);click(f,"target",4);
+        click(f,"pick",0);lastOffers(f);click(f,"target",4);
         // Force a loss on interleaved copies. The next click must use a fresh
         // capability and debit another copy without a second pick or target.
         long seed=0;
@@ -150,7 +153,7 @@ public final class NewYearGiftChecks {
         require(gui(f).getGuiElement(5)!=null,"owned gift retains upgrader outside event");
         f.owner.closeContainer();service.open(f.owner);
         copies(dialog(f),2);
-        click(f,"pick",0);require(target(f,4)&&target(f,5),"gift and request outputs coexist with artifact modes");
+        click(f,"pick",0);lastOffers(f);require(target(f,4)&&target(f,5),"gift and request outputs on final page");
         require(Math.abs(SantofactMath.chance(500,10000)-.8*501/10001)<1e-12,"request10000 exact odds, no1000 clamp");
         for(int id=4;id<=6;id++){
             var request=NewYearDrops.Drop.request(id);boolean rejected=false;
@@ -159,7 +162,7 @@ public final class NewYearGiftChecks {
             NewYearDrops.receive(p,request);
         }
         service.left(f.owner);service.open(f.owner);click(f,"pick",0);
-        require(!target(f,5)&&target(f,4)&&LbcDropRequests.availableNewYear(f.owner,p).isEmpty(),"one request choice disappears after all three");
+        lastOffers(f);require(!target(f,5)&&target(f,4)&&LbcDropRequests.availableNewYear(f.owner,p).isEmpty(),"one request choice disappears after all three");
         service.left(f.owner);
         p.savedBuilds="[{\"name\":\"gift\",\"cage\":21,\"future\":7},{\"name\":\"other\",\"cage\":17}]";
         NewYearDrops.replace(p,a.id(),null);require(p.cage==21,"remaining copy preserves equipped cage");
@@ -192,7 +195,7 @@ public final class NewYearGiftChecks {
         p.revokedLegacyUnlocks.add(LbcDropRequests.earnedKey(6));
         me.skywars2.game.gui.loadouts.LbcSourceUnlocks.publish(f.owner,p);
         var service=game.menus().newDrop();var input=NewYearDrops.read(p).getLast();
-        service.open(f.owner);click(f,"pick",0);click(f,"target",5);
+        service.open(f.owner);click(f,"pick",0);lastOffers(f);click(f,"target",5);
         long seed=0;while(net.minecraft.util.RandomSource.create(seed).nextDouble()>=SantofactMath.chance(500,10000)&&seed<100000)seed++;
         require(seed<100000,"bounded winning native RNG seed");f.owner.getRandom().setSeed(seed);click(f,"roll",0);
         var pending=JSON.fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
@@ -206,7 +209,7 @@ public final class NewYearGiftChecks {
         // A failed last-copy debit must restore ownership, current selection and saved builds together.
         p.cage=21;p.savedBuilds="[{\"name\":\"gift\",\"cage\":21}]";
         String inventory=p.newYearDrops,builds=p.savedBuilds;
-        service.open(f.owner);click(f,"pick",0);click(f,"target",4);
+        service.open(f.owner);click(f,"pick",0);lastOffers(f);click(f,"target",4);
         var temporary=java.nio.file.Path.of("config/luckywars/players.json.tmp");java.nio.file.Files.createDirectory(temporary);
         try{click(f,"roll",0);require(p.newYearDrops.equals(inventory)&&p.cage==21&&p.savedBuilds.equals(builds)&&p.newYearUpgradePending.isEmpty(),"failed final-copy debit atomically restores inventory/cage/builds");}
         finally{java.nio.file.Files.deleteIfExists(temporary);service.left(f.owner);}

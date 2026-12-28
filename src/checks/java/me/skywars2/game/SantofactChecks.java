@@ -266,7 +266,7 @@ public final class SantofactChecks {
                 total++;if(token.seasonal()!=null&&NewYearDrops.ARTIFACT.equals(token.seasonal().kind())){artifacts++;chosen=token;
                     require(token.seasonal().artifact().effects().size()==3,"frozen procedural token bypasses ordinary compensation");}
             }
-            String image=p.casePending;cases.onLeave(f.owner);cases.onJoin(f.owner);
+            String image=p.casePending;cases.onJoin(f.owner);
             require(image.equals(p.casePending),"accepted Santa strip rehydrates without reroll");
             p.casePending="";cases.onLeave(f.owner);
         }
@@ -353,11 +353,9 @@ public final class SantofactChecks {
         finally{f.thaw();}
         var rolling=(NoticeDialog)nativeDialog(f);
         require(rolling.onCancel().equals(rolling.action().action()),"Escape and Close use the same authenticated cancellation action");
-        service.left(f.owner);
-        int afterClose=f.client.packets().size();service.tick();
-        require(f.client.packets().size()==afterClose,"disconnected viewer receives no wheel refresh while journal is suspended");
+        // Recovery of a persisted journal after a crash differs from an orderly logout.
         String resumed=p.newYearUpgradePending;
-        service.left(f.owner);service.joined(f.owner);
+        service.joined(f.owner);
         require(p.newYearUpgradePending.equals(resumed),"rejoin preserves hidden accepted outcome and current phase exactly");
         service.open(f.owner);
         require(soundIds(f.client).contains(Identifier.parse("skywars2:ui.new_drop.spin.2_12")),"reopen resumes audio at committed phase12 instead of replaying its intro");
@@ -499,7 +497,39 @@ public final class SantofactChecks {
         } finally {Files.deleteIfExists(temporary);}
         require(service.finishBeforeMatch()&&p.newYearUpgradePending.isEmpty()&&p.newYearDrops.equals(awarded),
                 "match-start retry settles before loadout/statistics capture with no reroll");
-        service.left(f.owner);
+        for(boolean success:new boolean[]{true,false}) {
+            var prize=success?baseline():null;
+            p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,
+                    UUID.randomUUID().toString(),input.id(),1,1,prize,1));
+            service.joined(f.owner);service.open(f.owner);
+            int count=NewYearDrops.read(p).size();
+            service.left(f.owner);
+            require(p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).size()==count+(success?1:0)
+                    &&(!success||prize.equals(NewYearDrops.find(p,prize.id()))),"logout settles frozen outcome immediately");
+            String paid=p.newYearDrops,receipt=p.newYearUpgradeReceipt;
+            service.left(f.owner);service.joined(f.owner);service.tick();
+            require(paid.equals(p.newYearDrops)&&receipt.equals(p.newYearUpgradeReceipt),"no replay on next login");
+        }
+    }
+    private static void spectatorBoundary(WoolBucketChecks.Fixture f)throws Exception {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
+        var finish=GameController.class.getDeclaredMethod("finishRolls");finish.setAccessible(true);
+        game.spectators().enter(f.owner);
+        try {
+            require(game.isObserver(f.owner)&&!game.canUseMenus()&&game.canUseMenus(f.owner),"spectator during match end");
+            for(int cost:new int[]{1,10}) {
+                p.keys[1]=cost;
+                require(cost==1?game.cases().open(f.owner,1):game.cases().openTen(f.owner,1),"spectator accepts case");
+                var prize=baseline();
+                p.newYearUpgradePending=JSON.toJson(new NewDropUpgrader.Pending(2,UUID.randomUUID().toString(),
+                        UUID.randomUUID().toString(),1,1,prize,3));
+                service.joined(f.owner);service.open(f.owner);
+                require((boolean)finish.invoke(game),"shared transition settles spectator rolls");
+                var disk=me.skywars2.game.players.PlayerStore.load().get(f.owner.getUUID());
+                require(disk.casePending.isEmpty()&&disk.newYearUpgradePending.isEmpty()&&disk.keys[1]==0
+                        &&prize.equals(NewYearDrops.find(disk,prize.id())),"both payouts durable before spectator reset");
+            }
+        } finally { game.spectators().remove(f.owner); }
     }
     public static void run(GameController game) {
         try(var f=new WoolBucketChecks.Fixture(game,false)) {
@@ -512,6 +542,7 @@ public final class SantofactChecks {
                 var p=game.players().get(f.owner.getUUID());p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
                 Arrays.fill(p.santofactSlots,null);storage(p);revisedTraits(f);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
                 upgrader(f,true);upgrader(f,false);exhaustedNavigation(f);rewardHighlight(f);
+                stage.set(game,GameController.Stage.ENDING);spectatorBoundary(f);
             } finally {
                 game.lbc().clear(f.owner);profileImage.restore();game.menus().newDrop().left(f.owner);
                 game.cases().onLeave(f.owner);f.owner.closeContainer();stage.set(game,oldStage);ready.setBoolean(game,oldReady);

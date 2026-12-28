@@ -280,7 +280,7 @@ public final class NewYearFrameChecks {
             else require(NewDropGuiChecks.actions(dialog(f)).noneMatch(a->a.getPath().endsWith("/offers/5")),"no empty result page");
         }
         require(modes.containsAll(List.of(6,40,41,42,43,44))&&modes.size()==45,"all frames, Ledality and three sounds reachable");
-        click(f,"target",41);click(f,"target",42);click(f,"target",43);click(f,"target",44);
+        click(f,"target",41);click(f,"target",42);click(f,"target",43);click(f,"offers",3);click(f,"target",44);
         service.left(f.owner);
         for(int id=14;id<=16;id++){
             var kind=NewYearDrops.deathSound(id).kind();
@@ -322,12 +322,12 @@ public final class NewYearFrameChecks {
                     if(token.seasonal().kind().equals(NewYearDrops.ARTIFACT))artifacts++;
                 }
             }
-            game.cases().onLeave(f.owner);p.casePending="";
+            p.casePending="";game.cases().onLeave(f.owner);
         }
         require(seasonal>total*.68&&seasonal<total*.9&&artifacts>total*.36&&artifacts<total*.60,"native strip uses 80 percent seasonal rewards and about 48 percent artifacts");
         game.config().eventNewYear=false;p.keys[4]=1;require(game.cases().open(f.owner,4),"off-event Pandora opens");
         require(JSON.fromJson(p.casePending,LbcCases.Pending.class).strip().stream().noneMatch(t->t.seasonal()!=null),"no new frame/effect/artifact in off-event Pandora");
-        game.cases().onLeave(f.owner);p.casePending="";
+        p.casePending="";game.cases().onLeave(f.owner);
     }
     private static final class Scene implements AutoCloseable{
         final GameController game;final WoolBucketChecks.Fixture f;final Object profiles;final GameController.Stage stage;

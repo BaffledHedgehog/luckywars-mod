@@ -67,6 +67,17 @@ final class NewDropGuiChecks {
     private static long count(Dialog dialog,String verb) {
         return actions(dialog).filter(a->a.getPath().contains("/"+verb+"/")).count();
     }
+    private static List<Integer> targets(Dialog dialog) {
+        return actions(dialog).map(Identifier::getPath).filter(path->path.contains("/target/"))
+                .map(path->Integer.parseInt(path.substring(path.lastIndexOf('/')+1))).toList();
+    }
+    private static void bonusHints(Dialog dialog) {
+        require(contents(dialog).filter(c->c.getStyle().getClickEvent() instanceof ClickEvent.Custom click
+                &&click.id().getPath().contains("/target/")&&c.getStyle().getHoverEvent() instanceof HoverEvent.ShowText hover
+                &&components(hover.value()).anyMatch(line->line.getContents() instanceof
+                net.minecraft.network.chat.contents.TranslatableContents tr&&tr.getKey().equals("skywars2.upgrader.random_bonuses")))
+                .count()==4,"four artifact targets explain the random bonuses");
+    }
     private static long borders(Dialog dialog) {
         return dialog.common().body().stream().filter(PlainMessage.class::isInstance).map(PlainMessage.class::cast)
                 .mapToLong(b->b.contents().getString().chars().filter(c->c==0xE111).count()).sum();
@@ -97,11 +108,14 @@ final class NewDropGuiChecks {
         require(count(first,"pick")==24&&count(first,"target")==9&&count(first,"roll")==0,
                 "four rows of six inputs and three rows of selectable results before selection");
         require(wheel(first).sector()==0&&borders(first)==0,"neutral center wheel and no selected item initially");
-        slotColor(first,"pick/0",0xffe6db);
+        var firstPage=List.of(0,1,2,3,7,8,9,10,11);
+        var lastPage=List.of(42,4,6,38,39,40,41,43,5);
+        require(targets(first).equals(firstPage),"artifact choices precede common frames");
+        bonusHints(first);
+        slotColor(first,"pick/0",0xffe6d8);
         slotColor(first,"pick/1",0xffe6d8);
         slotColor(first,"target/0",0xffffff);
         slotColor(first,"target/3",0xffe6db);
-        slotColor(first,"target/5",0xffe6dc);
         slotColor(first,"target/7",0xffe6d8);
         require(count(first,"inputs")==0&&count(first,"targets")==0,"no separate selection pages");
         var firstIcon=contents(first).filter(c->c.getStyle().getClickEvent() instanceof ClickEvent.Custom click
@@ -124,8 +138,11 @@ final class NewDropGuiChecks {
         click(f,"offers",1);click(f,"offers",2);
         slotColor(dialog(f),"target/23",0xffe6d9);
         click(f,"offers",3);
+        require(targets(dialog(f)).equals(List.of(30,31,32,44,33,34,35,36,37)),"rare sound before epic frames");
         slotColor(dialog(f),"target/33",0xffe6da);
         click(f,"offers",4);
+        require(targets(dialog(f)).equals(lastPage),"last page sorted by quality with request last");
+        slotColor(dialog(f),"target/5",0xffe6dc);
         click(f,"target",42);
         require(borders(dialog(f))==1&&count(dialog(f),"roll")==0,"sound target selectable first without committing");
         click(f,"pick",23);
@@ -134,16 +151,27 @@ final class NewDropGuiChecks {
                 net.minecraft.network.chat.contents.TranslatableContents tr&&tr.getKey().equals("skywars2.upgrader.roulette_chance")),
                 "ready pair replaces instructions with chance");
         export(f,"sound-ready");
-        click(f,"pick",0);require(borders(dialog(f))==1&&count(dialog(f),"target")==5&&count(dialog(f),"roll")==0,"Q1000 clears incompatible Q200 sound and hides lower-quality rewards");
+        for(int page=1;page<=4;page++){
+            click(f,"page",page);
+            require(targets(dialog(f)).equals(lastPage),"left paging leaves offers unchanged");
+        }
+        require(count(dialog(f),"pick")==1,"last inventory window draws no empty item buttons");
+        slotColor(dialog(f),"pick/0",0xffe6db);
+        click(f,"pick",0);
+        require(borders(dialog(f))==2&&targets(dialog(f)).equals(lastPage)&&wheel(dialog(f)).sector()==324,
+                "Q1000 retains Q200 target at 90 percent without rearranging results");
+        for(int page=3;page>=0;page--)click(f,"offers",page);
+        require(targets(dialog(f)).equals(firstPage),"all cheaper rewards remain available");
+        bonusHints(dialog(f));
         export(f,"selected");
         for(int mode=0;mode<4;mode++)slotColor(dialog(f),"target/"+mode,0xffe6db);
         click(f,"target",3);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,
                 "one selected target at quality cap even when all modes produce1000");
         require(wheel(dialog(f)).sector()==288,"same quality80percent preview remains exact");
         export(f,"ready");
-        click(f,"page",1);require(count(dialog(f),"pick")==NewDropCanvas.PAGE_SIZE&&borders(dialog(f))==1&&count(dialog(f),"roll")==1,
+        click(f,"page",3);require(count(dialog(f),"pick")==NewDropCanvas.PAGE_SIZE&&borders(dialog(f))==1&&count(dialog(f),"roll")==1,
                 "inventory window scroll keeps source and selected upgrade on same canvas");
-        click(f,"page",2);click(f,"page",3);click(f,"page",4);require(count(dialog(f),"pick")==1,"last inventory window draws no empty item buttons");
+        click(f,"page",2);click(f,"page",1);click(f,"page",0);
         export(f,"last");
         click(f,"pick",0);require(borders(dialog(f))==2&&count(dialog(f),"roll")==1,"new input retains compatible target");
         click(f,"pick",0);click(f,"target",0);
@@ -151,8 +179,26 @@ final class NewDropGuiChecks {
         click(f,"pick",0);
         require(borders(dialog(f))==2&&count(dialog(f),"roll")==1&&wheel(dialog(f)).sector()>0,
                 "multiplier selected first resolves after input selection");
-        click(f,"page",3);click(f,"page",2);click(f,"page",1);click(f,"page",0);require(count(dialog(f),"pick")==NewDropCanvas.PAGE_SIZE,"arbitrary collection remains reachable backwards");
         require(p.newYearDrops.equals(before)&&p.newYearUpgradePending.isEmpty(),"selection and navigation never consume or roll inventory");
         service.left(f.owner);p.newYearDrops="[]";
+        String common=NewYearDrops.frameKind(1);
+        for(var item:List.of(owned.getFirst(),NewYearDrops.Drop.fixed(NewYearDrops.GIFT_CAGE),
+                owned.get(1),NewYearDrops.Drop.fixed(common)))NewYearDrops.grant(p,item);
+        service.open(f.owner);
+        slotColor(dialog(f),"pick/0",0xffe6d8);slotColor(dialog(f),"pick/1",0xffe6db);
+        slotColor(dialog(f),"pick/2",0xffe6d8);slotColor(dialog(f),"pick/3",0xffe6db);
+        click(f,"target",7);click(f,"pick",1);
+        long seed=0;
+        while(true){
+            double roll=net.minecraft.util.RandomSource.create(seed).nextDouble();
+            if(roll>=.8&&roll<.9)break;
+            seed++;
+        }
+        f.owner.getRandom().setSeed(seed);click(f,"roll",0);
+        require(NewYearDrops.count(p,NewYearDrops.GIFT_CAGE)==0&&!p.newYearUpgradePending.isEmpty(),"Q500 spent once");
+        for(int tick=0;tick<100;tick++)service.tick();
+        require(NewYearDrops.count(p,common)==2&&targets(dialog(f)).equals(firstPage)&&borders(dialog(f))==1,
+                "90 percent payout keeps exact selected offer and page");
+        service.left(f.owner);p.newYearDrops="[]";p.newYearUpgradeReceipt="";
     }
 }

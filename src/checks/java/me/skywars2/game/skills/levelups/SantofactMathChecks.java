@@ -15,6 +15,8 @@ public final class SantofactMathChecks {
         require(SantofactMath.quality(2,2,0,.4)<1000,"Utility must affect quality");
         near(SantofactMath.chance(0,0),.8);
         near(SantofactMath.chance(1000,1000),.8);
+        near(SantofactMath.chance(1000,0),.9);
+        near(SantofactMath.chance(501,500),.9);
         require(SantofactMath.chance(1,2)>SantofactMath.chance(100,200),"x2 must depend on input quality");
         for (int i=0;i<=1000;i++) {
             double q=i, t=SantofactMath.requiredStrength(q,1);

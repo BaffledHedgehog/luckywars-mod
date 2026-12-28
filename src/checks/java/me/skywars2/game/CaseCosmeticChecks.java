@@ -233,7 +233,8 @@ public final class CaseCosmeticChecks {
             var current=pending();
             require(current.payout().equals(accepted.payout()),"future ownership changes cannot replace the accepted outcome");
             if(!checkedOffline&&caseKind==0&&current.phase()>=7&&current.phase()<15){
-                accepted=current;pendingImage=profile().casePending;checkedOffline=true;cases.onLeave(owner);require(game.server().getPlayerList().getPlayersByUUID().remove(owner.getUUID(),owner),"scoped actual native online resolver removal");offline=true;next(1);return false;
+                // Simulate recovery without the clean disconnect callback. BulkCaseChecks covers orderly exit.
+                accepted=current;pendingImage=profile().casePending;checkedOffline=true;require(game.server().getPlayerList().getPlayersByUUID().remove(owner.getUUID(),owner),"scoped actual native online resolver removal");offline=true;next(1);return false;
             }
             if(current.payout()!=null&&current.phase()>=21&&normalized==null){
                 normalized=current;require(current.strip().get(2).equals(startingStrip.get(20)),"nineteen source shifts select initial Slot21 at backing Slot2");
@@ -256,7 +257,7 @@ public final class CaseCosmeticChecks {
                                     +", constructed="+OriginalGuiDesign.sourceMessage(payout.message(),owner,profile(),game.config(),winner).getString()
                                     +", actual="+packets(client).stream().filter(ClientboundSystemChatPacket.class::isInstance).map(ClientboundSystemChatPacket.class::cast).map(p->p.content().getString()).toList());
                 }
-                String committed=profile().casePending;cases.onLeave(owner);cases.onJoin(owner);require(profile().casePending.equals(committed)&&profile().coins==coinsBefore+payout.coins()&&profile().memcoins==memBefore+payout.memcoins(),"paid rejoin retains receipt and never pays twice");
+                cases.onLeave(owner);cases.onJoin(owner);require(!cases.hasPending(owner)&&profile().coins==coinsBefore+payout.coins()&&profile().memcoins==memBefore+payout.memcoins(),"paid exit clears receipt and never pays twice");
             }
             if(checkedPaid)require(profile().coins==coinsBefore+current.payout().coins()&&profile().memcoins==memBefore+current.payout().memcoins(),"paid visual phases never repeat payout");
             return false;

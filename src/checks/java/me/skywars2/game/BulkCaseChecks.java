@@ -157,9 +157,8 @@ final class BulkCaseChecks {
             }
             if (tick == 1 || current.timer() == 3 || tick == 70) {
                 String journal = p.casePending;
-                cases.onLeave(player);
                 cases.onJoin(player);
-                require(journal.equals(p.casePending), "rejoin retains journal at tick " + tick);
+                require(journal.equals(p.casePending), "crash recovery retains journal at tick " + tick);
                 checkBoard(gui(player), cases.renderView(player));
             }
         }
@@ -180,6 +179,40 @@ final class BulkCaseChecks {
         long messages = packets.stream().filter(ClientboundSystemChatPacket.class::isInstance).count();
         require(messages == 10, "ten payout messages for kind " + kind + ", received " + messages);
         player.closeContainer();
+    }
+
+    private static void interrupted(GameController game, ServerPlayer player, RegenerationBeltChecks.ScheduledClient client,
+                                    boolean bulk, boolean leaving, int ticks) {
+        var cases = game.cases();
+        var p = game.players().get(player.getUUID());
+        // All kits were acquired above, so a single roll has a measurable guaranteed coin payout.
+        int kind = bulk ? 4 : 1;
+        p.keys[kind] = bulk ? 10 : 1;
+        int coins = p.coins, memcoins = p.memcoins;
+        require(bulk ? cases.openTen(player, kind) : cases.open(player, kind), "accept interrupted roll");
+        var accepted = JSON.fromJson(p.casePending, LbcCases.Pending.class);
+        var awards = bulk ? accepted.batch() : java.util.List.of(accepted.payout());
+        coins += awards.stream().mapToInt(LbcCases.Payout::coins).sum();
+        memcoins += awards.stream().mapToInt(LbcCases.Payout::memcoins).sum();
+        for (int tick = 0; tick < ticks; tick++) cases.tick();
+        require(cases.hasPending(player), "roll still active before lifecycle boundary");
+        boolean paid = JSON.fromJson(p.casePending, LbcCases.Pending.class).paid();
+        int from = client.packets().size();
+        if (leaving) cases.onLeave(player);
+        else require(cases.finishBeforeMatch(), "match transition accepts settlement");
+        var disk = PlayerStore.load().get(player.getUUID());
+        require(disk.casePending.isEmpty() && disk.keys[kind] == 0 && disk.coins == coins && disk.memcoins == memcoins,
+                "key debit, frozen wallet payout and closed journal survive reload");
+        if (bulk) checkAwards(accepted, player, disk);
+        long messages = client.packets().subList(from, client.packets().size()).stream()
+                .filter(ClientboundSystemChatPacket.class::isInstance).count();
+        require(messages == (leaving || paid ? 0 : awards.size()), "one notification per newly paid online award");
+        cases.onLeave(player);
+        cases.onJoin(player);
+        require(cases.finishBeforeMatch(), "repeated settlement succeeds");
+        cases.tick();
+        require(!cases.hasPending(player) && p.keys[kind] == 0 && p.coins == coins && p.memcoins == memcoins
+                && p.newYearDrops.equals(disk.newYearDrops), "rejoin and repeated boundary never repay");
     }
 
     static void run(GameController game) {
@@ -207,6 +240,11 @@ final class BulkCaseChecks {
                         "nine keys cannot open a batch " + kind);
             }
             for (int kind = 0; kind < 5; kind++) roll(game, player, client, kind);
+            interrupted(game, player, client, false, true, 0);
+            interrupted(game, player, client, false, false, 14);
+            interrupted(game, player, client, true, true, 22);
+            interrupted(game, player, client, true, false, 45);
+            interrupted(game, player, client, true, false, 70);
         } finally {
             player.closeContainer();
             cases.onLeave(player);

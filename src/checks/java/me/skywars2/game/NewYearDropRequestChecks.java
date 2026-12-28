@@ -50,7 +50,7 @@ public final class NewYearDropRequestChecks {
             if(done)f.owner.getAdvancements().award(value,criterion);else f.owner.getAdvancements().revoke(value,criterion);
         }
     }
-    private static void clear(LbcCases cases,PlayerStore.Profile p,net.minecraft.server.level.ServerPlayer player){cases.onLeave(player);p.casePending="";}
+    private static void clear(LbcCases cases,PlayerStore.Profile p,net.minecraft.server.level.ServerPlayer player){p.casePending="";cases.onLeave(player);}
 
     private static void catalogsAndPayouts(WoolBucketChecks.Fixture f) throws Exception {
         var game=f.game;var p=game.players().get(f.owner.getUUID());var cases=game.cases();
@@ -79,8 +79,8 @@ public final class NewYearDropRequestChecks {
                     require(!value.family().equals("drop")||value.value()>=4,"no retired request in new accepted strip");
                 }
                 String image=p.casePending;game.config().eventNewYear=!game.config().eventNewYear;
-                cases.onLeave(f.owner);cases.onJoin(f.owner);
-                require(image.equals(p.casePending),"season toggle/rejoin cannot reroll an accepted catalog");
+                cases.onJoin(f.owner);
+                require(image.equals(p.casePending),"season toggle/recovery cannot reroll an accepted catalog");
                 game.config().eventNewYear=season==2;
             }
         }

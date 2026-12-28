@@ -3,6 +3,7 @@ package me.skywars2.game.gui;
 import com.google.gson.Gson;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -40,6 +41,15 @@ import net.minecraft.server.level.ServerPlayer;
 public final class NewDropUpgrader {
     private static final Gson JSON=new Gson();
     private static final int PAGE_SIZE=NewDropCanvas.PAGE_SIZE;
+    // Keep catalog IDs stable for icons and actions. Only the displayed order is sorted.
+    private static final List<Integer> OFFER_ORDER=offerOrder();
+    private static List<Integer> offerOrder(){
+        var catalog=NewYearDrops.fixedOutputs();
+        var modes=new ArrayList<>(List.of(0,1,2,3));
+        for(int i=0;i<catalog.size();i++)modes.add(i+4);
+        modes.subList(4,modes.size()).sort(Comparator.comparingDouble(id->catalog.get(id-4).quality()));
+        return List.copyOf(modes);
+    }
     private final GameController game;
     private final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
     // Keep only browsing state across dialog closes, never an old click token or deposit.
@@ -61,7 +71,9 @@ public final class NewDropUpgrader {
                 throw new IllegalArgumentException("Malformed committed upgrade; retain for repair");
         }
     }
-    private record Slot(NewYearDrops.Drop item,int copies) {}
+    private record Slot(NewYearDrops.Drop item,int copies,double quality) {}
+    private record Inventory(List<NewYearDrops.Drop> source,List<Slot> slots) {}
+    private final Map<ServerPlayer,Inventory> inventories=new WeakHashMap<>();
     private record Session(String token,String epoch,int page,List<Slot> visible,
                            NewYearDrops.Drop input,double target,int mode,int offers) {}
     public record Receipt(String token,String input,double inputQuality,double targetQuality,
@@ -124,13 +136,22 @@ public final class NewDropUpgrader {
         return 0;
     }
     private List<Slot> inputs(ServerPlayer player) {
-        // First occurrence anchors the slot. Spend the newest UUID so surviving
-        // stacks retain their positions even when copies were earned out of order.
+        // NewYearDrops.read returns the same immutable snapshot until a write.
+        // Parse each artifact quality once, never inside the sort comparator.
+        var source=NewYearDrops.read(game.players().get(player.getUUID()));
+        var cached=inventories.get(player);
+        if(cached!=null&&cached.source()==source)return cached.slots();
         var slots=new LinkedHashMap<String,Slot>();
-        for(var drop:NewYearDrops.read(game.players().get(player.getUUID())))if(drop.depositable()) {
-            slots.compute(slotKey(drop),(key,slot)->new Slot(drop,slot==null?1:slot.copies()+1));
+        for(var drop:source)if(drop.depositable()) {
+            slots.compute(slotKey(drop),(key,slot)->slot==null
+                    ?new Slot(drop,1,drop.quality()):new Slot(drop,slot.copies()+1,slot.quality()));
         }
-        return List.copyOf(slots.values());
+        // Stable ties keep acquisition order. Spend the newest copy in each stack.
+        var sorted=slots.values().stream().sorted(Comparator
+                .comparing((Slot s)->NewYearDrops.ARTIFACT.equals(s.item().kind()))
+                .thenComparingDouble(Slot::quality)).toList();
+        inventories.put(player,new Inventory(source,sorted));
+        return sorted;
     }
     public boolean hasInputs(ServerPlayer player){
         return NewYearDrops.read(game.players().get(player.getUUID())).stream().anyMatch(NewYearDrops.Drop::depositable);
@@ -166,8 +187,8 @@ public final class NewDropUpgrader {
             page=Math.clamp(page,0,Math.max(0,(all.size()-1)/PAGE_SIZE));
             var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
             if(input!=null && !input.equals(NewYearDrops.find(profile,input.id()))){input=null;target=Double.NaN;}
-            if(!available(player,input,mode)){mode=-1;target=Double.NaN;}
-            int lastOfferPage=(offers(player,input).size()-1)/NewDropCanvas.OFFER_COUNT;
+            if(!available(player,mode)){mode=-1;target=Double.NaN;}
+            int lastOfferPage=(offers(player).size()-1)/NewDropCanvas.OFFER_COUNT;
             var session=new Session(UUID.randomUUID().toString(),game.items().epoch(),page,visible,input,target,mode,Math.clamp(offers,0,lastOfferPage));
             sessions.put(player,session);
             browsing.put(player,new Browsing(page,session.offers(),mode));
@@ -198,9 +219,8 @@ public final class NewDropUpgrader {
         return mode<4?(mode==3?1000:SantofactMath.target(input.quality(),new int[]{2,5,10}[mode]))
                 :NewYearDrops.fixedOutputs().get(mode-4).quality();
     }
-    private boolean available(ServerPlayer player,NewYearDrops.Drop input,int mode) {
+    private boolean available(ServerPlayer player,int mode) {
         if(mode<0||mode>=4+NewYearDrops.fixedOutputs().size())return false;
-        if(input!=null&&input.quality()>target(input,mode))return false;
         return mode<4||!NewYearDrops.REQUEST.equals(NewYearDrops.fixedOutputs().get(mode-4).kind())
                 ||!me.skywars2.game.items.loot.LbcDropRequests.availableNewYear(player,game.players().get(player.getUUID())).isEmpty();
     }
@@ -214,6 +234,8 @@ public final class NewDropUpgrader {
                 hint=Component.translatable("skywars2.upgrader.target",label,SantofactIcons.number(quality),
                         SantofactIcons.number(100*SantofactMath.chance(session.input().quality(),quality)));
             }
+            hint=hint.copy().append("\n").append(Component.translatable("skywars2.upgrader.random_bonuses")
+                    .withStyle(ChatFormatting.AQUA));
             return NewDropCanvas.target(offer,quality,offer==session.mode(),!locked,hint,action(session,"target",offer));
         } else {
             var entry=NewYearDrops.fixedOutputs().get(offer-4);
@@ -225,17 +247,12 @@ public final class NewDropUpgrader {
             return NewDropCanvas.fixedTarget(offer-4,session.mode()==offer,!locked,hint,action(session,"target",offer));
         }
     }
-    // Compact the display only. Actions retain the catalog ID, including when
-    // owned requests or lower quality entries disappear from the available list.
-    private List<Integer> offers(ServerPlayer player,NewYearDrops.Drop input) {
-        var modes=new ArrayList<>(List.of(0,1,2,3));
-        for(int id=4;id<4+NewYearDrops.fixedOutputs().size();id++)
-            if(available(player,input,id))modes.add(id);
-        return modes;
+    private List<Integer> offers(ServerPlayer player) {
+        return OFFER_ORDER.stream().filter(mode->available(player,mode)).toList();
     }
     private List<DialogBody> board(ServerPlayer player,Session session,int count,NewDropRoulette.Frame frame,boolean locked) {
         var body=new ArrayList<DialogBody>();
-        var modes=offers(player,session.input());
+        var modes=offers(player);
         int page=Math.min(session.offers(),(modes.size()-1)/NewDropCanvas.OFFER_COUNT);
         var canvas=Component.literal("\n");
         boolean navigation=!locked&&(count>PAGE_SIZE||modes.size()>NewDropCanvas.OFFER_COUNT);
@@ -309,11 +326,11 @@ public final class NewDropUpgrader {
                 if(index<0||index>=session.visible().size())return;
                 var input=session.visible().get(index).item();
                 if(input.equals(session.input()))input=null;
-                int mode=available(player,input,session.mode())?session.mode():-1;
+                int mode=available(player,session.mode())?session.mode():-1;
                 show(player,session.page(),input,input==null||mode<0?Double.NaN:target(input,mode),mode,session.offers());
             }
             case "target" -> {
-                if(!available(player,session.input(),index))return;
+                if(!available(player,index))return;
                 show(player,session.page(),session.input(),session.input()==null?Double.NaN:target(session.input(),index),index,session.offers());
             }
             case "page" -> {if(index>=0)show(player,index,session.input(),session.target(),session.mode(),session.offers());}
@@ -328,7 +345,7 @@ public final class NewDropUpgrader {
         var profile=game.players().get(player.getUUID());
         if(!profile.newYearUpgradePending.isEmpty()){open(player);return;}
         if(!session.input().equals(NewYearDrops.find(profile,session.input().id())))return;
-        if(!available(player,session.input(),session.mode())){show(player,session.page(),session.input(),Double.NaN,-1,session.offers());return;}
+        if(!available(player,session.mode())){show(player,session.page(),session.input(),Double.NaN,-1,session.offers());return;}
         // Consume the capability before any RNG or persistence. Repeated packets cannot
         // reroll either outcome or hidden effects, even while the old dialog is visible.
         sessions.remove(player);
@@ -366,10 +383,16 @@ public final class NewDropUpgrader {
     }
 
     public void joined(ServerPlayer player) {
-        left(player);
+        // A restored checkpoint or a crash recovery reattaches to the saved journal.
+        detach(player);
         if(!game.players().get(player.getUUID()).newYearUpgradePending.isEmpty())active.add(player.getUUID());
     }
     public void left(ServerPlayer player) {
+        detach(player);
+        finishPending(player);
+    }
+    private void detach(ServerPlayer player) {
+        inventories.remove(player);
         if(sessions.containsKey(player))NewDropAudio.stopAll(player);
         browsing.remove(player);
         active.remove(player.getUUID());pendingCache.remove(player.getUUID());sessions.remove(player);renderedFrames.remove(player);rewards.remove(player);
@@ -398,7 +421,7 @@ public final class NewDropUpgrader {
         } catch(RuntimeException invalid) {failure(player,invalid);return false;}
     }
 
-    /** Called before match mutations and loadout application. A failed save cancels this start. */
+    /** Settle even for spectators with a hidden dialog before switching rounds. */
     public boolean finishBeforeMatch() {
         boolean complete=true;
         for(var player:game.server().getPlayerList().getPlayers()) {
@@ -517,7 +540,7 @@ public final class NewDropUpgrader {
         var saved=browsing.get(player);
         int page=saved==null&&result!=null?pageOf(all,result):
                 saved==null?0:Math.min(saved.page(),(all.size()-1)/PAGE_SIZE);
-        int mode=saved!=null&&available(player,null,saved.mode())?saved.mode():-1;
+        int mode=saved!=null&&available(player,saved.mode())?saved.mode():-1;
         int offers=saved==null?0:saved.offers();
         var visible=List.copyOf(all.subList(Math.min(page*PAGE_SIZE,all.size()),Math.min((page+1)*PAGE_SIZE,all.size())));
         var spent=sessions.get(player).input();

@@ -18,6 +18,7 @@
   "skywars2.upgrader.help": "You can upgrade the item on the left, but you risk losing it! Choose how much to upgrade it on the right (this determines the success chance!)",
   "skywars2.upgrader.empty": "No available items! Open Santa's Crate",
   "skywars2.upgrader.choose_input": "Choose an item",
+  "skywars2.upgrader.random_bonuses": "The artifact will receive random bonuses!",
   "skywars2.upgrader.selected_input": "Santofact \u00b7 Q %s",
   "skywars2.upgrader.choose_output": "Choose an upgrade",
   "skywars2.upgrader.selected_output": "Q %s \u00b7 chance %s%%",
