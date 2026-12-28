@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:snowball"
+    },
+    "title": {
+      "translate": "lbc.adv.potion.effect_blizzard"
+    },
+    "description": {
+      "translate": "lbc.adv.potion.effect_blizzard.lore"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "lbc:true_advancements/potions/effect_skill_issue",
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

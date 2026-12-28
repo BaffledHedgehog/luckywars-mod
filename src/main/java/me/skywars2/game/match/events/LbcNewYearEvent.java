@@ -3,6 +3,7 @@ package me.skywars2.game.match.events;
 import java.util.*;
 import me.skywars2.game.GameController;
 import me.skywars2.game.items.ItemData;
+import me.skywars2.game.items.weapons.ranged.LbcShooters;
 import me.skywars2.game.effects.magic.LbcOverload;
 import me.skywars2.game.world.maps.MapManager;
 import me.skywars2.game.world.maps.NativeChunkLoad;
@@ -15,6 +16,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -198,15 +200,33 @@ public final class LbcNewYearEvent {
         if(!(level.getBlockEntity(pos) instanceof Container box))throw new IllegalStateException("Christmas gift needs a native container");
         var slots=new ArrayList<Integer>();for(int n=0;n<box.getContainerSize();n++)slots.add(n);shuffle(slots,random);
         var at=Vec3.atCenterOf(pos);int count=1+random.nextInt(10);
+        int cannons=0;
         for(int n=0;n<count;n++){
             String table=chest?"lbc:uniform/custom":"lbc:new_year/"+coinName(random.nextInt(1111));
-            box.setItem(slots.get(n),one(level,at,table));
+            var stack=one(level,at,table);
+            if(LbcShooters.isSnowballCannon(stack))cannons++;
+            box.setItem(slots.get(n),stack);
         }
         if(chest){
-            // Keep the entire themed drop, including a cannon's three ammunition stacks.
-            for(var stack:game.lbc().rollTable(level,at,null,"lbc:new_year/lucky_items"))
+            // Only tree gifts reroll ammunition. The ordinary Lucky Block still gives three stacks.
+            var themed=game.lbc().rollTable(level,at,null,"lbc:new_year/lucky_items");
+            boolean bundled=themed.stream().anyMatch(LbcShooters::isSnowballCannon);
+            for(var stack:themed){
+                if(bundled&&stack.is(Items.SNOW_BLOCK))continue;
+                if(LbcShooters.isSnowballCannon(stack))cannons++;
                 box.setItem(slots.get(count++),stack.copy());
-        }else box.setItem(slots.get(count),one(level,at,"lbc:new_year/super_kit_items"));
+            }
+        }else{
+            var stack=one(level,at,"lbc:new_year/super_kit_items");
+            if(LbcShooters.isSnowballCannon(stack))cannons++;
+            box.setItem(slots.get(count++),stack);
+        }
+        // A cannon can also come from the uniform pool. Reserve a stack for each remaining gun.
+        for(int remaining=cannons;remaining>0;remaining--){
+            int cap=Math.min(3,slots.size()-count-(remaining-1));
+            for(int stacks=1+random.nextInt(cap);stacks>0;stacks--)
+                box.setItem(slots.get(count++),new ItemStack(Items.SNOW_BLOCK,64));
+        }
         box.setChanged();
     }
     public static String coinName(int roll){

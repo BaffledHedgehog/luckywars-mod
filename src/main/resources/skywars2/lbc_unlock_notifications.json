@@ -434,6 +434,12 @@
     },
     "lbc:true_advancements/event/new_year/father_frost_staff": {
       "subtitle": "new_death_effect"
+    },
+    "lbc:true_advancements/event/new_year/snowferz": {
+      "subtitle": "new_skill"
+    },
+    "lbc:true_advancements/event/new_year/ice_queen": {
+      "subtitle": "new_swrg_skill"
     }
   }
 }

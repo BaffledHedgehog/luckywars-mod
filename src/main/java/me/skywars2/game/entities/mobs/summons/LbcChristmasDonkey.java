@@ -67,7 +67,8 @@ public final class LbcChristmasDonkey {
     }
     public boolean spawn(ServerPlayer player,Vec3 at){
         if(!game.canUseGameplayItems(player)||!LbcDimensionItems.ordinary(player)||game.items().actionsBlocked(player)
-                ||!player.level().hasChunkAt(BlockPos.containing(at)))return false;
+                ||!player.level().hasChunkAt(BlockPos.containing(at))||game.items().magic().suppressed(player)
+                ||game.items().magic().suppressedAt(player.level(),at))return false;
         var donkey=new Donkey(EntityTypes.DONKEY,player.level());
         donkey.setPos(at);donkey.setAge(0);donkey.setTamed(true);donkey.setOwner(player);
         // These are the natural upper endpoints of vanilla horse breeding attributes.
@@ -125,6 +126,11 @@ public final class LbcChristmasDonkey {
             if(donkey.isRemoved()||!donkey.isAlive()){release(state);donkeys.remove(donkey);continue;}
             if(!game.items().currentEpoch(donkey)||!game.playing()||game.stage()==GameController.Stage.ENDING){
                 release(state);donkey.discard();donkeys.remove(donkey);continue;
+            }
+            if(donkey.level() instanceof net.minecraft.server.level.ServerLevel level
+                    &&game.items().magic().suppressedAt(level,donkey.position())){
+                if(state.seat!=null)state.seat.discard();
+                donkeys.remove(donkey);donkey.kill(level);continue;
             }
             if(game.items().timeStop().stopped((net.minecraft.server.level.ServerLevel)donkey.level())||game.items().timeStop().frozen(donkey))continue;
             var rider=rider(donkey);

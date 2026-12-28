@@ -4,6 +4,7 @@ import me.skywars2.SkyWars2;
 import me.skywars2.game.GameController;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,6 +24,10 @@ public abstract class ArenaBlockMixin {
         if(arena!=null&&!arena.allowsType((Object)this,pos,state)){callback.setReturnValue(false);return;}
         if(arena!=null)arena.captureUnchanged((Object)this,pos,state);
         if(game!=null && (Object)this instanceof net.minecraft.server.level.ServerLevel level){
+            // A vanilla frosted-ice tick can replace ice directly with water, before the spell timer expires.
+            if(state.is(Blocks.WATER)&&game.items().snowferz().dryMelt(level,pos)){
+                callback.setReturnValue(level.setBlock(pos,Blocks.AIR.defaultBlockState(),flags,recursion));return;
+            }
             me.skywars2.game.items.gadgets.LbcBadApple.blockChanging(level,pos,state);
             game.items().indirectKills().beforeBlockChange(level,pos,state);
         }
@@ -34,6 +39,7 @@ public abstract class ArenaBlockMixin {
                                     CallbackInfoReturnable<Boolean> callback) {
         GameController game = SkyWars2.game();
         if(callback.getReturnValueZ() && game!=null && (Object)this instanceof net.minecraft.server.level.ServerLevel level){
+            if(!state.is(Blocks.FROSTED_ICE))game.items().snowferz().replaced(level,pos);
             game.items().indirectKills().blockChanged(level,pos,state);
             var arena=me.skywars2.game.modes.bedwars.LbcBedwarsArena.at(level);
             if(arena!=null)arena.blockChanged(level,pos,state);

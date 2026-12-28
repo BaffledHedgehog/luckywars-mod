@@ -1,0 +1,105 @@
+{
+  "type": "minecraft:empty",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:blue_ice",
+          "modifier": [
+            {
+              "entity": "this",
+              "name": {
+                "translate": "skywars2.skill.zero_field",
+                "italic": false,
+                "color": "white"
+              },
+              "type": "minecraft:set_name"
+            },
+            {
+              "mode": "replace_all",
+              "entity": "this",
+              "lore": [
+                {
+                  "translate": "skywars2.skill.zero_field.lore.1",
+                  "italic": false,
+                  "color": "gray"
+                },
+                {
+                  "translate": "skywars2.skill.zero_field.lore.2",
+                  "italic": false,
+                  "color": "gray"
+                },
+                {
+                  "translate": "skywars2.skill.zero_field.lore.3",
+                  "italic": false,
+                  "color": "gray"
+                },
+                {
+                  "translate": "skywars2.skill.zero_field.lore.4",
+                  "italic": false,
+                  "color": "gray"
+                },
+                {
+                  "translate": "skywars2.skill.zero_field.lore.5",
+                  "italic": false,
+                  "color": "gray"
+                },
+                [
+                  {
+                    "translate": "pick_rate",
+                    "italic": false,
+                    "color": "gold"
+                  },
+                  {
+                    "storage": "stats:stats",
+                    "nbt": "pick_rate_skill[37]",
+                    "italic": false,
+                    "color": "yellow"
+                  },
+                  {
+                    "translate": "pick_count",
+                    "italic": false,
+                    "color": "gold"
+                  },
+                  {
+                    "storage": "stats:stats",
+                    "nbt": "pick_count_skill[37]",
+                    "italic": false,
+                    "color": "yellow"
+                  }
+                ],
+                [
+                  {
+                    "translate": "win_rate",
+                    "italic": false,
+                    "color": "gold"
+                  },
+                  {
+                    "storage": "stats:stats",
+                    "nbt": "win_rate_skill[37]",
+                    "italic": false,
+                    "color": "yellow"
+                  },
+                  {
+                    "translate": "win_count",
+                    "italic": false,
+                    "color": "gold"
+                  },
+                  {
+                    "storage": "stats:stats",
+                    "nbt": "win_count_skill[37]",
+                    "italic": false,
+                    "color": "yellow"
+                  }
+                ]
+              ],
+              "type": "minecraft:set_lore"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

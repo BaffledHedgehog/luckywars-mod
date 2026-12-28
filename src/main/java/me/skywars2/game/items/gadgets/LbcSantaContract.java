@@ -72,8 +72,9 @@ public final class LbcSantaContract {
         return null;
     }
     public boolean use(ServerPlayer p,InteractionHand hand){
-        var stack=p.getItemInHand(hand);if(!matches(stack)||!admitted(p))return false;
+        var stack=p.getItemInHand(hand);if(!matches(stack)||!admitted(p)||game.items().magic().suppressed(p))return false;
         var target=target(p);if(target==null)return false;
+        if(Double.isFinite(game.items().magic().suppressionFraction(p.level(),p.getEyePosition(),target)))return false;
         // Source ^40 ^40 ^ is local left at the looked-at position, using the caster's flat yaw.
         var start=target.add(localRight(p.getYRot()).scale(-40)).add(0,40,0);
         var direction=target.add(0,40,0).subtract(start).normalize();if(direction.lengthSqr()<.9)return false;
@@ -85,7 +86,7 @@ public final class LbcSantaContract {
         return true;
     }
     private boolean insert(Flight f,Entity body,Vec3 at){
-        if(body==null||!resident(f.level,at))return false;
+        if(body==null||!resident(f.level,at)||game.items().magic().suppressedAt(f.level,at))return false;
         body.setPos(at);body.setNoGravity(true);body.entityTags().add(TAG);game.items().markCurrentItemEpoch(body);
         if(body instanceof Mob mob){mob.setNoAi(true);mob.setPersistenceRequired();}
         if(!f.level.addFreshEntity(body)){body.discard();return false;}f.family.add(body);return true;
@@ -130,7 +131,12 @@ public final class LbcSantaContract {
             if(!f.ended){
                 var at=position(f.start,f.direction,++f.age);
                 boolean available=resident(f.level,at);
-                for(int i=0;i<6&&available;i++)available=resident(f.level,at.add(donkeyOffset(f,i)));
+                var motion=at.subtract(f.family.getFirst().position());
+                for(int i=0;i<f.family.size()&&available;i++){
+                    var from=f.family.get(i).position();
+                    var to=i==0?at:i==1?from.add(motion):at.add(donkeyOffset(f,i-2));
+                    available=resident(f.level,to)&&!Double.isFinite(game.items().magic().suppressionFraction(f.level,from,to));
+                }
                 if(!available){cleanup(f,false);flights.remove(f);continue;}
                 var boat=f.family.get(0);boat.setPos(at);boat.setDeltaMovement(Vec3.ZERO);
                 for(int i=0;i<6;i++){var donkey=f.family.get(i+2);donkey.setPos(at.add(donkeyOffset(f,i)));donkey.setDeltaMovement(Vec3.ZERO);}
@@ -143,6 +149,10 @@ public final class LbcSantaContract {
                 var from=g.body.position();var to=from.add(0,-giftStep(++g.age),0);
                 if(g.age>240||!resident(f.level,to)){g.body.discard();f.gifts.remove(g);continue;}
                 var hit=f.level.clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.ANY,g.body));
+                // A field behind the impact surface must not intercept this gift.
+                if(Double.isFinite(game.items().magic().suppressionFraction(f.level,from,hit.getLocation()))){
+                    g.body.discard();f.gifts.remove(g);continue;
+                }
                 if(hit.getType()==HitResult.Type.BLOCK){g.body.discard();f.gifts.remove(g);impact(f,owner,hit.getLocation());}
                 else g.body.setPos(to);
             }

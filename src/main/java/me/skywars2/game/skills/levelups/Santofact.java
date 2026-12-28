@@ -36,12 +36,13 @@ public record Santofact(String id, int version, String form, int color,
                     || (polarity != 1 && polarity != -1))
                 throw new IllegalArgumentException("Invalid Santofact effect");
         }
-        public double amount() { return trait.base() * coefficient * polarity; }
+        // A live balance multiplier, separate from the roll used to price the item.
+        public double amount() { return trait.base() * coefficient * (polarity < 0 ? -2.5 : 1); }
     }
 
     public Santofact {
         UUID.fromString(id);
-        if (version != 1 || !FORMS.contains(form) || color < 0 || color > 0xffffff)
+        if ((version != 1 && version != 2) || !FORMS.contains(form) || color < 0 || color > 0xffffff)
             throw new IllegalArgumentException("Invalid Santofact appearance/version");
         effects = List.copyOf(effects);
         if (effects.size() != 3 || effects.get(0).polarity() != 1 || effects.get(1).polarity() != 1
@@ -50,7 +51,8 @@ public record Santofact(String id, int version, String form, int color,
             throw new IllegalArgumentException("Expected two distinct good traits and one distinct bad trait");
         SantofactMath.qualityRange(quality);
         double calculated = SantofactMath.quality(effects.get(0).coefficient(), effects.get(1).coefficient(),
-                effects.get(2).coefficient(), (effects.get(0).trait().utility() + effects.get(1).trait().utility()) / 2);
+                effects.get(2).coefficient(), (effects.get(0).trait().utility() + effects.get(1).trait().utility()) / 2,
+                version == 1);
         if (Math.abs(calculated - quality) > 1e-7)
             throw new IllegalArgumentException("Stored Santofact quality disagrees with frozen effects");
     }
@@ -93,14 +95,13 @@ public record Santofact(String id, int version, String form, int color,
         double utility = (pair.first().utility() + pair.second().utility()) / 2;
         double strength = SantofactMath.requiredStrength(quality, utility);
         // Bias toward the largest penalty compatible with the exact requested quality.
-        // Cap the cube root below1: rounding it to1 at Q=0 would produce a0/0 split.
         double penaltyFraction=Math.min(Math.nextDown(1.0),Math.cbrt(random.nextDouble()));
-        double penalty = penaltyFraction * Math.max(0, 2 - strength / 2);
-        double totalGood = 2 * strength / (2 - penalty);
+        double penalty = penaltyFraction * SantofactMath.maxPenalty(strength);
+        double totalGood = SantofactMath.totalBonus(strength, penalty);
         double low = Math.max(0, totalGood - 2), high = Math.min(2, totalGood);
         double first = low + random.nextDouble() * Math.max(0, high - low);
         double second = Math.clamp(totalGood - first, 0, 2);
-        return new Santofact(new UUID(random.nextLong(), random.nextLong()).toString(), 1,
+        return new Santofact(new UUID(random.nextLong(), random.nextLong()).toString(), 2,
                 FORMS.get(random.nextInt(FORMS.size())), random.nextInt(0x1000000),
                 List.of(new Effect(variant(pair.first(),random,supported), Math.clamp(first, 0, 2), 1),
                         new Effect(variant(pair.second(),random,supported), second, 1),

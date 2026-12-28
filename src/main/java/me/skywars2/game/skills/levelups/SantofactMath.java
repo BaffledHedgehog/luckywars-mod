@@ -1,21 +1,38 @@
 package me.skywars2.game.skills.levelups;
 
-/** Version-one balance curve. Coefficients are multiples of a trait's perk basis. */
+/** Quality curves use rolled perk coefficients before the live penalty multiplier. */
 public final class SantofactMath {
     private static final double CURVE = Math.log(1000.0) / 3.0;
     private SantofactMath() {}
 
     public static double quality(double first, double second, double penalty, double usefulness) {
+        return quality(first, second, penalty, usefulness, false);
+    }
+
+    static double quality(double first, double second, double penalty, double usefulness, boolean legacy) {
         coefficient(first); coefficient(second); coefficient(penalty);
         if (!Double.isFinite(usefulness) || usefulness <= 0 || usefulness > 1)
             throw new IllegalArgumentException("Invalid usefulness");
-        double strength = (first + second) * .5 * (2 - penalty);
+        double mean = (first + second) * .5;
+        // A penalty may discount the baseline, but not the excess of either
+        // bonus above the pair's combined baseline. V1 snapshots retain their price.
+        double strength = legacy || mean <= 1 ? mean * (2 - penalty) : 2 * mean - penalty;
         if (strength <= 0) return 0;
         // The baseline (1,1,1) is exactly 1 for every trait pair. Utility determines
         // how quickly above-baseline combinations approach the global ceiling.
         double value = strength < 1 ? strength * Math.exp(CURVE * (strength - 1))
                 : Math.exp(CURVE * (strength - 1) * usefulness);
         return Math.clamp(value, 0, 1000);
+    }
+
+    static double maxPenalty(double strength) {
+        return Math.clamp(4 - strength, 0, 2);
+    }
+
+    static double totalBonus(double strength, double penalty) {
+        // Invert the two branches at mean=1 without dividing by zero at Q=0.
+        if (strength == 0) return 0;
+        return strength >= 2 - penalty ? strength + penalty : 2 * strength / (2 - penalty);
     }
 
     public static double chance(double input, double target) {

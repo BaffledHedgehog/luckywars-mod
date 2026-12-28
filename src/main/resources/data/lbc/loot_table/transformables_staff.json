@@ -152,6 +152,12 @@
           "value": "lbc:item_defs/lbc/snow_wand__57d51fa98831",
           "weight": 10,
           "quality": 8
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "lbc:new_year/snowferz",
+          "weight": 10,
+          "quality": 8
         }
       ]
     }

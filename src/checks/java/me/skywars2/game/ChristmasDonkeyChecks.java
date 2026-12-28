@@ -79,7 +79,12 @@ public final class ChristmasDonkeyChecks {
                 require(donkey.position().distanceToSqr(start)>16,"real native flight moves donkey and mounted rider: from="+start+" to="+donkey.position()+" nativeTicks="+donkey.tickCount);
                 require(owner.getRootVehicle()==donkey,"expired boost keeps server authority while coasting");
                 donkey.setOnGround(true);game.items().christmasDonkey().tick();
-                require(owner.getVehicle()==donkey,"landing restores ordinary donkey riding");return true;
+                require(owner.getVehicle()==donkey,"landing restores ordinary donkey riding");
+                var field=new net.minecraft.world.entity.Marker(net.minecraft.world.entity.EntityTypes.MARKER,owner.level());
+                field.setPos(donkey.position());field.entityTags().add("stopper_magic");game.items().magic().loaded(field);
+                try{game.items().christmasDonkey().tick();require(!donkey.isAlive(),"anti-magic kills Christmas donkey");}
+                finally{game.items().magic().unloaded(field);field.discard();}
+                return true;
             }
             return false;
         }

@@ -22,6 +22,10 @@ public abstract class LbcDamageMixin {
                 "Lnet/minecraft/world/entity/Avatar;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
         private boolean skywars2$protectedBlast(Player victim,
                 net.minecraft.server.level.ServerLevel level,DamageSource source,float amount,Operation<Boolean> original) {
+            if(victim instanceof ServerPlayer player&&source.is(net.minecraft.world.damagesource.DamageTypes.FREEZE)){
+                var game=me.skywars2.SkyWars2.game();
+                if(game!=null&&game.items().frost().immune(player))return false;
+            }
             float reduced=victim instanceof ServerPlayer ? LbcDamage.protectedTntDamage(source,amount) : amount;
             // Полная защита не должна запускать hurt cooldown/реакции от нулевого удара.
             return !(amount>0 && reduced==0) && original.call(victim,level,source,reduced);

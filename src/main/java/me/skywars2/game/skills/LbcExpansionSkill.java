@@ -24,13 +24,17 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.*;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Skill24: native, directional source markers on the shared fair terrain queue. */
+/** Expansion and Zero Field share charging, cooldown, stop rolls and the terrain queue. */
 public final class LbcExpansionSkill {
     /** MAG suppresses charging as well as frontier cells; TECH does not. */
     public interface Policy { boolean cell(ServerPlayer owner,ServerLevel level,BlockPos position); }
@@ -56,12 +60,14 @@ public final class LbcExpansionSkill {
     }
     private static final class State {
         final UUID owner;final ServerLevel level;
-        int score;boolean active,cooling,initial;
+        int score;boolean active,cooling,initial,zeroField;
+        final Set<UUID> contacts=new HashSet<>();
         int chunkWaitTick=Integer.MIN_VALUE;
         long random;
         ArrayDeque<Cell> current=new ArrayDeque<>(),next=new ArrayDeque<>();
         State(ServerPlayer p){owner=p.getUUID();level=p.level();random=p.getRandom().nextLong();}
         State(State s){owner=s.owner;level=s.level;score=s.score;active=s.active;cooling=s.cooling;initial=s.initial;random=s.random;
+            zeroField=s.zeroField;contacts.addAll(s.contacts);
             current.addAll(s.current);next.addAll(s.next);}
         int random(int bound){long u,r;do{random+=0x9e3779b97f4a7c15L;long z=random;
             z=(z^(z>>>30))*0xbf58476d1ce4e5b9L;z=(z^(z>>>27))*0x94d049bb133111ebL;
@@ -71,18 +77,20 @@ public final class LbcExpansionSkill {
     private boolean paused(ServerPlayer p){return game.items().timeStop().stopped(p.level())
             ||game.items().timeStop().frozen(p)||game.items().wands().inputTimeStopped(p);}
     private boolean admitted(ServerPlayer p){return p.isAlive()&&!p.isRemoved()&&!p.isSpectator()&&!game.isObserver(p)
-            &&game.canUseGameplayItems(p)&&LbcDimensionItems.ordinary(p.level())&&game.lbc().hasSkill(p,24);}
+            &&game.canUseGameplayItems(p)&&LbcDimensionItems.ordinary(p.level())
+            &&(game.lbc().hasSkill(p,24)||game.lbc().hasSkill(p,38));}
     public void tick(){
         int tick=game.server().getTickCount();
         if(restoring||lastTick==tick||!game.playing()||game.maps().busy()||!game.server().tickRateManager().runsNormally())return;
         lastTick=tick;releaseUnusedTickets(tick);
         for(var id:List.copyOf(owners.keySet())){
             var p=game.server().getPlayerList().getPlayer(id);var s=owners.get(id);
-            if(p==null||!admitted(p)||p.level()!=s.level)clear(id);
+            if(p==null||!admitted(p)||p.level()!=s.level||s.zeroField!=game.lbc().hasSkill(p,38))clear(id);
         }
         for(var p:game.server().getPlayerList().getPlayers()){
             if(!admitted(p)||paused(p))continue;
             var s=owners.computeIfAbsent(p.getUUID(),id->new State(p));
+            s.zeroField=game.lbc().hasSkill(p,38);
             if(!p.isShiftKeyDown()){
                 if(!s.active&&!s.cooling)s.score=0;
                 if(s.score>0&&s.random(2)==0)s.score--;
@@ -97,7 +105,8 @@ public final class LbcExpansionSkill {
                 var q=s.current;s.current=s.next;s.next=q;
                 s.score++;
                 if(s.current.isEmpty())end(s);
-                p.level().sendParticles(ParticleTypes.REVERSE_PORTAL,p.getX(),p.getY()+1,p.getZ(),30,.1,.3,.1,1);
+                p.level().sendParticles(s.zeroField?ParticleTypes.SNOWFLAKE:ParticleTypes.REVERSE_PORTAL,
+                        p.getX(),p.getY()+1,p.getZ(),30,.1,.3,.1,1);
                 if(s.score>=80&&s.random(5)==0)end(s);
             }else if(!s.cooling&&!game.items().magic().suppressed(p)&&++s.score==60){
                 s.active=s.cooling=true;s.initial=true;
@@ -135,9 +144,10 @@ public final class LbcExpansionSkill {
                 if(p==null)continue;
                 var cell=s.current.peek();boolean complete;
                 try(var scope=game.items().spellSources().scope(game.items().spellSources().hostile(p,p,Set.of()),s.level)){
-                    complete=s.initial?start(p,s,cell):propagate(p,s,cell);
+                    complete=s.zeroField?freeze(p,s,cell):s.initial?start(p,s,cell):propagate(p,s,cell);
                 }
-                if(complete){s.current.remove();removeIndex(s.level,cell.position);}
+                // Contact damage can kill the owner and synchronously clear this wave.
+                if(complete){if(s.current.peek()==cell){s.current.remove();removeIndex(s.level,cell.position);}}
                 // This owner can retry after the chunk system has had another server tick.
                 else s.chunkWaitTick=tick;
                 break;
@@ -163,6 +173,54 @@ public final class LbcExpansionSkill {
         else if(loading.size()<8)loading.put(key,new Load(level.getChunkSource().addTicketAndLoadWithRadius(TICKET,key.pos,0),tick));
         return false;
     }
+    private static Block frozenBlock(ServerLevel level,BlockPos pos){
+        var state=level.getBlockState(pos);
+        if(state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.ICE)||state.is(Blocks.PACKED_ICE)
+                ||state.is(Blocks.BLUE_ICE)||state.is(Blocks.POWDER_SNOW))return null;
+        if(state.liquid())return Blocks.POWDER_SNOW;
+        if(!state.isSolid())return null;
+        float hardness=state.getDestroySpeed(level,pos);
+        if(hardness<0)return null;
+        return hardness<1?Blocks.SNOW_BLOCK:hardness<2?Blocks.ICE:hardness<5?Blocks.PACKED_ICE:Blocks.BLUE_ICE;
+    }
+
+    private boolean freeze(ServerPlayer owner,State s,Cell cell){
+        var level=s.level;
+        var pos=BlockPos.of(cell.position);
+        if(!inside(level,pos)||!policy.cell(owner,level,pos))return true;
+        // Check the whole neighborhood before changing the source. A deferred
+        // chunk must never cause a second contact or a reroll of the diagonals.
+        if(!resident(level,pos))return false;
+        Block result=frozenBlock(level,pos);
+        if(result==null)return true;
+        int dx=(pos.getX()&15)==0?-1:(pos.getX()&15)==15?1:0;
+        int dz=(pos.getZ()&15)==0?-1:(pos.getZ()&15)==15?1:0;
+        if(dx!=0&&!resident(level,pos.offset(dx,0,0)))return false;
+        if(dz!=0&&!resident(level,pos.offset(0,0,dz)))return false;
+        if(dx!=0&&dz!=0&&!resident(level,pos.offset(dx,0,dz)))return false;
+        write(owner,level,pos,new MapManager.BlockSnapshot(result.defaultBlockState(),null));
+        // God Claw traverses every face and two out of five diagonal edges.
+        for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+            int distance=Math.abs(x)+Math.abs(y)+Math.abs(z);
+            if(distance==0||distance>1&&s.random(5)>=2)continue;
+            var adjacent=pos.offset(x,y,z);
+            if(inside(level,adjacent)&&frozenBlock(level,adjacent)!=null)
+                claim(s,adjacent,0,true,true,s.next);
+        }
+        // One hit per target per wave, even when it straddles several cells.
+        for(var target:level.getEntitiesOfClass(LivingEntity.class,new AABB(pos).inflate(0.001),
+                e->e.isAlive()&&!e.isSpectator()&&!e.entityTags().contains("strict_map_object")
+                        &&!e.entityTags().contains("magic_academy")&&!game.items().timeStop().frozen(e))){
+            if(!s.contacts.add(target.getUUID()))continue;
+            var kills=game.items().indirectKills();
+            var source=new DamageSource(owner.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
+                    .getOrThrow(DamageTypes.FREEZE),owner);
+            target.hurtServer(level,kills.captureDamage(source,kills.coldCause(owner,false)),10);
+            if(target.isAlive())game.items().frost().addCold(target,owner,20);
+        }
+        return true;
+    }
+
     private boolean start(ServerPlayer p,State s,Cell cell){
         var origin=BlockPos.of(cell.position);boolean ready=resident(s.level,origin);
         for(var d:DIRECTIONS)ready=resident(s.level,origin.offset(d[0],0,d[1]))&&ready;
@@ -262,7 +320,7 @@ public final class LbcExpansionSkill {
         if(!s.active)return;s.active=false;s.cooling=true;s.initial=false;
         for(var cell:s.current)removeIndex(s.level,cell.position);
         for(var cell:s.next)removeIndex(s.level,cell.position);
-        s.current.clear();s.next.clear();
+        s.current.clear();s.next.clear();s.contacts.clear();
     }
     public int score(ServerPlayer p){var s=owners.get(p.getUUID());return s==null?0:s.score;}
     public void clear(ServerPlayer p){if(restoring||MatchPlayerCheckpoint.restoring(p))return;clear(p.getUUID());}

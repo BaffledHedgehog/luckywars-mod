@@ -68,11 +68,17 @@ public final class SnowballCannonChecks {
             other.teleportTo(level,40.5,260,32.5,Set.of(),0,0,true);other.setGameMode(GameType.SURVIVAL);
             game.items().mana().noMagic(owner,0);game.items().magic().inventoryChanged(owner);game.items().magic().flushCleansing();
             var gun=LbcShooters.SNOWBALL_CANNON.getDefaultInstance();
+            require(gun.get(DataComponents.LORE).lines().stream().anyMatch(line->line.getContents() instanceof
+                    net.minecraft.network.chat.contents.TranslatableContents tr&&tr.getKey().equals("new_year.snowball_cannon.lore.ammo")),"ammo requirement in authored lore");
             require(!gun.has(DataComponents.MAX_DAMAGE)&&gun.getMaxStackSize()==1,"cannon is single stack without accidental carrier durability");
             require(LbcShooters.isSnowballCannon(gun),"native identity matches");
             owner.setItemInHand(InteractionHand.MAIN_HAND,gun.copy());owner.setItemInHand(InteractionHand.OFF_HAND,gun.copy());
             owner.getInventory().setItem(12,new ItemStack(Items.SNOW_BLOCK,3));
             require(LbcShooters.snowballCannonAmmo(owner)==3,"HUD ammo reads ordinary inventory");
+            var jammer=new net.minecraft.world.entity.Marker(EntityTypes.MARKER,level);
+            jammer.setPos(owner.position());jammer.entityTags().add("stopper");game.items().magic().loaded(jammer);
+            try{require(!shooters.use(owner,InteractionHand.MAIN_HAND)&&LbcShooters.snowballCannonAmmo(owner)==3,"anti-tech blocks firing before ammo debit");}
+            finally{game.items().magic().unloaded(jammer);jammer.discard();}
             require(owner.gameMode.useItem(owner,level,owner.getOffhandItem(),InteractionHand.OFF_HAND) instanceof net.minecraft.world.InteractionResult.Success,"native offhand input starts dual burst");
             require(LbcShooters.snowballCannonAmmo(owner)==2,"one block for entire dual burst");
             owner.entityTags().add("time_stopped");shooters.tick();shooters.tick();
@@ -92,7 +98,11 @@ public final class SnowballCannonChecks {
             shooters.tick();require(shots(owner).size()==32,"eight pulses per burst, two hands");
             shooters.tick();require(shots(owner).size()==32,"no ninth pulse");
             var cow=new Cow(EntityTypes.COW,level);cow.setPos(36.5,260,36.5);cow.setNoAi(true);cow.setNoGravity(true);cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);cow.setHealth(1000);mobs.add(cow);require(level.addFreshEntity(cow),"native target publication");
-            var all=shots(owner);reset(cow);hit(all.get(0),cow);
+            var all=shots(owner);reset(cow);
+            var field=new net.minecraft.world.entity.Marker(EntityTypes.MARKER,level);
+            field.setPos(cow.position());field.entityTags().add("stopper");field.entityTags().add("stopper_magic");game.items().magic().loaded(field);
+            try{hit(all.get(0),cow);}
+            finally{game.items().magic().unloaded(field);field.discard();}
             require(cow.getHealth()==998&&cow.getLastDamageSource().is(DamageTypes.FREEZE)&&cow.hurtTime==10&&frost.cold(cow)==1,"native FREEZE2, hurtTime and exactly one cold");
             hit(all.get(1),cow);require(cow.getHealth()==998&&frost.cold(cow)==2,"native hurt cooldown preserved, second contact still adds one cold");
             reset(cow);long before=feedback(client);var ordinary=ordinary(owner,cow);hit(ordinary,cow);

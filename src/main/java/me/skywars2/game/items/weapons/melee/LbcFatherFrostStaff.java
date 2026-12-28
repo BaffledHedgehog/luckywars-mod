@@ -35,7 +35,8 @@ public final class LbcFatherFrostStaff {
         var nativeWeapon=source.getWeaponItem();
         var weapon=WeaponEnchantments.scopedWeapon(source,nativeWeapon==null?ItemStack.EMPTY:nativeWeapon);
         if(!matches(weapon))return;
-        if(game.items().frost().freezeDirect(victim,owner,20)&&victim instanceof ServerPlayer)
+        // Immobilise on contact, but let the spear's lunge pass through before the ice solidifies.
+        if(game.items().frost().freezeDirect(victim,owner,20,13)&&victim instanceof ServerPlayer)
             game.items().mana().award(owner,ADVANCEMENT);
     }
 }

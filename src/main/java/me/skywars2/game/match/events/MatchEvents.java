@@ -321,6 +321,10 @@ public final class MatchEvents {
                 ? profile.skill : 0;
     }
 
+    public boolean frostImmune(ServerPlayer player) {
+        return activeSkillOwner(player) && LbcDimensionItems.ordinary(player) && selectedSkill(player) == 14;
+    }
+
     private SkillState skillState(ServerPlayer player) {
         int selected = selectedSkill(player);
         SkillState state = skillStates.get(player.getUUID());

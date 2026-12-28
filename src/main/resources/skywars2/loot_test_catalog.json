@@ -562,6 +562,7 @@
     "lbc:items/netherite_sword",
     "lbc:items/neutral_wand__308fdab8fa",
     "lbc:items/new_year.father_frost_staff",
+    "lbc:items/new_year.snowferz",
     "lbc:items/not_a_slab",
     "lbc:items/not_a_slab_imba",
     "lbc:items/not_decaying_slab__5055b13aed",
@@ -715,6 +716,7 @@
     "lbc:items/silk_pickaxe_old",
     "lbc:items/skeleton_army",
     "lbc:items/skeleton_army_spell",
+    "lbc:items/skywars2.new_year.gift_cage.name",
     "lbc:items/slab_spawn_egg__a0f311837e",
     "lbc:items/slime_ball",
     "lbc:items/smoke_grenade__7fd5ea14ef",
@@ -2745,6 +2747,12 @@
       "slot": "custom/063987e72a4dcf970ff9",
       "carrier": "minecraft:leather_chestplate",
       "generated": false
+    },
+    {
+      "table": "lbc:items/new_year.snowferz",
+      "slot": "custom/065d382667b7de7ce30b",
+      "carrier": "skywars2:snowferz",
+      "generated": true
     },
     {
       "table": "lbc:ported/food/edible_axolotl_bucket",
@@ -10463,6 +10471,12 @@
       "generated": true
     },
     {
+      "table": "lbc:items/skywars2.new_year.gift_cage.name",
+      "slot": "custom/b1d5702f42db4857a766",
+      "carrier": "minecraft:chest",
+      "generated": true
+    },
+    {
       "table": "lbc:ported/pills/pill_37",
       "slot": "custom/b1e3e0fcb5e2078a84aa",
       "carrier": "skywars2:phd_pill",
@@ -15132,6 +15146,7 @@
     "lbc:items/netherite_sword",
     "lbc:items/neutral_wand__308fdab8fa",
     "lbc:items/new_year.father_frost_staff",
+    "lbc:items/new_year.snowferz",
     "lbc:items/not_a_slab",
     "lbc:items/not_a_slab_imba",
     "lbc:items/not_decaying_slab__5055b13aed",
@@ -15285,6 +15300,7 @@
     "lbc:items/silk_pickaxe_old",
     "lbc:items/skeleton_army",
     "lbc:items/skeleton_army_spell",
+    "lbc:items/skywars2.new_year.gift_cage.name",
     "lbc:items/slab_spawn_egg__a0f311837e",
     "lbc:items/slime_ball",
     "lbc:items/smoke_grenade__7fd5ea14ef",
@@ -16790,5 +16806,5 @@
     "lbc:white_arrow",
     "lbc:wtf_item"
   ],
-  "all_item_manifest_sha256": "40b226e39dde4ba06aebcae90bdf3a1a13a08602a4d16ec7a17e4e2ee16f41ee"
+  "all_item_manifest_sha256": "5fb230578776d4c5662aab814ed7adc76761132e70221a089f64056e94623a77"
 }

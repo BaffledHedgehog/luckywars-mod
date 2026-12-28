@@ -6359,11 +6359,79 @@
           "slot": 13,
           "sources": [
             {
+              "sourceLootTable": "swrg:gui/page/4000/13",
+              "sourceLine": 17,
+              "condition": null,
+              "sourceComponentBindings": {
+                "name": [
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.frost_capillaries",
+                          "italic": false,
+                          "color": "white"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "lore": [
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.frost_capillaries.lore",
+                          "italic": false,
+                          "color": "gray"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  }
+                ]
+              }
+            },
+            {
               "itemModifier": "swrg:select",
               "sourceLine": 31,
               "condition": null
+            },
+            {
+              "sourceItem": "minecraft:repeating_command_block",
+              "sourceComponentText": "[minecraft:item_model=\"lbc:locked\"]",
+              "sourceLine": 58,
+              "condition": null
+            },
+            {
+              "itemModifier": "swrg:locked/ice_queen",
+              "sourceLine": 75,
+              "condition": null
             }
-          ]
+          ],
+          "lockedVariants": [
+            {
+              "item": "minecraft:repeating_command_block",
+              "components": {
+                "minecraft:item_model": "lbc:locked"
+              },
+              "conditions": {
+                "tags": [],
+                "advancements": {
+                  "lbc:true_advancements/event/new_year/ice_queen": false
+                }
+              },
+              "modifiers": [
+                "swrg:locked/ice_queen"
+              ]
+            }
+          ],
+          "unlockConditions": {
+            "tags": [],
+            "advancements": {
+              "lbc:true_advancements/event/new_year/ice_queen": true
+            }
+          }
         },
         {
           "slot": 14,
@@ -24391,11 +24459,197 @@
           "slot": 9,
           "sources": [
             {
+              "sourceLootTable": "lbc:gui/page/10100/zero_field",
+              "sourceLine": 20,
+              "condition": null,
+              "sourceComponentBindings": {
+                "name": [
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.zero_field",
+                          "italic": false,
+                          "color": "white"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "lore": [
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.zero_field.lore.1",
+                          "italic": false,
+                          "color": "gray"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.zero_field.lore.2",
+                          "italic": false,
+                          "color": "gray"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.zero_field.lore.3",
+                          "italic": false,
+                          "color": "gray"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.zero_field.lore.4",
+                          "italic": false,
+                          "color": "gray"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "skywars2.skill.zero_field.lore.5",
+                          "italic": false,
+                          "color": "gray"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "pick_rate",
+                          "italic": false,
+                          "color": "gold"
+                        }
+                      },
+                      {
+                        "literalComponent": {
+                          "storage": "stats:stats",
+                          "nbt": "pick_rate_skill[37]",
+                          "italic": false,
+                          "color": "yellow"
+                        }
+                      },
+                      {
+                        "literalComponent": {
+                          "translate": "pick_count",
+                          "italic": false,
+                          "color": "gold"
+                        }
+                      },
+                      {
+                        "literalComponent": {
+                          "storage": "stats:stats",
+                          "nbt": "pick_count_skill[37]",
+                          "italic": false,
+                          "color": "yellow"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  },
+                  {
+                    "terms": [
+                      {
+                        "literalComponent": {
+                          "translate": "win_rate",
+                          "italic": false,
+                          "color": "gold"
+                        }
+                      },
+                      {
+                        "literalComponent": {
+                          "storage": "stats:stats",
+                          "nbt": "win_rate_skill[37]",
+                          "italic": false,
+                          "color": "yellow"
+                        }
+                      },
+                      {
+                        "literalComponent": {
+                          "translate": "win_count",
+                          "italic": false,
+                          "color": "gold"
+                        }
+                      },
+                      {
+                        "literalComponent": {
+                          "storage": "stats:stats",
+                          "nbt": "win_count_skill[37]",
+                          "italic": false,
+                          "color": "yellow"
+                        }
+                      }
+                    ],
+                    "mode": "replace_all"
+                  }
+                ]
+              }
+            },
+            {
               "itemModifier": "swrg:select",
               "sourceLine": 30,
               "condition": null
+            },
+            {
+              "sourceItem": "minecraft:repeating_command_block",
+              "sourceComponentText": "[minecraft:item_model=\"lbc:locked\"]",
+              "sourceLine": 55,
+              "condition": null
+            },
+            {
+              "itemModifier": "lbc:swrg_unlocks/snowferz",
+              "sourceLine": 69,
+              "condition": null
             }
-          ]
+          ],
+          "lockedVariants": [
+            {
+              "item": "minecraft:repeating_command_block",
+              "components": {
+                "minecraft:item_model": "lbc:locked"
+              },
+              "conditions": {
+                "tags": [],
+                "advancements": {
+                  "lbc:true_advancements/event/new_year/snowferz": false
+                }
+              },
+              "modifiers": [
+                "lbc:swrg_unlocks/snowferz"
+              ]
+            }
+          ],
+          "unlockConditions": {
+            "tags": [],
+            "advancements": {
+              "lbc:true_advancements/event/new_year/snowferz": true
+            }
+          }
         },
         {
           "slot": 10,
@@ -33701,6 +33955,92 @@
               {
                 "literalComponent": {
                   "translate": "lbc.adv.event.new_year.santa_contract",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          }
+        ]
+      }
+    },
+    {
+      "modifierId": "swrg:locked/ice_queen",
+      "sourceComponentBindings": {
+        "name": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.locked",
+                  "color": "red",
+                  "bold": true,
+                  "italic": false
+                }
+              }
+            ]
+          }
+        ],
+        "lore": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.for_open",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          },
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "lbc.adv.event.new_year.ice_queen",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          }
+        ]
+      }
+    },
+    {
+      "modifierId": "lbc:swrg_unlocks/snowferz",
+      "sourceComponentBindings": {
+        "name": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.locked",
+                  "color": "red",
+                  "bold": true,
+                  "italic": false
+                }
+              }
+            ]
+          }
+        ],
+        "lore": [
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "gui.for_open",
+                  "color": "red"
+                }
+              }
+            ],
+            "mode": "replace_all"
+          },
+          {
+            "terms": [
+              {
+                "literalComponent": {
+                  "translate": "lbc.adv.event.new_year.snowferz",
                   "color": "red"
                 }
               }

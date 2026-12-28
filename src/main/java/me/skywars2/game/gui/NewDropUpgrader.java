@@ -217,7 +217,7 @@ public final class NewDropUpgrader {
             return NewDropCanvas.target(offer,quality,offer==session.mode(),!locked,hint,action(session,"target",offer));
         } else {
             var entry=NewYearDrops.fixedOutputs().get(offer-4);
-            var title=NewYearRewardIcons.upgraderName(entry.kind());
+            var title=NewYearRewardIcons.upgraderName(entry.kind()).withStyle(NewYearRewardIcons.rarityColor(entry.quality()));
             var hint=session.input()==null
                     ?title.append("\n").append(Component.translatable("skywars2.new_year.quality",SantofactIcons.number(entry.quality())))
                     :Component.translatable("skywars2.upgrader.target",title,SantofactIcons.number(entry.quality()),

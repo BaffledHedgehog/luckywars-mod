@@ -246,6 +246,7 @@ import me.skywars2.game.items.wands.LbcFartus;
 import me.skywars2.game.items.wands.LbcFevgaleaStar;
 import me.skywars2.game.items.wands.LbcIceMaterials;
 import me.skywars2.game.items.wands.LbcIceWand;
+import me.skywars2.game.items.wands.LbcSnowferz;
 import me.skywars2.game.items.wands.LbcKiuas;
 import me.skywars2.game.items.wands.LbcLibraryRandom;
 import me.skywars2.game.items.wands.LbcLibrarySpells;
@@ -730,6 +731,7 @@ public final class LbcItems {
     private final LbcBabylonEffects babylonEffects;
     private final LbcVoidArcanum voidArcanum;
     private final LbcIceWand iceWand;
+    private final LbcSnowferz snowferz;
     private final LbcIceMaterials iceMaterials;
     private final LbcAcidCorruption acidCorruption;
     private final LbcCorruptedGlyphs corruptedGlyphs;
@@ -1102,6 +1104,7 @@ public final class LbcItems {
         int cold=frost.cold(source), frozen=frost.frozenSeconds(source);
         if(cold>0) component.append(Component.literal("  \uE137 \u00a7fx")).append(Component.literal(Integer.toString(cold)).withStyle(ChatFormatting.RED));
         hudPositive(component,"  \uE138 ",frozen,ChatFormatting.RED);
+        hudPositive(component,"  \uE20A ",hudSeconds(snowferz().blizzardTicks(source)),ChatFormatting.AQUA);
         hudPositive(component,"  \uE139 ",babylonEffects.queued(source,110),ChatFormatting.RED);
         hudPositive(component,"  \uE144 ",quiver.queued(source,102),ChatFormatting.RED);
         hudPositive(component,"  \uE145 ",quiver.queued(source,103),ChatFormatting.RED);
@@ -1736,6 +1739,7 @@ public final class LbcItems {
         mana.score(net.minecraft.world.scores.ScoreHolder.forNameOnly("void_arcanum_mana_tick"),"lbc.math").set(11);
         mana.score(net.minecraft.world.scores.ScoreHolder.forNameOnly("void_arcanum_mana_tick_sec"),"lbc.math").set(220);
         this.iceWand = new LbcIceWand(game);
+        this.snowferz = new LbcSnowferz(game);
         this.iceMaterials = new LbcIceMaterials(game,mana);
         mana.score(net.minecraft.world.scores.ScoreHolder.forNameOnly("ice_wand_shift_mana_use"),"lbc.math").set(200);
         this.acidCorruption = new LbcAcidCorruption(game);
@@ -2065,6 +2069,7 @@ public final class LbcItems {
     public LbcVoidArcanum voidArcanum() { return voidArcanum; }
     public void voidArcanumHandsSwapped(ServerPlayer player) { voidArcanum.handSwapped(player); }
     public LbcIceWand iceWand() { return iceWand; }
+    public LbcSnowferz snowferz() { return snowferz; }
     LbcIceMaterials iceMaterials() { return iceMaterials; }
     public boolean iceCrystalHitbox(Entity target){return iceWand.clickable(target);}
     public net.minecraft.world.InteractionResult interactIceCrystal(ServerPlayer player,InteractionHand hand,Entity target,Vec3 hit){return iceWand.interact(player,hand,target,hit);}
@@ -2192,6 +2197,7 @@ public final class LbcItems {
         consuming.loaded(entity);
         prism.loaded(entity);
         iceWand.loaded(entity);
+        snowferz.loaded(entity);
         voidArcanum.loaded(entity);
         babylon.loaded(entity);
         fartus.loaded(entity);
@@ -2789,6 +2795,7 @@ public final class LbcItems {
         electro.tick();
         corruptedGlyphs.tick();
         iceWand.tick();
+        snowferz.tick();
         voidArcanum.tick();
         defensiveArcanums.tick();
         LbcGreed.tick(game);
@@ -2990,6 +2997,7 @@ public final class LbcItems {
         oreshek.resetBoundary(player);
         corruptedGlyphs.forget(player);
         iceWand.forget(player);
+        snowferz.forget(player);
         voidArcanum.forget(player);
         babylon.forget(player);
         fartus.forget(player);
@@ -3111,6 +3119,7 @@ public final class LbcItems {
         clouds.stop();
         corruptedGlyphs.stop();
         iceWand.stop();
+        snowferz.stop();
         voidArcanum.stop();
         babylon.stop();
         fartus.stop();

@@ -21,6 +21,15 @@ public final class NewYearRewardIcons {
     static int tier(double quality) {
         return quality>=10000?4:quality>=500?3:quality>=200?2:quality>=100?1:0;
     }
+    static ChatFormatting rarityColor(double quality) {
+        return switch(tier(quality)) {
+            case 0 -> ChatFormatting.AQUA;
+            case 1 -> ChatFormatting.GOLD;
+            case 2 -> ChatFormatting.LIGHT_PURPLE;
+            case 3 -> ChatFormatting.RED;
+            default -> ChatFormatting.GOLD;
+        };
+    }
     public static ItemStack entry(String kind,double quality,long count) {
         var stack=new ItemStack(switch(kind) {
             case NewYearDrops.GIFT_CAGE -> Items.CHEST;
@@ -29,12 +38,7 @@ public final class NewYearRewardIcons {
             case NewYearDrops.DEATH_ANVIL -> Items.BOWL;
             default -> Items.PAPER;
         });
-        var color=switch(tier(quality)){
-            case 0 -> ChatFormatting.WHITE;
-            case 1 -> ChatFormatting.AQUA;
-            case 2 -> ChatFormatting.LIGHT_PURPLE;
-            default -> ChatFormatting.GOLD;
-        };
+        var color=rarityColor(quality);
         stack.set(DataComponents.CUSTOM_NAME,name(kind).withStyle(s->s.withColor(color).withItalic(false)));
         stack.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse(model(kind)));
         var lore=new java.util.ArrayList<Component>();

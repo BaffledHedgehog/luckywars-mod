@@ -86,6 +86,7 @@ public final class LbcAcademy {
         TESLA("lightningwand",LbcWands.TESLA,LbcWands.ACADEMY_TESLA,"a","upgrade_condition_lightningwand","upgrade_succesful_lightningwand"),
         AWAKENED_ACID("acidacid_wand", LbcWands.AWAKENED_ACID, LbcWands.ACADEMY_AWAKENED_ACID, "ss", "upgrade_condition_acidacid", "upgrade_succesful_acidacid"),
         GAYCASTER("gaycaster", LbcWands.GAYCASTER, LbcWands.ACADEMY_GAYCASTER, "s", "upgrade_condition_gaycaster", "upgrade_succesful_gaycaster"),
+        SNOWFERZ("snowferz", LbcWands.SNOWFERZ, LbcWands.ACADEMY_SNOWFERZ, "ss", "new_year.snowferz.academy", "new_year.snowferz.upgraded"),
         PRISM("prisma", LbcWands.PRISM, LbcWands.ACADEMY_PRISM, "ss", "upgrade_condition_prisma", "upgrade_succesful_prisma"),
         CAUSTIC("acidwand", LbcWands.CAUSTIC, LbcWands.ACADEMY_CAUSTIC, "c", "upgrade_condition_acid", "upgrade_succesful_acid"),
         OMEGA("omegaflag", LbcWands.OMEGA, LbcWands.ACADEMY_OMEGA, "b", "upgrade_condition_omegaflag", "upgrade_succesful_omegaflag"),
@@ -321,6 +322,7 @@ public final class LbcAcademy {
             player.getInventory().setChanged();
             player.containerMenu.broadcastChanges();
             player.sendSystemMessage(Component.translatable(wand.successKey).withStyle(ChatFormatting.YELLOW));
+            if(wand==Wand.SNOWFERZ)game.items().mana().award(player,"lbc:true_advancements/event/new_year/ice_queen");
         } else if (tag.getIntOr("upgradable", 0) == 1) {
             player.sendSystemMessage(Component.translatable("no_conditions"));
         } else {

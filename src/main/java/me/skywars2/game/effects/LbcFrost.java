@@ -56,7 +56,7 @@ public final class LbcFrost {
     private static final class State {
         LivingEntity entity;
         boolean retainedOffline;
-        int cold, cooldown, frozen, exactTicks;
+        int cold, cooldown, frozen, exactTicks, iceDelay;
         LbcIndirectKills.Owner source;
         BlockPos anchor;
         List<BlockPos> cells = List.of();
@@ -91,21 +91,32 @@ public final class LbcFrost {
 
     /** Reuses the existing frozen motion/enclosure, with an exact active-tick lifetime and no cold buildup. */
     public boolean freezeDirect(LivingEntity entity,ServerPlayer source,int ticks){
+        return freezeDirect(entity,source,ticks,0);
+    }
+    public boolean freezeDirect(LivingEntity entity,ServerPlayer source,int ticks,int iceDelay){
         statusCallbacks++;try{
             if(statusRestoring||ticks<=0||!eligible(entity)||!game.canUseGameplayItems(source))return false;
             var state=affected.computeIfAbsent(entity,State::new);
             // A one-second weapon must not shorten a longer pre-existing freeze.
             if(state.frozen>0&&state.exactTicks==0)return false;
             state.source=game.items().indirectKills().coldCause(source,false);
-            if(state.anchor==null){state.anchor=entity.blockPosition();captureIce(state);}
+            if(state.anchor==null){
+                state.anchor=entity.blockPosition();
+                state.iceDelay=Math.max(0,iceDelay);
+                if(state.iceDelay==0)captureIce(state);
+            }
             state.cold=state.cooldown=0;state.exactTicks=Math.max(state.exactTicks,ticks);state.frozen=(state.exactTicks+19)/20;
             frozen.add(state);game.items().indirectKills().trapChanges(level(),state.source,()->hold(state));save(state);
             return true;
         }finally{statusCallbacks--;}
     }
 
+    public boolean immune(LivingEntity entity) {
+        return entity instanceof ServerPlayer player && game.events().frostImmune(player);
+    }
+
     private boolean eligible(LivingEntity entity) {
-        if(game.items().polymorph().masked(entity))return false;
+        if(game.items().polymorph().masked(entity)||immune(entity))return false;
         return (game.playing() || game.items().debugItemUseWindow())
                 && entity.level() == game.maps().level() && entity.isAlive() && !entity.isRemoved()
                 && !entity.entityTags().contains("spectator")
@@ -131,6 +142,7 @@ public final class LbcFrost {
         statusCallbacks++;try {if(statusRestoring)return;
             if (!eligible(entity) || source != null && !game.canUseGameplayItems(source)) return;
             State state = affected.computeIfAbsent(entity, State::new);
+            if(state.frozen>0)return;
             var slow = entity.getEffect(MobEffects.SLOWNESS);
             int multiplier = state.cold > 0 || slow == null ? 1 : slow.getAmplifier() + 1;
             state.source=accepted!=null?accepted:source==null?null:game.items().indirectKills().coldCause(source,projectile);
@@ -150,18 +162,26 @@ public final class LbcFrost {
         return isFrozen(entity);
     }
 
+    /** Exact cold stacks from the Snowferz stream and Zero Field have no Slowness multiplier. */
+    public void addCold(LivingEntity entity,ServerPlayer source,int amount){
+        if(amount<=0||source==null||!eligible(entity)||!game.canUseGameplayItems(source)||isFrozen(entity))return;
+        stackCold(entity,amount,game.items().indirectKills().coldCause(source,false));
+    }
+    private boolean stackCold(LivingEntity entity,int amount,LbcIndirectKills.Owner cause){
+        statusCallbacks++;try {if(statusRestoring)return false;
+            var state=affected.computeIfAbsent(entity,State::new);
+            if(state.frozen>0)return false;
+            state.source=cause;state.cold+=amount;state.cooldown=5;
+            check(state,null);save(state);
+            return state.frozen>0;
+        }finally{statusCallbacks--;}
+    }
     /** Cannon cold is exactly one stored unit per valid contact, including normal hurt-cooldown rejection.
      * Check synchronously so only the contact that actually crosses the freeze threshold earns this award. */
     public void snowballCannonHit(LivingEntity entity,ServerPlayer source,LbcIndirectKills.Owner cause){
-        statusCallbacks++;try {if(statusRestoring)return;
-            if(!eligible(entity)||!game.canUseGameplayItems(source)||!game.items().wands().projectileTarget(source,entity))return;
-            var state=affected.computeIfAbsent(entity,State::new);
-            if(state.frozen>0)return;
-            state.source=cause;state.cold++;state.cooldown=5;
-            check(state,null);save(state);
-            if(state.frozen>0&&entity instanceof ServerPlayer)
-                game.items().mana().award(source,"lbc:true_advancements/event/new_year/snowball_cannon");
-        }finally{statusCallbacks--;}
+        if(!eligible(entity)||!game.canUseGameplayItems(source)||!game.items().wands().projectileTarget(source,entity))return;
+        if(stackCold(entity,1,cause)&&entity instanceof ServerPlayer)
+            game.items().mana().award(source,"lbc:true_advancements/event/new_year/snowball_cannon");
     }
 
     /** Shattering uses the same native block restoration as a normal thaw. */
@@ -214,13 +234,18 @@ public final class LbcFrost {
 
     public void adoptRawFoodStatuses(ServerPlayer player){
         statusCallbacks++;try {if(statusRestoring)return;
+            if(immune(player)){clear(player);return;}
             if(!eligible(player))return;var mana=game.items().mana();
             int cold=mana.hudValue(player,"cold"),cooldown=mana.hudValue(player,"cold_cd"),duration=mana.hudValue(player,"frozen");
             if(cold<=0&&duration<=0)return; // A bare cold_cd is dormant until source cold exists.
             var state=affected.computeIfAbsent(player,State::new);
+            if(state.frozen>0){save(state);return;}
             state.cold=cold;state.cooldown=cooldown;state.source=game.items().indirectKills().wildCause(player);
             if(duration>0){
-                if(state.anchor==null){state.anchor=player.blockPosition();captureIce(state);}
+                state.cold=state.cooldown=0;
+                if(state.anchor==null)state.anchor=player.blockPosition();
+                state.iceDelay=0;
+                if(state.cells.isEmpty())captureIce(state);
                 state.frozen=duration;state.exactTicks=0;frozen.add(state);hold(state);
             }
             save(state);
@@ -270,14 +295,20 @@ public final class LbcFrost {
                 if(state.retainedOffline)continue;
                 if(game.items().polymorph().masked(entity))continue;
                 if (!eligible(entity)) { clear(entity); continue; }
-                hold(state);
+                boolean advance=state.exactTicks>0&&game.server().tickRateManager().runsNormally()
+                        &&!game.items().timeStop().stopped(level())&&!entity.entityTags().contains("time_stopped");
+                if(advance&&state.iceDelay>0&&--state.iceDelay==0&&state.exactTicks>1){
+                    // Lease the terrain as it is now, not as it was at spear contact.
+                    captureIce(state);
+                    if(state.source!=null)game.items().indirectKills().trapChanges(level(),state.source,()->hold(state));
+                    else hold(state);
+                }else hold(state);
                 effect(entity, MobEffects.MINING_FATIGUE, 20, 127);
                 effect(entity, MobEffects.WEAKNESS, 20, 127);
                 if (entity instanceof ServerPlayer) effect(entity, MobEffects.RESISTANCE, 20, 1);
                 level().sendParticles(ParticleTypes.SNOWFLAKE, entity.getX(), entity.getY()+.81, entity.getZ(), 1, 1, 1, 1, 0);
                 if (state.cold != 0) { state.cold = 0; save(state); }
-                if(state.exactTicks>0&&game.server().tickRateManager().runsNormally()
-                        &&!game.items().timeStop().stopped(level())&&!entity.entityTags().contains("time_stopped")){
+                if(advance){
                     state.exactTicks--;state.frozen=(state.exactTicks+19)/20;
                     if(state.exactTicks==0){thaw(state,true);clear(entity);}else save(state);
                 }
@@ -394,6 +425,7 @@ public final class LbcFrost {
         var tag = new CompoundTag();
         tag.putString("epoch", epoch); tag.putInt("cold", state.cold); tag.putInt("cooldown", state.cooldown); tag.putInt("frozen", state.frozen);
         if(state.exactTicks>0)tag.putInt("exact_ticks",state.exactTicks);
+        if(state.iceDelay>0)tag.putInt("ice_delay",state.iceDelay);
         if(state.source!=null){tag.putString("source",state.source.player().toString());tag.putLong("source_order",state.source.order());tag.putBoolean("source_projectile",state.source.projectile());}
         if (state.anchor != null) {
             tag.putLong("anchor", state.anchor.asLong()); tag.put("ice", state.savedIce);
@@ -414,6 +446,7 @@ public final class LbcFrost {
             try{state.source=game.items().indirectKills().restoreColdCause(UUID.fromString(tag.getStringOr("source","")),tag.getLongOr("source_order",0),tag.getBooleanOr("source_projectile",false));}catch(IllegalArgumentException ignored){}
             state.cold = tag.getIntOr("cold", 0); state.cooldown = tag.getIntOr("cooldown", 0); state.frozen = tag.getIntOr("frozen", 0);
             state.exactTicks=Math.max(0,tag.getIntOr("exact_ticks",0));
+            state.iceDelay=Math.max(0,tag.getIntOr("ice_delay",0));
             if (state.frozen > 0) {
                 state.anchor = BlockPos.of(tag.getLongOr("anchor", 0));
                 state.savedIce = tag.getListOrEmpty("ice");
@@ -473,7 +506,7 @@ public final class LbcFrost {
     public void cancelFrozen(){checkpointBoundary();statusRestoring=false;}
     public Checkpoint checkpoint(MatchSpellCheckpoint.Links links){checkpointBoundary();return new Checkpoint(links);}
     public final class Checkpoint {
-        private record StateImage(State original,MatchDamageSources.Ref entity,int cold,int cooldown,int frozen,int exactTicks,LbcIndirectKills.Owner cause,
+        private record StateImage(State original,MatchDamageSources.Ref entity,int cold,int cooldown,int frozen,int exactTicks,int iceDelay,LbcIndirectKills.Owner cause,
                 BlockPos anchor,List<BlockPos> cells,ListTag saved) { }
         private record IceImage(Ice original,CompoundTag block,Set<UUID> owners) { }
         private final List<StateImage> states;
@@ -482,7 +515,7 @@ public final class LbcFrost {
         private final String savedEpoch=epoch;
         private final int phase=Math.floorMod(game.server().getTickCount()+secondOffset,20);
         Checkpoint(MatchSpellCheckpoint.Links links){
-            states=affected.values().stream().map(state->new StateImage(state,links.key(state.entity),state.cold,state.cooldown,state.frozen,state.exactTicks,state.source,
+            states=affected.values().stream().map(state->new StateImage(state,links.key(state.entity),state.cold,state.cooldown,state.frozen,state.exactTicks,state.iceDelay,state.source,
                     state.anchor==null?null:state.anchor.immutable(),List.copyOf(state.cells),state.savedIce.copy())).toList();
             ice.forEach((pos,block)->blocks.put(pos.immutable(),new IceImage(block,block.original.copy(),Set.copyOf(block.owners))));
         }
@@ -490,7 +523,7 @@ public final class LbcFrost {
             checkpointBoundary();var plans=new ArrayList<Runnable>();
             for(var image:states){var entity=(LivingEntity)links.get(image.entity);boolean offline=MatchOfflinePlayers.retained(entity);var saved=image.saved.copy();
                 plans.add(()->{var state=image.original;state.entity=entity;state.retainedOffline=offline;state.cold=image.cold;state.cooldown=image.cooldown;
-                    state.frozen=image.frozen;state.exactTicks=image.exactTicks;state.source=image.cause;state.anchor=image.anchor;state.cells=image.cells;state.savedIce=saved;affected.put(entity,state);});}
+                    state.frozen=image.frozen;state.exactTicks=image.exactTicks;state.iceDelay=image.iceDelay;state.source=image.cause;state.anchor=image.anchor;state.cells=image.cells;state.savedIce=saved;affected.put(entity,state);});}
             var nextIce=new HashMap<BlockPos,Ice>();
             blocks.forEach((pos,image)->{var baseline=image.block.copy();plans.add(()->{var block=image.original;block.original=baseline;block.owners.clear();block.owners.addAll(image.owners);});nextIce.put(pos,image.original);});
             return ()->{statusRestoring=true;affected.clear();frozen.clear();ice.clear();batch.clear();plans.forEach(Runnable::run);frozen.addAll(frozenOrder);ice.putAll(nextIce);
@@ -508,7 +541,7 @@ public final class LbcFrost {
     public void resumeForm(LivingEntity entity){
         if(LbcParasite.active(entity)){clear(entity);return;}
         statusCallbacks++;try {if(statusRestoring)return;    var state=affected.get(entity);if(state!=null&&state.frozen>0&&entity.level()==level()){
-            state.anchor=entity.blockPosition();captureIce(state);frozen.add(state);hold(state);save(state);
+            state.anchor=entity.blockPosition();if(state.iceDelay==0)captureIce(state);frozen.add(state);hold(state);save(state);
         }
         }finally{statusCallbacks--;}
     }
@@ -518,11 +551,11 @@ public final class LbcFrost {
     private ServerLevel level() { return game.maps().level(); }
     public LbcCloneSkills.ActorImage cloneImage(Entity source){
         if(!(source instanceof LivingEntity living))return null;var state=affected.get(living);if(state==null)return null;
-        int cold=state.cold,cooldown=state.cooldown,seconds=state.frozen,exactTicks=state.exactTicks;var cause=state.source;var anchor=state.anchor;
+        int cold=state.cold,cooldown=state.cooldown,seconds=state.frozen,exactTicks=state.exactTicks,iceDelay=state.iceDelay;var cause=state.source;var anchor=state.anchor;
         var cells=List.copyOf(state.cells);var saved=state.savedIce.copy();
         return new LbcCloneSkills.ActorImage(){
             public void install(Entity original,Entity clone,Map<Entity,Entity> family){
-                var next=new State((LivingEntity)clone);next.cold=cold;next.cooldown=cooldown;next.frozen=seconds;next.exactTicks=exactTicks;next.source=cause;
+                var next=new State((LivingEntity)clone);next.cold=cold;next.cooldown=cooldown;next.frozen=seconds;next.exactTicks=exactTicks;next.iceDelay=iceDelay;next.source=cause;
                 next.anchor=anchor;next.cells=cells;next.savedIce=saved.copy();affected.put((LivingEntity)clone,next);
                 if(seconds>0){for(var cell:cells){var block=ice.get(cell);if(block==null)throw new IllegalStateException("Missing source frost ice lease");block.owners.add(clone.getUUID());}frozen.add(next);}
                 save(next);

@@ -1,0 +1,202 @@
+package me.skywars2.game.items.wands;
+
+import com.mojang.math.Transformation;
+import java.util.ArrayList;
+import java.util.List;
+import me.skywars2.game.players.attributes.PlayerForces;
+import me.skywars2.game.world.maps.MapManager.BlockSnapshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+final class SnowferzTornado {
+    private static final int MOVE_FLAGS=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS
+            |Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS|Block.UPDATE_SKIP_ON_PLACE;
+    private static final double GRAVITY=.04;
+    final LbcSnowferz host;
+    final ServerPlayer owner;
+    final ServerLevel level;
+    Vec3 at;
+    private final Vec3 step;
+    private int age;
+    private final List<Display.ItemDisplay> rings=new ArrayList<>(20);
+    private final List<Debris> ascending=new ArrayList<>();
+
+    SnowferzTornado(LbcSnowferz host,ServerPlayer owner,Vec3 at,Vec3 step){
+        this.host=host;this.owner=owner;level=owner.level();this.at=at;this.step=step;
+    }
+    private Vec3 center(int i){
+        double angle=age*.12-i*.28,r=.04+i*.012;
+        return at.add(Math.cos(angle)*r,.25+.5*i,Math.sin(angle)*r);
+    }
+    boolean begin(){
+        for(int i=0;i<20;i++){
+            var ring=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,level);
+            var stack=new ItemStack(Items.STICK);
+            stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:snowferz_ring_"+(i<9?"0":"")+(i+1)));
+            ring.setItemStack(stack);
+            ring.setItemTransform(ItemDisplayContext.NONE);
+            // Same scale for every ring. The model sizes vary, keeping their texel density constant.
+            ring.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(2),new Quaternionf()));
+            if(!host.spawn(ring,center(i))){end(false);return false;}
+            rings.add(ring);
+        }
+        return true;
+    }
+    boolean tick(){
+        if(!host.active(owner,level))return false;
+        if(host.game.items().timeStop().stopped(level))return true;
+        at=at.add(step);
+        if(!LbcSnowferz.resident(level,BlockPos.containing(at))||host.game.items().magic().suppressedAt(level,at))return false;
+        age++;
+        for(int i=0;i<rings.size();i++){
+            var ring=rings.get(i);
+            if(ring.isRemoved())return false;
+            ring.setPos(center(i));ring.setYRot((float)(i*25+age*(25-1.1*i)));
+        }
+        vortex();
+        if(age%5==0)lift();
+        for(int i=ascending.size()-1;i>=0;i--){
+            var block=ascending.get(i);
+            if(block.display.isRemoved()){ascending.remove(i);host.discard(block.display);}
+            else if(block.ascend()){ascending.remove(i);block.launch();host.debris.add(block);}
+        }
+        return age<400;
+    }
+    void end(boolean spill){
+        for(var ring:rings)host.discard(ring);
+        rings.clear();
+        // Suppression kills the magic, never the material already torn from the world.
+        if(spill)host.debris.addAll(ascending);
+        ascending.clear();
+    }
+    private void vortex(){
+        var items=host.game.items();
+        for(var e:level.getEntitiesOfClass(LivingEntity.class,new AABB(at,at.add(0,10,0)).inflate(4,0,4),items.wands()::validTarget)){
+            double dx=at.x-e.getX(),dz=at.z-e.getZ(),d=Math.sqrt(dx*dx+dz*dz);
+            if(d>=4)continue;
+            Vec3 impulse;
+            if(d<.24){
+                double a=owner.getRandom().nextDouble()*Math.PI*2;
+                impulse=new Vec3(Math.sin(a),1.45,Math.cos(a)).subtract(e.getDeltaMovement());
+            }else{
+                // Metasola type 3 normalized radial/tangential impulse, reduced fivefold at the rim.
+                double f=(.7/5)*(1+.5*(1-d/4));
+                impulse=new Vec3((dx*.08+dz*.074)/d,.08,(dz*.08-dx*.074)/d).scale(f);
+            }
+            if(e instanceof ServerPlayer p)PlayerForces.add(p,impulse);
+            else{e.setDeltaMovement(e.getDeltaMovement().add(impulse));e.needsSync=true;e.syncVelocity=true;}
+            if(e!=owner)items.indirectKills().displaced(e,owner);
+        }
+    }
+    private void lift(){
+        var base=BlockPos.containing(at);
+        int start=owner.getRandom().nextInt(9);
+        for(int depth=1;depth<=3;depth++)for(int k=0;k<9;k++){
+            int n=(start+k)%9;
+            var pos=base.offset(n%3-1,-depth,n/3-1);
+            if(!LbcSnowferz.resident(level,pos))continue;
+            var state=level.getBlockState(pos);
+            if(state.isAir()||state.liquid()||state.getDestroySpeed(level,pos)<0)continue;
+            var snapshot=host.game.maps().snapshot(level,pos);
+            var piece=new Debris(snapshot,Vec3.atCenterOf(pos));
+            if(!host.spawn(piece.display,piece.pos))return;
+            host.game.maps().restoreSnapshot(level,pos,BlockSnapshot.air(),MOVE_FLAGS);
+            if(!level.getBlockState(pos).isAir()){host.discard(piece.display);return;}
+            level.levelEvent(2001,pos,Block.getId(state));
+            ascending.add(piece);return;
+        }
+    }
+
+    final class Debris {
+        final Display.BlockDisplay display=new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY,level);
+        final BlockSnapshot snapshot;
+        Vec3 pos,velocity=Vec3.ZERO;
+        double angle;
+        int spin,flight;
+        Debris(BlockSnapshot snapshot,Vec3 pos){
+            this.snapshot=snapshot;this.pos=pos;
+            angle=Math.atan2(pos.z-at.z,pos.x-at.x);
+            display.setBlockState(snapshot.state());rotate();
+        }
+        void rotate(){
+            var q=new Quaternionf().rotationXYZ(spin*.103f,spin*.157f,spin*.072f);
+            display.setTransformation(new Transformation(new Vector3f(-.5f,-.5f,-.5f).rotate(q),q,new Vector3f(1),new Quaternionf()));
+            display.setTransformationInterpolationDelay(0);
+        }
+        boolean ascend(){
+            double fraction=spin/74.,r=.46+fraction*1.6;
+            angle+=.095+.49*fraction;
+            var next=at.add(r*Math.cos(angle),.45+fraction*9.65+.24*Math.sin(spin*.28),r*Math.sin(angle));
+            velocity=next.subtract(pos).scale(Math.min(1,.17+spin*.065));
+            advance(pos.add(velocity));
+            return spin>=75;
+        }
+        void launch(){
+            Vec3 target=null;double nearest=32*32;
+            for(var e:level.getEntitiesOfClass(LivingEntity.class,display.getBoundingBox().inflate(32),
+                    e->(e instanceof ServerPlayer||e instanceof Enemy)&&host.game.items().wands().target(owner,e))){
+                var center=e.getBoundingBox().getCenter();double d=center.distanceToSqr(pos);
+                if(d<nearest){nearest=d;target=center;}
+            }
+            if(target==null){velocity=velocity.add(0,.35,0);return;}
+            var delta=target.subtract(pos);
+            // Position first, then gravity. Solve the discrete parabola at integer tick n.
+            int n=(int)Math.ceil(Math.max(34,Math.max(Math.sqrt(nearest)*1.25,10+Math.sqrt(2*Math.max(0,-delta.y)/GRAVITY))));
+            velocity=delta.scale(1./n).add(0,GRAVITY*(n-1)/2,0);
+        }
+        boolean advance(Vec3 next){
+            boolean contact=false;
+            var sweep=new AABB(pos,next).inflate(.5);
+            for(var e:level.getEntitiesOfClass(LivingEntity.class,sweep,e->host.game.items().wands().target(owner,e))){
+                var box=e.getBoundingBox().inflate(.5);
+                if(!box.contains(pos)&&box.clip(pos,next).isEmpty())continue;
+                contact=true;
+                float damage=(float)Math.clamp(velocity.length()*8.5,1,10);
+                if(e.hurtServer(level,LbcGaycaster.damage(owner,DamageTypes.FALLING_BLOCK),damage)&&e instanceof ServerPlayer&&e!=owner)
+                    host.game.items().mana().award(owner,"lbc:true_advancements/event/new_year/snowferz");
+            }
+            spin++;pos=next;display.setPos(pos);rotate();
+            return contact;
+        }
+        boolean tick(){
+            if(display.isRemoved()||flight>200)return false;
+            if(host.game.items().timeStop().stopped(level))return true;
+            flight++;
+            var next=pos.add(velocity);
+            if(!LbcSnowferz.resident(level,BlockPos.containing(next)))return false;
+            var hit=level.clip(new ClipContext(pos,next,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,display));
+            boolean wall=hit.getType()==HitResult.Type.BLOCK;
+            boolean body=advance(wall?hit.getLocation():next);
+            velocity=velocity.add(0,-GRAVITY,0);
+            if(!wall&&!body)return true;
+            var landing=wall?hit.getBlockPos().relative(hit.getDirection()):BlockPos.containing(pos);
+            for(int i=0;i<4;i++,landing=landing.above()){
+                if(!LbcSnowferz.resident(level,landing))break;
+                if(!level.getBlockState(landing).canBeReplaced())continue;
+                host.game.maps().restoreSnapshot(level,landing,snapshot,MOVE_FLAGS);
+                level.playSound(null,landing,snapshot.state().getSoundType().getPlaceSound(),SoundSource.BLOCKS,1,.8f);
+                break;
+            }
+            return false;
+        }
+    }
+}

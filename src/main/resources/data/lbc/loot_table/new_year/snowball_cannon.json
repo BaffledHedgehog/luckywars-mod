@@ -47,6 +47,11 @@
                   "color": "white",
                   "italic": false
                 },
+                {
+                  "translate": "new_year.snowball_cannon.lore.ammo",
+                  "color": "white",
+                  "italic": false
+                },
                 [
                   {
                     "text": "2 ",

@@ -210,7 +210,7 @@ public final class GameBuilds {
         var p = players.get(player.getUUID()); var config = game.config();
         int kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(build.kit,build.lbcSkill);
         p.kit = vanilla(player, p, config, 3000, kit, me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX);
-        p.skill = vanilla(player, p, config, 4000, build.skill, 13);
+        p.skill = vanilla(player, p, config, 4000, build.skill, 14);
         game.lbc().restoreSelection(player, build.lbcKit,
                 me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedSkill(build.lbcSkill),
                 build.levelups == null ? new int[0] : build.levelups, build.trinkets == null ? new int[0] : build.trinkets);

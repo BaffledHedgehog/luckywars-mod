@@ -533,7 +533,7 @@ public final class LbcLoadouts {
         if (config.vanillaKits && profile.kit > 0 && profile.kit <= VanillaKitSelections.MAX && profile.kit != 19
                 && OriginalGuiDesign.unlocked(player, "swrg", 3000, profile.kit - 1, profile, config))
             choices.put("swrg_kit", List.of(profile.kit));
-        if (config.vanillaSkills && profile.skill > 0 && profile.skill <= 13
+        if (config.vanillaSkills && profile.skill > 0 && profile.skill <= 14
                 && OriginalGuiDesign.unlocked(player, "swrg", 4000, profile.skill - 1, profile, config))
             choices.put("swrg_skill", List.of(profile.skill));
         return java.util.Map.copyOf(choices);

@@ -6,7 +6,7 @@
         {
           "type": "minecraft:loot_table",
           "value": "lbc:transformables_staff",
-          "weight": 24
+          "weight": 25
         },
         {
           "type": "minecraft:loot_table",

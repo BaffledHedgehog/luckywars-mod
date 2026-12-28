@@ -390,7 +390,7 @@ public final class GameMenus {
     }
 
     private void renderSkills(Menu gui, ServerPlayer player, PlayerStore.Profile p) {
-        for (int i = 0; i < 13; i++) {
+        for (int i = 0; i < 14; i++) {
             int skill = i + 1;
             ItemStack stack = OriginalGuiDesign.button(player, "swrg", 4000, i, p, config);
             int sourceSlot = i;
@@ -399,6 +399,7 @@ public final class GameMenus {
                     switch (sourceSlot) {
                         case 11 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.vex_wand.lore"));
                         case 12 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.soulcorrupt_wand.lore"));
+                        case 13 -> player.sendSystemMessage(Component.translatable("lbc.adv.event.new_year.ice_queen.lore"));
                         default -> {}
                     }
                     return;
@@ -692,11 +693,13 @@ public final class GameMenus {
                 else player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
             },p.nameFrame==id,0,()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));
         }
-        originalTable(gui,player,18,"swrg:gui/back",null,List.of(),()->open(player,Page.COSMETICS));
-        original(gui,player,24,new ItemStack(Items.BARRIER),Component.translatable("skywars2.name_frame.remove").withStyle(style->style.withItalic(false)),List.of(),()->{
+        originalTable(gui,player,18,"swrg:gui/back",null,List.of(),()->{
+            if(page==0)open(player,Page.COSMETICS);
+            else {pages.put(Page.COSMETIC_FRAMES,page-1);open(player,Page.COSMETIC_FRAMES);}
+        });
+        original(gui,player,25,new ItemStack(Items.BARRIER),Component.translatable("skywars2.name_frame.remove").withStyle(style->style.withItalic(false)),List.of(),()->{
             p.nameFrame=0;players.save();controller.items().cosmetics().refreshSuffixes(List.of(player));open(player,Page.COSMETIC_FRAMES);
         });
-        if(page>0)originalTable(gui,player,25,"swrg:gui/back",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page-1);open(player,Page.COSMETIC_FRAMES);});
         if(page<lastPage)originalTable(gui,player,26,"swrg:gui/next",null,List.of(),()->{pages.put(Page.COSMETIC_FRAMES,page+1);open(player,Page.COSMETIC_FRAMES);});
     }
 

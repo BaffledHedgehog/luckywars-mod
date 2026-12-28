@@ -151,6 +151,8 @@ import me.skywars2.game.world.terrain.LbcDropBlocks;
 /** Жезлы используют общий расход маны и каст-хуки; временные снаряды хранит существующий трекер. */
 public final class LbcWands {
     public static final Item ICE=register("skywars2:ice_wand","ice_wand","lbc:ice_wand");
+    public static final Item SNOWFERZ=register("skywars2:snowferz","new_year.snowferz","lbc:snowferz");
+    public static final Item ACADEMY_SNOWFERZ=register("skywars2:academy_snowferz","new_year.snowferz","lbc:snowferz");
     public static final Item ACADEMY_ICE=register("skywars2:academy_ice_wand","ice_wand","lbc:ice_wand");
     public static final Item CORRUPTION=register("skywars2:corruption_wand","corruption_wand","lbc:corruptwand");
     public static final Item ACADEMY_CORRUPTION=register("skywars2:academy_corruption_wand","corruption_wand","lbc:corruptwand");
@@ -396,7 +398,7 @@ public final class LbcWands {
     }
     /** Exact native dispatcher membership; NativeTool also carries unrelated items. */
     public static boolean commonWand(ItemStack stack){
-        return !stack.isEmpty() && SPELLS!=null && CommonWandItems.VALUES.contains(stack.getItem());
+        return !stack.isEmpty() && SPELLS!=null && (stack.is(SNOWFERZ)||stack.is(ACADEMY_SNOWFERZ)||CommonWandItems.VALUES.contains(stack.getItem()));
     }
     // Literal legacy order: raycast, ordinary spell dispatch, then summoned souls.
     private static final java.util.List<String> TMT_ORDER=java.util.List.of(
@@ -580,6 +582,7 @@ public final class LbcWands {
     public LbcWands(GameController game,LbcMana mana) {
         this.game=game; this.mana=mana;this.nativeUses=nativeUses();
         for(var spell:SPELLS) mana.score(spell.cost,"lbc.math").set(spell.defaultCost);
+        mana.score(LbcSnowferz.MANA_COST,"lbc.math").set(1500);
         mana.score(MAGE_BONUS,"lbc.math").set(150);
     }
     /** Каждый жезл оплачивается отдельно; countdown nomagic приостанавливает regen, а не эти касты. */
@@ -729,12 +732,15 @@ public final class LbcWands {
         if(!LbcDimensionItems.ordinary(player))return false;
         if(game.items().actionsBlocked(player)) return false;
         var stack=player.getItemInHand(hand);
+        // The seasonal wand uses the shared native cast path, outside the legacy TMT lottery.
+        if(stack.is(SNOWFERZ)||stack.is(ACADEMY_SNOWFERZ))return game.items().snowferz().use(player,hand,stack);
         for(var route:nativeUses)if(route.matches.test(stack))return route.action.use(player,hand,stack);
         Spell spell=null;
         for(var candidate:SPELLS) if(matches(stack,candidate.item,candidate.flag)) { spell=candidate; break; }
         return spell!=null && castSpell(player,hand,stack,spell);
     }
     public boolean hasSelectableMode(ItemStack stack){
+        if(stack.is(ACADEMY_SNOWFERZ))return true;
         for(var candidate:SPELLS)if(matches(stack,candidate.item,candidate.flag))return switch(candidate){
             case ACADEMY_CORRUPTION,ACADEMY_ACID_CORRUPTION,ACADEMY_ERECTO,ACADEMY_TESLA,
                     ACADEMY_AWAKENED_ACID,ACADEMY_GAYCASTER,ACADEMY_CAUSTIC,ACADEMY_ADVANCED_ENDER,

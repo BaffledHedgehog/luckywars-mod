@@ -11,13 +11,21 @@ public final class SantofactGenerationChecks {
                     throw new AssertionError("Generated quality changed");
                 if(!a.equals(Santofact.generate(new Random(n),q,t->true)))
                     throw new AssertionError("Deterministic case recovery changed");
-                for(var effect:a.effects())if(Math.abs(effect.amount()-effect.trait().base()*effect.coefficient()*effect.polarity())>1e-9)
-                    throw new AssertionError("Negative effect is not the exact inverse");
+                if(a.version()!=2)throw new AssertionError("Unexpected roll version");
+                for(var effect:a.effects())if(Math.abs(effect.amount()-effect.trait().base()*effect.coefficient()*(effect.polarity()<0?-2.5:1))>1e-9)
+                    throw new AssertionError("Incorrect live bonus or penalty amount");
             }
         }
         var maximum=Santofact.generate(new Random(5),1000,t->true);
         if(maximum.effects().get(0).coefficient()!=2 || maximum.effects().get(1).coefficient()!=2
                 || maximum.effects().get(2).coefficient()!=0)throw new AssertionError("Maximum anchors");
+        var oldEffects=java.util.List.of(maximum.effects().get(0),maximum.effects().get(1),
+                new Santofact.Effect(maximum.effects().get(2).trait(),1,-1));
+        var old=new Santofact(maximum.id(),1,maximum.form(),maximum.color(),oldEffects,10);
+        var fresh=new Santofact(maximum.id(),2,maximum.form(),maximum.color(),oldEffects,100);
+        if(old.withUniqueIdentity().quality()!=10 || fresh.quality()!=100
+                || old.effects().get(2).amount()!=fresh.effects().get(2).amount())
+            throw new AssertionError("Legacy pricing and common live penalty");
         var attack=Santofact.traits().stream().filter(t->t.key().equals("attack_damage")).findFirst().orElseThrow();
         if(attack.base()!=.8)throw new AssertionError("Single-perk basis not used");
         for(double q:new double[]{0,1e-8,1,1000}) {
@@ -41,7 +49,7 @@ public final class SantofactGenerationChecks {
                     throw new AssertionError("Friction must increase for either bonus operation");
             }
             var bad=a.effects().get(2);double utility=(a.effects().get(0).trait().utility()+a.effects().get(1).trait().utility())/2;
-            double maximumPenalty=Math.max(0,2-SantofactMath.requiredStrength(a.quality(),utility)/2);
+            double maximumPenalty=Math.min(2,4-SantofactMath.requiredStrength(a.quality(),utility));
             double fraction=bad.coefficient()/maximumPenalty;
             totalPenalty+=bad.coefficient();totalFraction+=fraction;
             if(fraction>=.5)upperHalf++;if(bad.coefficient()>=1)strong++;

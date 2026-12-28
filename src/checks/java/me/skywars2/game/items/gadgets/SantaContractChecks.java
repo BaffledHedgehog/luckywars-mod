@@ -47,6 +47,11 @@ public final class SantaContractChecks {
                 var stack=new ItemStack(LbcSantaContract.TOKEN,2);p.setItemInHand(InteractionHand.MAIN_HAND,stack);
                 p.setXRot(-90);require(!service.use(p,InteractionHand.MAIN_HAND)&&stack.getCount()==2&&service.count()==0,"no looked-at resident target preserves actual stack");
                 level.setBlock(floor,Blocks.STONE.defaultBlockState(),3);p.setXRot(90);p.setYRot(0);
+                var field=new net.minecraft.world.entity.Marker(EntityTypes.MARKER,level);
+                field.setPos(p.position().add(0,-22,0));field.entityTags().add("stopper_magic");game.items().magic().loaded(field);
+                try{require(!game.items().magic().suppressed(p)&&!service.use(p,InteractionHand.MAIN_HAND)&&stack.getCount()==2&&service.count()==0,
+                        "contract ray crosses anti-magic while caster remains outside");}
+                finally{game.items().magic().unloaded(field);field.discard();}
                 p.entityTags().add("time_stopped");
                 try{require(!service.use(p,InteractionHand.MAIN_HAND)&&stack.getCount()==2,"personal freeze admission");}
                 finally{p.entityTags().remove("time_stopped");}
@@ -79,6 +84,11 @@ public final class SantaContractChecks {
                 require(fixture.recording.packets.stream().filter(net.minecraft.network.protocol.game.ClientboundExplodePacket.class::isInstance).count()==7,
                         "seven actual native explosion packets, one per donkey and Santa");
                 require(service.snapshot().stream().allMatch(Display.ItemDisplay.class::isInstance),"released presents remain after sleigh finale");
+                var gift=service.snapshot().getFirst();
+                var shield=new net.minecraft.world.entity.Marker(EntityTypes.MARKER,level);
+                shield.setPos(gift.position());shield.entityTags().add("stopper_magic");game.items().magic().loaded(shield);
+                try{service.advance();require(gift.isRemoved(),"anti-magic removes a falling present after its sleigh is gone");}
+                finally{game.items().magic().unloaded(shield);shield.discard();}
                 for(int i=0;i<241;i++)service.advance();require(service.count()==0&&service.snapshot().isEmpty(),"last released presents finish with bounded lifetime");
                 // Invoke each real finite operation directly, so random luck cannot hide an absent outcome.
                 var flight=new LbcSantaContract.Flight(p,game.items().epoch(),p.position(),new Vec3(1,0,0));
@@ -94,6 +104,13 @@ public final class SantaContractChecks {
                 require(service.use(p,InteractionHand.MAIN_HAND)&&stack.isEmpty(),"second accepted use consumes remaining token");
                 var last=service.snapshot();service.forget(p);require(service.count()==1&&last.stream().noneMatch(Entity::isRemoved),"accepted consumable survives author leave/death cleanup hook");
                 service.stop();require(service.count()==0&&last.stream().allMatch(Entity::isRemoved),"match/reset stop removes family");
+                p.setItemInHand(InteractionHand.MAIN_HAND,canonical.getFirst().copy());
+                require(service.use(p,InteractionHand.MAIN_HAND),"flight for interception");
+                var intercepted=service.snapshot();
+                var blocker=new net.minecraft.world.entity.Marker(EntityTypes.MARKER,level);
+                blocker.setPos(intercepted.get(2).position());blocker.entityTags().add("stopper_magic");game.items().magic().loaded(blocker);
+                try{service.advance();require(service.count()==0&&intercepted.stream().allMatch(Entity::isRemoved),"anti-magic removes the sleigh family");}
+                finally{game.items().magic().unloaded(blocker);blocker.discard();}
             }finally{
                 service.stop();level.setBlock(floor,old,3);
                 var fresh=entities(game);fresh.removeAll(before);fresh.forEach(Entity::discard);

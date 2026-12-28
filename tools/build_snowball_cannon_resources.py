@@ -55,6 +55,7 @@ def main():
     ru = {
         'new_year.snowball_cannon': 'Снегопушка',
         'new_year.snowball_cannon.lore.1': 'Очень быстро стреляет замораживающими снежками',
+        'new_year.snowball_cannon.lore.ammo': 'Необходимы блоки снега для стрельбы',
         'new_year.snowball_cannon.cold_damage': 'Урон холодом',
         'new_year.snowball_cannon.in_burst': ' (в очереди)',
         'new_year.snowball_cannon.lore.2': 'Снежки наносят 2 урона холодом и добавляют 1 холод',
@@ -73,6 +74,7 @@ def main():
     en = {
         'new_year.snowball_cannon': 'Snowball Cannon',
         'new_year.snowball_cannon.lore.1': 'Rapidly fires freezing snowballs',
+        'new_year.snowball_cannon.lore.ammo': 'Requires snow blocks to fire',
         'new_year.snowball_cannon.cold_damage': 'Freezing damage',
         'new_year.snowball_cannon.in_burst': ' (within a burst)',
         'new_year.snowball_cannon.lore.2': 'Snowballs deal 2 freezing damage and add 1 cold',
@@ -108,6 +110,7 @@ def main():
         'minecraft:item_model': 'lbc:snowball_cannon', 'minecraft:tooltip_style': 'lbc:tier_a',
         'minecraft:custom_name': text('new_year.snowball_cannon', 'aqua'),
         'minecraft:lore': [copy.deepcopy(pine_lore[0]), text('new_year.snowball_cannon.lore.1'),
+            text('new_year.snowball_cannon.lore.ammo'),
             stat(2, 'new_year.snowball_cannon.cold_damage'),
             stat(20, 'shoot_speed') + [text('new_year.snowball_cannon.in_burst', 'aqua')],
             stat(8, 'shoot_all_use')]})

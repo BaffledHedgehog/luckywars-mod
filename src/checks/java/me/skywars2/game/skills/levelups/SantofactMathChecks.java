@@ -8,6 +8,10 @@ public final class SantofactMathChecks {
         near(SantofactMath.quality(1,1,1,1),1);
         near(SantofactMath.quality(1,1,1,.1),1);
         near(SantofactMath.quality(2,2,0,1),1000);
+        near(SantofactMath.quality(2,2,1,1,true),10);
+        near(SantofactMath.quality(2,2,1,1),100);
+        near(SantofactMath.quality(1.8,1.8,1,1),Math.pow(10,1.6));
+        near(SantofactMath.quality(2,2,2,1),10);
         require(SantofactMath.quality(2,2,0,.4)<1000,"Utility must affect quality");
         near(SantofactMath.chance(0,0),.8);
         near(SantofactMath.chance(1000,1000),.8);

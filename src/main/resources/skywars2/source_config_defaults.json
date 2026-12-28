@@ -69,6 +69,7 @@
     "psychoblind_wand_mana_use": 500,
     "psychovex_wand_mana_use": 1000,
     "gaycaster_mana_use": 1500,
+    "snowferz_mana_use": 1500,
     "ice_wand_mana_use": 400,
     "ice_wand_shift_mana_use": 200,
     "neutral_ball_mana_activate": 5000,

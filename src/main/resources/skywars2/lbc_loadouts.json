@@ -428,6 +428,13 @@
       "slot": 8,
       "gate": "lbc:true_advancements/legends/academy/psychoblind",
       "lockedKey": "lbc.adv.upgraded_tuntija.psychoblind.lore"
+    },
+    {
+      "id": 38,
+      "page": 10100,
+      "slot": 9,
+      "gate": "lbc:true_advancements/event/new_year/snowferz",
+      "lockedKey": "lbc.adv.event.new_year.snowferz.lore"
     }
   ],
   "levelups": [

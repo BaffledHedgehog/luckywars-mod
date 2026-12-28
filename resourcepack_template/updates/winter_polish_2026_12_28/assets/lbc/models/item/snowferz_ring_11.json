@@ -1,0 +1,60 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "ice": "minecraft:item/snowferz_ring",
+    "particle": "#ice"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.8,
+        6,
+        -0.8
+      ],
+      "to": [
+        16.8,
+        10,
+        16.8
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6,
+            8.8,
+            8
+          ],
+          "texture": "#ice"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            8.8,
+            10
+          ],
+          "texture": "#ice"
+        },
+        "south": {
+          "uv": [
+            0,
+            10,
+            8.8,
+            12
+          ],
+          "texture": "#ice"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            8.8,
+            14
+          ],
+          "texture": "#ice"
+        }
+      }
+    }
+  ]
+}

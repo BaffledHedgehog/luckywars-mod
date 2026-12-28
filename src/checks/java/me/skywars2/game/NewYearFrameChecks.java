@@ -12,6 +12,7 @@ import java.util.UUID;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.gui.GameMenus;
 import me.skywars2.game.gui.LbcCases;
+import me.skywars2.game.gui.NewYearRewardIcons;
 import me.skywars2.game.gui.hud.NameFrames;
 import me.skywars2.game.items.wands.LbcIceWand;
 import me.skywars2.game.players.NewYearDrops;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -143,7 +145,16 @@ public final class NewYearFrameChecks {
         var title35=icon35.get(DataComponents.CUSTOM_NAME);
         require(net.minecraft.resources.Identifier.parse("skywars2:name_frame_35").equals(icon35.get(DataComponents.ITEM_MODEL))
                 &&title35.getContents() instanceof TranslatableContents label&&label.getKey().equals("skywars2.name_frame.35.name")
-                &&title35.getStyle().getColor().getValue()==0xffaa00&&!title35.getStyle().isItalic(),"frame 35 model and legendary title");
+                &&title35.getStyle().getColor().getValue()==0xff5555&&!title35.getStyle().isItalic(),"frame 35 model and red legendary title");
+        require(NewYearRewardIcons.entry(NewYearDrops.DEATH_STON,500,1).get(DataComponents.CUSTOM_NAME)
+                .getStyle().getColor().getValue()==0xff5555,"legendary death sound uses the original red tier");
+        require(gui(f).getGuiElement(24)==null&&gui(f).getGuiElement(25).getItemStack().is(Items.BARRIER),"single reset on the second page");
+        gui(f).click(16,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        gui(f).click(25,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        require(p.nameFrame==0,"reset clears the frame");
+        gui(f).click(18,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+        require(gui(f).getGuiElement(17)!=null&&gui(f).getGuiElement(26)!=null,"bottom left returns to first frame page");
+        gui(f).click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         gui(f).click(16,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);require(p.nameFrame==35,"actual selection of final legendary frame");
         var capture=me.skywars2.game.gui.builds.GameBuilds.class.getDeclaredMethod("capture",net.minecraft.server.level.ServerPlayer.class,String.class);
         capture.setAccessible(true);var build=(me.skywars2.game.gui.builds.GameBuilds.Build)capture.invoke(game.menus().builds(),f.owner,"frame");

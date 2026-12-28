@@ -670,7 +670,7 @@ public final class LbcShooters {
         off.shrink(1);player.getInventory().setChanged();return true;
     }
     private boolean beginSnowballCannon(ServerPlayer player,InteractionHand hand){
-        if(hand==InteractionHand.OFF_HAND&&!game.config().offhandWands||!canFire(player)
+        if(hand==InteractionHand.OFF_HAND&&!game.config().offhandWands||!canFire(player,true)
                 ||cannonCooldowns.containsKey(player.getUUID()))return false;
         if(!consumeSnowBlock(player))return false;
         cannonCooldowns.put(player.getUUID(),5);
@@ -700,8 +700,7 @@ public final class LbcShooters {
         if(!shot.entityTags().contains(CANNON_PROJECTILE_TAG))return false;
         if(!(shot instanceof CannonSnowball cannon)||cannon.retired||!game.items().currentEpoch(shot)
                 ||!(shot.getOwner() instanceof ServerPlayer owner)||!active(owner)||owner.level()!=shot.level()
-                ||!game.items().wands().projectileTarget(owner,target)
-                ||game.items().magic().suppressedAt((ServerLevel)shot.level(),target.position()))return true;
+                ||!game.items().wands().projectileTarget(owner,target))return true;
         var cause=game.items().indirectKills().coldCause(owner,true);
         var source=game.items().indirectKills().captureDamage(new DamageSource(shot.registryAccess()
                 .lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.FREEZE),shot,owner),cause);
@@ -1070,7 +1069,7 @@ public final class LbcShooters {
             if (stopped || owner.entityTags().contains("time_stopped")) continue;
             if (--burst.delay > 0) continue;
             burst.delay = burst.cannon?1:2;
-            if (canFire(owner)) {
+            if (canFire(owner,burst.cannon)) {
                 // (user) Два хвоемёта удваивают очередь без второго расхода боеприпаса.
                 var main=owner.getMainHandItem();
                 var off=owner.getOffhandItem();

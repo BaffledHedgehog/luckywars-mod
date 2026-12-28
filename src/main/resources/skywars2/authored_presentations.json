@@ -668,6 +668,61 @@
       }
     ]
   },
+  "new_year.snowferz": {
+    "minecraft:tooltip_style": "lbc:tier_s",
+    "minecraft:custom_name": [
+      {
+        "translate": "new_year.snowferz",
+        "color": "aqua",
+        "italic": false
+      }
+    ],
+    "minecraft:lore": [
+      [
+        {
+          "translate": "type",
+          "italic": false,
+          "color": "aqua"
+        },
+        {
+          "translate": "staff",
+          "italic": false,
+          "color": "aqua"
+        }
+      ],
+      [
+        {
+          "score": {
+            "name": "snowferz_mana_use",
+            "objective": "lbc.math"
+          },
+          "italic": false,
+          "color": "aqua",
+          "type": "score"
+        },
+        {
+          "translate": "mana_on_activate",
+          "italic": false,
+          "color": "aqua"
+        }
+      ],
+      {
+        "translate": "new_year.snowferz.lore.1",
+        "color": "white",
+        "italic": false
+      },
+      {
+        "translate": "new_year.snowferz.lore.2",
+        "color": "white",
+        "italic": false
+      },
+      {
+        "translate": "new_year.snowferz.lore.3",
+        "color": "white",
+        "italic": false
+      }
+    ]
+  },
   "gaycaster": {
     "minecraft:tooltip_style": "lbc:tier_a",
     "minecraft:custom_name": [

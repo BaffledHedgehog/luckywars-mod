@@ -14,6 +14,7 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Native spear components, native jab/charge contacts, and an exact tick-based existing Frost enclosure. */
@@ -45,11 +46,19 @@ public final class FatherFrostStaffChecks {
                 var cow=new Cow(EntityTypes.COW,f.level());cow.setPos(at);cow.setNoAi(true);cow.setNoGravity(true);
                 cow.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);cow.setHealth(1000);mobs.add(cow);require(f.level().addFreshEntity(cow),"native mob target");
                 owner.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,cow.getBoundingBox().getCenter());
+                var cell=cow.blockPosition();var before=f.level().getBlockState(cell);
                 staff.get(DataComponents.PIERCING_WEAPON).attack(owner,EquipmentSlot.MAINHAND);
                 require(cow.getHealth()<1000&&frost.isFrozen(cow)&&frost.cold(cow)==0,"real native spear jab freezes instantly without cold: health="+cow.getHealth()+", frozen="+frost.isFrozen(cow)+", source="+cow.getLastDamageSource());
                 frost.second();require(frost.isFrozen(cow),"global second boundary cannot shorten a fresh one-second freeze");
-                for(int i=0;i<19;i++)frost.tick();require(frost.isFrozen(cow),"full nineteen active ticks retain freeze");
+                frost.add(cow,owner);frost.addCold(cow,owner,20);
+                require(frost.cold(cow)==0,"frozen targets cannot bank more cold");
+                for(int i=0;i<12;i++){
+                    frost.tick();require(f.level().getBlockState(cell)==before,"no solid ice in the spear's path before tick 13");
+                }
+                frost.tick();require(f.level().getBlockState(cell).is(Blocks.ICE),"ice appears on active tick 13");
+                for(int i=13;i<19;i++)frost.tick();require(frost.isFrozen(cow),"full nineteen active ticks retain freeze");
                 frost.tick();require(!frost.isFrozen(cow)&&frost.cold(cow)==0,"twentieth active tick releases shared motion and ice");
+                require(f.level().getBlockState(cell)==before,"short ice lease restores original cell");
                 cow.damageCooldownTime=0;cow.setInvulnerableTime(0);cow.setHealth(1000);cow.setPos(at);
                 owner.setDeltaMovement(new Vec3(0,0,1.5));owner.setKnownMovement(new Vec3(0,0,1.5));
                 require(owner.gameMode.useItem(owner,f.level(),staff,InteractionHand.MAIN_HAND) instanceof net.minecraft.world.InteractionResult.Success&&owner.isUsingItem(),"real native spear charge starts");
@@ -60,7 +69,7 @@ public final class FatherFrostStaffChecks {
                 staff.get(DataComponents.PIERCING_WEAPON).attack(owner,EquipmentSlot.MAINHAND);
                 require(frost.isFrozen(other)&&owner.getAdvancements().getOrStartProgress(advancement).isDone(),"actual enemy player freeze unlocks North Pole achievement");
                 game.items().timeStop().begin(f.level(),100);
-                try{for(int i=0;i<25;i++)frost.tick();require(frost.isFrozen(other),"Time Stop pauses exact frozen lifetime");}
+                try{for(int i=0;i<25;i++)frost.tick();require(frost.isFrozen(other)&&!f.level().getBlockState(other.blockPosition()).is(Blocks.ICE),"Time Stop pauses freeze and its enclosure delay");}
                 finally{game.items().timeStop().end(f.level());}
                 for(int i=0;i<20;i++)frost.tick();require(!frost.isFrozen(other),"freeze resumes and thaws cleanly");
                 for(int i=0;i<10;i++)frost.add(other,owner);

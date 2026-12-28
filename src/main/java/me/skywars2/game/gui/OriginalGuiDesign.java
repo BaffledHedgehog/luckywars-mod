@@ -539,7 +539,7 @@ public final class OriginalGuiDesign {
         if (id.getNamespace().equals("swrg") && path.matches("gui/page/(3000|4000)/\\d+")) {
             category = path.startsWith("gui/page/3000/") ? "swrg_kit" : "swrg_skill";
             index = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
-            if (category.equals("swrg_kit") ? index >= me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX || index == 18 : index >= 13) return;
+            if (category.equals("swrg_kit") ? index >= me.skywars2.game.gui.loadouts.VanillaKitSelections.MAX || index == 18 : index >= 14) return;
         } else if(id.getNamespace().equals("swrg")&&path.equals("gui/page/3000/christmas_donkey")) {
             category="swrg_kit";index=25;
         } else if (id.getNamespace().equals("lbc") && path.equals("gui/page/12000/0")) {

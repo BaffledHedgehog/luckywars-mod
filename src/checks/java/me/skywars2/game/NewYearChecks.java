@@ -3,10 +3,13 @@ package me.skywars2.game;
 import java.util.*;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.items.ItemData;
+import me.skywars2.game.items.weapons.melee.LbcFatherFrostStaff;
+import me.skywars2.game.items.weapons.ranged.LbcShooters;
 import me.skywars2.game.match.events.LbcNewYearEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 /** Native festive geometry, actual loot and exactly-once physical currency redemption. */
@@ -27,18 +30,22 @@ public final class NewYearChecks {
             for(var p:BlockPos.betweenClosed(at.offset(-3,0,-3),at.offset(3,11,3))){
                 var state=f.level.getBlockState(p);
                 if(f.level.getBlockEntity(p) instanceof Container box){
-                    boxes++;int currency=0,other=0;
-                    for(int i=0;i<box.getContainerSize();i++){
-                        var stack=box.getItem(i);if(stack.isEmpty())continue;
-                        if(ItemData.intValue(stack,"new_year_memcoin",0)>0){currency++;require(stack.getCount()==1,"separate currency slots");}else other++;
-                    }
-                    if(!state.is(Blocks.CHEST))require(currency>=1&&currency<=10&&other==1,"native shulker contains1..10coins+one superkit item");
-                    else {require(other>=2&&other<=14,"native chest contains1..10items+complete themed reward");
-                        boolean themed=false;for(int slot=0;slot<box.getContainerSize();slot++){var stack=box.getItem(slot);themed|=ItemData.intValue(stack,"santa_contract",0)==1||ItemData.intValue(stack,"snowball_cannon",0)==1;}
-                        require(themed,"native chest guarantees a New Year item rather than random ammunition");}
+                    boxes++;checkGift(box,state.is(Blocks.CHEST));
                 }else if(!state.isAir()&&!state.is(Blocks.SPRUCE_LOG)&&!state.is(Blocks.SPRUCE_LEAVES))ornaments++;
             }
             require(ornaments>=10&&ornaments<=20&&boxes>=3&&boxes<=6,"10..20edge ornaments and3..6gifts");
+            var sample=at.offset(4,0,4);var random=me.skywars2.game.match.checkpoints.MatchRandomState.capture(f.level.getRandom());
+            try{
+                f.level.getRandom().setSeed(20261228L);
+                boolean seen=false;
+                for(int i=0;i<256&&!seen;i++){
+                    service.present(f.level,sample);
+                    var box=(Container)f.level.getBlockEntity(sample);
+                    seen=checkGift(box,f.level.getBlockState(sample).is(Blocks.CHEST));
+                    box.clearContent();f.level.setBlock(sample,Blocks.AIR.defaultBlockState(),2|16);
+                }
+                require(seen,"seeded native tree gifts include a cannon");
+            }finally{random.restore(f.level.getRandom());}
             giftFamilies(game,f,service);
             for(var key:List.of("santa_contract","snowball_cannon")){
                 var description=game.server().getAdvancements().get(net.minecraft.resources.Identifier.parse("lbc:true_advancements/event/new_year/"+key)).value().display().orElseThrow().description();
@@ -65,6 +72,24 @@ public final class NewYearChecks {
             }finally{game.players().get(f.owner.getUUID()).memcoins=before;}
         }
         SkyWars2.LOGGER.info("[check] PASS new-year (native tree/gifts/loot, exact currency weights and once-only redemption)");
+    }
+    private static boolean checkGift(Container box,boolean chest){
+        int currency=0,other=0,cannons=0,snow=0;boolean themed=false;
+        for(int i=0;i<box.getContainerSize();i++){
+            var stack=box.getItem(i);if(stack.isEmpty())continue;
+            if(ItemData.intValue(stack,"new_year_memcoin",0)>0){currency++;require(stack.getCount()==1,"separate currency slots");}
+            else other++;
+            if(LbcShooters.isSnowballCannon(stack))cannons++;
+            if(stack.is(Items.SNOW_BLOCK)&&stack.getCount()==64)snow++;
+            themed|=ItemData.intValue(stack,"santa_contract",0)==1||LbcFatherFrostStaff.matches(stack)||ItemData.intValue(stack,"snowferz",0)==1;
+        }
+        if(cannons>0)require(snow>=cannons&&snow<=3*cannons,"each snowball cannon has 1..3 full snow stacks");
+        if(!chest)require(currency>=1&&currency<=10&&other==(cannons>0?1+snow:1),"shulker contains 1..10 coins and a superkit item");
+        else{
+            require(other>=2&&other<=11+3*cannons,"chest contains 1..10 items and the complete themed reward");
+            require(themed||cannons>0,"chest guarantees a New Year item rather than ammunition alone");
+        }
+        return cannons>0;
     }
     private static void giftFamilies(GameController game,WoolBucketChecks.Fixture f,LbcNewYearEvent service){
         try{
