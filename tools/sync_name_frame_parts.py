@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 
 from PIL import Image
@@ -23,7 +24,8 @@ FRAGMENT = Path("assets/minecraft/shaders/core/text.fsh")
 OLD_FRAGMENT_SHA256 = "7c3dbf7afb0efadba502956abb7f95e2af7ea8f2d17758391d5b3c8e6e329d6e"
 TEXTURES = Path("assets/skywars2/textures/font")
 PARTS = ("start", "middle", "end")
-COUNT = 34
+LEGACY_COUNT = 34  # Frozen number of cells in the original migration sheets.
+COUNT = 35
 EPIC_ART = {27: departed_sprite, 28: stool_sprite}
 
 
@@ -94,11 +96,11 @@ def write_changed(path, data):
 
 def split_sheet(sheet):
     with Image.open(sheet) as image:
-        if image.width % COUNT:
-            raise ValueError(f"{sheet} does not contain {COUNT} equal cells")
-        width = image.width // COUNT
+        if image.width % LEGACY_COUNT:
+            raise ValueError(f"{sheet} does not contain {LEGACY_COUNT} equal cells")
+        width = image.width // LEGACY_COUNT
         image = image.convert("RGBA")
-        return [image.crop((i * width, 0, (i + 1) * width, image.height)) for i in range(COUNT)]
+        return [image.crop((i * width, 0, (i + 1) * width, image.height)) for i in range(LEGACY_COUNT)]
 
 
 # Source dye -> lit metal, shaded metal, specular reflection. Each colour has
@@ -220,6 +222,59 @@ def png_bytes(image):
     return stream.getvalue()
 
 
+def sync_reel(pack):
+    """Keep the live reel in sync with item PNGs, preserving manual atlas edits."""
+    from lucky_reel_items import candidates
+    target = pack / TEXTURES / part_name(35, "middle")
+    cache = pack / TEXTURES / "name_35_donotuse"
+    manifest = cache / "sources.json"
+    previous = json.loads(manifest.read_bytes()) if manifest.exists() else {}
+    source = OVERLAY / TEXTURES / part_name(35, "middle")
+    if target.exists() and pack != OVERLAY:
+        current = hashlib.sha256(target.read_bytes()).hexdigest()
+        if current != previous.get("sha256") and target.read_bytes() != source.read_bytes():
+            return  # Authored sheets are never replaced during pack sync.
+    if pack == OVERLAY:
+        return
+    paths = candidates(pack / "assets")
+    if not paths:
+        return
+    # 15 x 15 leaves a margin in the 256px font atlas. Store every eligible
+    # source in the cache, even when only a sample fits the glyph.
+    icons = {}
+    for path in paths:
+        data = path.read_bytes()
+        with Image.open(io.BytesIO(data)) as icon:
+            if icon.size != (16, 16):
+                continue
+        name = path.relative_to(pack / "assets").as_posix().replace("/", "__")
+        dest = cache / name
+        if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() != previous.get("files", {}).get(name):
+            if dest.read_bytes() != data:
+                raise ValueError(f"Preserve edited reel copy: {dest}")
+        write_changed(dest, data)
+        icons[name] = hashlib.sha256(data).hexdigest()
+    if not icons:
+        return
+    for name, old in previous.get("files", {}).items():
+        if name in icons or Path(name).name != name or not name.endswith(".png"):
+            continue
+        path = cache / name
+        if path.is_file() and path.resolve().parent == cache.resolve() and hashlib.sha256(path.read_bytes()).hexdigest() == old:
+            path.unlink()
+    # Stable sampling prevents unrelated items moving between reloads.
+    names = list(icons)[:225]
+    columns = math.ceil(math.sqrt(len(names)))
+    sheet = Image.new("RGBA", (columns * 16, columns * 16))
+    for i, name in enumerate(names):
+        with Image.open(cache / name) as icon:
+            sheet.paste(icon.convert("RGBA"), (16 * (i % columns), 16 * (i // columns)))
+    data = png_bytes(sheet)
+    write_changed(target, data)
+    metadata = dict(sha256=hashlib.sha256(data).hexdigest(), files=icons, slots=names)
+    write_changed(manifest, (json.dumps(metadata, indent=2, ensure_ascii=True) + "\n").encode())
+
+
 def placeholder_variant(stock):
     alternate = stock.copy()
     for y, inner in ((3, 4), (17, 16)):
@@ -321,7 +376,7 @@ def sync(pack):
     owned = set()
     for part, stem in enumerate(PARTS):
         codes = "".join(chr(0xe000 + part * 0x100 + i) for i in range(COUNT))
-        owned.add((f"skywars2:font/{sheets[part].name}", codes))
+        owned.add((f"skywars2:font/{sheets[part].name}", codes[:LEGACY_COUNT]))
         for number, code in enumerate(codes, 1):
             name = part_name(number, stem)
             old_name = f"name_frames/{number:02}/{stem}.png"
@@ -343,7 +398,9 @@ def sync(pack):
     frames, spaces, middle_widths = [], {}, []
     cap_widths = {"start": [], "end": []}
     finishes = [0] * 16
-    animated = [0] * 3
+    animated = [0] * (COUNT - 31)
+    reel_count = 0
+    sync_reel(pack)
     stock_parts = [split_sheet(SOURCE / sheet) for sheet in sheets]
     for part, sheet in enumerate(sheets):
         source = pack / sheet if (pack / sheet).exists() else SOURCE / sheet
@@ -353,12 +410,14 @@ def sync(pack):
             name = part_name(i + 1, PARTS[part])
             target = pack / TEXTURES / name
             if not target.exists():
-                if name not in legacy and tiles is None:
+                if name not in legacy and i < LEGACY_COUNT and tiles is None:
                     tiles = split_sheet(source)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open("xb") as stream:
                     if name in legacy:
                         stream.write(legacy[name])
+                    elif i >= LEGACY_COUNT:
+                        stream.write(png_bytes(legendary_sprite(i + 1, part)))
                     else:
                         tiles[i].save(stream, format="PNG")
             if i < 16:
@@ -373,7 +432,7 @@ def sync(pack):
                 write_changed(target, png_bytes(EPIC_ART[i + 1](PARTS[part])))
             elif i >= 31:
                 stock = legendary_sprite(i + 1, part)
-                if name not in legacy and target.read_bytes() == png_bytes(originals[i]):
+                if i < LEGACY_COUNT and name not in legacy and target.read_bytes() == png_bytes(originals[i]):
                     write_changed(target, png_bytes(stock))
             if part == 1 and 26 <= i < 31:
                 name = epic_middle(pack, i + 1, originals[i])
@@ -386,6 +445,17 @@ def sync(pack):
                     # never the old one-pixel gradient shader (bit 2).
                     if image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                         finishes[i] |= 1 << part
+                elif i == 34 and part == 1 and w == h and w % 16 == 0 and w <= 240:
+                    # Square glyphs keep a 20px on-screen width at any reel resolution.
+                    alpha = image.convert("RGBA").getchannel("A")
+                    reel_count = sum(alpha.crop((x, y, x+16, y+16)).getbbox() is not None
+                                     for y in range(0, h, 16) for x in range(0, w, 16))
+                    if math.ceil(math.sqrt(reel_count)) != w // 16:
+                        raise ValueError(f"{target}: missing reel icons")
+                    animated[i - 31] |= 1 << part
+                    if bounds:
+                        bounds = (*bounds[:2], int(bounds[2] * 20 / h + 0.5), bounds[3])
+                    w, h = 20, 20
                 elif i >= 31 and image.size == stock.size and image.convert("RGBA").tobytes() == stock.tobytes():
                     animated[i - 31] |= 1 << part
             # At 1:1 scale the bitmap provider advances one pixel past the last
@@ -414,7 +484,7 @@ def sync(pack):
             spaces[chr(0xeb00 + i)] = 1
             spaces[chr(0xe900 + i)] = -1
             continue
-        flush = 16 <= i < 31
+        flush = 16 <= i < 31 or i == 34
         if not flush and width != 2:
             continue
         # Both gradients and repeated tiles join the caps edge to edge.
@@ -448,7 +518,8 @@ def sync(pack):
     values = ", ".join(map(str, middle_widths))
     include = f"const int FrameWidths[{COUNT}] = int[{COUNT}]({values});\n"
     include += "const int FrameFinishes[16] = int[16](" + ", ".join(str(bits & 5) for bits in finishes) + ");\n"
-    include += "const int AnimatedParts[3] = int[3](" + ", ".join(map(str, animated)) + ");\n"
+    include += f"const int AnimatedParts[{len(animated)}] = int[{len(animated)}](" + ", ".join(map(str, animated)) + ");\n"
+    include += f"const int ReelCount = {reel_count};\n"
     write_changed(pack / WIDTHS, include.encode("ascii"))
     epic_spacing(pack, middle_widths)
     sync_frame_models(SOURCE if pack == OVERLAY.resolve() else pack, pack)

@@ -13,7 +13,7 @@ REQUEST = "skywars2:font/new_drop/lucky_block.png"
 LEDALITY = "skywars2:font/new_drop/ice_crystal_small.png"
 FIXED = ("skywars2:item/new_year_gift_cage.png", REQUEST, LEDALITY)
 LEGEND = """    // Legendary ornaments use the same local coordinates at every GUI scale.
-    if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 230) {
+    if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 232) {
         int side = checkColor.b - 224;
         if ((AnimatedParts[side / 2] & ((side & 1) == 0 ? 1 : 4)) != 0) {
             frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(4 + side));
@@ -25,10 +25,11 @@ LEGEND = """    // Legendary ornaments use the same local coordinates at every G
 #endif
         return;
     }
-    if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 184) {
+    if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 185) {
         int index = checkColor.g - 181;
         if ((AnimatedParts[index] & 2) != 0) {
-            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float((index+1)*256 + checkColor.b));
+            int tag = index == 3 ? 4 + ReelCount : index + 1;
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(tag*256 + checkColor.b));
         }
     }
 """
@@ -115,7 +116,7 @@ def merge_epic_repeat(source, vertex):
 
 
 GRADIENT_VERTEX = """    // Each rare middle is a row of colour stops. Other frames opt in with two columns.
-    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184 && frameSurface.z == 0.0) {
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 185 && frameSurface.z == 0.0) {
         int index = checkColor.g - 150;
         int columns = FrameWidths[index];
         bool rare = index >= 16 && index < 26;
@@ -152,7 +153,7 @@ GRADIENT_FRAGMENT = """    if (frameSurface.z < -0.5) {
 """
 STRETCH = """    // The middle is drawn once, behind both caps. Only move the two
     // right vertices. Native camera-facing name tags use 0.025 blocks/px.
-    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184) {
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 185) {
         float dx = float(checkColor.b - FrameWidths[checkColor.g - 150]);
         // FontTexture puts the left UV at +0.01 and right at -0.01
         // texels in its 256px atlas. GUI batches can start at any vertex.
@@ -268,8 +269,9 @@ def sync_fonts(pack):
     padding = {}
     icons = [f"lbc:item/santofact_{key}.png" for key in FORMS]
     icons.extend(FIXED)
-    icons.extend(FRAME_ICONS)
-    icons += [ROD, BOWL]
+    # Keep signed NewYearDrops.catalog indices stable when appending frames.
+    icons.extend(FRAME_ICONS[:34])
+    icons += [ROD, BOWL, *FRAME_ICONS[34:]]
     heights = {}
     for index, file in enumerate(icons):
         namespace, path = file.split(":")
@@ -339,6 +341,11 @@ def install(pack):
     changes = {}
     shader = "minecraft/shaders/core/text.vsh"
     text = (assets / shader).read_text(encoding="utf-8")
+    for block in (LEGEND, GRADIENT_VERTEX, STRETCH):
+        previous = block.replace("g < 185", "g < 184").replace("b < 232", "b < 230")
+        previous = previous.replace("            int tag = index == 3 ? 4 + ReelCount : index + 1;\n", "")
+        previous = previous.replace("float(tag*256 + checkColor.b)", "float((index+1)*256 + checkColor.b)")
+        text = text.replace(previous, block)
     if "#include <minecraft:globals.glsl>" not in text:
         text = text.replace("#include <minecraft:projection.glsl>",
                             "#include <minecraft:projection.glsl>\n#ifdef IS_GUI\n#include <minecraft:globals.glsl>\n#endif")
@@ -374,6 +381,11 @@ def install(pack):
     else:
         frag = (OUT / fragment).read_text(encoding="utf-8")
     frag = merge_gradient(frag, vertex=False)
+    old_call = "animatedFrame(texColor, frameSurface, GameTime * 24000.0)"
+    new_call = "animatedFrame(texColor, frameSurface, GameTime * 24000.0, Sampler0, texCoord0)"
+    frag = frag.replace(old_call, new_call)
+    if frag.count(new_call) != 1:
+        raise ValueError("Check custom animated frame shader before installing the slot reel")
     changes[fragment] = merge_epic_repeat(merge_slot_shader(frag, False), False)
     changes[shader] = merge_epic_repeat(merge_slot_shader(text, True), True)
 

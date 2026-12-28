@@ -65,7 +65,7 @@ void main() {
 
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
     // Legendary ornaments use the same local coordinates at every GUI scale.
-    if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 230) {
+    if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 232) {
         int side = checkColor.b - 224;
         if ((AnimatedParts[side / 2] & ((side & 1) == 0 ? 1 : 4)) != 0) {
             frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(4 + side));
@@ -77,10 +77,11 @@ void main() {
 #endif
         return;
     }
-    if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 184) {
+    if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 185) {
         int index = checkColor.g - 181;
         if ((AnimatedParts[index] & 2) != 0) {
-            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float((index+1)*256 + checkColor.b));
+            int tag = index == 3 ? 4 + ReelCount : index + 1;
+            frameSurface = vec3(step(vec2(0.5), fract(UV0 * 256.0)), float(tag*256 + checkColor.b));
         }
     }
     // The local coordinates interpolate across a stretched glyph,
@@ -126,7 +127,7 @@ void main() {
         frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(tag) / 1024.0);
     }
     // Each rare middle is a row of colour stops. Other frames opt in with two columns.
-    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184 && frameSurface.z == 0.0) {
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 185 && frameSurface.z == 0.0) {
         int index = checkColor.g - 150;
         int columns = FrameWidths[index];
         bool rare = index >= 16 && index < 26;
@@ -141,7 +142,7 @@ void main() {
     }
     // The middle is drawn once, behind both caps. Only move the two
     // right vertices. Native camera-facing name tags use 0.025 blocks/px.
-    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 184) {
+    if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 185) {
         float dx = float(checkColor.b - FrameWidths[checkColor.g - 150]);
         // FontTexture puts the left UV at +0.01 and right at -0.01
         // texels in its 256px atlas. GUI batches can start at any vertex.

@@ -124,7 +124,7 @@ void main() {
             texColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, t) / max(alpha, 0.00001), alpha);
         }
     }
-    if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0);
+    if (frameSurface.z > 3.5) texColor = animatedFrame(texColor, frameSurface, GameTime * 24000.0, Sampler0, texCoord0);
     else if (frameSurface.z > 0.5) texColor = metalFrame(texColor);
     vec4 color = texColor * vertexColor * ColorModulator;
 

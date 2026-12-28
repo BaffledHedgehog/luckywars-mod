@@ -308,6 +308,15 @@
     },
     {
       "type": "bitmap",
+      "file": "skywars2:font/name_frames/35_legendary_start.png",
+      "height": 20,
+      "ascent": 14,
+      "chars": [
+        "\ue022"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "skywars2:font/name_frames/01_common_middle.png",
       "height": 20,
       "ascent": 14,
@@ -614,6 +623,15 @@
     },
     {
       "type": "bitmap",
+      "file": "skywars2:font/name_frames/35_legendary_middle.png",
+      "height": 20,
+      "ascent": 14,
+      "chars": [
+        "\ue122"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "skywars2:font/name_frames/01_common_end.png",
       "height": 20,
       "ascent": 14,
@@ -916,6 +934,15 @@
       "ascent": 14,
       "chars": [
         "\ue221"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "skywars2:font/name_frames/35_legendary_end.png",
+      "height": 20,
+      "ascent": 14,
+      "chars": [
+        "\ue222"
       ]
     },
     {
@@ -2286,7 +2313,17 @@
         "\ue521": -25,
         "\ue721": 8,
         "\ue921": 0,
-        "\ueb21": 0
+        "\ueb21": 0,
+        "\ue322": -21,
+        "\ue622": 14,
+        "\uec22": -14,
+        "\ue822": 0,
+        "\uea22": 0,
+        "\ue422": -21,
+        "\ue522": -16,
+        "\ue722": 10,
+        "\ue922": -9,
+        "\ueb22": 9
       }
     }
   ]

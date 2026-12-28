@@ -125,10 +125,111 @@ vec4 fireTrail(vec2 p,float width,float t) {
     return vec4(base,opacity);
 }
 
-vec4 animatedFrame(vec4 texel, vec3 surface, float ticks) {
+// One revolution per second. Measure distance from the payout gate so even
+// a 1-letter nickname gets a flash exactly when the centre of a slot exits.
+vec3 casinoLamp(int index, float ticks) {
+    const vec3 lights[3] = vec3[3](vec3(1.0,0.07,0.21), vec3(0.10,0.51,1.0), vec3(0.08,1.0,0.52));
+    float glow = 0.5 + 0.5*cos(6.2831853*(ticks/12.0 - float(index)/3.0));
+    return lights[index%3]*(0.61+0.55*glow) + vec3(0.42*glow*glow);
+}
+
+float casinoStar(vec2 d, float r) {
+    d=abs(d);
+    return (1.0-smoothstep(0.25,1.0,min(d.x,d.y))) *
+           (1.0-smoothstep(0.15,r+0.2,max(d.x,d.y)));
+}
+
+vec4 casinoCap(vec4 ink, vec2 uv, bool payout, float t) {
+    vec2 p=floor(uv*vec2(payout?16.0:20.0,20.0));
+    float sweep=mod(p.x+0.48*p.y-1.6*t+20.0,40.0)-20.0;
+    float shine=1.0-smoothstep(0.0,3.8,abs(sweep));
+    if (!payout) {
+        if (p.y==3.0 && p.x>=8.0 && p.x<=14.0 && mod(p.x,2.0)==0.0)
+            return vec4(casinoLamp(int(p.x-8.0)/2,t),1.0);
+        float neon=0.5+0.5*sin(t*0.62831853);
+        if (ink.r>0.58 && ink.g<0.29) ink.rgb+=vec3(0.22,0.12,0.11)*neon;
+        if (ink.g>0.38) ink.rgb+=shine*vec3(0.34,0.42,0.45);
+        float s=casinoStar(p-vec2(12,1),2.6*neon);
+        return mix(ink,vec4(1.0,1.0,0.83,1.0),s*neon);
+    }
+    float phase=mod(t-10.0,20.0);
+    float burst=1.0-smoothstep(0.0,4.0,abs(phase-1.0));
+    vec2 d=p-vec2(6.0,9.5);
+    float ring=abs(length(d)-phase*1.35);
+    float ray=casinoStar(p-vec2(1,10),7.0*burst)*burst;
+    ray=max(ray,casinoStar(p-vec2(12,3),3.0*burst)*burst);
+    if (p.x>=3.0 || (p.y>3.0 && p.y<16.0)) {
+        // The small coin reveals outwards, catches a white glint and fades.
+        ink.a*=smoothstep(0.0,1.0,phase*2.7-length(d)+1.0)*(1.0-smoothstep(16.0,20.0,phase));
+        if (ink.g>0.25) ink.rgb+=shine*vec3(0.34,0.50,0.6);
+        if (phase<8.0 && ring<0.68 && mod(p.x+3.0*p.y,5.0)<2.0)
+            ray=max(ray,1.0-phase/9.0);
+    }
+    return mix(ink,vec4(1.0,0.98,0.73,1.0),ray);
+}
+
+// Each glyph contains a square bank of 16px icons. Clamp within the cell
+// before reading so adjacent icons or unrelated font glyphs cannot bleed in.
+vec4 reelSample(sampler2D atlas, ivec2 origin, ivec2 p) {
+    vec4 c=texelFetch(atlas,origin+clamp(p,ivec2(0),ivec2(15)),0);
+    c.rgb*=c.a;
+    return c;
+}
+
+vec4 slotReel(sampler2D atlas, vec2 uv, vec2 local, float width, float t, int count) {
+    vec2 xy=local*vec2(width,20.0);
+    vec2 p=floor(xy);
+    float edge=min(p.y,19.0-p.y);
+    float x=xy.x-width;
+    float shine=1.0-smoothstep(0.0,6.0,abs(mod(x+p.y*0.65-t*1.6+20.0,40.0)-20.0));
+    float flash=1.0-smoothstep(0.0,4.0,abs(mod(t,20.0)-11.0));
+    if (edge<3.0) {
+        float lane=step(10.0,p.y);
+        float pos=floor(x)+270.0+lane*4.0;
+        vec3 gold=edge==0.0 ? vec3(0.60,0.23,0.06) :
+                  edge==1.0 ? vec3(1.0,0.82,0.22) : vec3(0.91,0.48,0.05);
+        gold+=shine*vec3(0.34,0.46,0.8);
+        float bulb=mod(pos,9.0);
+        if (bulb<3.0 && (edge==1.0 || bulb==1.0)) {
+            gold=casinoLamp(int(pos/9.0),t)*(edge==1.0?1.0:0.64);
+            if (edge==1.0 && bulb==1.0) gold=mix(gold,vec3(1.0),0.56);
+        }
+        return vec4(gold,1.0);
+    }
+    // Keep fractional time throughout the scroll. Blend only near texel
+    // boundaries to keep the pixel-art silhouette crisp at high GUI scales.
+    float distanceToGate=t-x;
+    float lane=20.0-mod(distanceToGate,20.0);
+    uint slot=uint(floor(distanceToGate/20.0))%1200u;
+    uint hash=slot*0x9e3779b9u;
+    hash=(hash^(hash>>16u))*0x7feb352du;
+    int item=int(hash%uint(count));
+    vec3 base=vec3(0.135,0.041,0.135)+vec3(0.14,0.075,0.01)*shine;
+    if (lane<1.0) base+=vec3(0.32,0.17,0.028);
+    vec2 q=(vec2(lane,xy.y)-vec2(3.0))*16.0/14.0-0.5;
+    if (q.x>=-0.5 && q.x<15.5) {
+        int cols=int(ceil(sqrt(float(count))));
+        ivec2 origin=ivec2(round(uv*256.0-local*float(cols*16)));
+        origin+=ivec2(item%cols,item/cols)*16;
+        ivec2 a=ivec2(floor(q));
+        vec2 f=smoothstep(vec2(0.17),vec2(0.83),fract(q));
+        vec4 icon=mix(mix(reelSample(atlas,origin,a),reelSample(atlas,origin,a+ivec2(1,0)),f.x),
+                      mix(reelSample(atlas,origin,a+ivec2(0,1)),reelSample(atlas,origin,a+ivec2(1,1)),f.x),f.y);
+        float light=mix(0.62,0.92,smoothstep(3.0,6.0,abs(xy.y-10.0)));
+        base=base*(1.0-icon.a*light)+icon.rgb*light;
+    }
+    float glint=casinoStar(vec2(mod(x-1.6*t+20.0,40.0)-20.0,p.y-3.0),3.0);
+    glint=max(glint,casinoStar(vec2(mod(x+1.6*t+8.0,40.0)-20.0,p.y-16.0),2.5));
+    glint=max(glint,flash*max(0.0,1.0+0.16*x)*max(0.0,1.0-abs(xy.y-10.0)*0.13));
+    return vec4(mix(base,vec3(1.0,0.96,0.64),glint),0.94);
+}
+
+vec4 animatedFrame(vec4 texel, vec3 surface, float ticks, sampler2D atlas, vec2 uv) {
     int key=int(round(surface.z));
+    if (key==10 || key==11) return casinoCap(texel,surface.xy,key==11,ticks);
     if (key<256) return legendCap(texel,surface.xy,key,ticks);
     float width=float(key&255);
+    if (key>1024) return slotReel(atlas,uv,surface.xy,width,ticks,(key>>8)-4);
     vec2 p=floor(surface.xy*vec2(width,20.0));
     if (key<512) return flurry(p,ticks);
     if (key>=768) return fireTrail(p,width,ticks);

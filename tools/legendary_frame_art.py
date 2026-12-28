@@ -1,4 +1,5 @@
 """Pixel masters for the two ornaments on each animated legendary frame."""
+from pathlib import Path
 from PIL import Image
 
 
@@ -89,6 +90,71 @@ _BURST = (
 
 _MASTERS = {32: (_WHIRL, ICE), 33: (_RAINBOW, CLOUD), 34: (_BURST, FLARE)}
 
+_CASINO = {
+    "0": "201125", "1": "662334", "2": "bd5521", "3": "f69720",
+    "4": "ffda41", "5": "fff9b0", "w": "fffef4", "r": "ff354e",
+    "b": "288aff", "g": "38fca8", "p": "a81147", "m": "f43768",
+}
+_MACHINE = (
+    "........0000000.....",
+    "......00235453200...",
+    ".....024421412442012",
+    "....0241r1b1g1r14243",
+    "....0532222222223500",
+    ".00.0425555555552400",
+    "0mr00300000000000324",
+    "0rp045w5554555455543",
+    ".00.44wrrr4rrr4rrr42",
+    ".04.34w55p455p455p31",
+    ".03.24w5p545p545p531",
+    ".02034w5p545p545p541",
+    ".0124354443444344432",
+    "..003200000000000234",
+    "....0454333333334543",
+    "....02mpp000000ppm20",
+    "....02rp02344320pr24",
+    "....0133222222223322",
+    "...02345544444444354",
+    "...00000000000000012",
+)
+_PAYOUT = (
+    "211.............",
+    "452.........5...",
+    "232........5w5..",
+    ".1...00000..5...",
+    "...004555400....",
+    "..04552223540...",
+    "..05334443320...",
+    ".0453441443320..",
+    ".0543411114320..",
+    ".0433414444320..",
+    ".0433411144320..",
+    ".0433444144320..",
+    ".0323111145320..",
+    "..02343145320...",
+    "..01233444310...",
+    "...012333210....",
+    ".1...01110...5..",
+    "232.........5w5.",
+    "452..........5..",
+    "211.............",
+)
+
+
+def casino_sprite(part):
+    if part == 1:
+        source = Path(__file__).resolve().parents[1] / "resourcepack_template/updates/name_frame_parts_2026_12_27"
+        with Image.open(source / "assets/skywars2/textures/font/name_frames/35_legendary_middle.png") as sheet:
+            return sheet.convert("RGBA")
+    rows = _MACHINE if part == 0 else _PAYOUT
+    sprite = Image.new("RGBA", (len(rows[0]), 20))
+    for y, row in enumerate(rows):
+        assert len(row) == sprite.width
+        for x, pixel in enumerate(row):
+            if pixel != ".":
+                sprite.putpixel((x, y), tuple(bytes.fromhex(_CASINO[pixel])) + (255,))
+    return sprite
+
 
 def cap(number: int, right: bool) -> Image.Image:
     """Draw the start or end sprite at the native font resolution."""
@@ -105,6 +171,8 @@ def cap(number: int, right: bool) -> Image.Image:
 
 
 def sprite(number: int, part: int) -> Image.Image:
+    if number == 35:
+        return casino_sprite(part)
     if part != 1:
         return cap(number, part == 2)
     # A narrow, static fallback also keeps the entire animated quad in the font atlas.

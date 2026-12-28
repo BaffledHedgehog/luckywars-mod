@@ -169,6 +169,11 @@
       "type": "minecraft:single",
       "resource": "skywars2:font/name_frames/34_legendary_start",
       "sprite": "skywars2:item/name_frame_34"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "skywars2:font/name_frames/35_legendary_start",
+      "sprite": "skywars2:item/name_frame_35"
     }
   ]
 }
