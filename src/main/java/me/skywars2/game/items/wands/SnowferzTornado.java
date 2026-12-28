@@ -22,6 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +31,10 @@ import org.joml.Vector3f;
 
 final class SnowferzTornado {
     private static final int MOVE_FLAGS=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS
+            |Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS|Block.UPDATE_SKIP_ON_PLACE;
+    // Keep the lifted inventory inside its snapshot, but let snow, supports and
+    // redstone see the vacated cell through normal neighbour and shape updates.
+    private static final int LIFT_FLAGS=Block.UPDATE_ALL|Block.UPDATE_SUPPRESS_DROPS
             |Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS|Block.UPDATE_SKIP_ON_PLACE;
     private static final double GRAVITY=.04;
     final LbcSnowferz host;
@@ -80,7 +85,11 @@ final class SnowferzTornado {
         if(!host.active(owner,level))return false;
         if(host.game.items().timeStop().stopped(level))return true;
         at=at.add(step);
-        if(!LbcSnowferz.resident(level,BlockPos.containing(at))||host.game.items().magic().suppressedAt(level,at))return false;
+        var base=BlockPos.containing(at);
+        if(!LbcSnowferz.resident(level,base)||host.game.items().magic().suppressedAt(level,at))return false;
+        double before=at.y;
+        descend(base);
+        if(at.y!=before&&host.game.items().magic().suppressedAt(level,at))return false;
         age++;
         boolean resumed=level.getGameTime()-started>age+1;
         if(resumed)started=level.getGameTime()-age;
@@ -98,6 +107,25 @@ final class SnowferzTornado {
             else if(block.ascend()){ascending.remove(i);block.launch();host.debris.add(block);}
         }
         return age<400;
+    }
+    private void descend(BlockPos base){
+        int x=base.getX(),z=base.getZ();
+        var chunk=level.getChunkSource().getChunkNow(x>>4,z>>4);
+        if(chunk==null)return;
+        // Empty sky islands have no floor. Never follow the heightmap's
+        // minY sentinel into the void or a roof above us in a covered passage.
+        int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
+        // The base can be partway inside the first cell of a new ledge.
+        // Include that cell in the downward search even when a roof hides it.
+        int ceiling=(int)Math.ceil(at.y);
+        if(top>=ceiling){
+            var cursor=new BlockPos.MutableBlockPos();
+            for(top=Math.min(ceiling-1,level.getMaxY()-1);top>=level.getMinY();top--){
+                if(chunk.getSection(chunk.getSectionIndex(top)).hasOnlyAir()){top&=~15;continue;}
+                if(!chunk.getBlockState(cursor.set(x,top,z)).isAir())break;
+            }
+        }
+        if(top>=level.getMinY()&&at.y>top+2)at=at.add(0,-Math.min(.1,at.y-top-2),0);
     }
     void end(boolean spill){
         for(var ring:rings)host.discard(ring);
@@ -126,7 +154,7 @@ final class SnowferzTornado {
         }
     }
     private void lift(){
-        var base=BlockPos.containing(at);
+        var base=BlockPos.containing(at.x,Math.ceil(at.y),at.z);
         int start=owner.getRandom().nextInt(9);
         for(int depth=1;depth<=3;depth++)for(int k=0;k<9;k++){
             int n=(start+k)%9;
@@ -137,7 +165,7 @@ final class SnowferzTornado {
             var snapshot=host.game.maps().snapshot(level,pos);
             var piece=new Debris(snapshot,Vec3.atCenterOf(pos));
             if(!host.spawn(piece.display,piece.pos))return;
-            host.game.maps().restoreSnapshot(level,pos,BlockSnapshot.air(),MOVE_FLAGS);
+            host.game.maps().restoreSnapshot(level,pos,BlockSnapshot.air(),LIFT_FLAGS);
             if(!level.getBlockState(pos).isAir()){host.discard(piece.display);return;}
             level.levelEvent(2001,pos,Block.getId(state));
             ascending.add(piece);return;

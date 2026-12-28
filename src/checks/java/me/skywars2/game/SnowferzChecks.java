@@ -43,7 +43,9 @@ public final class SnowferzChecks {
         try(var f=new WoolBucketChecks.Fixture(game,false)){
             f.prepareParticipants();
             var owner=f.owner;var other=f.other;
-            var at=Vec3.atCenterOf(BlockPos.containing(f.home)).add(0,14.5,0);
+            // Cross the column boundary on tick six, not after five additions
+            // of 0.1 whose rounding depends on the fixture's world coordinates.
+            var at=Vec3.atCenterOf(BlockPos.containing(f.home)).add(0,14.5,-.05);
             f.move(owner,at);owner.setShiftKeyDown(false);owner.setYRot(0);owner.setXRot(0);
             try{
                 var raw=f.loot("lbc:new_year/snowferz");
@@ -57,7 +59,8 @@ public final class SnowferzChecks {
                 mana.set(owner,cost*10);
                 var ground=BlockPos.containing(at.add(0,-1,4));
                 for(int x=-1;x<=1;x++)for(int z=-1;z<=2;z++)f.set(ground.offset(x,0,z),Blocks.AIR.defaultBlockState());
-                f.set(ground,Blocks.ICE.defaultBlockState());
+                f.set(ground,Blocks.SNOW_BLOCK.defaultBlockState());
+                f.set(ground.above(),Blocks.SNOW.defaultBlockState());
                 require(items.wands().use(owner,hand)&&mana.get(owner)==cost*9&&wand.displays()==20,"debit and twenty rings");
                 var rings=f.level.getEntitiesOfClass(Display.ItemDisplay.class,owner.getBoundingBox().inflate(14),
                         ring->ring.entityTags().contains("skywars2.snowferz"));
@@ -69,9 +72,29 @@ public final class SnowferzChecks {
                     require(light.getIntOr("block",-1)==15&&light.getIntOr("sky",-1)==15,"ring brightness override");
                 }
                 for(int i=0;i<4;i++)wand.tick();
-                require(f.level.getBlockState(ground).is(Blocks.ICE),"lift cadence");
+                require(f.level.getBlockState(ground).is(Blocks.SNOW_BLOCK)
+                        &&f.level.getBlockState(ground.above()).is(Blocks.SNOW),"lift cadence");
                 wand.tick();
-                require(f.level.getBlockState(ground).isAir()&&wand.displays()==21,"one physical lift");
+                require(f.level.getBlockState(ground).isAir()&&wand.displays()==21,"one physical lift, got "+f.level.getBlockState(ground)+" and "+wand.displays()+" displays");
+                require(f.level.getBlockState(ground.above()).isAir(),"unsupported snow removed by lift neighbour update");
+                // Ticks 6..9 stay in one column, before the next physical lift.
+                var column=ground.south();
+                f.set(column.above(8),Blocks.STONE.defaultBlockState());
+                for(int y=column.getY();y>=f.level.getMinY();y--){
+                    var cell=column.atY(y);
+                    if(!f.level.getBlockState(cell).isAir())f.set(cell,Blocks.AIR.defaultBlockState());
+                }
+                var ring=rings.getFirst();
+                double initialY=ring.getY();
+                wand.tick();
+                require(ring.getY()==initialY,"no descent into the void or attraction to a roof");
+                f.set(column.below(4),Blocks.STONE.defaultBlockState());
+                wand.tick();wand.tick();
+                require(Math.abs(ring.getY()-initialY+.2)<1e-6,"descends toward terrain below a roof");
+                f.set(column,Blocks.SNOW_BLOCK.defaultBlockState());
+                double near=ring.getY();
+                wand.tick();
+                require(ring.getY()==near,"no sinking into nearby ground");
                 wand.forget(owner);
                 require(wand.displays()==1&&wand.debrisCount()==1,"detached debris survives cancellation");
                 wand.stop();
@@ -176,6 +199,6 @@ public final class SnowferzChecks {
             }
             require(wand.displays()==0&&wand.blizzardTicks(owner)==0&&wand.debrisCount()==0,"cleanup");
         }
-        SkyWars2.LOGGER.info("[check] PASS snowferz (loot, mana, lift, cancelled trial, Academy promotion, scroll, three modes, occlusion, dry bridge)");
+        SkyWars2.LOGGER.info("[check] PASS snowferz (loot, mana, lift, snow support, terrain descent and void, cancelled trial, Academy promotion, scroll, three modes, occlusion, dry bridge)");
     }
 }
