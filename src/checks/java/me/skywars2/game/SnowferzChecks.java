@@ -8,15 +8,22 @@ import me.skywars2.game.items.wands.LbcWands;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.ScoreHolder;
 
@@ -75,13 +82,55 @@ public final class SnowferzChecks {
                 var origin=owner.blockPosition();
                 for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++){
                     boolean wall=Math.abs(x)==6||Math.abs(z)==6;
-                    for(int y=wall?0:-1;y<5;y++){
+                    for(int y=wall?0:-1;y<=(wall?4:20);y++){
                         var cell=origin.offset(x,y,z);
                         if(wall||y==-1||!f.level.getBlockState(cell).isAir())f.set(cell,Blocks.AIR.defaultBlockState());
                     }
                 }
                 owner.setShiftKeyDown(true);
-                require(items.wands().use(owner,hand)&&wand.meditating(owner),"begin blizzard");
+                var roof=origin.above(5);
+                var top=origin.offset(5,20,5);
+                f.set(roof,Blocks.OAK_PLANKS.defaultBlockState());
+                f.set(top,Blocks.BEDROCK.defaultBlockState());
+                require(!items.wands().use(owner,hand)&&!wand.meditating(owner)&&f.level.getBlockState(roof).is(Blocks.OAK_PLANKS),
+                        "protected roof rejects trial before terrain changes");
+                f.set(top,Blocks.GLASS.defaultBlockState());
+                f.set(top.above(),Blocks.GLASS.defaultBlockState());
+                int height=6;
+                for(var block:java.util.List.of(Blocks.GLASS,Blocks.SNOW_BLOCK,Blocks.SNOW,Blocks.POWDER_SNOW,
+                        Blocks.ICE,Blocks.PACKED_ICE,Blocks.BLUE_ICE,Blocks.WATER))f.set(origin.above(height++),block.defaultBlockState());
+                var region=new AABB(origin.above(9)).inflate(1,5,1);
+                require(f.level.getEntitiesOfClass(ItemEntity.class,region).isEmpty(),"isolated loot witness");
+                var rules=f.level.getGameRules();
+                boolean previous=rules.get(GameRules.BLOCK_DROPS);
+                try{
+                    rules.set(GameRules.BLOCK_DROPS,true,game.server());
+                    f.client().packets().clear();
+                    require(items.wands().use(owner,hand)&&wand.meditating(owner),"begin blizzard");
+                    var breaks=SmokeVolumeChecks.flatten(f.client().packets()).stream()
+                            .filter(p->p instanceof ClientboundLevelEventPacket e&&e.getType()==LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK)
+                            .map(p->((ClientboundLevelEventPacket)p).getPos()).toList();
+                    require(breaks.equals(java.util.List.of(roof)),"only actual drops produce break events: "+breaks);
+                    var drops=f.level.getEntitiesOfClass(ItemEntity.class,region);
+                    require(drops.size()==1&&drops.getFirst().getItem().is(Items.OAK_PLANKS)&&drops.getFirst().getItem().getCount()==1,
+                            "one plank block dropped exactly once");
+                    for(var pos:BlockPos.betweenClosed(origin.offset(-5,0,-5),top))require(f.level.getBlockState(pos).isAir(),"open snow path "+pos);
+                    require(f.level.getBlockState(top.above()).is(Blocks.GLASS),"ceiling above snow spawn untouched");
+                    wand.tick();
+                    require(wand.displays()==5,"first trial running");
+                    owner.setItemInHand(hand,ItemStack.EMPTY);wand.tick();
+                    require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw),"unequipping the wand cancels and clears flakes");
+                    owner.setItemInHand(hand,raw);
+                    rules.set(GameRules.BLOCK_DROPS,false,game.server());
+                    f.set(roof,Blocks.OAK_PLANKS.defaultBlockState());
+                    f.client().packets().clear();
+                    require(items.wands().use(owner,hand)&&wand.meditating(owner)&&f.level.getBlockState(roof).isAir(),"resume without drops");
+                    require(SmokeVolumeChecks.flatten(f.client().packets()).stream().noneMatch(p->p instanceof ClientboundLevelEventPacket e
+                            &&e.getType()==LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK),"disabled drops clear silently");
+                }finally{
+                    rules.set(GameRules.BLOCK_DROPS,previous,game.server());
+                    f.level.getEntitiesOfClass(ItemEntity.class,region).forEach(f::discard);
+                }
                 wand.tick();
                 require(wand.displays()==5&&f.level.getBlockState(origin.below()).is(Blocks.SNOW_BLOCK)
                         &&f.level.getBlockState(origin.offset(6,4,0)).is(Blocks.SNOW_BLOCK),"cross, floor and fifth wall layer");
