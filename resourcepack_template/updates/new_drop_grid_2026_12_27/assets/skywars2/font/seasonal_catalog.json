@@ -362,6 +362,15 @@
     },
     {
       "type": "bitmap",
+      "file": "skywars2:item/new_year_disconnect.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        "\ue028"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "skywars2:font/seasonal_quality.png",
       "height": 22,
       "ascent": 16,

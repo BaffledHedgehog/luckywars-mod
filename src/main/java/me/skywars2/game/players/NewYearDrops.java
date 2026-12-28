@@ -18,10 +18,12 @@ public final class NewYearDrops {
     public static final String LEDALITY = "ledality";
     public static final String DEATH_STON = "death_ston";
     public static final String DEATH_ANVIL = "death_anvil";
+    public static final String DEATH_DISCONNECT = "death_disconnect";
     public record DeathSound(int id,String kind,String event,int quality) {}
     private static final List<DeathSound> SOUNDS=List.of(
             new DeathSound(14,DEATH_STON,"skywars2:death.zhostkii_ston",500),
-            new DeathSound(15,DEATH_ANVIL,"skywars2:death.big_anvil_hit",200));
+            new DeathSound(15,DEATH_ANVIL,"skywars2:death.big_anvil_hit",200),
+            new DeathSound(16,DEATH_DISCONNECT,"skywars2:death.disconnect",100));
     public static DeathSound deathSound(int id) {
         for(var sound:SOUNDS)if(sound.id()==id)return sound;
         return null;
@@ -34,12 +36,19 @@ public final class NewYearDrops {
     private static final Map<String,Entry> BY_KIND=FIXED.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(Entry::kind,e->e));
     private static List<Entry> catalog(){
         var entries=new ArrayList<>(List.of(new Entry(GIFT_CAGE,500,true),new Entry(REQUEST,10000,false),new Entry(LEDALITY,500,true)));
-        // Keep the first 34 frames before the two sounds. Icon glyphs and
-        // authenticated target IDs must keep their original catalog indices.
+        // Append rewards in release order. Both font glyphs and authenticated
+        // upgrade targets refer to the index, including in pending attempts.
         for(int id=1;id<=34;id++)entries.add(frameEntry(id));
-        for(var sound:SOUNDS)entries.add(new Entry(sound.kind(),sound.quality(),true));
-        for(int id=35;id<=FRAME_COUNT;id++)entries.add(frameEntry(id));
+        entries.add(soundEntry(14));
+        entries.add(soundEntry(15));
+        entries.add(frameEntry(35));
+        entries.add(soundEntry(16));
+        for(int id=36;id<=FRAME_COUNT;id++)entries.add(frameEntry(id));
         return List.copyOf(entries);
+    }
+    private static Entry soundEntry(int id){
+        var sound=java.util.Objects.requireNonNull(deathSound(id));
+        return new Entry(sound.kind(),sound.quality(),true);
     }
     private static Entry frameEntry(int id){return new Entry(frameKind(id),id<=16?10:id<=26?100:id<=31?200:500,true);}
     public static boolean ownsFrame(PlayerStore.Profile p,int id){return id>=1&&id<=FRAME_COUNT&&count(p,frameKind(id))>0;}

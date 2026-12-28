@@ -1,0 +1,233 @@
+{
+  "death.owner_1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/piglin/hurt1",
+        "volume": 0.7,
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/piglin/hurt2",
+        "volume": 0.7,
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/piglin/hurt3",
+        "volume": 0.7,
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.piglin.hurt"
+  },
+  "death.owner_2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/zombie/hurt1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/zombie/hurt2",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.zombie.hurt"
+  },
+  "death.owner_3": {
+    "sounds": [
+      {
+        "name": "minecraft:entity/witch/ambient1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:entity/witch/ambient4",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:entity/witch/celebrate",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.witch.celebrate"
+  },
+  "death.owner_4": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/bee/death1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/bee/death2",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.bee.death"
+  },
+  "death.owner_5": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/horse/death",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.horse.death"
+  },
+  "death.owner_6": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/chicken/hurt1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/chicken/hurt2",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.chicken.death"
+  },
+  "death.owner_7": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/pig/death",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.pig.death"
+  },
+  "death.owner_8": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/wolf/classic/growl1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/wolf/classic/growl2",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/wolf/classic/growl3",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.wolf.growl"
+  },
+  "death.owner_9": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/villager/death",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.villager.death"
+  },
+  "death.owner_10": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/vindication_illager/death1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/vindication_illager/death2",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.vindicator.death"
+  },
+  "death.owner_11": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder3",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.lightning_bolt.thunder"
+  },
+  "death.owner_12": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl3",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.ender_dragon.ambient"
+  },
+  "death.owner_13": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream1",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/ghast/scream2",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/ghast/scream3",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "attenuation_distance": 65536
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "attenuation_distance": 65536
+      }
+    ],
+    "subtitle": "subtitles.entity.ghast.hurt"
+  },
+  "death.owner_14": {
+    "sounds": [
+      {
+        "name": "skywars2:death/zhostkii_ston",
+        "stream": false,
+        "attenuation_distance": 65536
+      }
+    ]
+  },
+  "death.owner_15": {
+    "sounds": [
+      {
+        "name": "skywars2:death/big_anvil_hit",
+        "stream": false,
+        "attenuation_distance": 65536
+      }
+    ]
+  },
+  "death.disconnect_owner": {
+    "sounds": [
+      {
+        "name": "skywars2:death/disconnect_owner",
+        "stream": false,
+        "attenuation_distance": 65536
+      }
+    ]
+  },
+  "death.disconnect": {
+    "sounds": [
+      {
+        "name": "skywars2:death/disconnect",
+        "stream": false
+      }
+    ]
+  }
+}

@@ -55,6 +55,7 @@ public final class NewYearRewardIcons {
             case NewYearDrops.REQUEST -> "lbc:lucky_block";
             case NewYearDrops.DEATH_STON -> "minecraft:end_rod";
             case NewYearDrops.DEATH_ANVIL -> "minecraft:bowl";
+            case NewYearDrops.DEATH_DISCONNECT -> "skywars2:new_year_disconnect";
             default -> "skywars2:"+kind;
         };
     }
@@ -66,6 +67,7 @@ public final class NewYearRewardIcons {
             case NewYearDrops.LEDALITY -> Component.translatableWithFallback("skywars2.new_year.ledality.name","Ledality");
             case NewYearDrops.DEATH_STON -> Component.translatableWithFallback("skywars2.new_year.death_ston.name","Fucked in the Ass");
             case NewYearDrops.DEATH_ANVIL -> Component.translatableWithFallback("skywars2.new_year.death_anvil.name","Cooking Pot");
+            case NewYearDrops.DEATH_DISCONNECT -> Component.translatableWithFallback("skywars2.new_year.death_disconnect.name","Disconnect");
             default -> {
                 int id=NewYearDrops.frameId(kind);if(id==0)throw new IllegalArgumentException("Unknown fixed seasonal item");
                 yield me.skywars2.game.gui.hud.NameFrames.title(id).copy();
@@ -75,7 +77,8 @@ public final class NewYearRewardIcons {
     public static net.minecraft.network.chat.MutableComponent upgraderName(String kind) {
         var title=name(kind);
         return switch(kind) {
-            case NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL -> Component.translatable("skywars2.upgrader.type.death_sound",title);
+            case NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL,NewYearDrops.DEATH_DISCONNECT ->
+                    Component.translatable("skywars2.upgrader.type.death_sound",title);
             case NewYearDrops.GIFT_CAGE -> Component.translatable("skywars2.upgrader.type.cage",title);
             case NewYearDrops.LEDALITY -> Component.translatable("skywars2.upgrader.type.kill_effect",title);
             case NewYearDrops.REQUEST -> Component.translatable("skywars2.upgrader.type.request");

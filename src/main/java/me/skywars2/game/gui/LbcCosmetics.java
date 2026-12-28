@@ -128,24 +128,46 @@ public final class LbcCosmetics {
         var profile=game.players().get(p.getUUID());int id=switch(kind){case SOUND->profile.killSound;case CAGE->profile.cage;case SUFFIX->profile.suffix;case WIN->profile.winEffect;case KILL->profile.killEffect;};
         return unlocked(p,kind,id)?id:0;
     }
+    private static final String DISCONNECT_OWNER="skywars2:death.disconnect_owner";
+    private record PendingSound(int id,long seed){}
+    // Keep only the accepted selection, never a profile or the replacement player's later choice.
+    private final Map<ServerPlayer,PendingSound> returningSounds=new WeakHashMap<>();
     /** One call at every actual life-lost boundary, including BedWars respawn deaths. */
     public void deathSound(ServerPlayer victim){
         if(restoring||!policy.death(victim))return;int id=choice(victim,Kind.SOUND);if(id==0)return;
-        sendDeathSound(id,game.server().getPlayerList().getPlayers(),victim.getRandom().nextLong());
+        long seed=victim.getRandom().nextLong();
+        for(var listener:game.server().getPlayerList().getPlayers()){
+            // A dimension change replaces the client's level and stops every playing sound.
+            // Only defer this listener, and only if a real respawn will return them to the arena.
+            if(listener==victim&&victim.isDeadOrDying()&&victim.level()!=game.maps().level()){
+                returningSounds.put(victim,new PendingSound(id,seed));
+            }else sendDeathSound(id,listener,listener==victim,seed);
+        }
+    }
+    public void respawned(ServerPlayer retired,ServerPlayer replacement){
+        var pending=returningSounds.remove(retired);
+        if(pending!=null&&!restoring&&retired.getUUID().equals(replacement.getUUID()))
+            sendDeathSound(pending.id(),replacement,true,pending.seed());
     }
     void previewDeathSound(ServerPlayer player){
         if(restoring)return;
-        int id=choice(player,Kind.SOUND);
-        if(id!=0)sendDeathSound(id,List.of(player),java.util.concurrent.ThreadLocalRandom.current().nextLong());
+        int id=choice(player,Kind.SOUND);if(id==0)return;
+        var random=java.util.concurrent.ThreadLocalRandom.current();
+        var sound=NewYearDrops.deathSound(id);
+        boolean alternate=sound!=null&&sound.kind().equals(NewYearDrops.DEATH_DISCONNECT)&&random.nextBoolean();
+        sendDeathSound(id,player,alternate,random.nextLong());
     }
-    private static void sendDeathSound(int id,List<ServerPlayer> listeners,long seed){
+    private static void sendDeathSound(int id,ServerPlayer listener,boolean owner,long seed){
         var seasonal=NewYearDrops.deathSound(id);
         String event=seasonal==null?"minecraft:"+SOUNDS[id-1]:seasonal.event();
+        // The client uses the resolved audio sample's attenuation_distance, ignoring SoundEvent's
+        // fixedRange. Private aliases keep a teleport audible without changing world sound volumes.
+        if(owner)event=seasonal!=null&&seasonal.kind().equals(NewYearDrops.DEATH_DISCONNECT)
+                ?DISCONNECT_OWNER:"skywars2:death.owner_"+id;
         var sound=Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse(event)));
         float pitch=id==1?.8f:id==3?.9f:1;
-        for(var listener:listeners){
-            var at=LbcFpvDrone.viewpoint(listener);listener.connection.send(new ClientboundSoundPacket(sound,SoundSource.MASTER,at.x,at.y,at.z,1,pitch,seed));
-        }
+        var at=LbcFpvDrone.viewpoint(listener);
+        listener.connection.send(new ClientboundSoundPacket(sound,SoundSource.MASTER,at.x,at.y,at.z,1,pitch,seed));
     }
     public static Component suffix(int id){
         if(id<=0||id>=SUFFIX.length)return Component.empty();var result=Component.literal(" "+SUFFIX[id]).withStyle(s->s.withBold(false));

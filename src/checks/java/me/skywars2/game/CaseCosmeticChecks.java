@@ -336,6 +336,7 @@ public final class CaseCosmeticChecks {
             profile().newYearDrops="[]";
             seasonalSound(13,14,NewYearDrops.DEATH_STON,Items.END_ROD,"skywars2:death.zhostkii_ston");
             seasonalSound(14,15,NewYearDrops.DEATH_ANVIL,Items.BOWL,"skywars2:death.big_anvil_hit");
+            seasonalSound(15,16,NewYearDrops.DEATH_DISCONNECT,Items.PAPER,"skywars2:death.disconnect");
             owner.closeContainer();
             String[] sounds={"piglin.hurt","zombie.hurt","witch.celebrate","bee.death","horse.death","chicken.death","pig.death","wolf.growl","villager.death","vindicator.death","lightning_bolt.thunder","ender_dragon.ambient","ghast.hurt"};
             for(int id=1;id<=13;id++){
@@ -349,7 +350,9 @@ public final class CaseCosmeticChecks {
                 int a=packets(client).size(),b=packets(audience).size();
                 cosmetics.deathSound(other);
                 checkSound(client,a,event,pitch);
-                checkSound(audience,b,event,pitch);
+                checkSound(audience,b,"skywars2:death.owner_"+id,pitch);
+                require(soundPackets(client,a,"skywars2:death.owner_"+id).isEmpty()
+                        &&soundPackets(audience,b,event).isEmpty(),"private teleport-safe owner variant "+id);
             }
             previewClick(26,"minecraft:entity.ghast.hurt",1,false);
             require(profile().killSound==0,"reset clears the selected sound");
@@ -358,6 +361,15 @@ public final class CaseCosmeticChecks {
         void previewClick(int slot,String event,float pitch,boolean allowed){
             int a=packets(client).size(),b=packets(audience).size();
             click(slot);
+            if(event.equals("skywars2:death.disconnect")){
+                String alternate="skywars2:death.disconnect_owner";
+                int regular=soundPackets(client,a,event).size(),special=soundPackets(client,a,alternate).size();
+                require(regular+special==(allowed?1:0),"exactly one random variant per unlocked disconnect preview");
+                if(allowed)checkSound(client,a,regular==1?event:alternate,pitch);
+                require(soundPackets(audience,b,event).isEmpty()&&soundPackets(audience,b,alternate).isEmpty(),
+                        "neither disconnect preview reaches another player");
+                return;
+            }
             if(allowed)checkSound(client,a,event,pitch);
             else require(soundPackets(client,a,event).isEmpty(),"no preview of locked, lost or reset sound "+event);
             require(soundPackets(audience,b,event).isEmpty(),"private sound preview "+event);
@@ -378,6 +390,8 @@ public final class CaseCosmeticChecks {
             NewYearDrops.grant(p,second);
             var owned=menu(GameMenus.Page.COSMETIC_SOUNDS).getGuiElement(slot).getItemStack();
             require(owned.is(icon)&&owned.getCount()==2,"two owned copies on the correct sound icon "+id);
+            if(id==16)require(Identifier.parse("skywars2:new_year_disconnect").equals(owned.get(DataComponents.ITEM_MODEL)),
+                    "disconnect model on paper");
             previewClick(slot,sound,1,true);
             previewClick(slot,sound,1,true);
             require(p.killSound==id&&cosmetics.choice(owner,LbcCosmetics.Kind.SOUND)==id,"native menu equips seasonal sound "+id);
@@ -385,8 +399,20 @@ public final class CaseCosmeticChecks {
             require(p.killSound==id&&NewYearDrops.count(p,kind)==1,"one remaining copy retains the sound selection "+id);
             int a=packets(client).size(),b=packets(audience).size();
             cosmetics.deathSound(owner);
-            checkSound(client,a,sound,1);
+            String own=id==16?"skywars2:death.disconnect_owner":"skywars2:death.owner_"+id;
+            checkSound(client,a,own,1);
             checkSound(audience,b,sound,1);
+            require(soundPackets(client,a,sound).isEmpty()&&soundPackets(audience,b,own).isEmpty(),
+                    "victim and audience never receive each other's death variants "+id);
+            if(id==16){
+                other.setGameMode(GameType.SPECTATOR);
+                try{
+                    int from=packets(audience).size();
+                    cosmetics.deathSound(owner);
+                    checkSound(audience,from,sound,1);
+                    require(soundPackets(audience,from,own).isEmpty(),"same-level spectator hears the audience variant only");
+                }finally{other.setGameMode(GameType.SURVIVAL);}
+            }
             NewYearDrops.replace(p,second.id(),null);
             require(p.killSound==0&&!cosmetics.unlocked(owner,LbcCosmetics.Kind.SOUND,id),"last debit unequips seasonal sound "+id);
             previewClick(slot,sound,1,false);
@@ -441,6 +467,9 @@ public final class CaseCosmeticChecks {
                 boolean electrical=effect==3;
                 var source=electrical?bolt:other.damageSources().playerAttack(owner);
                 require(other.hurtServer(level,source,10000)&&other.isDeadOrDying()&&game.awaitingRespawn(other.getUUID()),"actual native player life loss with selected cosmetic");
+                checkSound(audience,otherSoundStart,"skywars2:death.owner_3",.9f);
+                require(soundPackets(audience,otherSoundStart,"minecraft:entity.witch.celebrate").isEmpty(),
+                        "native life loss sends no second short-range sound to its owner");
                 require(mana.get(owner)==(electrical?0:1000),"fatal source retains ordinary eligibility: Tesla grants zero, melee grants exactly1000 mana; electrical="+electrical+" mana="+mana.get(owner));
                 require(game.items().chargedSwords().blazeCharges(owner)==charges+(electrical?0:1),"fatal source retains sword eligibility without duplicate dispatch");
             }finally{

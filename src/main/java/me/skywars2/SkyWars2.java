@@ -263,7 +263,10 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
                 game.items().fpvDrone().forget(oldPlayer); game.items().fpvDrone().forget(player);
                 // Leaving the End replaces a living player too. It is a dimension
                 // transfer, so do not run the new-life inventory/kit reset.
-                if(!alive) game.respawned(player);
+                if(!alive){
+                    game.respawned(player);
+                    game.items().cosmetics().respawned(oldPlayer,player);
+                }
             }
             me.skywars2.game.effects.SignedEffectVisuals.joined(player);
         });

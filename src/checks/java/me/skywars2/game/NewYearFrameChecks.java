@@ -101,9 +101,9 @@ public final class NewYearFrameChecks {
     }
     private static void catalogAndMenus(WoolBucketChecks.Fixture f)throws Exception{
         var game=f.game;var p=game.players().get(f.owner.getUUID());p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";
-        require(NewYearDrops.fixedOutputs().size()==40&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
+        require(NewYearDrops.fixedOutputs().size()==41&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"Q500 legendary weight is inverse quality");
-        require(SeasonalLoot.total()==18443&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
+        require(SeasonalLoot.total()==18543&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
         require(me.skywars2.game.gui.NewYearRewardIcons.model(NewYearDrops.REQUEST).equals("lbc:lucky_block"),
                 "seasonal drop requests use the same lucky block model as Halloween");
         var rolls=new java.util.Random(20261227);
@@ -111,20 +111,27 @@ public final class NewYearFrameChecks {
         require(catalog.get(37).kind().equals(NewYearDrops.DEATH_STON)&&catalog.get(38).kind().equals(NewYearDrops.DEATH_ANVIL)
                 &&catalog.get(39).kind().equals("name_frame_35")&&catalog.get(39).depositable()&&SeasonalLoot.weight(catalog.get(39))==20,
                 "frame 35 appends a Q500 reward without changing existing glyph or target IDs");
-        int frameCount=0,artifactCount=0,gamblerCount=0;
+        var disconnect=catalog.get(40);
+        require(disconnect.kind().equals(NewYearDrops.DEATH_DISCONNECT)&&disconnect.quality()==100
+                &&disconnect.depositable()&&NewYearRewardIcons.iconIndex(disconnect.kind())==40,
+                "rare disconnect sound appends a counted reward after frame 35");
+        int frameCount=0,artifactCount=0,gamblerCount=0,disconnectCount=0;
         for(int i=0;i<20000;i++){
             String kind=SeasonalLoot.drawKind(rolls);
             if(NewYearDrops.frameId(kind)>0)frameCount++;
             if("name_frame_35".equals(kind))gamblerCount++;
+            if(NewYearDrops.DEATH_DISCONNECT.equals(kind))disconnectCount++;
             if(NewYearDrops.ARTIFACT.equals(kind))artifactCount++;
         }
         require(gamblerCount>0,"seeded Santa rolls reach the final legendary frame");
-        double oldFrames=(1-4000.0/18443)*17330/17443;
+        require(disconnectCount>0,"seeded Santa rolls reach the new rare sound");
+        double oldFrames=(1-4000.0/18543)*17330/17543;
         require(Math.abs(frameCount/20000.0-oldFrames/2)<.01,"Santa halves the combined chance of all frames");
-        require(Math.abs(artifactCount/(20000.0-frameCount)-(4000.0/18443)/(1-oldFrames))<.005,
+        require(Math.abs(artifactCount/(20000.0-frameCount)-(4000.0/18543)/(1-oldFrames))<.005,
                 "artifacts retain their share of non-frame seasonal rewards");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_STON))==20
-                &&SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_ANVIL))==50,"legendary and epic sound tickets");
+                &&SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_ANVIL))==50
+                &&SeasonalLoot.weight(disconnect)==100,"legendary, epic and rare sound tickets");
         for(int id=1;id<=35;id++){
             String kind=NewYearDrops.frameKind(id);var entry=NewYearDrops.entry(kind);
             require(entry.quality()==(id<=16?10:id<=26?100:id<=31?200:500),"16common/10rare/5epic/4legendary qualities");
@@ -148,6 +155,15 @@ public final class NewYearFrameChecks {
                 &&title35.getStyle().getColor().getValue()==0xff5555&&!title35.getStyle().isItalic(),"frame 35 model and red legendary title");
         require(NewYearRewardIcons.entry(NewYearDrops.DEATH_STON,500,1).get(DataComponents.CUSTOM_NAME)
                 .getStyle().getColor().getValue()==0xff5555,"legendary death sound uses the original red tier");
+        var disconnectIcon=NewYearRewardIcons.entry(disconnect.kind(),disconnect.quality(),1);
+        var disconnectName=disconnectIcon.get(DataComponents.CUSTOM_NAME);
+        require(disconnectIcon.is(Items.PAPER)
+                &&net.minecraft.resources.Identifier.parse("skywars2:new_year_disconnect").equals(disconnectIcon.get(DataComponents.ITEM_MODEL))
+                &&disconnectName.getContents() instanceof TranslatableContents soundTitle
+                &&soundTitle.getKey().equals("skywars2.new_year.death_disconnect.name")
+                &&disconnectName.getStyle().getColor().getValue()==0xffaa00&&!disconnectName.getStyle().isItalic()
+                &&NewYearRewardIcons.upgraderName(disconnect.kind()).getContents() instanceof TranslatableContents type
+                &&type.getKey().equals("skywars2.upgrader.type.death_sound"),"rare gold sound, item model and typed tooltip");
         require(gui(f).getGuiElement(24)==null&&gui(f).getGuiElement(25).getItemStack().is(Items.BARRIER),"single reset on the second page");
         gui(f).click(16,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         gui(f).click(25,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
@@ -221,19 +237,34 @@ public final class NewYearFrameChecks {
             if(page==4)NewDropGuiChecks.export(f,"sounds");
             int priorModes=modes.size();
             NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().contains("/target/")).forEach(a->modes.add(Integer.parseInt(a.getPath().substring(a.getPath().lastIndexOf('/')+1))));
-            require(modes.size()-priorModes==(page==4?8:9),"three by three unique results and a partial last page");
+            require(modes.size()-priorModes==9,"three by three unique results on each page");
             if(page<4)click(f,"offers",page+1);
             else require(NewDropGuiChecks.actions(dialog(f)).noneMatch(a->a.getPath().endsWith("/offers/5")),"no empty result page");
         }
-        require(modes.containsAll(List.of(6,40,41,42,43))&&modes.size()==44,"all frames, Ledality and both sounds reachable");
-        click(f,"target",41);click(f,"target",42);click(f,"target",43);
+        require(modes.containsAll(List.of(6,40,41,42,43,44))&&modes.size()==45,"all frames, Ledality and three sounds reachable");
+        click(f,"target",41);click(f,"target",42);click(f,"target",43);click(f,"target",44);
         service.left(f.owner);
-        for(var kind:List.of(NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL)){
+        for(int id=14;id<=16;id++){
+            var kind=NewYearDrops.deathSound(id).kind();
             var sound=NewYearDrops.Drop.fixed(kind);NewYearDrops.grant(p,sound);
-            p.killSound=kind.equals(NewYearDrops.DEATH_STON)?14:15;
+            var copy=NewYearDrops.Drop.fixed(kind);NewYearDrops.grant(p,copy);
+            p.killSound=id;
             var saved=(me.skywars2.game.gui.builds.GameBuilds.Build)capture.invoke(game.menus().builds(),f.owner,"sound");
             require(saved.sound()==p.killSound,"saved seasonal sound ID");
             p.savedBuilds=JSON.toJson(new Object[]{saved});
+            if(id==16){
+                game.players().saveAtomic();
+                var reloaded=PlayerStore.load().get(f.owner.getUUID());
+                require(reloaded.killSound==16&&NewYearDrops.count(reloaded,kind)==2,"sound and copies survive profile reload");
+                service.open(f.owner);click(f,"page",1);
+                require(NewDropGuiChecks.contents(dialog(f)).filter(c->c.getSiblings().isEmpty()
+                        &&c.getString().equals("\uE028")).count()==1,"two disconnect copies share one inventory slot");
+                service.left(f.owner);
+            }
+            NewYearDrops.replace(p,copy.id(),null);
+            require(NewYearDrops.count(p,kind)==1&&p.killSound==id
+                    &&JSON.fromJson(p.savedBuilds,me.skywars2.game.gui.builds.GameBuilds.Build[].class)[0].sound()==id,
+                    "spending one copy preserves active and saved sound");
             NewYearDrops.replace(p,sound.id(),null);
             require(p.killSound==0&&JSON.fromJson(p.savedBuilds,me.skywars2.game.gui.builds.GameBuilds.Build[].class)[0].sound()==0,
                     "last sound copy clears saved selection");

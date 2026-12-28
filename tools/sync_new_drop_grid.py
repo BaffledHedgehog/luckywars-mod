@@ -11,6 +11,7 @@ OUT = ROOT / "resourcepack_template/updates/new_drop_grid_2026_12_27/assets"
 FORMS = ("rhombus", "cube", "sphere", "rod")
 REQUEST = "skywars2:font/new_drop/lucky_block.png"
 LEDALITY = "skywars2:font/new_drop/ice_crystal_small.png"
+DISCONNECT = "skywars2:item/new_year_disconnect.png"
 FIXED = ("skywars2:item/new_year_gift_cage.png", REQUEST, LEDALITY)
 LEGEND = """    // Legendary ornaments use the same local coordinates at every GUI scale.
     if (checkColor.r == 255 && checkColor.g == 252 && checkColor.b >= 224 && checkColor.b < 232) {
@@ -302,7 +303,7 @@ def sync_fonts(pack):
     icons.extend(FIXED)
     # Keep signed NewYearDrops.catalog indices stable when appending frames.
     icons.extend(FRAME_ICONS[:34])
-    icons += [ROD, BOWL, *FRAME_ICONS[34:]]
+    icons += [ROD, BOWL, FRAME_ICONS[34], DISCONNECT, *FRAME_ICONS[35:]]
     heights = {}
     for index, file in enumerate(icons):
         namespace, path = file.split(":")
