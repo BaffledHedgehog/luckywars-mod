@@ -90,7 +90,9 @@ public final class GingerbreadVictoryChecks {
                 if(packet instanceof ClientboundStopSoundPacket p&&MUSIC.equals(p.getName()))stops++;
                 if(packet instanceof net.minecraft.network.protocol.common.ClientboundClearDialogPacket)clears++;
                 if(packet instanceof net.minecraft.network.protocol.common.ClientboundPostEffectsPacket p)
-                    filter=p.postEffects().stream().filter(id->id.toString().startsWith("skywars2:gingerbread/")).findFirst().orElse(null);
+                    filter=p.postEffects().stream().filter(id->id.toString().startsWith("skywars2:gingerbread/")
+                            ||id.toString().equals("minecraft:creeper")
+                            ||id.toString().equals("minecraft:spider")||id.toString().equals("lbc:atlas_glitch")).findFirst().orElse(null);
             }
             client.packets().clear();
         }
@@ -109,6 +111,7 @@ public final class GingerbreadVictoryChecks {
         Cow cow;
         int firstTick,secondTick,houses,lowerRoof;
         Identifier lastFilter;
+        final java.util.Set<Identifier> seenFilters=new java.util.HashSet<>();
         boolean removedSkip,restoredSkip,shopOpened,checkedShop;
         GingerbreadVictory.Progress progress;
         Fixture(GameController game){this.game=game;started=game.server().getTickCount();}
@@ -213,7 +216,16 @@ public final class GingerbreadVictoryChecks {
                 secondTick=age;
                 require(firstTick<secondTick&&centralRoof()>lowerRoof+8,"second mansion rises above first roof");
             }
-            if(age==920||age==935||age==1010||age==1155){
+            if(age<667&&owner.filter!=null)seenFilters.add(owner.filter);
+            if(age==667){
+                require(seenFilters.size()==18,"all random post chains appeared before the giant: "+seenFilters);
+                for(String id:List.of("lbc:atlas_glitch","minecraft:creeper","minecraft:spider","skywars2:gingerbread/blur",
+                        "skywars2:gingerbread/heat","skywars2:gingerbread/nausea_16","skywars2:gingerbread/contrast_16",
+                        "skywars2:gingerbread/fried_16","skywars2:gingerbread/bright_16"))
+                    require(seenFilters.contains(Identifier.parse(id)),"missing "+id);
+            }
+            if(age>=667&&age<907||age>=1127)require(owner.filter==null&&viewer.filter==null,"clear filters during giant and gallery");
+            if(age==920||age==935||age==1010){
                 String name=age==920?"photo_freeze":age==935?"photo":"negative";
                 require(Identifier.parse("skywars2:gingerbread/"+name).equals(owner.filter)&&owner.filter.equals(viewer.filter),
                         "forced filter "+name+" at "+age);
@@ -227,6 +239,20 @@ public final class GingerbreadVictoryChecks {
             SkyWars2.LOGGER.info("[check] gingerbread {} gallery {}/{} displays {}/{}",progress,owner.paintings,viewer.paintings,owner.displays,viewer.displays);
             require(owner.paintings==40&&viewer.paintings==40&&owner.displays>=40&&viewer.displays>=40,"paintings and replacements");
             require(progress.small()>0&&progress.small()<=16&&progress.giant()>0&&progress.restored()>0,"compression and reversal");
+            var compression=progress.compression();
+            require(compression.diameter()==200&&compression.smallLift()==7&&compression.largeLift()==7,
+                    "200-block giant and both intermediate centres seven above ground");
+            require(compression.outerSize()==60192&&compression.outerMoved()>0
+                    &&compression.outerMoved()<=compression.outerSize(),"exact six-neighbour shell before interior");
+            require(compression.localMoves()>0&&compression.localMoves()+progress.giant()==progress.moved()
+                    &&compression.peakHistory()==progress.giant()&&progress.restored()<=progress.giant(),
+                    "movement ledger and reverse bounds");
+            require(compression.firstLocal()>=347&&compression.firstLocal()<667
+                    &&compression.firstGiant()>=667&&compression.firstGiant()<1007
+                    &&compression.firstRestore()>=1007&&compression.firstRestore()<=age,
+                    "compression and reverse start on the correct cues");
+            require(compression.peakQueue()<=1024*1024&&compression.giantTicks()>0&&compression.giantNanos()>0,
+                    "bounded column work queue and measured giant tick cost");
             require(progress.pillars()==16&&progress.falling()==20&&progress.filled()==14,"houses, pillars and rain");
             require(progress.shots()>=10&&progress.transformed()==10,"squad firing and conversion");
             houses=scene.housesPlaced();

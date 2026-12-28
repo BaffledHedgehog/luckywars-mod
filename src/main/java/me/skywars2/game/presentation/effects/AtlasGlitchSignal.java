@@ -25,9 +25,11 @@ public final class AtlasGlitchSignal {
     private static final Set<ServerGamePacketListenerImpl> ACTIVE=Collections.newSetFromMap(new IdentityHashMap<>());
     private AtlasGlitchSignal(){}
 
-    private static boolean automatic(MinecraftServer server){
+    private static boolean automatic(ServerPlayer player){
+        MinecraftServer server=player.level().getServer();
         var game=SkyWars2.game();
-        return game!=null&&game.server()==server&&game.items().supernova().phase()!=LbcSupernova.Phase.IDLE;
+        return game!=null&&game.server()==server&&(game.items().supernova().phase()!=LbcSupernova.Phase.IDLE
+                ||game.gingerbread().atlasGlitch(player));
     }
     public static boolean manualEnabled(ServerPlayer player){
         return player.entityTags().contains(AUTO)?player.entityTags().contains(MANUAL):player.getPostEffects().contains(EFFECT);
@@ -36,7 +38,7 @@ public final class AtlasGlitchSignal {
         if(player.entityTags().contains(AUTO)){
             if(enabled)player.entityTags().add(MANUAL);else player.entityTags().remove(MANUAL);
         }else effect(player,enabled);
-        synchronize(player,automatic(player.level().getServer()));
+        synchronize(player,automatic(player));
         publish(player);
     }
     private static void effect(ServerPlayer player,boolean enabled){
@@ -81,10 +83,9 @@ public final class AtlasGlitchSignal {
         if(enabled)ACTIVE.add(player.connection);else ACTIVE.remove(player.connection);
     }
     public static void tick(MinecraftServer server){
-        boolean automatic=automatic(server);
         var online=Collections.newSetFromMap(new IdentityHashMap<ServerGamePacketListenerImpl,Boolean>());
         for(var player:server.getPlayerList().getPlayers()){
-            online.add(player.connection);synchronize(player,automatic);publish(player);
+            online.add(player.connection);synchronize(player,automatic(player));publish(player);
         }
         ACTIVE.retainAll(online);
     }
