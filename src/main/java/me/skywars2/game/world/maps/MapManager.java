@@ -1876,7 +1876,7 @@ public final class MapManager {
         }
     }
 
-    private static boolean hasTerrain(ChunkAccess chunk) {
+    public static boolean hasTerrain(ChunkAccess chunk) {
         if(chunk==null)return false;
         for(var section:chunk.getSections())if(!section.hasOnlyAir())return true;
         return false;

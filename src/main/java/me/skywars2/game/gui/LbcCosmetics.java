@@ -80,6 +80,21 @@ public final class LbcCosmetics {
             Blocks.BLUE_ICE.defaultBlockState(),Blocks.PACKED_ICE.defaultBlockState());
     private static final int ARENA_FIRST_CHUNK=(-MapManager.OUTER_ARENA_LIMIT)>>4;
     private static final int ARENA_CHUNK_WIDTH=(MapManager.OUTER_ARENA_LIMIT>>4)-ARENA_FIRST_CHUNK+1;
+    private static final int ARENA_CHUNKS=ARENA_CHUNK_WIDTH*ARENA_CHUNK_WIDTH;
+    private static final class WinterSweep {
+        final int origin;
+        final int[] chunks=new int[ARENA_CHUNKS];
+        int scanned,count,index,strip,offset,passes;
+        WinterSweep(int origin){this.origin=origin;}
+        void nextPass(){scanned=count=index=strip=offset=0;passes++;}
+        WinterSweep copy(){
+            var copy=new WinterSweep(origin);
+            System.arraycopy(chunks,0,copy.chunks,0,count);
+            copy.scanned=scanned;copy.count=count;copy.index=index;
+            copy.strip=strip;copy.offset=offset;copy.passes=passes;
+            return copy;
+        }
+    }
     private static final int CRYSTAL_CELLS_PER_TICK=24;
     private record CrystalFill(BoundingBox bounds,long cursor){}
     private static final String[] SOUNDS={"entity.piglin.hurt","entity.zombie.hurt","entity.witch.celebrate","entity.bee.death","entity.horse.death","entity.chicken.death","entity.pig.death","entity.wolf.growl","entity.villager.death","entity.vindicator.death","entity.lightning_bolt.thunder","entity.ender_dragon.ambient","entity.ghast.hurt"};
@@ -289,7 +304,8 @@ public final class LbcCosmetics {
             var job=new Job(winner,level,winner.position(),cause,Effect.NORTH_POLE);
             int x=(winner.blockPosition().getX()>>4)-ARENA_FIRST_CHUNK;
             int z=(winner.blockPosition().getZ()>>4)-ARENA_FIRST_CHUNK;
-            job.cursor=Math.floorMod(x+z*ARENA_CHUNK_WIDTH,ARENA_CHUNK_WIDTH*ARENA_CHUNK_WIDTH);
+            job.cursor=Math.floorMod(x+z*ARENA_CHUNK_WIDTH,ARENA_CHUNKS);
+            job.winter=new WinterSweep(job.cursor);
             enqueue(job);
             sound(level,winner.position(),"minecraft:lbcsounds.snow_wand",2,.8f,0,0);
         }
@@ -302,7 +318,7 @@ public final class LbcCosmetics {
         ServerPlayer author;final ServerLevel level;final LbcIndirectKills.Owner cause;final String epoch;final Effect effect;
         Vec3 at,direction=Vec3.ZERO,spreadCenter=Vec3.ZERO;Entity display;List<DropBody> drops=List.of();
         List<BlockPos> cells=List.of();BlockState fill;TagKey<Block> replace;Job dependency;
-        Set<BlockPos> crystals=Set.of();CrystalFill crystalFill;
+        Set<BlockPos> crystals=Set.of();CrystalFill crystalFill;WinterSweep winter;
         int due,age,selected,cursor,stage,spreadRange,spreadAttempts,spreadY=Integer.MIN_VALUE;long rng;
         boolean closed,spreading,impact,postgame,air1,air2;Vec3 candidate;
         Job(ServerPlayer author,ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause,Effect effect){
@@ -464,55 +480,99 @@ public final class LbcCosmetics {
                 level.sendParticles(viewer,ParticleTypes.SNOWFLAKE,false,false,
                         eyes.x,eyes.y,eyes.z,64,5,2.5,5,.35);
             }
-            long deadline=System.nanoTime()+1_500_000L;
             int crystalCells=crystalFill==null?0:advanceCrystals(CRYSTAL_CELLS_PER_TICK);
-            // Start around the victory viewpoint, then spread over the entire arena.
-            // The odd stride visits each position on the 64x64 chunk grid before repeating.
-            var nearby=BlockPos.containing(at);
-            var nearChunk=level.getChunkSource().getChunkNow(nearby.getX()>>4,nearby.getZ()>>4);
-            if(nearChunk!=null){
-                if(crystalFill==null&&crystalCells<CRYSTAL_CELLS_PER_TICK&&queueCrystals(nearChunk)){
+            // Keep the first enclosure immediate, but don't give the winner extra snowfall.
+            int origin=winter.origin;
+            var near=arenaChunk(origin);
+            if(near!=null&&crystalFill==null&&crystalCells<CRYSTAL_CELLS_PER_TICK&&queueCrystals(near))
+                crystalCells+=advanceCrystals(CRYSTAL_CELLS_PER_TICK-crystalCells);
+            long start=System.nanoTime();
+            for(int probes=0;probes<64&&crystalFill==null&&crystalCells<CRYSTAL_CELLS_PER_TICK;probes++){
+                int index=cursor;
+                cursor=(cursor+131)%ARENA_CHUNKS;
+                if(index==origin)continue;
+                var chunk=arenaChunk(index);
+                if(chunk!=null&&queueCrystals(chunk))
                     crystalCells+=advanceCrystals(CRYSTAL_CELLS_PER_TICK-crystalCells);
-                }
-                for(int n=0;n<12&&System.nanoTime()<deadline;n++)winterColumn(nearChunk);
+                if(System.nanoTime()-start>=350_000L)break;
             }
-            for(int probes=0;probes<64&&System.nanoTime()<deadline;probes++){
-                int x=ARENA_FIRST_CHUNK+cursor%ARENA_CHUNK_WIDTH;
-                int z=ARENA_FIRST_CHUNK+cursor/ARENA_CHUNK_WIDTH;
-                cursor=(cursor+131)%(ARENA_CHUNK_WIDTH*ARENA_CHUNK_WIDTH);
-                var chunk=level.getChunkSource().getChunkNow(x,z);
-                if(chunk==null)continue;
-                if(crystalFill==null&&crystalCells<CRYSTAL_CELLS_PER_TICK&&queueCrystals(chunk)){
-                    crystalCells+=advanceCrystals(CRYSTAL_CELLS_PER_TICK-crystalCells);
-                }
-                for(int n=0;n<8&&System.nanoTime()<deadline;n++)winterColumn(chunk);
-            }
+            // The resident heightmap is already maintained by Minecraft. Walk it in short
+            // server-thread slices so every write goes straight into normal client updates.
+            winterSurface(start);
             nextTick();return false;
         }
-        void winterColumn(LevelChunk chunk){
-            int x=chunk.getPos().getMinBlockX()+random(16),z=chunk.getPos().getMinBlockZ()+random(16);
+        LevelChunk arenaChunk(int index){
+            return level.getChunkSource().getChunkNow(ARENA_FIRST_CHUNK+index%ARENA_CHUNK_WIDTH,
+                    ARENA_FIRST_CHUNK+index/ARENA_CHUNK_WIDTH);
+        }
+        void winterSurface(long start){
+            var sweep=winter;
+            // Keep only coordinates, never chunk references or tickets. Rediscover each
+            // pass so unloaded islands and late edits do not leave stale work behind.
+            for(int n=0;n<512&&sweep.scanned<ARENA_CHUNKS;n++){
+                int index=(sweep.origin+131*sweep.scanned++)%ARENA_CHUNKS;
+                var chunk=arenaChunk(index);
+                if(chunk!=null&&MapManager.hasTerrain(chunk))sweep.chunks[sweep.count++]=index;
+                if((n&31)==31&&System.nanoTime()-start>=450_000L)break;
+            }
+            // Visit a scattered 32-column strip per chunk before the next strip.
+            // 73 is coprime to 256, so every column is visited exactly once per pass.
+            long deadline=start+2_400_000L;
+            for(int visits=0;visits<8192&&System.nanoTime()<deadline;){
+                if(sweep.index>=sweep.count){
+                    if(sweep.scanned<ARENA_CHUNKS)return;
+                    sweep.index=0;
+                    if(sweep.count==0||++sweep.strip==8){
+                        sweep.nextPass();
+                        return;
+                    }
+                }
+                int key=sweep.chunks[sweep.index];
+                var chunk=arenaChunk(key);
+                if(chunk!=null){
+                    while(sweep.offset<32){
+                        int column=((sweep.strip*32+sweep.offset++)*73+key*31)&255;
+                        winterColumn(chunk,column);
+                        visits++;
+                        if((visits&7)==0&&System.nanoTime()>=deadline)return;
+                    }
+                }else visits+=32;
+                sweep.offset=0;
+                sweep.index++;
+            }
+        }
+        void winterColumn(LevelChunk chunk,int column){
+            int x=chunk.getPos().getMinBlockX()+(column&15),z=chunk.getPos().getMinBlockZ()+(column>>4);
             int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
+            if(top<level.getMinY()||top>level.getMaxY())return;
             var surface=new BlockPos(x,top,z);
-            if(!MapManager.insideArena(surface)||top<level.getMinY()||top>level.getMaxY())return;
+            if(!MapManager.insideArena(surface)||crystals.contains(surface))return;
             var current=chunk.getBlockState(surface);
             if(current.isAir())return;
-            var snow=current.is(Blocks.SNOW)?surface:surface.above();
             int layers=current.is(Blocks.SNOW)?current.getValue(SnowLayerBlock.LAYERS):0;
-            if(layers<8){
-                var wanted=Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,Math.min(8,layers+2));
-                if(policy.admittedCell(author,level,snow)&&wanted.canSurvive(level,snow))policy.write(author,level,snow,wanted,cause);
+            var ground=layers==0?surface:surface.below();
+            if(ground.getY()<level.getMinY()||crystals.contains(ground)||!policy.admittedCell(author,level,ground))return;
+            var support=layers==0?current:chunk.getBlockState(ground);
+            if(support.isAir())return;
+            if(!WINTER_BLOCKS.contains(support)){
+                var frozen=WINTER_BLOCKS.get(random(WINTER_BLOCKS.size()));
+                if(!policy.write(author,level,ground,frozen,cause))return;
             }
-            // Every non-air state can be selected, including ordinary blocks that have no vanilla random tick.
-            // Bias some ticks toward exposed terrain so the visible island changes first.
-            var target=switch(random(3)){
-                case 0->current.is(Blocks.SNOW)?surface.below():surface;
-                case 1->surface.below(random(8));
-                default->new BlockPos(x,level.getMinY()+random(top-level.getMinY()+1),z);
-            };
-            if(!crystals.contains(target)&&policy.admittedCell(author,level,target)){
-                var wanted=WINTER_BLOCKS.get(random(WINTER_BLOCKS.size()));
-                var prior=chunk.getBlockState(target);
-                if(!prior.isAir()&&prior!=wanted)policy.write(author,level,target,wanted,cause);
+            // Natural snowfall rejects ice and packed ice. These temporary layers use
+            // the same known-shape, journaled write as the supporting winter block.
+            if(layers<8&&ground.getY()<level.getMaxY()){
+                var snow=ground.above();
+                var wanted=Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,Math.min(8,layers+2+random(3)));
+                if(!crystals.contains(snow)&&policy.admittedCell(author,level,snow)
+                        &&(layers>0||chunk.getBlockState(snow).isAir()))policy.write(author,level,snow,wanted,cause);
+            }
+            // Only spend time on interior ice once the whole exposed surface has had a turn.
+            if(winter.passes>0&&random(4)==0){
+                var below=ground.below(1+random(7));
+                if(below.getY()<level.getMinY()||crystals.contains(below))return;
+                var prior=chunk.getBlockState(below);
+                if(!prior.isAir()&&!WINTER_BLOCKS.contains(prior)&&policy.admittedCell(author,level,below))
+                    policy.write(author,level,below,WINTER_BLOCKS.get(random(WINTER_BLOCKS.size())),cause);
             }
         }
         boolean queueCrystals(LevelChunk chunk){
@@ -580,11 +640,13 @@ public final class LbcCosmetics {
             int savedSpreadY=spreadY,savedAttempts=spreadAttempts;boolean savedAir1=air1,savedAir2=air2;
             boolean savedClosed=closed,savedSpreading=spreading,savedImpact=impact,savedPostgame=postgame;var clock=new MatchAuthorityCheckpoint.Clock(game,due,0);
             var savedCrystals=Set.copyOf(crystals);var savedCrystalFill=crystalFill;
+            var savedWinter=winter==null?null:winter.copy();
             return links->{boundary();MatchAuthorityCheckpoint.world(game,level);var rebound=(ServerPlayer)links.get(owner);var reboundBody=body==null?null:links.get(body);
                 return ()->{author=rebound;display=reboundBody;at=savedAt;direction=savedDirection;spreadCenter=savedCenter;candidate=savedCandidate;cells=savedCells;drops=savedDrops;dependency=savedDependency;
                     age=savedAge;selected=savedSelected;cursor=savedCursor;stage=savedStage;spreadRange=savedRange;rng=savedRng;closed=savedClosed;spreading=savedSpreading;impact=savedImpact;postgame=savedPostgame;due=clock.last(game);
                     spreadY=savedSpreadY;spreadAttempts=savedAttempts;air1=savedAir1;air2=savedAir2;
-                    crystals=effect==Effect.NORTH_POLE?new HashSet<>(savedCrystals):Set.of();crystalFill=savedCrystalFill;};};
+                    crystals=effect==Effect.NORTH_POLE?new HashSet<>(savedCrystals):Set.of();crystalFill=savedCrystalFill;
+                    winter=savedWinter==null?null:savedWinter.copy();};};
         }
     }
     private Job fillJob(Job parent,Vec3 at,int radius,BlockState state,TagKey<Block> replace,boolean cross){

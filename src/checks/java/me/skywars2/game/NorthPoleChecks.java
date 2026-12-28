@@ -38,7 +38,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Native menu, packet, terrain, and actor checks using one temporary resident column area. */
+/** Native menu, packet, terrain, and actor checks using separated temporary areas on resident chunks. */
 public final class NorthPoleChecks {
     private static final String ADVANCEMENT="lbc:true_advancements/event/new_year/father_frost_staff";
     private static final Identifier CRYSTAL=Identifier.parse("lbc:ice_crystal_small");
@@ -55,6 +55,23 @@ public final class NorthPoleChecks {
         var original=owner.chunkPosition();var chunk=level.getChunkSource().getChunkNow(original.x(),original.z());
         require(chunk!=null,"the fixture stays within the pre-existing resident chunk");
         var floor=new BlockPos(original.getMinBlockX(),level.getMaxY()-14,original.getMinBlockZ());
+        var patches=new ArrayList<BlockPos>();
+        patches.add(floor);
+        int resident=0,open=0;
+        for(int cx=-32;cx<32;cx++)for(int cz=-32;cz<32;cz++){
+            var loaded=level.getChunkSource().getChunkNow(cx,cz);
+            if(loaded==null)continue;
+            resident++;
+            for(int i=0;i<256;i++)
+                if(loaded.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,i&15,i>>4)>=level.getMinY())open++;
+            if(Math.max(Math.abs(cx-original.x()),Math.abs(cz-original.z()))<4)continue;
+            var remote=new BlockPos(cx*16,floor.getY(),cz*16);
+            if(!MapManager.insideArena(remote)||!MapManager.insideArena(remote.offset(15,0,15)))continue;
+            if(patches.size()<17&&patches.stream().noneMatch(p->p.distManhattan(remote)<48))patches.add(remote);
+        }
+        require(patches.size()>=3,"distant resident terrain patches");
+        var footprint=new HashSet<net.minecraft.world.level.ChunkPos>();
+        for(var patch:patches)footprint.add(new net.minecraft.world.level.ChunkPos(patch.getX()>>4,patch.getZ()>>4));
         var anchor=floor.offset(8,1,8);var playerAt=Vec3.atBottomCenterOf(floor.offset(3,1,3));
         var terrain=new LinkedHashMap<BlockPos,MapManager.BlockSnapshot>();
         var saved=new RegenerationBeltChecks.Snapshot(game,owner);
@@ -67,7 +84,7 @@ public final class NorthPoleChecks {
         try(var client=new RegenerationBeltChecks.ScheduledClient(game,owner)){
             try{
                 checkMenu(game,owner,cosmetics,client);
-                for(var pos:BlockPos.betweenClosed(floor,floor.offset(15,0,15))){
+                for(var patch:patches)for(var pos:BlockPos.betweenClosed(patch,patch.offset(15,0,15))){
                     terrain.put(pos.immutable(),game.maps().snapshot(level,pos));
                     level.setBlock(pos,Blocks.STONE.defaultBlockState(),Block.UPDATE_CLIENTS);
                 }
@@ -84,8 +101,7 @@ public final class NorthPoleChecks {
                         new Class<?>[]{LbcCosmetics.Policy.class},(proxy,method,args)->{
                             if(method.getName().equals("admittedCell")){
                                 var pos=(BlockPos)args[2];
-                                if(args[1]!=level||pos.getX()<floor.getX()||pos.getX()>floor.getX()+15
-                                        ||pos.getZ()<floor.getZ()||pos.getZ()>floor.getZ()+15
+                                if(args[1]!=level||!footprint.contains(new net.minecraft.world.level.ChunkPos(pos.getX()>>4,pos.getZ()>>4))
                                         ||pos.getY()<floor.getY()||pos.getY()>floor.getY()+4)return false;
                             }
                             if(method.getName().equals("write")){
@@ -132,10 +148,36 @@ public final class NorthPoleChecks {
                         &&firstCells>0&&firstCells<largeExpected.size(),"large mob removed in its first quantum while the bounded enclosure continues: removal="
                         +largeCow.getRemovalReason()+" scale="+largeCow.getScale()+" body="+largeCow.getBoundingBox()
                         +" anchor="+largeAnchor+" first cells="+firstCells+" expected size="+largeExpected.size());
-                for(int tick=0;tick<36;tick++){
-                    // This isolated check advances the existing scheduler without running unrelated world ticks.
-                    due.setInt(job,game.server().getTickCount());queue.tick();
+                var sweep=field(job.getClass(),"winter").get(job);
+                var passes=field(sweep.getClass(),"passes");
+                int firstPass=-1,peakQueue=0;
+                long total=0,max=0;
+                int ticks=Math.max(1,game.config().endingSeconds)*20-3;
+                for(int tick=0;tick<ticks;tick++){
+                    // Advance the shared scheduler without running unrelated world ticks.
+                    due.setInt(job,game.server().getTickCount());
+                    long start=System.nanoTime();
+                    queue.tick();
+                    long elapsed=System.nanoTime()-start;
+                    total+=elapsed;
+                    max=Math.max(max,elapsed);
+                    peakQueue=Math.max(peakQueue,queue.queuedSnapshot().size());
+                    if(firstPass<0&&passes.getInt(sweep)>0)firstPass=tick+3;
                 }
+                int remoteSnow=0,deepSnow=0;
+                for(var patch:patches.subList(1,patches.size())){
+                    for(var pos:BlockPos.betweenClosed(patch,patch.offset(15,0,15))){
+                        var cover=level.getBlockState(pos.above());
+                        if(WINTER.contains(level.getBlockState(pos).getBlock())&&cover.is(Blocks.SNOW)){
+                            remoteSnow++;
+                            if(cover.getValue(SnowLayerBlock.LAYERS)>=4)deepSnow++;
+                        }
+                    }
+                }
+                SkyWars2.LOGGER.info("[north-pole] resident={} openBefore={} patches={} remoteSnow={} deep={} firstPassTick={} passes={} meanUs={} peakUs={} maxQueue={}",
+                        resident,open,patches.size(),remoteSnow,deepSnow,firstPass,passes.getInt(sweep),total/ticks/1000,max/1000,peakQueue);
+                require(peakQueue==1&&firstPass>0,"complete resident sweep before lobby with bounded work");
+                require(remoteSnow==(patches.size()-1)*256&&deepSnow==remoteSnow,"snow accumulates on every remote column, including ice");
                 require(largeExpected.stream().allMatch(pos->level.getBlockState(pos).is(Blocks.BARRIER)),"large enclosure finishes every reserved cell: missing="
                         +largeExpected.stream().filter(pos->!level.getBlockState(pos).is(Blocks.BARRIER)).toList());
                 for(var e:level.getAllEntities())if(e instanceof Display.ItemDisplay display&&LbcCosmetics.managed(e)
