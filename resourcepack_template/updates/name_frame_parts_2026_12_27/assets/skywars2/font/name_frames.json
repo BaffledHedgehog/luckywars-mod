@@ -256,7 +256,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/29_epic_start.png",
       "height": 20,
-      "ascent": 15,
+      "ascent": 14,
       "chars": [
         "\ue01c"
       ]
@@ -571,7 +571,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frame_tiles/29_epic.png",
       "height": 20,
-      "ascent": 15,
+      "ascent": 14,
       "chars": [
         "\ue11c"
       ]
@@ -886,7 +886,7 @@
       "type": "bitmap",
       "file": "skywars2:font/name_frames/29_epic_end.png",
       "height": 20,
-      "ascent": 15,
+      "ascent": 14,
       "chars": [
         "\ue21c"
       ]
@@ -2172,7 +2172,7 @@
         "\ue419": -2,
         "\ue41a": -19,
         "\ue41b": -57,
-        "\ue41c": -3,
+        "\ue41c": -47,
         "\ue41d": -3,
         "\ue41e": -3,
         "\ue41f": -2,

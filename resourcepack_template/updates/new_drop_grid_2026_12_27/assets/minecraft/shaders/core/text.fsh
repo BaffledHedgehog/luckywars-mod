@@ -10,6 +10,7 @@
 
 #include <minecraft:globals.glsl>
 #include <skywars2:legendary_frames.glsl>
+#include <skywars2:frame_widths.glsl>
 
 uniform sampler2D Sampler0;
 
@@ -94,13 +95,27 @@ void main() {
     }
     if (frameSurface.z < 0.0 && frameSurface.z > -0.5) {
         int tag = int(round(-frameSurface.z * 1024.0));
-        int period = tag & 255;
         int pixel = int(floor(frameSurface.x));
-        // The extra bit distributes A/B/C/D evenly, without identical neighbours.
-        uint phase = uint((pixel / period) & 31);
-        uint variant = (0x69b4d2c9u >> phase) & 1u;
-        if (tag >= 256) variant |= ((0xbae69894u >> phase) & 1u) << 1u;
-        int x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
+        int x;
+        if (frameSurface.y < 0.0) {
+            int width = max(1, FlagWidths.x);
+            int transition = FlagWidths.y;
+            int tail = tag - FlagWidths.z;
+            int left = ((tail - transition) / width + 1) / 2 * width;
+            int local = pixel - left;
+            // Repeat stripes on the left and stars on the right, with each join drawn once.
+            int column = pixel < left ? pixel % width
+                : local < transition ? width + local
+                : pixel < tail ? width + transition + (local - transition) % width
+                : 2 * width + transition + pixel - tail;
+            x = int(round(-1.0 - frameSurface.y)) + column;
+        } else {
+            int period = tag & 255;
+            uint phase = uint((pixel / period) & 31);
+            uint variant = (0x69b4d2c9u >> phase) & 1u;
+            if (tag >= 256) variant |= ((0xbae69894u >> phase) & 1u) << 1u;
+            x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
+        }
         int y = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
         texColor = texelFetch(Sampler0, ivec2(x, y), 0);
     }

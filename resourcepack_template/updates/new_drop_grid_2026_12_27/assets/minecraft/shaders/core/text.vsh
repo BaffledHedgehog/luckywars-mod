@@ -105,13 +105,20 @@ void main() {
             frameSurface = vec3(step(0.5, fract(UV0.x * 256.0)), float(checkColor.b), 2.0);
         }
     }
-    // Epic frames 27..31 use equal-width tiles. Round the quad up to the
+    // Epic frames 27..31 use complete repeats. Round the quad up to the
     // same complete tile count as the pack's epic spacing advances.
     if (checkColor.r == 254 && checkColor.g >= 176 && checkColor.g <= 180) {
         int columns = FrameWidths[checkColor.g - 150];
         bool fourTiles = checkColor.g == 177;
         int period = max(1, columns / (fourTiles ? 4 : 2));
         int extra = (period - checkColor.b % period) % period;
+        bool flags = checkColor.g == 178 && FlagWidths.x > 0;
+        if (flags) {
+            int fixedWidth = FlagWidths.y + FlagWidths.z;
+            int stepWidth = max(1, FlagWidths.x);
+            int repeats = (max(0, checkColor.b - fixedWidth) + stepWidth - 1) / stepWidth;
+            extra = fixedWidth + repeats * stepWidth - checkColor.b;
+        }
         float u = UV0.x * 256.0;
         float side = step(0.5, fract(u));
         float dx = side * float(extra);
@@ -125,6 +132,11 @@ void main() {
         // Store the variant flag above the period byte, still in (-0.5, 0).
         int tag = period + (fourTiles ? 256 : 0);
         frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(tag) / 1024.0);
+        // Negative atlas origins identify the ordered strip without reserving another glyph.
+        if (flags) {
+            float span = float(checkColor.b + extra);
+            frameSurface = vec3(side * span, -1.0 - frameSurface.y, -span / 1024.0);
+        }
     }
     // Each rare middle is a row of colour stops. Other frames opt in with two columns.
     if (checkColor.r == 254 && checkColor.g >= 150 && checkColor.g < 185 && frameSurface.z == 0.0) {

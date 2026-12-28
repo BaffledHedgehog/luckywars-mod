@@ -307,6 +307,34 @@ def epic_variants(number):
     return pair + ("middle_c", "middle_d") if number == 28 else pair
 
 
+FLAG_PARTS = ("middle_left", "middle", "middle_alt", "middle_right", "middle_exit")
+
+
+def flag_middle(pack):
+    """Keep the original two unequal transitions in order. Only the side strips repeat."""
+    root = pack / TEXTURES
+    files = [root / part_name(29, part) for part in FLAG_PARTS]
+    if not any(files[i].exists() for i in (0, 3, 4)):
+        return (0, 0, 0)  # Older custom packs still use two interchangeable tiles.
+    tiles = []
+    for path in files:
+        with Image.open(path) as image:
+            tiles.append(image.convert("RGBA"))
+    left, first, second, right, tail = tiles
+    width = sum(t.width for t in tiles)
+    if len({t.height for t in tiles}) != 1 or left.width != right.width:
+        raise ValueError("Frame 29 needs matching heights and equal left/right repeat widths")
+    if width > 256 or left.height > 256:
+        raise ValueError("Frame 29 must fit the 256px font atlas")
+    sheet = Image.new("RGBA", (width, left.height))
+    x = 0
+    for tile in tiles:
+        sheet.paste(tile, (x, 0))
+        x += tile.width
+    write_changed(root / "name_frame_tiles/29_epic.png", png_bytes(sheet))
+    return left.width, first.width + second.width, tail.width
+
+
 def epic_middle(pack, number, stock):
     """Keep each tile editable. The font samples one horizontal atlas strip."""
     folder = pack / TEXTURES
@@ -340,14 +368,18 @@ def epic_middle(pack, number, stock):
     return name
 
 
-def epic_spacing(pack, widths):
+def epic_spacing(pack, widths, flag=(0, 0, 0)):
     # NameFrames.epicSpace uses the same offsets. Width changes only require
     # a pack sync, even for name tags whose suffix is a separate team field.
     advances = {}
     for index, columns in enumerate(widths[26:31]):
         period = columns // len(epic_variants(27 + index))
+        fixed = 0
+        if index == 2 and flag[0]:
+            period, transition, tail = flag
+            fixed = transition + tail
         for span in range(256):
-            extra = (-span) % period
+            extra = max(0, fixed - span) + (-max(0, span - fixed)) % period
             right = (extra + 1) // 2
             for phase, shift in enumerate((extra, -right, right)):
                 advances[chr(0xe800 + (index * 3 + phase) * 256 + span)] = shift
@@ -418,6 +450,7 @@ def sync(pack):
     frames, spaces, middle_widths = [], {}, []
     cap_widths = {"start": [], "end": []}
     middle_centers = {}
+    flag = (0, 0, 0)
     finishes = [0] * 16
     animated = [0] * (COUNT - 31)
     reel_count = 0
@@ -457,7 +490,9 @@ def sync(pack):
                 if i < LEGACY_COUNT and name not in legacy and target.read_bytes() == png_bytes(originals[i]):
                     write_changed(target, png_bytes(stock))
             if part == 1 and 26 <= i < 31:
-                name = epic_middle(pack, i + 1, originals[i])
+                if i == 28:
+                    flag = flag_middle(pack)
+                name = "name_frame_tiles/29_epic.png" if i == 28 and flag[0] else epic_middle(pack, i + 1, originals[i])
                 target = pack / TEXTURES / name
             with Image.open(target) as image:
                 w, h = image.size
@@ -558,8 +593,9 @@ def sync(pack):
     include += "const int FrameFinishes[16] = int[16](" + ", ".join(str(bits & 5) for bits in finishes) + ");\n"
     include += f"const int AnimatedParts[{len(animated)}] = int[{len(animated)}](" + ", ".join(map(str, animated)) + ");\n"
     include += f"const int ReelCount = {reel_count};\n"
+    include += "const ivec3 FlagWidths = ivec3(%d, %d, %d);\n" % flag
     write_changed(pack / WIDTHS, include.encode("ascii"))
-    epic_spacing(pack, middle_widths)
+    epic_spacing(pack, middle_widths, flag)
     sync_frame_models(SOURCE if pack == OVERLAY.resolve() else pack, pack)
     if pack != OVERLAY.resolve():  # The source overlay already owns items.json.
         sync_frame_sprites(pack)

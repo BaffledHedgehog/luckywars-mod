@@ -60,13 +60,20 @@ def merge_gradient(text, *, vertex):
     return text[:start] + block + text[end:]
 
 
-EPIC_VERTEX = """    // Epic frames 27..31 use equal-width tiles. Round the quad up to the
+EPIC_VERTEX = """    // Epic frames 27..31 use complete repeats. Round the quad up to the
     // same complete tile count as the pack's epic spacing advances.
     if (checkColor.r == 254 && checkColor.g >= 176 && checkColor.g <= 180) {
         int columns = FrameWidths[checkColor.g - 150];
         bool fourTiles = checkColor.g == 177;
         int period = max(1, columns / (fourTiles ? 4 : 2));
         int extra = (period - checkColor.b % period) % period;
+        bool flags = checkColor.g == 178 && FlagWidths.x > 0;
+        if (flags) {
+            int fixedWidth = FlagWidths.y + FlagWidths.z;
+            int stepWidth = max(1, FlagWidths.x);
+            int repeats = (max(0, checkColor.b - fixedWidth) + stepWidth - 1) / stepWidth;
+            extra = fixedWidth + repeats * stepWidth - checkColor.b;
+        }
         float u = UV0.x * 256.0;
         float side = step(0.5, fract(u));
         float dx = side * float(extra);
@@ -80,17 +87,36 @@ EPIC_VERTEX = """    // Epic frames 27..31 use equal-width tiles. Round the quad
         // Store the variant flag above the period byte, still in (-0.5, 0).
         int tag = period + (fourTiles ? 256 : 0);
         frameSurface = vec3(x, floor(u) - side * float(columns - 1), -float(tag) / 1024.0);
+        // Negative atlas origins identify the ordered strip without reserving another glyph.
+        if (flags) {
+            float span = float(checkColor.b + extra);
+            frameSurface = vec3(side * span, -1.0 - frameSurface.y, -span / 1024.0);
+        }
     }
 """
 EPIC_FRAGMENT = """    if (frameSurface.z < 0.0 && frameSurface.z > -0.5) {
         int tag = int(round(-frameSurface.z * 1024.0));
-        int period = tag & 255;
         int pixel = int(floor(frameSurface.x));
-        // The extra bit distributes A/B/C/D evenly, without identical neighbours.
-        uint phase = uint((pixel / period) & 31);
-        uint variant = (0x69b4d2c9u >> phase) & 1u;
-        if (tag >= 256) variant |= ((0xbae69894u >> phase) & 1u) << 1u;
-        int x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
+        int x;
+        if (frameSurface.y < 0.0) {
+            int width = max(1, FlagWidths.x);
+            int transition = FlagWidths.y;
+            int tail = tag - FlagWidths.z;
+            int left = ((tail - transition) / width + 1) / 2 * width;
+            int local = pixel - left;
+            // Repeat stripes on the left and stars on the right, with each join drawn once.
+            int column = pixel < left ? pixel % width
+                : local < transition ? width + local
+                : pixel < tail ? width + transition + (local - transition) % width
+                : 2 * width + transition + pixel - tail;
+            x = int(round(-1.0 - frameSurface.y)) + column;
+        } else {
+            int period = tag & 255;
+            uint phase = uint((pixel / period) & 31);
+            uint variant = (0x69b4d2c9u >> phase) & 1u;
+            if (tag >= 256) variant |= ((0xbae69894u >> phase) & 1u) << 1u;
+            x = int(round(frameSurface.y)) + int(variant) * period + pixel % period;
+        }
         int y = int(texCoord0.y * float(textureSize(Sampler0, 0).y));
         texColor = texelFetch(Sampler0, ivec2(x, y), 0);
     }
@@ -111,7 +137,9 @@ def merge_epic_repeat(source, vertex):
     start = source.find(marker)
     if start < 0:
         start = end
-    elif hashlib.sha256(source[start:end].encode()).hexdigest() != previous:
+    elif hashlib.sha256(source[start:end].encode()).hexdigest() not in (
+            previous, "8c485a46e40b88b6edfa026784e7fd8e24cadaa56909e69ff0fc30ec34ebb52b" if vertex else
+            "bc57d2004bec5252b205ad04f59b58ade8c3194ba010adb816f1a2c1464a1d43"):
         raise ValueError("Preserve customized epic frame shader. Merge manually.")
     return source[:start] + snippet + source[end:]
 
@@ -232,7 +260,7 @@ def merge_slot_shader(source, vertex):
         return source
     if not vertex and "New Drop slot." in source:
         start = source.index("    // New Drop slot.")
-        end = source.index(EPIC_FRAGMENT, start)
+        end = source.index("    if (frameSurface.z < 0.0 && frameSurface.z > -0.5)", start)
         if hashlib.sha256(source[start:end].encode()).hexdigest() == "3f7fb4d7f917daf802b99dc531f5a8848e8147086ecb98da7353ce03a8a08165":
             return source[:start] + snippet + source[end:]
     if "New Drop slot." in source or source.count(anchor) != 1:
@@ -389,6 +417,9 @@ def install(pack):
     frag = frag.replace(old_call, new_call)
     if frag.count(new_call) != 1:
         raise ValueError("Check custom animated frame shader before installing the slot reel")
+    if "#include <skywars2:frame_widths.glsl>" not in frag:
+        frag = frag.replace("#include <skywars2:legendary_frames.glsl>",
+                            "#include <skywars2:legendary_frames.glsl>\n#include <skywars2:frame_widths.glsl>")
     changes[fragment] = merge_epic_repeat(merge_slot_shader(frag, False), False)
     changes[shader] = merge_epic_repeat(merge_slot_shader(text, True), True)
 
