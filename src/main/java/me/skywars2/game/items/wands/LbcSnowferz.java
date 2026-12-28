@@ -103,7 +103,7 @@ public final class LbcSnowferz {
         }
         if(mode==3){
             if(!mana.trySpendWand(owner,cost))return false;
-            stream.remaining.merge(owner,20,Integer::sum);
+            stream.remaining.merge(owner,6*20,Integer::sum);
             mana.award(owner,"lbc:true_advancements/potions/effect_blizzard");
         }else{
             double a=mode==2?owner.getRandom().nextDouble()*Math.PI*2:Math.toRadians(owner.getYRot());

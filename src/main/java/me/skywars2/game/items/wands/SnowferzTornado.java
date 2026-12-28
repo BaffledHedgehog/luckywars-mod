@@ -19,6 +19,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
@@ -37,6 +38,7 @@ final class SnowferzTornado {
     Vec3 at;
     private final Vec3 step;
     private int age;
+    private long started;
     private final List<Display.ItemDisplay> rings=new ArrayList<>(20);
     private final List<Debris> ascending=new ArrayList<>();
 
@@ -44,16 +46,29 @@ final class SnowferzTornado {
         this.host=host;this.owner=owner;level=owner.level();this.at=at;this.step=step;
     }
     private Vec3 center(int i){
-        double angle=age*.12-i*.28,r=.04+i*.012;
+        double angle=Math.toRadians(6.9*age)-i*.28,r=.04+i*.012;
         return at.add(Math.cos(angle)*r,.25+.5*i,Math.sin(angle)*r);
     }
+    // At 2400 ticks all three angular rates have completed whole turns. Vanilla
+    // GameTime wraps at 24000. Two cap tints send the epoch once per cast so
+    // the pack can mask just the area shared with each adjacent rotating box.
+    private float yaw(int i){return (float)(i*25+age*(25.05-1.05*i));}
+    private ItemStack ringStack(int i){
+        var stack=new ItemStack(Items.STICK);
+        stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:snowferz_ring_"+(i<9?"0":"")+(i+1)));
+        int epoch=Math.floorMod(started,2400);
+        int top=((208+2*i)<<16)|((208+epoch/50)<<8)|(206+epoch%50);
+        stack.set(DataComponents.CUSTOM_MODEL_DATA,new CustomModelData(List.of(),List.of(),List.of(),List.of(top,top+0x10000)));
+        return stack;
+    }
     boolean begin(){
+        started=level.getGameTime();
         for(int i=0;i<20;i++){
             var ring=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,level);
-            var stack=new ItemStack(Items.STICK);
-            stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:snowferz_ring_"+(i<9?"0":"")+(i+1)));
-            ring.setItemStack(stack);
+            ring.setItemStack(ringStack(i));
+            ring.setYRot(yaw(i));
             ring.setItemTransform(ItemDisplayContext.NONE);
+            ring.setBrightnessOverride(new net.minecraft.util.Brightness(15,15));
             // Same scale for every ring. The model sizes vary, keeping their texel density constant.
             ring.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(2),new Quaternionf()));
             if(!host.spawn(ring,center(i))){end(false);return false;}
@@ -67,10 +82,13 @@ final class SnowferzTornado {
         at=at.add(step);
         if(!LbcSnowferz.resident(level,BlockPos.containing(at))||host.game.items().magic().suppressedAt(level,at))return false;
         age++;
+        boolean resumed=level.getGameTime()-started>age+1;
+        if(resumed)started=level.getGameTime()-age;
         for(int i=0;i<rings.size();i++){
             var ring=rings.get(i);
             if(ring.isRemoved())return false;
-            ring.setPos(center(i));ring.setYRot((float)(i*25+age*(25-1.1*i)));
+            if(resumed)ring.setItemStack(ringStack(i));
+            ring.setPos(center(i));ring.setYRot(yaw(i));
         }
         vortex();
         if(age%5==0)lift();
