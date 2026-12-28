@@ -21,27 +21,36 @@ public final class TabSpacerChecks {
     private static final FrameBounds PLAIN=new FrameBounds(0,8),COMMON=new FrameBounds(-2,10),TALL=new FrameBounds(-10,16);
     private static void contrast(){
         int samples=0;
-        var candidates=Set.of(25,29,30,31,33,34,35);
+        String nick="TestAlpha";
         for(var color:EnumSet.range(net.minecraft.ChatFormatting.BLACK,net.minecraft.ChatFormatting.WHITE)){
             var raw=net.minecraft.network.chat.Component.empty().withStyle(color)
-                    .append(net.minecraft.network.chat.Component.literal("TestAlpha"));
+                    .append(net.minecraft.network.chat.Component.literal(nick));
             for(int id=0;id<=35;id++){
-                var name=me.skywars2.game.gui.hud.LbcNameplates.tabName(raw,"TestAlpha",id);
+                var name=me.skywars2.game.gui.hud.LbcNameplates.tabName(raw,nick,id);
                 var child=name.getSiblings().getFirst();
-                require(child.getStyle().applyTo(name.getStyle()).getColor().equals(raw.getStyle().getColor()),
-                        "preserve inherited team RGB");
-                int shadow=child.getStyle().getShadowColor();
-                require(shadow==0||candidates.contains(id)&&(shadow==0xfffeba02||shadow==0xfffeba03),
-                        "only contrast markers on selected frames");
-                if(id==25&&color==net.minecraft.ChatFormatting.WHITE||id==30&&color==net.minecraft.ChatFormatting.BLACK)
-                    require(shadow==(id==25?0xfffeba03:0xfffeba02),"opposite outline on low contrast");
-                if(id==25&&color==net.minecraft.ChatFormatting.BLACK||id==30&&color==net.minecraft.ChatFormatting.WHITE)
-                    require(shadow==0,"high contrast text untouched");
+                var inherited=child.getStyle().applyTo(name.getStyle());
+                require(name.getString().equals(nick)&&inherited.getShadowColor()==0,"no displaced TAB shadow");
+                require(inherited.getColor().equals(raw.getStyle().getColor()),"preserve inherited team RGB");
+                require(child.getSiblings().size()==(id==0?0:nick.length()),"glyph positions only for framed names");
+                int x=0;
+                for(var glyph:child.getSiblings()){
+                    var style=glyph.getStyle().applyTo(inherited);
+                    int marker=style.getShadowColor();
+                    require(style.getColor().equals(inherited.getColor()),"intact glyph RGB");
+                    require((marker>>>24)==160+id&&(marker&0xfc0000)==0xe80000,"frame signature");
+                    require((marker&15)==color.ordinal()&&(marker>>4&127)==x,"palette and pen");
+                    require((marker>>11&127)==me.skywars2.game.gui.hud.NameFrames.width(nick,false)+4,"span");
+                    x+=me.skywars2.game.gui.hud.NameFrames.width(glyph.getString(),false);
+                }
                 samples++;
             }
             require(raw.getSiblings().getFirst().getStyle().getShadowColor()==null,"source chat style unchanged");
         }
         require(samples==16*36,"all team colors including unframed names");
+        String wide="WWWWWWWWWWWWWWWW";
+        var bold=net.minecraft.network.chat.Component.literal(wide).withStyle(net.minecraft.ChatFormatting.BOLD);
+        var last=me.skywars2.game.gui.hud.LbcNameplates.tabName(bold,wide,35).getSiblings().getLast();
+        require((last.getStyle().getShadowColor()>>4&127)==105,"bold 16-letter position");
     }
     private static int height(int size){
         int cols=1,h=size;

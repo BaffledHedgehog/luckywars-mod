@@ -64,14 +64,17 @@ void main() {
 
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
 #ifdef IS_GUI
-    // Only the explicit shadow pass of a low-contrast TAB nickname carries
-    // this marker. Cancel its (+1,+1) translation and expand by one GUI pixel.
-    if (checkColor.r == 254 && checkColor.g == 186 && (checkColor.b == 2 || checkColor.b == 3)) {
+    // TabContrast supplies one marker per ASCII glyph in the shadow pass.
+    // Undo its (+1,+1) translation and expand the sample area by one GUI pixel.
+    int tabFrame = int(round(Color.a * 255.0)) - 160;
+    int tabSpan = ((checkColor.r & 3) << 5) | (checkColor.g >> 3);
+    int tabPen = ((checkColor.g & 7) << 4) | (checkColor.b >> 4);
+    if ((checkColor.r & 252) == 232 && tabFrame >= 1 && tabFrame <= 35 &&
+        tabSpan <= 116 && tabPen + 4 < tabSpan) {
         vec2 corner = step(vec2(0.5), fract(UV0 * 256.0));
         gl_Position.xy += (ProjMat * ModelViewMat * vec4(2.0 * corner - 2.0, 0.0, 0.0)).xy;
         texCoord0 = (round(UV0 * 256.0) - 8.0 * corner) / 256.0;
         frameSurface = vec3(corner * 10.0 - 1.0, 0.5);
-        vertexColor = vec4(vec3(checkColor.b == 2 ? 1.0 : 0.0), Color.a);
         return;
     }
 #endif

@@ -11,6 +11,10 @@
 #include <minecraft:globals.glsl>
 #include <skywars2:frame_widths.glsl>
 #include <skywars2:legendary_frames.glsl>
+#ifdef IS_GUI
+#include <skywars2:tab_light.glsl>
+#include <skywars2:tab_contrast.glsl>
+#endif
 
 uniform sampler2D Sampler0;
 
@@ -82,9 +86,25 @@ void main() {
         ivec2 hi = min(pixel + 1, ivec2(7));
         float ink = 0.0;
         for (int y = lo.y; y <= hi.y; ++y)
-            for (int x = lo.x; x <= hi.x; ++x)
-                ink = max(ink, texelFetch(Sampler0, origin + ivec2(x, y), 0).a);
-        texColor = vec4(1.0, 1.0, 1.0, ink);
+            for (int x = lo.x; x <= hi.x; ++x) {
+                vec4 sampleInk = texelFetch(Sampler0, origin + ivec2(x, y), 0);
+                #ifdef IS_GRAYSCALE
+                ink = max(ink, sampleInk.r);
+                #else
+                ink = max(ink, sampleInk.a);
+                #endif
+            }
+        if (ink == 0.0) discard;
+        vec4 contour = tabContour(ivec4(round(vertexColor * 255.0)), pixel, GameTime * 24000.0);
+        vec4 result = contour * ColorModulator;
+        result.a *= ink;
+        if (result.a < 0.1) discard;
+        #ifdef OIT_ALPHA_ONLY
+        executeAlphaOnlyPhase(gl_FragCoord.z, result.a);
+        #else
+        fragColor = calculateFinalColor(result);
+        #endif
+        return;
     }
 #endif
     // New Drop slot. Walk the square perimeter clockwise, one turn every 40 ticks.

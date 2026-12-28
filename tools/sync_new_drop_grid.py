@@ -391,6 +391,40 @@ def sync_fonts(pack):
     print("New Drop glyphs:", len(icons), "crystal padding:", list(padding.values())[:4])
 
 
+def merge_tab_contrast(source, vertex):
+    """Upgrade the original TAB outline without touching other GUI shader branches."""
+    if vertex:
+        suffix, marker = "vsh", "    // TabContrast supplies"
+        previous = "    // Only the explicit shadow pass"
+        end = "    if (all(equal(checkColor, ivec3(254, 186, 1))))"
+        digest = "7c113e22a0a066943545a22a5bdb23d4662b7e12f477f0040f83fbf7b251874e"
+    else:
+        suffix, marker = "fsh", "    // The main glyph is still drawn"
+        previous, end = marker, "    // New Drop slot."
+        digest = "3a15066013b9bc1ce105ec983f1b80d9f462de7d083cef51f64adae15f531b30"
+    template = (OUT / ("minecraft/shaders/core/text." + suffix)).read_text("utf-8")
+    start = template.rindex("#ifdef IS_GUI", 0, template.index(marker))
+    block = template[start:template.index(end, start)]
+    if block not in source:
+        if source.count(end) != 1:
+            raise ValueError("Missing or ambiguous TAB shader anchor")
+        if previous in source:
+            start = source.rindex("#ifdef IS_GUI", 0, source.index(previous))
+            old = source[start:source.index(end, start)]
+            if hashlib.sha256(old.encode()).hexdigest() != digest:
+                raise ValueError("Merge custom TAB outline manually")
+            source = source.replace(old, block)
+        elif "frameSurface.z == 0.5" in source or "tabFrame" in source:
+            raise ValueError("Unknown TAB contour shader")
+        else:
+            source = source.replace(end, block + end)
+    if not vertex and "skywars2:tab_contrast.glsl" not in source:
+        anchor = "#include <skywars2:legendary_frames.glsl>"
+        source = source.replace(anchor, anchor + "\n#ifdef IS_GUI\n#include <skywars2:tab_light.glsl>\n"
+                                "#include <skywars2:tab_contrast.glsl>\n#endif")
+    return source
+
+
 def install(pack):
     sync_fonts(pack)
     assets = pack / "assets"
@@ -449,8 +483,12 @@ def install(pack):
     legends = "#include <skywars2:legendary_frames.glsl>"
     if metrics not in frag or frag.index(metrics) > frag.index(legends):
         frag = frag.replace(metrics+"\n", "").replace(legends, metrics+"\n"+legends)
-    changes[fragment] = merge_epic_repeat(merge_slot_shader(frag, False), False)
-    changes[shader] = merge_epic_repeat(merge_slot_shader(text, True), True)
+    if not (assets / "skywars2/shaders/include/tab_light.glsl").is_file():
+        raise ValueError("Run sync_name_frame_parts.py first to sample the active TAB artwork")
+    contour = "skywars2/shaders/include/tab_contrast.glsl"
+    changes[contour] = (OUT / contour).read_text(encoding="utf-8")
+    changes[fragment] = merge_tab_contrast(merge_epic_repeat(merge_slot_shader(frag, False), False), False)
+    changes[shader] = merge_tab_contrast(merge_epic_repeat(merge_slot_shader(text, True), True), True)
 
     for lang in ("ru_ru", "en_us"):
         path = f"minecraft/lang/{lang}.json"

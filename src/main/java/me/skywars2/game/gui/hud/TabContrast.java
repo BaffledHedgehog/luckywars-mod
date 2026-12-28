@@ -1,50 +1,51 @@
 package me.skywars2.game.gui.hud;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
-/** Project the native TAB shadow quad as a contrast outline only where needed. */
+/** Pass glyph coordinates through TAB's explicit shadow. The pack owns the artwork and clock. */
 final class TabContrast {
     private TabContrast() {}
 
-    // Sixteen equal-area luminance quantiles under letter strokes, sampled
-    // across nickname lengths and animation phases. Keep the decision stable
-    // for the whole cycle to avoid flashing when a highlight passes a glyph.
-    private static final double[] L25={0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496,0.496};
-    private static final double[] L29={0.141,0.141,0.141,0.141,0.959,0.959,0.959,0.959,0.959,0.959,0.959,0.959,0.959,0.959,0.959,0.959};
-    private static final double[] L30={0.006,0.006,0.006,0.006,0.006,0.016,0.016,0.016,0.043,0.043,0.049,0.049,0.049,0.049,0.115,0.331};
-    private static final double[] L31={0.119,0.432,0.432,0.432,0.432,0.86,0.86,0.86,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0};
-    private static final double[] L33={0.104,0.107,0.113,0.118,0.123,0.134,0.146,0.156,0.16,0.165,0.174,0.185,0.192,0.196,0.203,0.211};
-    private static final double[] L34={0.032,0.032,0.032,0.032,0.032,0.032,0.032,0.032,0.032,0.032,0.032,0.064,0.197,0.344,0.409,0.409};
-    private static final double[] L35={0.006,0.008,0.008,0.008,0.008,0.008,0.008,0.009,0.012,0.016,0.021,0.027,0.045,0.064,0.093,0.255};
+    // Vanilla formatting order. For custom RGB only the contrast estimate is
+    // quantised, the foreground still inherits the original unmodified style.
+    private static final int[] COLORS={0x000000,0x0000aa,0x00aa00,0x00aaaa,
+            0xaa0000,0xaa00aa,0xffaa00,0xaaaaaa,0x555555,0x5555ff,0x55ff55,
+            0x55ffff,0xff5555,0xff55ff,0xffff55,0xffffff};
 
-    private static double linear(int channel) {
-        double c=(channel&255)/255.0;
-        return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+    private static int palette(int rgb) {
+        int best=0, distance=Integer.MAX_VALUE;
+        for(int i=0;i<COLORS.length;i++){
+            int c=COLORS[i];
+            int r=(rgb>>16&255)-(c>>16), g=(rgb>>8&255)-(c>>8&255), b=(rgb&255)-(c&255);
+            int d=2*r*r+5*g*g+b*b;
+            if(d==0)return i;
+            if(d<distance){best=i;distance=d;}
+        }
+        return best;
     }
 
-    static Style nickname(Style style, Style inherited, int frame) {
-        double[] background=switch(frame){
-            case 25 -> L25;
-            case 29 -> L29;
-            case 30 -> L30;
-            case 31 -> L31;
-            case 33 -> L33;
-            case 34 -> L34;
-            case 35 -> L35;
-            default -> null;
-        };
-        if(background==null)return style;
-        var color=inherited.getColor();
-        int rgb=color==null?0xffffff:color.getValue();
-        double ink=.2126*linear(rgb>>16)+.7152*linear(rgb>>8)+.0722*linear(rgb);
-        int low=0;
-        for(double sample:background) {
-            double ratio=(Math.max(ink,sample)+.05)/(Math.min(ink,sample)+.05);
-            if(ratio<3)low++;
+    static MutableComponent nickname(String name, Style inherited, int frame) {
+        if(frame<1||frame>35||name.length()>16||!name.chars().allMatch(TabContrast::asciiGlyph))
+            return Component.literal(name);
+        boolean bold=inherited.isBold();
+        int span=NameFrames.width(name,bold)+4;
+        int team=inherited.getColor()==null?15:palette(inherited.getColor().getValue());
+        // ARGB: frame in alpha, then a six-bit signature, span and pen position
+        // (7 bits each), and team. Neither the marker nor the split enters chat.
+        int marker=((160+frame)<<24)|0xe80000|(span<<11)|team;
+        var result=Component.empty();
+        int x=0;
+        for(int i=0;i<name.length();i++){
+            String glyph=name.substring(i,i+1);
+            result.append(Component.literal(glyph).setStyle(Style.EMPTY.withShadowColor(marker|(x<<4))));
+            x+=NameFrames.width(glyph,bold);
         }
-        // At least a quarter of the sample must fall below 3:1. Select the
-        // higher contrast of black and white without altering the team colour.
-        if(low*4<background.length)return style;
-        return style.withShadowColor(ink+.05<Math.sqrt(.05*1.05)?0xfffeba02:0xfffeba03);
+        return result;
+    }
+
+    private static boolean asciiGlyph(int c) {
+        return c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'||c=='_';
     }
 }

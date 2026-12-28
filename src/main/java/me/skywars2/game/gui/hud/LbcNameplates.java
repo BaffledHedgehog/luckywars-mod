@@ -97,7 +97,7 @@ public final class LbcNameplates {
         if(nickname!=null){
             style=style.withoutShadow();
             if(component.getContents() instanceof PlainTextContents literal&&nickname.equals(literal.text()))
-                style=TabContrast.nickname(style,effective,frame);
+                copy=TabContrast.nickname(nickname,effective,frame);
         }
         if(component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translated){
             var args=translated.getArgs().clone();
