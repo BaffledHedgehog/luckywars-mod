@@ -142,7 +142,7 @@ float casinoStar(vec2 d, float r) {
 // The lever pivots out of the cabinet. Reuse the four-pixel red knob from
 // the inventory sprite, moving it independently of the fixed axle.
 vec4 casinoLever(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
-    float phase=mod(t,20.0);
+    float phase=mod(t*1.5,20.0);
     float stroke=smoothstep(3.0,10.0,phase)-smoothstep(11.0,19.0,phase);
     vec2 knob=vec2(2.0,6.0+10.5*stroke);
     vec2 ax=vec2(2.0,12.0);
