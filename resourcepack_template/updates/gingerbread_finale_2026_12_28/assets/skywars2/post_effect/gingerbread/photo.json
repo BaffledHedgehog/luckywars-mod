@@ -1,0 +1,19 @@
+{
+  "targets": {},
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "skywars2:post/ginger_photo",
+      "inputs": [
+        {
+          "sampler_name": "Pryanik",
+          "location": "skywars2:ginger_sun",
+          "width": 1254,
+          "height": 1254,
+          "bilinear": true
+        }
+      ],
+      "output": "minecraft:main"
+    }
+  ]
+}
