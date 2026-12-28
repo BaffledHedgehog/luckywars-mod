@@ -125,7 +125,7 @@ public final class LbcLooseRewards {
         }
         // Select the nearest eligible physical item first; a no-op never falls through to a farther one.
         if(donor==null||game.items().magic().suppressedAt(level,donor.position()))return false;
-        var original=donor.getItem();var changed=LbcMultiplierTablets.amplified(original,kind);
+        var original=donor.getItem();var changed=LbcMultiplierTablets.amplified(original,kind,level.getRandom()::nextInt);
         if(changed.isEmpty())return false;
         if(kind==3){
             long remaining=original.getCount()*3L;

@@ -25,6 +25,18 @@ public final class TabletGroundChecks {
     private TabletGroundChecks(){}
     private static State running;
     private static void require(boolean value,String why){if(!value)throw new IllegalStateException("Ground tablets: "+why);}
+    static void singleEnchantment(ItemStack before,ItemStack after){
+        var old=before.getEnchantments();var actual=after.getEnchantments();
+        int changed=0;
+        require(actual.entrySet().size()==old.entrySet().size(),"x4 does not add or remove enchantments");
+        for(var entry:old.entrySet()){
+            int level=actual.getLevel(entry.getKey());
+            if(level==entry.getIntValue())continue;
+            require(level==Math.min(Integer.MAX_VALUE,4L*entry.getIntValue()),"x4 saturates only the chosen level");
+            changed++;
+        }
+        require(changed==1,"x4 changes exactly one direct enchantment");
+    }
     private static final class State implements AutoCloseable {
         final GameController game;final AllGrimoireChecks.Fixture base;final LbcLooseRewards service;
         final Set<Entity> before=Collections.newSetFromMap(new IdentityHashMap<>());
@@ -60,7 +72,16 @@ public final class TabletGroundChecks {
             var stack=new ItemStack(Items.DIAMOND_SWORD);stack.set(DataComponents.ENCHANTMENTS,levels.toImmutable());stack.setDamageValue(19);
             var stored=new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);stored.set(sharp,7);stack.set(DataComponents.STORED_ENCHANTMENTS,stored.toImmutable());
             var target=donor(stack);var tablet=tablet(4);require(service.tablet(tablet),"direct enchantment mutation");
-            require(target.getItem().getEnchantments().getLevel(sharp)==Integer.MAX_VALUE&&target.getItem().getEnchantments().getLevel(curse)==12,"wide saturating levels and curses");
+            singleEnchantment(stack,target.getItem());
+            var first=LbcMultiplierTablets.amplified(stack,4,n->{require(n==2,"curse and sharpness both eligible");return 0;});
+            var last=LbcMultiplierTablets.amplified(stack,4,n->n-1);
+            singleEnchantment(stack,first);singleEnchantment(stack,last);
+            require(!ItemStack.matches(first,last),"both ends of the random range select different enchantments");
+            var saturated=new ItemEnchantments.Mutable(levels.toImmutable());saturated.set(sharp,Integer.MAX_VALUE);
+            var mixed=stack.copy();mixed.set(DataComponents.ENCHANTMENTS,saturated.toImmutable());
+            var only=LbcMultiplierTablets.amplified(mixed,4);
+            require(only.getEnchantments().getLevel(sharp)==Integer.MAX_VALUE&&only.getEnchantments().getLevel(curse)==12,
+                    "saturated entries cannot block the remaining eligible enchantment");
             require(target.getItem().get(DataComponents.STORED_ENCHANTMENTS).equals(stored.toImmutable())&&target.getItem().getDamageValue()==19,"stored enchantments/damage retained");
             clear();var book=new ItemStack(Items.ENCHANTED_BOOK);book.set(DataComponents.STORED_ENCHANTMENTS,stored.toImmutable());target=donor(book);tablet=tablet(4);
             require(!service.tablet(tablet)&&tablet.getItem().getCount()==2&&ItemStack.matches(target.getItem(),book),"stored-only book is no-op");

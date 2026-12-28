@@ -72,12 +72,13 @@ public final class FeedbackRoundTwoChecks {
             for(int kind=2;kind<=4;kind++){
                 p.getInventory().clearContent();grid.clearContent();menu.setCarried(ItemStack.EMPTY);
                 var original=donor(kind);var expected=LbcMultiplierTablets.amplified(original,kind);
+                if(kind==3)expected.setCount(26); // The two copies fit on the cursor together.
                 grid.setItem(0,original.copy());grid.setItem(3,tablet(kind));
-                require(ItemStack.matches(menu.getResultSlot().getItem(),expected),"x"+kind+" preview copies full13-stack with all untouched components");
+                require(ItemStack.matches(menu.getResultSlot().getItem(),expected),"x"+kind+" preview returns the exact count and all untouched components");
                 GameChecks.inventoryClick(p,0,0,ContainerInput.PICKUP);
                 require(ItemStack.matches(menu.getCarried(),expected)&&grid.getItem(3).getCount()==1,"native pickup spends exactly one x"+kind);
                 require(kind==3?ItemStack.matches(grid.getItem(0),original):grid.getItem(0).isEmpty(),"x"+kind+" preserves triple donor or consumes entire transformed donor");
-                require(p.getInventory().countItem(Items.DIAMOND)==(kind==3?13:0),"x3 extra stack is natively picked up immediately; x2/x4 do not duplicate");
+                require(p.getInventory().countItem(Items.DIAMOND)==0,"x"+kind+" produces no extra pickup when the entire result fits on the cursor");
                 grid.clearContent();menu.setCarried(ItemStack.EMPTY);p.getInventory().clearContent();
             }
             for(int kind:new int[]{2,4}){
@@ -86,6 +87,19 @@ public final class FeedbackRoundTwoChecks {
                 GameChecks.inventoryClick(p,0,0,ContainerInput.PICKUP);
                 require(grid.getItem(0).getCount()==13&&grid.getItem(3).getCount()==2,"no-op consumes nothing");grid.clearContent();
             }
+            var multi=donor(4);
+            var enchants=new ItemEnchantments.Mutable(multi.getEnchantments());
+            enchants.set(f.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.VANISHING_CURSE),3);
+            multi.set(DataComponents.ENCHANTMENTS,enchants.toImmutable());
+            grid.setItem(0,multi.copy());grid.setItem(3,tablet(4));
+            var preview=menu.getResultSlot().getItem().copy();
+            TabletGroundChecks.singleEnchantment(multi,preview);
+            menu.slotsChanged(grid);
+            require(ItemStack.matches(preview,menu.getResultSlot().getItem()),"revalidating x4 retains the selected enchantment");
+            GameChecks.inventoryClick(p,0,0,ContainerInput.PICKUP);
+            require(ItemStack.matches(preview,menu.getCarried())&&grid.getItem(0).isEmpty()&&grid.getItem(3).getCount()==1,
+                    "x4 delivers the exact single-enchantment preview and spends one tablet");
+            grid.clearContent();menu.setCarried(ItemStack.EMPTY);
             var original=donor(3);grid.setItem(0,original.copy());grid.setItem(3,tablet(3));
             GameChecks.inventoryClick(p,0,0,ContainerInput.QUICK_MOVE);
             require(ItemStack.matches(grid.getItem(0),original)&&grid.getItem(3).isEmpty()&&p.getInventory().countItem(Items.DIAMOND)==52,"shift crafts two tablets: original13 retained and52 exact copies delivered");
@@ -94,15 +108,16 @@ public final class FeedbackRoundTwoChecks {
             require(p.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu,"native3x3 workbench");
             var work=(net.minecraft.world.inventory.CraftingMenu)p.containerMenu;var slots=work.getInputGridSlots();
             try{
-                slots.get(0).set(original.copy());slots.get(8).set(tablet(3));
+                var overflowDonor=original.copyWithCount(40);
+                slots.get(0).set(overflowDonor.copy());slots.get(8).set(tablet(3));
                 for(int i=0;i<36;i++)p.getInventory().setItem(i,new ItemStack(Items.COBBLESTONE,64));
                 var before=new HashSet<UUID>();for(var e:f.level.getAllEntities())before.add(e.getUUID());
                 GameChecks.inventoryClick(p,0,0,ContainerInput.QUICK_MOVE);
-                require(ItemStack.matches(slots.get(0).getItem(),original)&&slots.get(8).getItem().getCount()==2,"full-inventory shift craft has no debit or extra stack");
+                require(ItemStack.matches(slots.get(0).getItem(),overflowDonor)&&slots.get(8).getItem().getCount()==2,"full-inventory shift craft has no debit or extra stack");
                 GameChecks.inventoryClick(p,0,0,ContainerInput.PICKUP);
                 var extras=new ArrayList<ItemEntity>();for(var e:f.level.getAllEntities())if(!before.contains(e.getUUID())&&e instanceof ItemEntity item){f.owned.add(e.getUUID());extras.add(item);}
-                require(ItemStack.matches(work.getCarried(),original)&&ItemStack.matches(slots.get(0).getItem(),original)&&slots.get(8).getItem().getCount()==1,"3x3 pickup preserves input and spends one tablet");
-                require(extras.size()==1&&ItemStack.matches(extras.getFirst().getItem(),original)&&!extras.getFirst().hasPickUpDelay(),"full inventory leaves exactly one immediately pickable complete stack on player");
+                require(ItemStack.matches(work.getCarried(),original.copyWithCount(64))&&ItemStack.matches(slots.get(0).getItem(),overflowDonor)&&slots.get(8).getItem().getCount()==1,"3x3 pickup fills cursor, preserves 40 input and spends one tablet");
+                require(extras.size()==1&&ItemStack.matches(extras.getFirst().getItem(),original.copyWithCount(16))&&!extras.getFirst().hasPickUpDelay(),"full inventory leaves exactly the 16 immediately pickable overflow items on player");
                 extras.forEach(ItemEntity::discard);
             }finally{slots.forEach(s->s.set(ItemStack.EMPTY));work.setCarried(ItemStack.EMPTY);p.getInventory().clearContent();p.closeContainer();}
         }
@@ -169,6 +184,14 @@ public final class FeedbackRoundTwoChecks {
             if(age<24)return false;require(whiteFinished&&beams.count()==0,"all rays shrink to zero then retire, including20tick sniper");return true;
         }
         public void close(){beams.stop();game.items().timeStop().end(f.level);f.close();}
+    }
+    static void tabletCrafts(GameController game){
+        require(running==null,"exclusive crafting fixture");
+        try(var fixture=new Fixture(game)){
+            fixture.f.prepareParticipants();
+            fixture.crafts();
+        }
+        SkyWars2.LOGGER.info("[check] PASS tablet-crafting (native previews, debits, cursor, overflow and one x4 enchantment)");
     }
     public static void run(GameController game){require(running==null,"exclusive fixture");var f=new Fixture(game);running=f;try{f.setup();}catch(Throwable e){running=null;try{f.close();}catch(Throwable c){e.addSuppressed(c);}throw e;}}
     public static void tick(GameController game){if(running==null)return;try{if(!running.step())return;running.close();running=null;SkyWars2.LOGGER.info("[check] PASS feedback-round-two (all100 source modifier draws/12 fixed commits and neutral lifecycle; native2x2/3x3 tablet previews/debits/whole stacks/extra pickup/full inventory; real katanaGlowingIII; native raid REMOVE packet; actual helper20/4/4 hits/full initial beam scales/native10/20tick fading/TimeStop)");}catch(Throwable e){try{running.close();}catch(Throwable c){e.addSuppressed(c);}running=null;SkyWars2.LOGGER.error("[check] FAIL feedback-round-two",e);}}
