@@ -66,6 +66,10 @@ Its dated build/deployment statuses describe past evidence, not current state.
 User-facing messages and GUI labels use translatable components. Preserve authored
 item text and resource-pack designs; merge additions instead of replacing unrelated
 shaders or assets. Follow current session authorization for editing the live pack.
+For new pixel art, follow the user's Jabba, ArgentBlade and BananVovan references.
+Give forms a readable silhouette, a deliberate shadow and a crisp highlight.
+Keep the palette compact (around six shades per colour) and check legibility
+at native resolution. Preserve the user's artwork when adding new variants.
 Keep font-map characters written as `\uXXXX` escapes. Preserve existing formatting
 and providers when merging additions; never rewrite font JSON with `ensure_ascii=False`.
 Search translation-key references and the authored pack before adding item names;
