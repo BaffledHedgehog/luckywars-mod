@@ -58,6 +58,14 @@ public final class TabSpacerChecks {
             var population=new ArrayList<ServerPlayer>();
             for(int i=0;i<81;i++)population.add(new ServerPlayer(server,owner.level(),
                     new GameProfile(GameChecks.offlineUuid("SpacerCheck"+i),"SpacerCheck"+i),ClientInformation.createDefault()));
+            var measure=FrameBounds.class.getDeclaredMethod("measure",net.minecraft.network.chat.Component.class);
+            measure.setAccessible(true);
+            var gem=(FrameBounds)measure.invoke(null,net.minecraft.network.chat.Component.literal("\uE115")
+                    .withStyle(s->s.withFont(new net.minecraft.network.chat.FontDescription.Resource(
+                            net.minecraft.resources.Identifier.parse("skywars2:name_frames")))));
+            require(gem.equals(new FrameBounds(-5,14)),"Gem ignores only its top pixel");
+            capture.invoke(null,population.subList(0,2),List.of(new FrameBounds(-6,13),gem));
+            require(((List<?>)rowField.get(null)).size()==5,"one shared blank row before Gem");
             for(int n=0;n<=81;n++){
                 var roster=population.subList(0,n);
                 capture.invoke(null,roster,Collections.nCopies(n,PLAIN));

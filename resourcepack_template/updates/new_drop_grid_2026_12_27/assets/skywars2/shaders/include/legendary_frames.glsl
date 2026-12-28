@@ -56,8 +56,9 @@ vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
         // ends can continue that phase into the bend without knowing its length.
         if (texel.a<0.1) {
             float rail=abs(p.y-9.5);
-            if (p.x>=14.0 || p.x<7.0 || rail>=6.5) return vec4(0.0);
-            float along=(p.x-13.5)*(right?-1.0:1.0);
+            // The mirrored cap starts one texel beyond the middle's right edge.
+            if (p.x>=(right?15.0:14.0) || p.x<7.0 || rail>=6.5) return vec4(0.0);
+            float along=right?14.5-p.x:p.x-13.5;
             float bend=1.0-smoothstep(7.0,14.0,p.x);
             float alpha=0.39*smoothstep(6.0,9.0,p.x);
             float hue=(along+p.y+0.5+sign(along)*bend*(6.5-rail))/28.0;

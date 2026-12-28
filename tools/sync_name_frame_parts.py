@@ -638,6 +638,9 @@ def sync(pack, *, server_metrics=False):
             parts = [part * COUNT + i for part in range(3)]
             y = [7 - frames[k]["ascent"] for k in parts]
             top = min(0, math.floor(min(a + frame_ink[k][0] for a, k in zip(y, parts))))
+            # The single tip of Gem's top ornament may share a pixel with the previous row.
+            if i + 1 == 22:
+                top = min(0, top + 1)
             bottom = max(8, math.ceil(max(a + frame_ink[k][1] for a, k in zip(y, parts))))
             extents.append([top, bottom])
         target = UPDATES.parents[1] / "src/main/resources/skywars2/name_frame_bounds.json"
