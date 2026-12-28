@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/chest/christmas",
+      "sprite": "minecraft:entity/chest/normal"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/chest/christmas_left",
+      "sprite": "minecraft:entity/chest/normal_left"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/chest/christmas_right",
+      "sprite": "minecraft:entity/chest/normal_right"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/chest/christmas",
+      "sprite": "minecraft:entity/chest/trapped"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/chest/christmas_left",
+      "sprite": "minecraft:entity/chest/trapped_left"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/chest/christmas_right",
+      "sprite": "minecraft:entity/chest/trapped_right"
+    }
+  ]
+}

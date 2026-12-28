@@ -56,6 +56,39 @@ def is_client_asset(name: str) -> bool:
     return Path(name).suffix in CLIENT_EXTENSIONS
 
 
+def set_chest_season(pack: Path, season: str) -> None:
+    """Keep the editor and future one-click publications on the same season."""
+    if season not in ('new_year', 'normal') or not (pack / 'pack.mcmeta').is_file():
+        raise PublishError('Invalid chest season or missing pack.mcmeta')
+    atlas = pack / 'assets/minecraft/atlases/chests.json'
+    if atlas.is_symlink() or not atlas.resolve().is_relative_to((pack / 'assets').resolve()):
+        raise PublishError('Chest atlas must be inside assets/')
+    # Both wood and trapped chests use the Christmas skin in the vanilla renderer.
+    # Resolve the original client sprites so there are no duplicate PNGs in the ZIP.
+    aliases = [
+        {'type': 'minecraft:single', 'resource': 'minecraft:entity/chest/christmas' + part,
+         'sprite': 'minecraft:entity/chest/' + kind + part}
+        for kind in ('normal', 'trapped') for part in ('', '_left', '_right')
+    ]
+    current = json.loads(atlas.read_text('utf-8-sig')) if atlas.exists() else {'sources': []}
+    sources = current['sources']
+    kept = [entry for entry in sources if entry not in aliases]
+    wanted = kept + aliases if season == 'new_year' else kept
+    if sources == wanted:
+        return
+    current['sources'] = wanted
+    atlas.parent.mkdir(parents=True, exist_ok=True)
+    if current == {'sources': []}:
+        atlas.unlink()
+    else:
+        temp = atlas.with_name('.chests-' + uuid4().hex)
+        try:
+            temp.write_text(json.dumps(current, indent=2) + '\n', encoding='utf-8')
+            temp.replace(atlas)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 def build_pack(pack: Path, output: Path) -> dict:
     pack = pack.resolve(strict=True)
     if output.suffix.lower() != '.zip' or output.resolve().is_relative_to(pack / 'assets'):
@@ -346,12 +379,16 @@ def main(argv=None):
     parser.add_argument('--config', type=Path, default=PRIVATE_ROOT / 'config.json')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--build-only', action='store_true')
+    parser.add_argument('--season', choices=('new_year', 'normal'),
+                        help='Switch local chest textures before building. Omit to keep the current season.')
     args = parser.parse_args(argv)
     with local_lock(PRIVATE_ROOT):
         config = json.loads(args.config.read_text(encoding='utf-8-sig')) if args.config.exists() else {}
         if not args.build_only and not config:
             raise PublishError('Missing external publisher config: ' + str(args.config))
         output = args.output or Path(config.get('output', str(PRIVATE_ROOT / 'output/luckywars-resourcepack.zip')))
+        if args.season:
+            set_chest_season(args.pack, args.season)
         print('Building client-only resource pack...', flush=True)
         info = build_pack(args.pack, output)
         print('ZIP: %.1f MiB, %d files' % (info['bytes'] / 1024**2, info['entries']), flush=True)

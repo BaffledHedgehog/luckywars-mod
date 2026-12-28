@@ -1,0 +1,4 @@
+{
+  "skywars2.tab.tps.windows": "1s %s | 5s %s | 10s %s | 1m %s | 5m %s",
+  "skywars2.tab.tps.peak": "  Max tick (1m) %s ms"
+}

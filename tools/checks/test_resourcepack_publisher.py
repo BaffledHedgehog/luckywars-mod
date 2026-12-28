@@ -1,5 +1,6 @@
 """Local-only publisher checks; never opens deployment credentials or a network socket."""
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -41,6 +42,33 @@ class FreshRenameSftp:
 
 
 class PublisherChecks(unittest.TestCase):
+    def test_chest_season_uses_vanilla_sprites_and_keeps_other_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pack = root / 'pack'
+            path = 'assets/minecraft/atlases/chests.json'
+            atlas = pack / path
+            atlas.parent.mkdir(parents=True)
+            (pack / 'pack.mcmeta').write_text('{}')
+            other = {'type': 'minecraft:single', 'resource': 'example:other_chest'}
+            atlas.write_text(json.dumps({'sources': [other]}))
+            for season in ('new_year', 'new_year', 'normal'):
+                publisher.set_chest_season(pack, season)
+                publisher.build_pack(pack, root / 'pack.zip')
+                with ZipFile(root / 'pack.zip') as archive:
+                    self.assertEqual(set(archive.namelist()), {'pack.mcmeta', path})
+                    sources = json.loads(archive.read(path))['sources']
+                self.assertEqual(sources[0], other)
+                self.assertEqual(len(sources), 7 if season == 'new_year' else 1)
+                for entry in sources[1:]:
+                    self.assertEqual(entry['resource'], entry['sprite'].replace('normal', 'christmas')
+                                     .replace('trapped', 'christmas'))
+            atlas.unlink()
+            publisher.set_chest_season(pack, 'new_year')
+            self.assertEqual(len(json.loads(atlas.read_text())['sources']), 6)
+            publisher.set_chest_season(pack, 'normal')
+            self.assertFalse(atlas.exists())
+
     def test_only_client_assets_including_uncommitted_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
