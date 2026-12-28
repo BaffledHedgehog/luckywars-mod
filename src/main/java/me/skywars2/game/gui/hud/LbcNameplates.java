@@ -6,6 +6,8 @@ import me.skywars2.SkyWars2;
 import me.skywars2.game.GameController;
 import me.skywars2.mixin.visuals.IndividualNameplateMixin;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,13 +85,28 @@ public final class LbcNameplates {
         }
     }
     public static Component frozen(Component component){
+        return copyName(component,null,0,Style.EMPTY);
+    }
+    public static Component tabName(Component component,String nickname,int frame){
+        return copyName(component,nickname,frame,Style.EMPTY);
+    }
+    private static Component copyName(Component component,String nickname,int frame,Style parent){
         var copy=component.plainCopy();
+        var style=component.getStyle();
+        var effective=nickname==null?parent:style.applyTo(parent);
+        if(nickname!=null){
+            style=style.withoutShadow();
+            if(component.getContents() instanceof PlainTextContents literal&&nickname.equals(literal.text()))
+                style=TabContrast.nickname(style,effective,frame);
+        }
         if(component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translated){
             var args=translated.getArgs().clone();
-            for(int i=0;i<args.length;i++)if(args[i] instanceof Component child)args[i]=frozen(child);
+            for(int i=0;i<args.length;i++)if(args[i] instanceof Component child)args[i]=copyName(child,nickname,frame,effective);
             copy=Component.translatableWithFallback(translated.getKey(),translated.getFallback(),args);
         }
-        copy.setStyle(component.getStyle());for(var child:component.getSiblings())copy.append(frozen(child));return copy;
+        copy.setStyle(style);
+        for(var child:component.getSiblings())copy.append(copyName(child,nickname,frame,effective));
+        return copy;
     }
     private static ClientboundSetPlayerTeamPacket.Parameters freeze(PlayerTeam team){
         return new ClientboundSetPlayerTeamPacket.Parameters(frozen(team.getDisplayName()),frozen(team.getPlayerPrefix()),frozen(team.getPlayerSuffix()),team.getNameTagVisibility(),team.getCollisionRule(),team.getColor(),team.packOptions());

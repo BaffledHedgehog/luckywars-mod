@@ -195,8 +195,10 @@ public final class LbcCosmetics {
     /** A queued PlayerInfo packet must not keep live mutable team text. */
     public Component tabName(ServerPlayer player,Component original){
         if(game.isObserver(player))return Component.literal(player.getScoreboardName())
-                .withStyle(style->style.withColor(net.minecraft.ChatFormatting.GRAY).withItalic(true));
-        return LbcNameplates.frozen(original==null?player.getDisplayName():displayName(player,original));
+                .withStyle(style->style.withColor(net.minecraft.ChatFormatting.GRAY).withItalic(true).withoutShadow());
+        int frame=game.balanceLegacy()?0:me.skywars2.game.gui.hud.NameFrames.selected(game.players().get(player.getUUID()));
+        return LbcNameplates.tabName(original==null?player.getDisplayName():displayName(player,original),
+                player.getScoreboardName(),frame);
     }
     /** Native TAB entries cache their component, so publish after selection, join and rewind. */
     public void refreshSuffixes(Collection<ServerPlayer> players){

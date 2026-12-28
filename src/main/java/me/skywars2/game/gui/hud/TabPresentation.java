@@ -70,7 +70,8 @@ public final class TabPresentation {
         if(resample){
             sampled=now;double target=server.tickRateManager().isFrozen()?0:server.tickRateManager().tickrate();double value=ServerTickMetrics.tps(60_000_000_000L,now,target);
             var color=target<=0?ChatFormatting.GRAY:value>=target*.9?ChatFormatting.GREEN:value>=target*.75?ChatFormatting.YELLOW:ChatFormatting.RED;
-            header=Component.literal("TPS: ").withStyle(ChatFormatting.AQUA).append(Component.literal(String.format(Locale.ROOT,"%.1f",value)).withStyle(color));
+            header=Component.literal("TPS: ").withStyle(s->s.withColor(ChatFormatting.AQUA).withoutShadow())
+                    .append(Component.literal(String.format(Locale.ROOT,"%.1f",value)).withStyle(color));
         }
         HEADERS.keySet().removeIf(c->c.player.connection!=c||server.getPlayerList().getPlayer(c.player.getUUID())!=c.player);
         for(var player:server.getPlayerList().getPlayers()){var c=player.connection;if(c!=null&&c.hasClientLoaded()&&!header.equals(HEADERS.get(c))){c.send(new ClientboundTabListPacket(header,Component.empty()));HEADERS.put(c,header);}}

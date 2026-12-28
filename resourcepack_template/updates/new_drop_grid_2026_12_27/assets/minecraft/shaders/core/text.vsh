@@ -63,6 +63,18 @@ void main() {
     texCoord0 = UV0;
 
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
+#ifdef IS_GUI
+    // Only the explicit shadow pass of a low-contrast TAB nickname carries
+    // this marker. Cancel its (+1,+1) translation and expand by one GUI pixel.
+    if (checkColor.r == 254 && checkColor.g == 186 && (checkColor.b == 2 || checkColor.b == 3)) {
+        vec2 corner = step(vec2(0.5), fract(UV0 * 256.0));
+        gl_Position.xy += (ProjMat * ModelViewMat * vec4(2.0 * corner - 2.0, 0.0, 0.0)).xy;
+        texCoord0 = (round(UV0 * 256.0) - 8.0 * corner) / 256.0;
+        frameSurface = vec3(corner * 10.0 - 1.0, 0.5);
+        vertexColor = vec4(vec3(checkColor.b == 2 ? 1.0 : 0.0), Color.a);
+        return;
+    }
+#endif
     if (all(equal(checkColor, ivec3(254, 186, 1)))) {
         // One 240px glyph contains every pose. Atlas placement and batch
         // vertex order are independent of the two opposite font UV insets.

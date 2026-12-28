@@ -72,6 +72,21 @@ void main() {
     vec4 texColor = texture(Sampler0, texCoord0);
     #endif
 
+#ifdef IS_GUI
+    // The main glyph is still drawn by vanilla in its original team colour.
+    // Clamp all taps to this ASCII cell so adjacent atlas glyphs never bleed.
+    if (frameSurface.z == 0.5) {
+        ivec2 origin = ivec2(round(texCoord0 * 256.0));
+        ivec2 pixel = ivec2(floor(frameSurface.xy));
+        ivec2 lo = max(pixel - 1, ivec2(0));
+        ivec2 hi = min(pixel + 1, ivec2(7));
+        float ink = 0.0;
+        for (int y = lo.y; y <= hi.y; ++y)
+            for (int x = lo.x; x <= hi.x; ++x)
+                ink = max(ink, texelFetch(Sampler0, origin + ivec2(x, y), 0).a);
+        texColor = vec4(1.0, 1.0, 1.0, ink);
+    }
+#endif
     // New Drop slot. Walk the square perimeter clockwise, one turn every 40 ticks.
     if (frameSurface.z > 0.0 && frameSurface.z < 0.5) {
         int tier = int(round(16.0 * frameSurface.z)) - 1;

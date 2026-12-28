@@ -19,6 +19,30 @@ import net.minecraft.world.level.GameType;
 public final class TabSpacerChecks {
     private static void require(boolean value,String why){if(!value)throw new IllegalStateException("TAB spacer: "+why);}
     private static final FrameBounds PLAIN=new FrameBounds(0,8),COMMON=new FrameBounds(-2,10),TALL=new FrameBounds(-10,16);
+    private static void contrast(){
+        int samples=0;
+        var candidates=Set.of(25,29,30,31,33,34,35);
+        for(var color:EnumSet.range(net.minecraft.ChatFormatting.BLACK,net.minecraft.ChatFormatting.WHITE)){
+            var raw=net.minecraft.network.chat.Component.empty().withStyle(color)
+                    .append(net.minecraft.network.chat.Component.literal("TestAlpha"));
+            for(int id=0;id<=35;id++){
+                var name=me.skywars2.game.gui.hud.LbcNameplates.tabName(raw,"TestAlpha",id);
+                var child=name.getSiblings().getFirst();
+                require(child.getStyle().applyTo(name.getStyle()).getColor().equals(raw.getStyle().getColor()),
+                        "preserve inherited team RGB");
+                int shadow=child.getStyle().getShadowColor();
+                require(shadow==0||candidates.contains(id)&&(shadow==0xfffeba02||shadow==0xfffeba03),
+                        "only contrast markers on selected frames");
+                if(id==25&&color==net.minecraft.ChatFormatting.WHITE||id==30&&color==net.minecraft.ChatFormatting.BLACK)
+                    require(shadow==(id==25?0xfffeba03:0xfffeba02),"opposite outline on low contrast");
+                if(id==25&&color==net.minecraft.ChatFormatting.BLACK||id==30&&color==net.minecraft.ChatFormatting.WHITE)
+                    require(shadow==0,"high contrast text untouched");
+                samples++;
+            }
+            require(raw.getSiblings().getFirst().getStyle().getShadowColor()==null,"source chat style unchanged");
+        }
+        require(samples==16*36,"all team colors including unframed names");
+    }
     private static int height(int size){
         int cols=1,h=size;
         while(h>20)h=(size+ ++cols-1)/cols;
@@ -47,6 +71,7 @@ public final class TabSpacerChecks {
     }
     @SuppressWarnings("unchecked")
     public static void run(GameController game){
+        contrast();
         var server=game.server();var owner=Objects.requireNonNull(server.getPlayerList().getPlayer(GameChecks.offlineUuid("TestAlpha")));
         var before=List.copyOf(server.getPlayerList().getPlayers());
         try(var client=new RegenerationBeltChecks.ScheduledClient(game,owner)){

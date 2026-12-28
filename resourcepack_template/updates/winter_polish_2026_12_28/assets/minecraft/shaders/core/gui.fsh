@@ -53,6 +53,24 @@ void main() {
         // ChatComponent translates by 4 and fills from -4 through width + 8.
         // Match the native row grid without removing the input bar or tag stripe.
         float span = upper.x - lower.x;
+        // The apparent TAB dividers are gaps between eight-pixel cells.
+        // Retain the continuous panel underneath. Check the TPS header,
+        // row pitch, centred columns and native tint before hiding a cell.
+        bool tabTint = all(equal(ivec4(round(vertexColor * 255.0)), ivec4(255,255,255,32)));
+        if (aligned && (tabTint || black) && abs(height - 8.0) < 0.05 && span >= 12.95) {
+            float row = round((lower.y - 20.0) / 9.0);
+            float w = round(span);
+            if (row >= 0.0 && row < 20.0 && abs(lower.y - 20.0 - 9.0 * row) < 0.05 && abs(w - span) < 0.05) {
+                for (int columns = 1; columns <= 4; ++columns) {
+                    if (w * float(columns) > sidebarGuiSize.x - 50.0) break;
+                    float full = w * float(columns) + 5.0 * float(columns - 1);
+                    float left = floor(sidebarGuiSize.x * 0.5) - floor(full * 0.5);
+                    float column = round((lower.x - left) / (w + 5.0));
+                    if (column >= 0.0 && column < float(columns)
+                            && abs(lower.x - left - column * (w + 5.0)) < 0.05) discard;
+                }
+            }
+        }
         float bottom = sidebarGuiSize.y - 40.0;
         if (black && aligned && abs(lower.x) < 0.25 && span >= 40.0 && span <= 333.25
                 && upper.y <= bottom + 0.05 && height >= 0.05 && height <= 18.05) {
