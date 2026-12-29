@@ -1,0 +1,34 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "nonlatin_european": "skywars2:item/postfix/nonlatin_european",
+    "particle": "skywars2:item/postfix/nonlatin_european"
+  },
+  "elements": [
+    {
+      "from": [
+        1.0,
+        1.0,
+        8
+      ],
+      "to": [
+        15.0,
+        15.0,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "uv": [
+            7.0,
+            13.3731343,
+            7.875,
+            13.5820896
+          ],
+          "texture": "#nonlatin_european",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

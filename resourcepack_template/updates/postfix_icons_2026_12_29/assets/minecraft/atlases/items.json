@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:font/icons/suffix_symbols",
+      "sprite": "skywars2:item/postfix/suffix_symbols"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:font/icons/trophy",
+      "sprite": "skywars2:item/postfix/trophy"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:font/icons/trophy2",
+      "sprite": "skywars2:item/postfix/trophy2"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:font/icons/trophy3",
+      "sprite": "skywars2:item/postfix/trophy3"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:font/nonlatin_european",
+      "sprite": "skywars2:item/postfix/nonlatin_european"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:font/ascii",
+      "sprite": "skywars2:item/postfix/ascii"
+    }
+  ]
+}

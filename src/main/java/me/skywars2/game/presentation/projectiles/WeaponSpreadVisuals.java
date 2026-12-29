@@ -34,6 +34,7 @@ public final class WeaponSpreadVisuals {
 
     public static Aim sample(GameController game,ServerPlayer player) {
         if(game.balanceLegacy()||game.isObserver(player)||player.isRemoved()||!player.isAlive()||player.isSpectator()
+                ||!game.players().get(player.getUUID()).modifiedCrosshair
                 ||game.items().polymorph().masked(player)||game.items().fpvDrone().controlling(player)
                 ||game.items().rifleZoom().scopeVisible(player))return null;
         var active=player.getUsedItemHand();

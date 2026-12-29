@@ -314,7 +314,36 @@ public final class CaseCosmeticChecks {
                     && title.getKey().equals("skywars2.gui.title.cases"), "active container navigation updates its title");
             var rows=List.of(new Object[]{GameMenus.Page.COSMETIC_SOUNDS,0,"swrg.sound1",LbcCosmetics.Kind.SOUND,1},new Object[]{GameMenus.Page.COSMETIC_CAGES,21,"swrg.bars20",LbcCosmetics.Kind.CAGE,20},new Object[]{GameMenus.Page.COSMETIC_SUFFIXES,0,"swrg:rewards/suffix_1",LbcCosmetics.Kind.SUFFIX,1},new Object[]{GameMenus.Page.COSMETIC_WINS,0,"lbc:true_advancements/event/pumpkin_sword",LbcCosmetics.Kind.WIN,1},new Object[]{GameMenus.Page.COSMETIC_KILLS,0,"lbc:true_advancements/event/soulcorrupt_wand_upgraded",LbcCosmetics.Kind.KILL,1});
             for(var row:rows){var page=(GameMenus.Page)row[0];int slot=(int)row[1];var type=(LbcCosmetics.Kind)row[3];int id=(int)row[4];game.config().ranked=true;var locked=menu(page).getGuiElement(slot).getItemStack().copy();click(slot);require(!cosmetics.unlocked(owner,type,id)&&selection(type)==0,"ranked and actual debug GUI never bypass cosmetic permanent gate "+type);grant(owner,(String)row[2]);game.config().ranked=false;menu(page);require(!ItemStack.matches(locked,gui().getGuiElement(slot).getItemStack()),"actual authored locked source icon changes after ownership "+type);click(slot);require(selection(type)==id,"actual source cosmetic callback selects "+type);var selected=gui().getGuiElement(slot).getItemStack().copy();menu(page);require(ItemStack.matches(selected,gui().getGuiElement(slot).getItemStack()),"selected source overlay stable "+type);if(type!=LbcCosmetics.Kind.CAGE){click(type==LbcCosmetics.Kind.SOUND?26:25);require(selection(type)==0,"source reset callback "+type);}click(18);require(page()==GameMenus.Page.COSMETICS,"actual cosmetic back navigation");}
-            grant(owner,"swrg:rewards/suffix_26");grant(owner,"swrg:rewards/turnir/trophy3");menu(GameMenus.Page.COSMETIC_SUFFIXES);click(26);require(page()==GameMenus.Page.COSMETIC_SUFFIXES_NEXT,"source suffix next page");click(1);require(profile().suffix==26,"source second-page suffix26");click(4);require(profile().suffix==29,"actual tournament trophy3 suffix29");click(18);require(page()==GameMenus.Page.COSMETIC_SUFFIXES,"source previous suffix page");
+            menu(GameMenus.Page.PERSONAL_SETTINGS);
+            boolean previous=profile().modifiedCrosshair;
+            boolean audienceSetting=otherProfile().modifiedCrosshair;
+            for(boolean enabled:new boolean[]{previous,!previous}){
+                var button=gui().getGuiElement(12).getItemStack();
+                var lines=button.get(DataComponents.LORE).lines();
+                require(Identifier.parse("skywars2:settings/crosshair").equals(button.get(DataComponents.ITEM_MODEL))
+                        &&lines.size()==2
+                        &&lines.getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents state
+                        &&state.getKey().equals(enabled?"on":"off"),"crosshair toggle state and lore");
+                click(12);
+                require(profile().modifiedCrosshair!=enabled&&otherProfile().modifiedCrosshair==audienceSetting
+                        &&me.skywars2.game.players.PlayerStore.load().get(owner.getUUID()).modifiedCrosshair!=enabled,
+                        "crosshair preference persists for only this player");
+            }
+            for(int id=2;id<=29;id++) grant(owner,LbcCosmetics.unlockKey(LbcCosmetics.Kind.SUFFIX,id));
+            menu(GameMenus.Page.COSMETIC_SUFFIXES);
+            for(int id=1;id<=29;id++) {
+                if(id==25) {
+                    click(26);
+                    require(page()==GameMenus.Page.COSMETIC_SUFFIXES_NEXT,"source suffix next page");
+                }
+                int slot=id<=18?id-1:id<=24?id:id-25;
+                var button=gui().getGuiElement(slot).getItemStack();
+                require(Identifier.parse("skywars2:postfix/"+id).equals(button.get(DataComponents.ITEM_MODEL))
+                        &&button.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents label
+                        &&label.getKey().equals("skywars2.gui.cosmetics.postfix_name"),"owned postfix icon and title "+id);
+                if(id>=27)require(!button.get(DataComponents.LORE).lines().isEmpty(),"preserve trophy lore "+id);
+            }
+            click(1);require(profile().suffix==26,"source second-page suffix26");click(4);require(profile().suffix==29,"actual tournament trophy3 suffix29");click(18);require(page()==GameMenus.Page.COSMETIC_SUFFIXES,"source previous suffix page");
             require(profile().coins==coins&&profile().memcoins==mem&&Arrays.equals(profile().keys,keys),"all equip/reset/navigation selections are free");owner.closeContainer();
         }
         int selection(LbcCosmetics.Kind kind){return switch(kind){case SOUND->profile().killSound;case CAGE->profile().cage;case SUFFIX->profile().suffix;case WIN->profile().winEffect;case KILL->profile().killEffect;};}

@@ -1,0 +1,33 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "suffix_symbols": "skywars2:item/postfix/suffix_symbols",
+    "particle": "skywars2:item/postfix/suffix_symbols"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        1.75,
+        8
+      ],
+      "to": [
+        16.0,
+        14.25,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "uv": [
+            0.0,
+            14.575,
+            16.0,
+            15.825
+          ],
+          "texture": "#suffix_symbols"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "trophy3": "skywars2:item/postfix/trophy3",
+    "particle": "skywars2:item/postfix/trophy3"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.0,
+        8
+      ],
+      "to": [
+        16.0,
+        16.0,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ],
+          "texture": "#trophy3"
+        }
+      }
+    }
+  ]
+}

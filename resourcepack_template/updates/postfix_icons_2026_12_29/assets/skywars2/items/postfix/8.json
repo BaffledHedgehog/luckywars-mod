@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "skywars2:item/postfix/8",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 5636095
+      }
+    ]
+  }
+}

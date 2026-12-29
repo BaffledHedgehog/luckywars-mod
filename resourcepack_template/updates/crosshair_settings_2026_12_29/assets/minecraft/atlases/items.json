@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:gui/sprites/hud/crosshair",
+      "sprite": "skywars2:item/settings/crosshair"
+    }
+  ]
+}

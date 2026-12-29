@@ -704,6 +704,23 @@ public final class GameMenus {
     }
 
     private void renderPersonalSettings(Menu gui, ServerPlayer player, PlayerStore.Profile profile) {
+        gui.setSlot(12, new GuiElementBuilder(Items.PAPER)
+                .setComponent(DataComponents.ITEM_MODEL, Identifier.parse("skywars2:settings/crosshair"))
+                .setName(Component.translatable("skywars2.gui.settings.crosshair")
+                        .withStyle(s -> s.withItalic(false).withColor(ChatFormatting.WHITE)))
+                .setLoreRaw(List.of(
+                        (profile.modifiedCrosshair ? Component.translatable("on") : Component.translatable("off"))
+                                .withStyle(s -> s.withItalic(false).withColor(profile.modifiedCrosshair
+                                        ? ChatFormatting.GREEN : ChatFormatting.RED)),
+                        Component.translatable("skywars2.gui.settings.crosshair.description")
+                                .withStyle(s -> s.withItalic(false).withColor(ChatFormatting.WHITE))))
+                .setCallback(() -> {
+                    profile.modifiedCrosshair = !profile.modifiedCrosshair;
+                    players.save();
+                    me.skywars2.game.presentation.projectiles.WeaponSpreadVisuals.synchronize(controller, player);
+                    playOriginalClick(player);
+                    open(player, Page.PERSONAL_SETTINGS);
+                }).build());
         var button = new GuiElementBuilder(Items.SPYGLASS)
                 .setName(
                         Component.translatable("menu.personal_settings.fov").withStyle(style -> style.withItalic(false))
@@ -862,8 +879,15 @@ public final class GameMenus {
                 click = () -> open(player, page == 7310 ? Page.COSMETIC_SUFFIXES : Page.COSMETICS);
             if (slot == 26 && page == 7300)
                 click = () -> open(player, Page.COSMETIC_SUFFIXES_NEXT);
-            original(gui, player, slot, OriginalGuiDesign.cosmeticButton(player, page, slot,
-                    allowed ? selected : -1, p, config), null, List.of(), click, false, 0,
+            var icon = OriginalGuiDesign.cosmeticButton(player, page, slot, allowed ? selected : -1, p, config);
+            if ((page == 7300 || page == 7310) && value > 0 && allowed && !icon.isEmpty()) {
+                // The old title was the glyph itself. Keep the tournament lore and selection overlay.
+                var style = icon.getHoverName().getStyle();
+                icon.set(DataComponents.ITEM_MODEL, Identifier.parse("skywars2:postfix/" + value));
+                icon.set(DataComponents.CUSTOM_NAME, Component.translatableWithFallback(
+                        "skywars2.gui.cosmetics.postfix_name", "Postfix #%s", value).setStyle(style.withItalic(false)));
+            }
+            original(gui, player, slot, icon, null, List.of(), click, false, 0,
                     gate == null ? null : () -> describeUnlock(player, gate));
         }
     }

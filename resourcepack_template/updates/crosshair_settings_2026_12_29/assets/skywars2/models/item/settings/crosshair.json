@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "skywars2:item/settings/crosshair"
+  },
+  "gui_light": "front"
+}

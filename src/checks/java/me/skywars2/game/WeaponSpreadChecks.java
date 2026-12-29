@@ -246,6 +246,18 @@ public final class WeaponSpreadChecks {
         }
         void lifecycle(){
             var zoom=game.items().rifleZoom();held(loot("slr"),ItemStack.EMPTY);var old=display();int tick=game.server().getTickCount();
+            var profile=game.players().get(owner.getUUID());
+            require(profile.modifiedCrosshair,"indicators enabled by default");
+            try {
+                profile.modifiedCrosshair=false;
+                base.recording.packets.clear();
+                WeaponSpreadVisuals.synchronize(game,owner);
+                removed(old,"personal crosshair switch");
+                WeaponSpreadVisuals.synchronize(game,owner);
+                require(WeaponSpreadVisuals.displays(owner).isEmpty()
+                        &&WeaponSpreadVisuals.sample(game,owner)==null,"no recreation while disabled");
+            } finally { profile.modifiedCrosshair=true; }
+            old=display();
             base.recording.packets.clear();zoom.punch(owner,tick);require(zoom.scoped(owner),"actual native scope entry");removed(old,"scope entry immediately");
             zoom.punch(owner,tick+2);require(!zoom.scoped(owner)&&WeaponSpreadVisuals.displays(owner).size()==1,"actual scope exit immediately restores hip indicator");
             old=display();held(new ItemStack(Items.STICK),ItemStack.EMPTY);base.recording.packets.clear();WeaponSpreadVisuals.synchronize(game,owner);removed(old,"unsupported held item");
