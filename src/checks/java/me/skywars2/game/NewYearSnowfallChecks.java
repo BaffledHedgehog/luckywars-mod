@@ -87,7 +87,7 @@ public final class NewYearSnowfallChecks {
             game.config().eventNewYear = true;
             snowfall.start();
             require(snowfall.active() && level.isRaining() && !level.isThundering(), "native match weather");
-            require(level.getGameRules().get(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT) == 8, "eight native snow layers");
+            require(level.getGameRules().get(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT) == 2, "match snowfall capped at two layers");
 
             long totalNanos = 0;
             long worstNanos = 0;

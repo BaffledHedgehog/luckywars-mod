@@ -19,7 +19,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 
 /** Resident-only festive weather for the match world. */
 public final class LbcNewYearSnowfall {
-    public static final int MAX_SNOW_HEIGHT = 8;
+    public static final int MAX_SNOW_HEIGHT = 2;
     public static final int HOLDERS_PER_TICK = 64;
     public static final int SWEEP_PAUSE_TICKS = 20;
 
