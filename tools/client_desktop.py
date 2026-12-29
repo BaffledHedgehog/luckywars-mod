@@ -12,7 +12,7 @@ import sys
 import time
 
 
-def launch_on_second_desktop(command, **kwargs):
+def launch_on_second_desktop(command, *, placement_timeout=90, **kwargs):
     dependency = Path(os.environ['LOCALAPPDATA']) / 'LuckyWars/tools/client-desktop'
     sys.path.insert(0, str(dependency))
     import pyvda
@@ -30,7 +30,7 @@ def launch_on_second_desktop(command, **kwargs):
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = win32con.SW_HIDE
     process = subprocess.Popen(command, startupinfo=startup, **kwargs)
-    deadline = time.monotonic() + 90
+    deadline = time.monotonic() + placement_timeout
     relocated = {}
     try:
         import ctypes
@@ -92,6 +92,15 @@ def launch_on_second_desktop(command, **kwargs):
                 left, top, _, _ = relocated[hwnd]
                 win32gui.SetWindowPos(hwnd, 0, max(0, left), max(0, top), 0, 0, flags)
                 win32gui.ShowWindow(hwnd, win32con.SW_SHOWNOACTIVATE)
+                # SDL may recreate the shell view on show. Confirm the visible
+                # view belongs to the same PID and desktop before returning.
+                try:
+                    time.sleep(.15)
+                    if (win32process.GetWindowThreadProcessId(hwnd)[1] != process.pid
+                            or str(pyvda.AppView(hwnd=hwnd).desktop_id) != str(target.id)):
+                        continue
+                except (OSError, COMError):
+                    continue
                 process.desktop_placement = {'pid': process.pid, 'hwnd': hwnd,
                         'desktop': 2, 'verifiedDesktopId': str(target.id),
                         'activeBefore': before,
