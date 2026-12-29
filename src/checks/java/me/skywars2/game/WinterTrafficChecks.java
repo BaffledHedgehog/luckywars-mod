@@ -4,13 +4,16 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.TreeMap;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.net.metrics.ServerTickMetrics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ClientboundPingPacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundPongPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Repeated, real ticks followed by a separate wire sample so encoding cannot inflate tick timings. */
@@ -75,6 +78,18 @@ final class WinterTrafficChecks {
         var packets = List.copyOf(client.packets());
         var wire = NetworkTransportChecks.encode(player, packets, true, 256, false);
         if (wire.frames() == 0) throw new IllegalStateException("Empty traffic sample");
+        // Attribute movement after the timed window, without recording player names or UUIDs.
+        var motion = new TreeMap<String, Integer>();
+        for (var packet : packets) {
+            if (!(packet instanceof ClientboundSetEntityMotionPacket update)) continue;
+            var entity = player.level().getEntity(update.id());
+            String type = entity == null ? "untracked" : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+            if (entity instanceof net.minecraft.world.entity.item.ItemEntity item)
+                type += "." + BuiltInRegistries.ITEM.getKey(item.getItem().getItem());
+            if (update.movement().lengthSqr() == 0) type += ".stopped";
+            motion.merge(type, 1, Integer::sum);
+        }
+        if (!motion.isEmpty()) SkyWars2.LOGGER.info("[winter-motion] packets={}", motion);
         Arrays.sort(nanos);
         SkyWars2.LOGGER.info(String.format(Locale.ROOT,
                 "[winter] stage=%s ticks=%d tps=%.3f mean=%.3f p50=%.3f p95=%.3f p99=%.3f max=%.3f wireTicks=%d packets=%d bytes=%d counts=%s sizes=%s",

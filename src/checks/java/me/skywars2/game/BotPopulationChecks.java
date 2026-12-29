@@ -184,10 +184,17 @@ final class BotPopulationChecks {
                 if(oldCache==null)System.clearProperty("skywars2.disableExplosionCache");else System.setProperty("skywars2.disableExplosionCache",oldCache);
                 if(oldBounds==null)System.clearProperty("skywars2.disableExplosionBounds");else System.setProperty("skywars2.disableExplosionBounds",oldBounds);
             }
-            for(var actor:base.level.getAllEntities())if(!(actor instanceof ServerPlayer)&&!preexisting.contains(actor.getUUID())&&actor.position().distanceToSqr(origin)<160*160)base.owned.add(actor.getUUID());
             Throwable failure=null;try{super.close();}catch(Throwable error){failure=error;}
             var board=game.server().getScoreboard();if(team!=null&&board.getPlayerTeam(team.getName())==team)board.removePlayerTeam(team);
             if(failure!=null)throw new IllegalStateException("Population cleanup",failure);
+        }
+        @Override void afterDisconnects(){
+            // Closing the remaining bot menus can drop items. Collect the fixture's
+            // entities after all disconnect callbacks, before restoring its terrain.
+            for(var actor:base.level.getAllEntities())
+                if(!(actor instanceof ServerPlayer)&&!preexisting.contains(actor.getUUID())
+                        &&actor.position().distanceToSqr(origin)<160*160)
+                    base.owned.add(actor.getUUID());
         }
     }
     private static Map<String,Object> metrics(List<Long> values){

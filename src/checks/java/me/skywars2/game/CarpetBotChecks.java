@@ -230,11 +230,13 @@ public final class CarpetBotChecks {
             }
             return false;
         }
+        void afterDisconnects() {}
         public void close(){
             if(closed)return;closed=true;Throwable failure=null;
             try{game.items().timeStop().end(base.level);}catch(Throwable error){failure=error;}
             for(var actor:List.copyOf(actors))try{disconnect(actor);}catch(Throwable error){if(failure==null)failure=error;else failure.addSuppressed(error);}
             actors.clear();
+            try{afterDisconnects();}catch(Throwable error){if(failure==null)failure=error;else failure.addSuppressed(error);}
             try{base.close();}catch(Throwable error){if(failure==null)failure=error;else failure.addSuppressed(error);}
             finally{for(long key:forced)base.level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(key),net.minecraft.world.level.ChunkPos.getZ(key),false);}
             if(failure!=null)throw new IllegalStateException("Carpet fixture cleanup",failure);
