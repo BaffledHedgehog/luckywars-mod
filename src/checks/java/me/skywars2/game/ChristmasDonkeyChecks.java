@@ -5,6 +5,7 @@ import java.util.Set;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -42,6 +43,8 @@ public final class ChristmasDonkeyChecks {
         void begin(){
             var loot=game.lbc().rollTable(owner.level(),owner.position(),owner,"lbc:kit/christmas_donkey");
             require(loot.size()==1&&loot.getFirst().is(LbcChristmasDonkey.EGG)&&loot.getFirst().getCount()==1,"one registered kit egg");
+            require(loot.getFirst().getHoverName().getContents() instanceof TranslatableContents eggTitle
+                    &&eggTitle.getKey().equals("christmas_donkey"),"kit item retains the spawn egg name");
             require(Identifier.parse("lbc:christmas_donkey").equals(loot.getFirst().get(DataComponents.ITEM_MODEL)),"authored model");
             game.config().lbcSkills=false;game.config().vanillaKits=true;
             var profile=game.players().get(owner.getUUID());
@@ -55,6 +58,10 @@ public final class ChristmasDonkeyChecks {
             client.acknowledge();
             require(game.items().christmasDonkey().spawn(owner,at.add(2,0,0)),"real native egg body publication");
             donkey=owner.level().getEntitiesOfClass(Donkey.class,owner.getBoundingBox().inflate(3),e->e.entityTags().contains(LbcChristmasDonkey.TAG)).stream().findFirst().orElseThrow();
+            require(donkey.isCustomNameVisible()&&donkey.getCustomName()!=null
+                    &&donkey.getCustomName().getContents() instanceof TranslatableContents mobTitle
+                    &&mobTitle.getKey().equals("skywars2.kit.christmas_donkey.name")
+                    &&"Рождественский осёл".equals(mobTitle.getFallback()),"visible mob name excludes the spawn egg prefix");
             require(donkey.getMaxHealth()==30&&donkey.getHealth()==30,"max health30");
             require(donkey.getAttributeBaseValue(Attributes.MOVEMENT_SPEED)==.3375&&donkey.getAttributeBaseValue(Attributes.JUMP_STRENGTH)==1,"max speed/jump");
             require(donkey.isTamed()&&donkey.hasChest()&&donkey.isSaddled()&&!donkey.getItemBySlot(EquipmentSlot.SADDLE).isEmpty(),"tamed saddled functional chest");

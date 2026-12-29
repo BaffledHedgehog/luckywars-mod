@@ -78,7 +78,8 @@ public final class LbcChristmasDonkey {
         donkey.setHealth(30);donkey.setPersistenceRequired();
         donkey.setItemSlot(EquipmentSlot.SADDLE,new ItemStack(Items.SADDLE));
         donkey.getSlot(499).set(new ItemStack(Items.CHEST));
-        donkey.setCustomName(Component.translatable("christmas_donkey"));donkey.setCustomNameVisible(true);
+        donkey.setCustomName(Component.translatableWithFallback("skywars2.kit.christmas_donkey.name","Рождественский осёл"));
+        donkey.setCustomNameVisible(true);
         donkey.entityTags().addAll(List.of(TAG,"strictMapObject"));game.items().markCurrentItemEpoch(donkey);
         if(!player.level().noCollision(donkey)||!player.level().addFreshEntity(donkey)){donkey.discard();return false;}
         loaded(donkey);return true;
