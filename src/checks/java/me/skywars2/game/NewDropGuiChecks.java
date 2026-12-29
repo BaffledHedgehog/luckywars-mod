@@ -247,8 +247,8 @@ final class NewDropGuiChecks {
             NewYearDrops.receiveMany(p,stack);NewYearDrops.grant(p,crystal);
             service.open(f.owner);click(f,"pick",0);click(f,"target",8);
             require(dialog(f).common().inputs().isEmpty()&&count(dialog(f),"bulk")==0,"new player has only single rolls");
-            var forged=Identifier.parse(action(f,"roll",0).toString().replace("/roll/","/bulk/"));
-            click(f,forged,null);require(count(dialog(f),"filter")==0,"hidden controls cannot be invoked by packet");
+            var forged=Identifier.parse(action(f,"roll",0).toString().replace("/roll/","/filter/"));
+            var hidden=new CompoundTag();hidden.putFloat("quality",10);click(f,forged,hidden);require(count(dialog(f),"filter")==0,"hidden controls cannot be invoked by packet");
             service.left(f.owner);
             var receipt=new NewDropUpgrader.Receipt(java.util.UUID.randomUUID().toString(),crystal.id(),5,10,false,"",9);
             p.newYearUpgradeReceipt=new Gson().toJson(receipt);
@@ -325,11 +325,32 @@ final class NewDropGuiChecks {
         p.santofactSlots[0]=items.get(0).id();
         p.savedBuilds="[{\"name\":\"saved\",\"santofacts\":[\""+items.get(1).id()+"\"]}]";
         String inventory=p.newYearDrops,saved=p.savedBuilds;
-        service.open(f.owner);click(f,"target",0);click(f,"bulk",0);
+        service.open(f.owner);
+        var controls=dialog(f).common().inputs();
+        require(controls.size()==1&&controls.getFirst().key().equals("quality")&&count(dialog(f),"pick")>0
+                &&count(dialog(f),"target")>0&&count(dialog(f),"filter")==1,"inline quality slider on main board");
+        var range=((NumberRangeInput)controls.getFirst().control()).rangeInfo();
+        require(range.start()==0&&range.end()==30&&range.step().orElseThrow()==1,"quality range 0..30");
+        export(f,"quality-slider");
+        click(f,"target",0);
         var payload=new CompoundTag();
-        payload.putString("quality","1001");click(f,action(f,"filter",0),payload);
-        require(p.newYearDrops.equals(inventory)&&count(dialog(f),"roll")==0,"invalid threshold cannot commit");
-        payload.putString("quality","8");
+        var choose=action(f,"filter",0);
+        payload.putString("quality","8");click(f,choose,payload);
+        for(float invalid:new float[]{-1,31,1000,7.5f,Float.NaN,Float.POSITIVE_INFINITY}){
+            payload.putFloat("quality",invalid);click(f,choose,payload);
+            require(action(f,"filter",0).equals(choose)&&p.newYearDrops.equals(inventory)&&count(dialog(f),"roll")==0,
+                    "invalid threshold cannot select or spend");
+        }
+        payload.putFloat("quality",0);click(f,choose,payload);
+        require(count(dialog(f),"roll")==0&&count(dialog(f),"pick")>0&&count(dialog(f),"filter")==1
+                &&!action(f,"filter",0).equals(choose),"empty match stays on main board");
+        payload.putFloat("quality",30);click(f,action(f,"filter",0),payload);
+        require(count(dialog(f),"roll")==1&&borders(dialog(f))==4&&p.newYearDrops.equals(inventory),
+                "maximum threshold previews only free artifacts");
+        click(f,"bulk",0);
+        require(((NumberRangeInput)dialog(f).common().inputs().getFirst().control()).rangeInfo().initial().orElseThrow()==30,
+                "editing the selection retains its threshold");
+        payload.putFloat("quality",8);
         click(f,action(f,"filter",0),payload);
         export(f,"quality-group");
         double mean=(SantofactMath.chance(4,8)+SantofactMath.chance(8,16))/2;
@@ -340,7 +361,7 @@ final class NewDropGuiChecks {
             click(f,"roll",0);
             require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"selection invalidated by new equipment");
             p.santofactSlots[0]=items.getFirst().id();
-            click(f,"bulk",0);click(f,action(f,"filter",0),payload);
+            click(f,action(f,"filter",0),payload);
         }
         var roll=action(f,"roll",0);f.owner.getRandom().setSeed(1);click(f,roll,null);
         var pending=new Gson().fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
