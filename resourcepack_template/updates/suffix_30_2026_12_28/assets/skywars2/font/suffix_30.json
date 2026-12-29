@@ -3,8 +3,8 @@
     {
       "type": "bitmap",
       "file": "skywars2:item/new_year_suffix_30.png",
-      "height": 11,
-      "ascent": 9,
+      "height": 17,
+      "ascent": 12,
       "chars": [
         "\ue000"
       ]

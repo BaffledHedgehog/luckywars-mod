@@ -240,7 +240,7 @@ public final class NewYearFrameChecks {
                 &&!glyphStyle.isBold()&&!glyphStyle.isItalic()&&glyphStyle.getFont().equals(
                 new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.parse("skywars2:suffix_30"))),
                 "Igor glyph uses a dedicated animation font outside the nickname");
-        chatLayout(f,Component.literal(f.owner.getScoreboardName()).append(postfix),0);
+        chatLayout(f,Component.literal(f.owner.getScoreboardName()).append(postfix),1);
         require(decorated.getString().startsWith("[prefix] ")&&decorated.getString().endsWith(" postfix"),"original prefix/postfix remain outside frame");
         for(int id=1;id<=35;id++)for(var name:List.of("i","WWWW","TestAlpha","a_b0123456789xyz"))for(boolean bold:List.of(false,true))
         {

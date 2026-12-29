@@ -15,8 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 /** Vertical ink interval relative to the native nickname, bottom exclusive. */
 public record FrameBounds(int top, int bottom) {
     static final FrameBounds PLAIN = new FrameBounds(0, 8);
-    // The animated suffix uses an 11px glyph with ascent 9, including the ears and paws.
-    private static final FrameBounds IGOR = new FrameBounds(-2, 9);
+    // Keep the 17px suffix (ascent 12) centered on the name, including ears and paws.
+    private static final FrameBounds IGOR = new FrameBounds(-5, 12);
     private static final FontDescription FONT =
             new FontDescription.Resource(Identifier.parse("skywars2:name_frames"));
     private static final FrameBounds[] FRAMES = load();
