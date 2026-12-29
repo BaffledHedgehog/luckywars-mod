@@ -43,6 +43,7 @@ import me.skywars2.game.match.checkpoints.MatchFieldCheckpoint;
 import me.skywars2.game.match.checkpoints.MatchPlayerCheckpoint;
 import me.skywars2.game.match.checkpoints.MatchTransientSpells;
 import me.skywars2.game.match.combat.CombatLogout;
+import me.skywars2.game.match.events.LbcNewYearSnowfall;
 import me.skywars2.game.match.events.LbcSupernova;
 import me.skywars2.game.match.events.MatchEvents;
 import me.skywars2.game.match.events.ZoneBarrier;
@@ -1540,7 +1541,7 @@ public final class GameController {
                 || player.level() != bot.level() || bot.level() != maps.level()
                 || server.getPlayerList().getPlayer(bot.getUUID()) != bot
                 || server.getPlayerList().getPlayer(player.getUUID()) != player
-                || !bot.getGameProfile().name().regionMatches(true,0,"bot_",0,4)
+                // Use the AI's Carpet identity check. Live bot names need not contain an underscore.
                 || !LbcCarpetBots.bot(bot) || !bot.isAlive() || bot.isRemoved() || bot.isSpectator()
                 || !allowDamage(bot) || items.actionsBlocked(bot) || items.timeStop().stopped(bot.level())
                 || bedwars.pending(player) || bedwars.pending(bot)
@@ -1907,12 +1908,17 @@ public final class GameController {
     private void lobbyPlayer(ServerPlayer player) {
         items.witchClaims().reconcile(player);
         // При готовом лобби игрок получает приключение, базовые характеристики и закреплённый компас меню.
-        if (isDeveloper(player)) return;
+        if (isDeveloper(player)) {
+            if (player.level() == maps.level()) LbcNewYearSnowfall.syncLobbyWeather(player);
+            return;
+        }
         spectators.remove(player);
         player.closeContainer(); resetPlayer(player, 20, true); player.setGameMode(GameType.ADVENTURE);
         GameType.ADVENTURE.updatePlayerAbilities(player.getAbilities());
         player.onUpdateAbilities();
         teleport(player, maps.lobbyPosition(), 0, 0);
+        // Native join/dimension information omits the dry state. Also reset same-world viewers.
+        LbcNewYearSnowfall.syncLobbyWeather(player);
         giveLobbyInventory(player);
     }
 
@@ -2049,7 +2055,10 @@ public final class GameController {
         SkyWars2.LOGGER.info("[game] {} -> {}", stage, next);
         if (stage == Stage.LOBBY || next == Stage.LOBBY) maps.resetLobbyEntityCleanup();
         // Lobby entry clears weather left by the match and parks all native weather timers.
-        if (next == Stage.LOBBY) {server.setWeatherParameters(Integer.MAX_VALUE, Integer.MAX_VALUE, false, false);GameRaidCleanup.clear(this);}
+        if (next == Stage.LOBBY) {
+            LbcNewYearSnowfall.clearLobbyWeather(maps.level());
+            GameRaidCleanup.clear(this);
+        }
         stage = next;
     }
 

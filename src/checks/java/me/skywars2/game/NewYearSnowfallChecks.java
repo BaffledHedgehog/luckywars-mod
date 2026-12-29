@@ -10,6 +10,7 @@ import me.skywars2.mixin.world.NexusBiomeGenerationMixin.SectionBiomes;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundChunksBiomesPacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -85,8 +86,10 @@ public final class NewYearSnowfallChecks {
             ((SectionBiomes) target.getSections()[0]).skywars2$setBiomes(mixed);
 
             game.config().eventNewYear = true;
+            client.packets().clear();
             snowfall.start();
             require(snowfall.active() && level.isRaining() && !level.isThundering(), "native match weather");
+            verifyWeather(client, true);
             require(level.getGameRules().get(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT) == 2, "match snowfall capped at two layers");
 
             long totalNanos = 0;
@@ -154,14 +157,33 @@ public final class NewYearSnowfallChecks {
                     "conversion adds no chunk holders or cold loads");
 
             game.config().eventNewYear = false;
+            client.packets().clear();
             snowfall.tick();
+            verifyWeather(client, false);
             require(!snowfall.active() && !snowfall.prepared() && !level.isRaining(), "disabled transition clears weather");
             require(level.getGameRules().get(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT) == 3, "transition restores previous rule");
             game.config().eventNewYear = true;
             snowfall.start();
             require(snowfall.active() && level.isRaining(), "restart restores precipitation");
+            client.packets().clear();
             snowfall.stop();
             require(!snowfall.active() && !snowfall.prepared() && !level.isRaining(), "stop clears weather and sweep");
+            verifyWeather(client, false);
+            client.packets().clear();
+            snowfall.tick();
+            snowfall.stop();
+            require(client.packets().isEmpty(), "inactive snowfall sends no repeated packets");
+            weather.setRaining(true);
+            weather.setThundering(true);
+            level.setRainLevel(1);
+            level.setThunderLevel(1);
+            LbcNewYearSnowfall.clearLobbyWeather(level);
+            LbcNewYearSnowfall.syncLobbyWeather(audience);
+            verifyWeather(client, false);
+            require(!weather.isRaining() && !weather.isThundering() && weather.getClearWeatherTime() == Integer.MAX_VALUE
+                    && level.getRainLevel(0) == 0 && level.getRainLevel(1) == 0
+                    && level.getThunderLevel(0) == 0 && level.getThunderLevel(1) == 0,
+                    "lobby clears active and interpolated weather even after a storm outside snowfall");
             SkyWars2.LOGGER.info("[check] PASS new-year-snowfall ({} resident chunks of {} holders in {} sweep ticks, {} us total, {} us peak; pre-publication and replacement callbacks {} us total; native full and repair packets; no cold loads; weather/lifecycle restored)",
                     converted, visible.size(), sweepTicks, totalNanos / 1_000, worstNanos / 1_000, callbackNanos / 1_000);
         } finally {
@@ -186,6 +208,17 @@ public final class NewYearSnowfallChecks {
             }
             if (!restored.isEmpty()) chunkMap.resendBiomesForChunks(restored);
         }
+    }
+
+    private static void verifyWeather(RegenerationBeltChecks.ScheduledClient client, boolean rain) {
+        var updates = client.packets().stream().filter(ClientboundGameEventPacket.class::isInstance)
+                .map(ClientboundGameEventPacket.class::cast).toList();
+        require(updates.size() == 3 && updates.get(0).getEvent() == (rain
+                        ? ClientboundGameEventPacket.START_RAINING : ClientboundGameEventPacket.STOP_RAINING)
+                && updates.get(1).getEvent() == ClientboundGameEventPacket.RAIN_LEVEL_CHANGE
+                && updates.get(1).getParam() == (rain ? 1 : 0)
+                && updates.get(2).getEvent() == ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE
+                && updates.get(2).getParam() == 0, "client weather state and intensities, rain=" + rain);
     }
 
     private static void setUniform(ServerLevel level, LevelChunkSection section, Holder<Biome> biome) {

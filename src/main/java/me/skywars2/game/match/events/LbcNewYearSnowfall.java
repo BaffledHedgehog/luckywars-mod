@@ -7,8 +7,10 @@ import me.skywars2.mixin.arena.ArenaChunkAccess;
 import me.skywars2.mixin.world.NexusBiomeGenerationMixin.SectionBiomes;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -55,7 +57,7 @@ public final class LbcNewYearSnowfall {
         weather(true);
     }
 
-    private void weather(boolean rain) {
+    private static void setWeather(ServerLevel level, boolean rain) {
         var weather = level.getWeatherData();
         weather.setClearWeatherTime(rain ? 0 : Integer.MAX_VALUE);
         weather.setRainTime(Integer.MAX_VALUE);
@@ -65,6 +67,28 @@ public final class LbcNewYearSnowfall {
         // Set the interpolated strength too: clients and native precipitation start together.
         level.setRainLevel(rain ? 1 : 0);
         level.setThunderLevel(0);
+    }
+
+    // Both native strength setters also snap the previous value. The next weather
+    // tick therefore sees no delta and never tells existing clients to stop snow.
+    private static void publish(ServerPlayer player, boolean rain) {
+        player.connection.send(new ClientboundGameEventPacket(rain
+                ? ClientboundGameEventPacket.START_RAINING : ClientboundGameEventPacket.STOP_RAINING, 0));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, rain ? 1 : 0));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0));
+    }
+
+    private void weather(boolean rain) {
+        setWeather(level, rain);
+        for (var player : level.players()) publish(player, rain);
+    }
+
+    public static void clearLobbyWeather(ServerLevel level) {
+        setWeather(level, false);
+    }
+
+    public static void syncLobbyWeather(ServerPlayer player) {
+        publish(player, false);
     }
 
     /** Fabric supplies the full chunk on the server thread before its future is published. */
