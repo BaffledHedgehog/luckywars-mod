@@ -27,10 +27,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
@@ -100,6 +103,15 @@ public final class PendingCombatChecks {
             level.setBlockAndUpdate(first.offset(0,0,12),Blocks.CHEST.defaultBlockState());
             var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(first.offset(0,0,12));
             chest.setItem(7,new ItemStack(Items.DIAMOND,13));chest.setChanged();
+            var torch=first.above();var fence=first.offset(0,0,26);
+            for(var pos:List.of(torch,fence)){
+                require(level.hasChunkAt(pos)&&level.getBlockState(pos).isAir(),"clear adjacent shape fixture");
+                terrain.put(pos,game.maps().snapshot(level,pos));
+            }
+            level.setBlockAndUpdate(torch,Blocks.TORCH.defaultBlockState());
+            level.setBlockAndUpdate(fence,Blocks.OAK_FENCE.defaultBlockState());
+            require(level.getBlockState(torch).is(Blocks.TORCH)&&!level.getBlockState(fence).getValue(BlockStateProperties.NORTH),
+                    "supported torch at source and disconnected fence past destination");
             var snapshots=new ArrayList<MapManager.BlockSnapshot>();for(var pos:terrain.keySet())snapshots.add(game.maps().snapshot(level,pos));
             var other=game.server().getPlayerList().getPlayer(GameChecks.offlineUuid("TestBeta"));require(other!=null,"independent original terrain author");
             var indirect=game.items().indirectKills();var previous=indirect.captureTerrain(level,terrain.keySet());terrainBefore=previous;
@@ -128,6 +140,10 @@ public final class PendingCombatChecks {
             }finally{border.setCenter(centerX,centerZ);border.setSize(size);}
             require(base.owner.gameMode.useItem(base.owner,level,base.owner.getMainHandItem(),InteractionHand.MAIN_HAND).consumesAction(),"native Piston item input admitted");
             require(level.getBlockState(first).is(Blocks.AIR)&&level.getBlockState(first.offset(0,0,25)).is(Blocks.MAGMA_BLOCK),"ordinary input synchronously shifts twenty-five blocks");
+            require(level.getBlockState(torch).isAir()&&level.getBlockState(fence).getValue(BlockStateProperties.NORTH),
+                    "committed Piston shift updates shapes at both ends");
+            require(level.getEntitiesOfClass(ItemEntity.class,new AABB(torch).inflate(1),item->item.getItem().is(Items.TORCH)).isEmpty(),
+                    "detached torch does not drop an item");
             var moved=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(first.offset(0,0,13));
             require(moved!=null&&moved.getItem(7).is(Items.DIAMOND)&&moved.getItem(7).getCount()==13,"native block entity payload travels with the chain");
             require(level.getBlockTicks().hasScheduledTick(tickSource.offset(0,0,1),Blocks.STONE),"successful native shift copies scheduled block tick");

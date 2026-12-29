@@ -165,13 +165,13 @@ public final class LbcPendingCombat {
     public boolean shift(ServerPlayer owner,BlockPos first,Vec3 direction){return shift(owner,first,direction,null);}
     /** Accepted terrain work keeps its original world and cause after a player lifecycle transition. */
     public boolean shift(ServerLevel level,LbcIndirectKills.Owner cause,BlockPos first,Vec3 direction){
-        return shift(level,first,direction,null,writes->game.items().indirectKills().trapChanges(level,cause,writes));
+        return shift(level,first,direction,false,null,writes->game.items().indirectKills().trapChanges(level,cause,writes));
     }
     // A writer boundary also permits native verification of a rejected write after preceding cells changed.
     public boolean shift(ServerPlayer owner,BlockPos first,Vec3 direction,java.util.function.BiConsumer<BlockPos,MapManager.BlockSnapshot> writer){
-        return shift(owner.level(),first,direction,writer,writes->game.items().indirectKills().trapChanges(owner,writes));
+        return shift(owner.level(),first,direction,true,writer,writes->game.items().indirectKills().trapChanges(owner,writes));
     }
-    private boolean shift(ServerLevel level,BlockPos first,Vec3 direction,
+    private boolean shift(ServerLevel level,BlockPos first,Vec3 direction,boolean sword,
             java.util.function.BiConsumer<BlockPos,MapManager.BlockSnapshot> writer,java.util.function.Consumer<Runnable> attributed){
         var positions=new ArrayList<BlockPos>();var before=new ArrayList<MapManager.BlockSnapshot>();
         var current=first;
@@ -210,7 +210,19 @@ public final class LbcPendingCombat {
                 var expected=before.get(i-1).state();var pos=positions.get(i);
                 if(level.getBlockState(pos)==expected)expected.onPlace(level,pos,Blocks.BARRIER.defaultBlockState(),false);
             }
-            for(int i=0;i<positions.size();i++)level.updateNeighboursOnBlockSet(positions.get(i),before.get(i).state());
+            for(int i=0;i<positions.size();i++){
+                var pos=positions.get(i);var old=before.get(i).state();
+                level.updateNeighboursOnBlockSet(pos,old);
+                // The transaction skips shape updates. Replay them for the sword only after
+                // commit, so attachments never see a partially shifted chain or drop twice.
+                if(!sword)continue;
+                var state=level.getBlockState(pos);
+                if(state==old)continue;
+                int updates=Block.UPDATE_ALL|Block.UPDATE_SUPPRESS_DROPS;
+                old.updateIndirectNeighbourShapes(level,pos,updates);
+                state.updateNeighbourShapes(level,pos,updates);
+                state.updateIndirectNeighbourShapes(level,pos,updates);
+            }
             copyBlockTicks(level,positions);
         }
         return success[0];
