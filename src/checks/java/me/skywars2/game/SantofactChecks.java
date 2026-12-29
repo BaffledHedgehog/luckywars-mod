@@ -119,7 +119,27 @@ public final class SantofactChecks {
                     && (q<=500 || data.colors().getLast()==artifact.brightColor()),"crystal overlay at "+q);
         }
     }
+    private static void resistanceLore() {
+        var ordinary=trait("knockback_resistance");
+        var blast=trait("explosion_knockback_resistance");
+        var percent=new Santofact.Trait(ordinary.key(),ordinary.attribute(),"","add_multiplied_total",.1,.65);
+        for(var drop:List.of(sample(ordinary,blast,trait("attack_knockback")),
+                sample(ordinary,trait("armor"),blast),sample(percent,blast,trait("luck")))){
+            var artifact=drop.artifact();
+            var lore=SantofactIcons.artifact(drop).get(DataComponents.LORE).lines();
+            for(int i=0;i<3;i++){
+                var effect=artifact.effects().get(i);
+                double raw=artifact.amount(effect);
+                double scale=percent.equals(effect.trait())?100:ordinary.equals(effect.trait())||blast.equals(effect.trait())?10:1;
+                String expected=(raw>=0?"+":"")+SantofactIcons.number(raw*scale)+(percent.equals(effect.trait())?"%":"");
+                var text=(net.minecraft.network.chat.contents.TranslatableContents)lore.get(i).getContents();
+                require(expected.equals(text.getArgs()[1]),"resistance display unit for "+effect.trait().key()
+                        +": expected "+expected+" but got "+text.getArgs()[1]);
+            }
+        }
+    }
     private static void revisedTraits(WoolBucketChecks.Fixture f) {
+        resistanceLore();
         var game=f.game;var p=game.players().get(f.owner.getUUID());var mana=game.items().mana();
         game.config().lbcLevelups=true;game.config().lbcLevelupLimit=2;game.config().ranked=true;
         game.lbc().clear(f.owner);mana.resetResources(f.owner);

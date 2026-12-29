@@ -81,6 +81,10 @@ public final class SantofactIcons {
             };
             double amount=artifact.amount(effect);
             boolean percent=!trait.operation().equals("add_value");
+            // Armor tooltips display flat knockback resistance in tenths.
+            // Use the same unit for blast resistance, never for a multiplier.
+            if(!percent && (trait.attribute().equals("minecraft:knockback_resistance")
+                    || trait.attribute().equals("minecraft:explosion_knockback_resistance"))) amount*=10;
             if(!percent && trait.attribute().equals("minecraft:oxygen_bonus")) {
                 // Relative to unmodified breathing. Vanilla skips air loss with
                 // probability x/(1+x), while signed oxygen spends 1+abs(x) per tick.

@@ -100,7 +100,7 @@
       "attribute": "minecraft:explosion_knockback_resistance",
       "base": 0.35,
       "operation": "add_value",
-      "utility": 0.4
+      "utility": 0.26
     },
     {
       "key": "luck",

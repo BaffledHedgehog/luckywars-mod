@@ -19,6 +19,8 @@ public record Santofact(String id, int version, String form, int color,
     public static final List<String> FORMS = List.of("rhombus", "cube", "sphere", "rod");
     private record Catalog(List<Trait> traits, Map<String,Trait> alternatives) {}
     private static final Catalog CATALOG = loadTraits();
+    private static final double BLAST_UTILITY = CATALOG.traits().stream()
+            .filter(t -> t.key().equals("explosion_knockback_resistance")).findFirst().orElseThrow().utility();
 
     public record Trait(String key, String attribute, String resource, String operation,
                         double base, double utility) {
@@ -59,11 +61,14 @@ public record Santofact(String id, int version, String form, int color,
         }
     }
 
-    // The persisted budget is denominated in shares of 1.5. Scale each share
-    // independently so even a 100/0 split keeps its original allocation.
-    // Scale and oxygen (utility <= .20) are the two least useful traits.
+    // Saved weights remain the authority for validating older rolls.
+    private static double liveUtility(Trait trait) {
+        return trait.key().equals("explosion_knockback_resistance") ? BLAST_UTILITY : trait.utility();
+    }
+
+    // Scale each saved share of 1.5 independently, even for a 100/0 split.
     private static double liveBases(Trait trait, double share) {
-        double max = 2 + Math.min(1, (1 - trait.utility()) / .8);
+        double max = 2 + Math.min(1, (1 - liveUtility(trait)) / .8);
         return (share / 1.5) * max;
     }
 
@@ -81,15 +86,28 @@ public record Santofact(String id, int version, String form, int color,
     // Only the last tenth of the budget depends on the drawback. Even a
     // maximal penalty cannot buy a pair above the quality's positive ceiling.
     static double budget(double quality, Effect penalty) {
+        return budget(quality, penalty, penalty.trait().utility());
+    }
+
+    private static double budget(double quality, Effect penalty, double utility) {
         double remaining = penaltyLimit(quality);
-        double credit = Math.min(remaining, penalty.coefficient()) * penalty.trait().utility();
+        double credit = Math.min(remaining, penalty.coefficient()) * utility;
         return bonusLimit(quality) * (1 - .05 * (remaining - credit));
     }
 
     double bases(Effect effect) {
         // Stored 0..2 becomes 0..4, and only then receives the live multiplier.
         if (effect.polarity() < 0) return -(effect.coefficient() * 2) * 2.5;
-        if (version == 3) return liveBases(effect.trait(), effect.coefficient());
+        if (version == 3) {
+            var bad = effects.get(2);
+            double share = effect.coefficient();
+            // The old drawback credit is part of the signed-off V3 budget. Adjust
+            // both positive shares in proportion, leaving the saved roll intact.
+            double weight = liveUtility(bad.trait());
+            if (weight != bad.trait().utility() && quality > 0)
+                share *= budget(quality, bad, weight) / budget(quality, bad);
+            return liveBases(effect.trait(), share);
+        }
         var a = effects.get(0);
         var b = effects.get(1);
         double total = a.coefficient() + b.coefficient();

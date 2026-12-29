@@ -73,6 +73,31 @@ public final class SantofactGenerationChecks {
                     throw new AssertionError("V3 allocation, including one-stat extremes");
             }
         }
+        var blast=Santofact.traits().stream().filter(t->t.key().equals("explosion_knockback_resistance")).findFirst().orElseThrow();
+        var regular=Santofact.traits().stream().filter(t->t.key().equals("knockback_resistance")).findFirst().orElseThrow();
+        var previous=new Santofact.Trait(blast.key(),blast.attribute(),"","add_value",.35,.4);
+        if(blast.utility()!=.26||regular.utility()!=.65)throw new AssertionError("Only blast utility changes");
+        for(int version=1;version<=3;version++){
+            var plus=new Santofact.Effect(previous,version==3?.75:1,1);
+            var pair=new Santofact.Effect(regular,plus.coefficient(),1);
+            var item=new Santofact(maximum.id(),version,"cube",0,java.util.List.of(plus,pair,new Santofact.Effect(armor,version==3?0:1,-1)),version==3?1000:1);
+            double split=version==3?.5:.25;
+            if(Math.abs(item.amount(plus)-.35*2.925*split)>1e-10
+                    || Math.abs(item.amount(pair)-regular.base()*2.4375*split)>1e-10)
+                throw new AssertionError("Old resistance allocation v"+version);
+        }
+        var oldPenalty=new Santofact.Effect(previous,.5,-1);
+        var newPenalty=new Santofact.Effect(blast,.5,-1);
+        double frozen=Santofact.budget(1,oldPenalty),current=Santofact.budget(1,newPenalty);
+        for(var bad:java.util.List.of(oldPenalty,newPenalty)){
+            double share=bad==oldPenalty?frozen:current;
+            var first=new Santofact.Effect(attack,share*.25,1);
+            var second=new Santofact.Effect(regen,share*.75,1);
+            var saved=new Santofact(maximum.id(),3,"cube",0,java.util.List.of(first,second,bad),1);
+            if(Math.abs(saved.bases(first)-current/3)>1e-10 || Math.abs(saved.bases(second)-current)>1e-10
+                    || Math.abs(saved.amount(bad)+.875)>1e-10)
+                throw new AssertionError("Blast drawback credit and actual penalty must be independent");
+        }
         var oldEffects=java.util.List.of(new Santofact.Effect(attack,2,1),new Santofact.Effect(regen,2,1),
                 new Santofact.Effect(armor,1,-1));
         var old=new Santofact(maximum.id(),1,maximum.form(),maximum.color(),oldEffects,10);
