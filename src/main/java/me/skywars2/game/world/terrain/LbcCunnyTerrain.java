@@ -67,7 +67,7 @@ public final class LbcCunnyTerrain {
     private final GameController game;
     private final Set<Job> jobs=Collections.newSetFromMap(new IdentityHashMap<>());
     private volatile List<List<Cell>> templates=List.of();
-    private volatile List<List<String>> pasta=List.of();
+    private volatile List<SignText> pasta=List.of();
     private CompletableFuture<?> preparation;
     private boolean retiring;
     private final NavigableMap<Long,Mark> actors=new TreeMap<>();
@@ -111,7 +111,18 @@ public final class LbcCunnyTerrain {
         try(var stream=LbcCunnyTerrain.class.getResourceAsStream("/data/lbc/cunny/pasta.json")){
             if(stream==null)throw new IllegalStateException("Missing source Cunny pasta");
             var array=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray();
-            var rows=new ArrayList<List<String>>();for(var row:array){var lines=new ArrayList<String>();row.getAsJsonArray().forEach(s->lines.add(s.getAsString()));if(lines.size()!=4)throw new IllegalStateException("Cunny sign row");rows.add(List.copyOf(lines));}
+            var rows=new ArrayList<SignText>();
+            for(var row:array){
+                var lines=row.getAsJsonArray();
+                if(lines.size()!=4)throw new IllegalStateException("Cunny sign row");
+                var face=SignText.EMPTY.asMutable();
+                // One precomposed glyph per line avoids repeating the eight outline passes
+                // for every letter. Older packs still render the complete literal text.
+                for(int line=0;line<4;line++)face.setLine(line,Component.translatableWithFallback(
+                        "skywars2.cunny.sign."+(rows.size()*4+line),lines.get(line).getAsString())
+                        .withStyle(style->style.withColor(0xfdfefc)));
+                rows.add(face.setTextGlowing(false).setColor(net.minecraft.world.item.DyeColor.WHITE).asImmutable());
+            }
             if(rows.size()!=100)throw new IllegalStateException("Cunny needs source100 pasta");pasta=List.copyOf(rows);
         }catch(java.io.IOException error){throw new IllegalStateException(error);}
     }
@@ -297,7 +308,7 @@ public final class LbcCunnyTerrain {
                 var block=BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:"+WOODS[c.wood]+"_sign"));
                 if(write(c.at,cell(block.defaultBlockState().setValue(StandingSignBlock.ROTATION,c.rot)))){
                     if(level.getBlockEntity(c.at)instanceof SignBlockEntity sign){
-                        sign.setText(text(pasta.get(c.back)),SignTextSlot.FRONT);sign.setText(text(pasta.get(c.front)),SignTextSlot.BACK);sign.setWaxed(true);sign.setChanged();
+                        sign.setText(pasta.get(c.back),SignTextSlot.FRONT);sign.setText(pasta.get(c.front),SignTextSlot.BACK);sign.setWaxed(true);sign.setChanged();
                         level.sendBlockUpdated(c.at,level.getBlockState(c.at),level.getBlockState(c.at),Block.UPDATE_CLIENTS);
                     }
                 }if(blocked)push(c);
@@ -327,7 +338,6 @@ public final class LbcCunnyTerrain {
         }
     }
     private static MapManager.BlockSnapshot cell(BlockState state){return new MapManager.BlockSnapshot(state,null);}
-    private static SignText text(List<String> rows){var result=SignText.EMPTY.asMutable();for(int i=0;i<4;i++)result.setLine(i,Component.literal(rows.get(i)));return result.setTextGlowing(true).setColor(net.minecraft.world.item.DyeColor.WHITE).asImmutable();}
     private void stopJungles(){for(var mark:List.copyOf(actors.values()))if(!(mark.op instanceof Grass)){mark.alive=false;actors.remove(mark.id);}for(var job:jobs)job.ops.removeIf(op->op instanceof Jungle j&&j.phase==0||op instanceof Spread);}
     /** Stop future expansion while retaining all accepted finite tree/template/sign/platform writes. */
     public void prepareRestart(){retiring=true;actors.values().forEach(mark->mark.alive=false);actors.clear();for(var job:jobs){job.ops.removeIf(op->op instanceof Grass||op instanceof Jungle j&&j.phase==0||op instanceof Spread);job.claims.clear();}}

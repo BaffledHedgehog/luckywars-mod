@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse
 import hashlib
+import io
 import json
 from PIL import Image
 from sync_name_frame_parts import COUNT, start_texture
@@ -319,8 +320,69 @@ def rod_icon(assets):
         target.write_bytes((OUT / path).read_bytes())
 
 
+def sync_crystals(assets):
+    """Compile the midtone layer from the author's item sprites for both Minecraft renderers."""
+    gui = "skywars2/font/new_drop_gui.json"
+    canvas = (assets / gui).read_text(encoding="utf-8")
+    changes = {}
+    sprites = {}
+    for index, key in enumerate(FORMS):
+        name = f"santofact_{key}"
+        base = f"lbc:item/{name}"
+        bright = base + "_bright"
+        source = f"lbc/textures/item/{name}.png"
+        sprites[source] = (assets / source).read_bytes()
+        with Image.open(io.BytesIO(sprites[source])) as image:
+            sprite = image.convert("RGBA")
+
+        # Scale the midtones to use the available 8-bit range. Values already
+        # near white stay on layer 0 so Q501 never dims the original glints.
+        layer = Image.new("RGBA", sprite.size)
+        layer.putdata([(round(r*255/210), round(g*255/210), round(b*255/210), a)
+                       if max(r, g, b) <= 210 else (0, 0, 0, 0)
+                       for r, g, b, a in sprite.getdata()])
+        if layer.getchannel("A").getbbox()[2] != sprite.getchannel("A").getbbox()[2]:
+            raise ValueError(f"{name} needs separate advance padding for the upper layer")
+        stream = io.BytesIO()
+        layer.save(stream, format="PNG")
+        sprites[f"lbc/textures/item/{name}_bright.png"] = stream.getvalue()
+        changes[f"lbc/models/item/{name}_bright.json"] = encoded(dict(
+            parent="minecraft:item/generated", textures=dict(layer0=base, layer1=bright)))
+
+        item = f"lbc/items/{name}.json"
+        definition = json.loads((assets / item).read_bytes())
+        normal = definition["model"].get("on_false", definition["model"])
+        if normal.get("model") != base or len(normal["tints"]) != 1:
+            raise ValueError(f"Check custom {item} before merging")
+        overlay = dict(normal, model=bright, tints=normal["tints"] + [dict(normal["tints"][0], index=1)])
+        definition["model"] = dict(type="minecraft:condition", property="minecraft:custom_model_data",
+                                   index=0, on_true=overlay, on_false=normal)
+        changes[item] = encoded(definition)
+
+        canvas = canvas.replace(f"skywars2:font/new_drop/{key}.png", base + ".png")
+        providers = json.loads(canvas)["providers"]
+        original = next(p for p in providers if p.get("file") == base + ".png")
+        glyph = dict(original, file=bright + ".png", chars=[chr(0xe104 + index)])
+        if glyph not in providers:
+            if any(glyph["chars"][0] in row for p in providers for row in p.get("chars", [])):
+                raise ValueError(f"Occupied glyph for {name}")
+            close = canvas.rindex("\n  ]")
+            canvas = canvas[:close] + ",\n    " + encoded(glyph).rstrip().replace("\n", "\n    ") + canvas[close:]
+    changes[gui] = canvas
+    for path, data in sprites.items():
+        # Include the matching base art in this overlay. The older flat-crystal
+        # template has different pixel positions from the author's redrawn set.
+        for root in (assets, OUT):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists() or target.read_bytes() != data:
+                target.write_bytes(data)
+    publish(assets, changes)
+
+
 def sync_fonts(pack):
     assets = pack / "assets"
+    sync_crystals(assets)
     rod_icon(assets)
     changes = {}
     padding = {}
@@ -356,8 +418,6 @@ def sync_fonts(pack):
 
     gui = "skywars2/font/new_drop_gui.json"
     canvas = (assets / gui).read_text(encoding="utf-8")
-    for key, file in zip(FORMS, icons):
-        canvas = canvas.replace(f"skywars2:font/new_drop/{key}.png", file)
     providers = json.loads(canvas)["providers"]
     assert all(any(p.get("file") == file for p in providers) for file in icons[:4])
     changes[gui] = canvas
@@ -393,15 +453,15 @@ def sync_fonts(pack):
 
 
 def merge_tab_contrast(source, vertex):
-    """Upgrade the original TAB outline without touching other GUI shader branches."""
+    """Replace only recognised TAB passes, leaving all other GUI branches intact."""
     if vertex:
         suffix, marker = "vsh", "    // TabContrast supplies"
         previous = "    // Only the explicit shadow pass"
         end = "    if (all(equal(checkColor, ivec3(254, 186, 1))))"
         digest = "7c113e22a0a066943545a22a5bdb23d4662b7e12f477f0040f83fbf7b251874e"
     else:
-        suffix, marker = "fsh", "    // The main glyph is still drawn"
-        previous, end = marker, "    // New Drop slot."
+        suffix, marker = "fsh", "    // The original glyph alpha"
+        previous, end = "    // The main glyph is still drawn", "    // New Drop slot."
         digest = "3a15066013b9bc1ce105ec983f1b80d9f462de7d083cef51f64adae15f531b30"
     template = (OUT / ("minecraft/shaders/core/text." + suffix)).read_text("utf-8")
     start = template.rindex("#ifdef IS_GUI", 0, template.index(marker))
@@ -409,10 +469,11 @@ def merge_tab_contrast(source, vertex):
     if block not in source:
         if source.count(end) != 1:
             raise ValueError("Missing or ambiguous TAB shader anchor")
-        if previous in source:
-            start = source.rindex("#ifdef IS_GUI", 0, source.index(previous))
+        if previous in source or marker in source:
+            start = source.rindex("#ifdef IS_GUI", 0, source.index(previous if previous in source else marker))
             old = source[start:source.index(end, start)]
-            known = {digest}
+            known = {digest, "2e3ffa5d00c8504dc41c9ce0c943a8f31e894926a769097d27e6497eab448c67" if vertex
+                     else "e3a7b31a8b5f5d53e68b3a5173e7f62c9d04d40b52316007384df8765c77e288"}
             if not vertex:
                 # The previous directional pass still used the luminance-only atlas.
                 known.add("dfbf4a82b0277e1bf4a420952d8bea49fbecf1079f39491c6ebd7b4724a9980e")
@@ -427,6 +488,31 @@ def merge_tab_contrast(source, vertex):
         anchor = "#include <skywars2:legendary_frames.glsl>"
         source = source.replace(anchor, anchor + "\n#ifdef IS_GUI\n#include <skywars2:tab_light.glsl>\n"
                                 "#include <skywars2:tab_contrast.glsl>\n#endif")
+    # Existing fast paths gain a full-bright sign marker. Older fragment
+    # shaders import the complete world block, including its marker, below.
+    sign_start = ("    #ifndef IS_GRAYSCALE\n    // Cached sign lines" if vertex
+                  else "        // Only cached sign lines write")
+    sign_anchor = ("    vertexColor = Color * sample_lightmap(Sampler2, UV2);" if vertex
+                   else "        vec4 ordinary = texColor * vertexColor * ColorModulator;")
+    sign = template[template.index(sign_start):template.index(sign_anchor)]
+    if sign not in source and (vertex or sign_anchor in source):
+        if source.count(sign_anchor) != 1 or sign_start in source:
+            raise ValueError("Merge custom cached sign shader manually")
+        source = source.replace(sign_anchor, sign + sign_anchor)
+    # World-space nametags have a different render pass from the TAB overlay.
+    anchor = "    ivec3 checkColor = ivec3(round(Color.rgb * 255.0));" if vertex else "#ifdef IS_GUI\n" + marker
+    boundary = template.index(anchor)
+    world = template[template.rindex("#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)", 0, boundary):boundary]
+    if world not in source:
+        # A previous pack may already have the exact nameplate code but not
+        # the ordinary glyph fast path appended after it.
+        original = world[:world.index("#ifndef IS_GUI")]
+        if source.count(original + anchor) == 1:
+            source = source.replace(original + anchor, world + anchor)
+        elif source.count(anchor) != 1 or "Nameplates and below_name" in source or "BakedSheetGlyph.buildEffect" in source:
+            raise ValueError("Merge custom nameplate shader manually")
+        else:
+            source = source.replace(anchor, world + anchor)
     return source
 
 

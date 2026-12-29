@@ -76,35 +76,57 @@ void main() {
     vec4 texColor = texture(Sampler0, texCoord0);
     #endif
 
+#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)
+    if (vertexColor.b < 0.0) {
+        // BakedSheetGlyph.buildEffect rotates the 5x8 WHITE sprite: its U
+        // axis spans the plate's height. Recover the actual height in world
+        // units from the UV basis, independent of resolution, FOV and range.
+        vec2 dx = dFdx(vertexColor.rg), dy = dFdy(vertexColor.rg);
+        vec2 du = dFdx(texCoord0) * 256.0;
+        vec2 dv = dFdy(texCoord0) * 256.0;
+        float area = abs(dx.x * dy.y - dy.x * dx.y);
+        float extent = length(dFdx(frameSurface) * dy.y - dFdy(frameSurface) * dx.y);
+        vec2 sprite = vec2(4.98, 7.98);
+        bool plate = area > 0.0 && abs(extent - 0.25 * area) < 0.0015 * area
+            && length(du - dx * sprite) < 0.06 * length(dx)
+            && length(dv - dy * sprite) < 0.06 * length(dy);
+        if (plate) discard;
+        // Restore ordinary black text, its effects and unrelated backgrounds.
+        vec4 result = vec4(0.0, 0.0, 0.0, texColor.a * vertexColor.a) * ColorModulator;
+        if (result.a < 0.1) discard;
+        #ifdef OIT_ALPHA_ONLY
+        executeAlphaOnlyPhase(gl_FragCoord.z, result.a);
+        #else
+        fragColor = calculateFinalColor(result);
+        #endif
+        return;
+    }
+#endif
+
+#ifndef IS_GUI
+    // Normal world glyphs, including sign outlines, use vanilla shading.
+    // Nametags with special background geometry were handled above.
+    if (frameSurface.z == 0.0) {
+        // Only cached sign lines write a distance into this otherwise zero lane.
+        if (frameSurface.x >= 16.0 && texColor.r < 0.75) discard;
+        vec4 ordinary = texColor * vertexColor * ColorModulator;
+        if (ordinary.a < 0.1) discard;
+        #ifdef OIT_ALPHA_ONLY
+        executeAlphaOnlyPhase(gl_FragCoord.z, ordinary.a);
+        #else
+        fragColor = calculateFinalColor(ordinary);
+        #endif
+        return;
+    }
+#endif
+
 #ifdef IS_GUI
-    // The main glyph is still drawn by vanilla in its original team colour.
-    // Clamp all taps to this ASCII cell so adjacent atlas glyphs never bleed.
+    // The original glyph alpha is the entire mask. No neighbouring taps,
+    // extra padding, coloured outline or changes to the font advance.
     if (frameSurface.z == 0.5) {
-        // The common centres are empty across the nickname. No outline there.
-        if (vertexColor.a * 255.0 < 176.5) discard;
-        ivec2 origin = ivec2(round(texCoord0 * 256.0));
-        ivec2 pixel = ivec2(floor(frameSurface.xy));
-        ivec2 lo = max(pixel - 1, ivec2(0));
-        ivec2 hi = min(pixel + 1, ivec2(7));
-        float ink = 0.0;
-        for (int y = lo.y; y <= hi.y; ++y)
-            for (int x = lo.x; x <= hi.x; ++x) {
-                bool centre = x == pixel.x && y == pixel.y;
-                vec4 sampleInk = texelFetch(Sampler0, origin + ivec2(x, y), 0);
-                #ifdef IS_GRAYSCALE
-                float coverage = sampleInk.r;
-                #else
-                float coverage = sampleInk.a;
-                #endif
-                // Inverse dilation: a destination pixel must touch ink on one
-                // of its eight sides, and must not belong to the glyph itself.
-                if (centre && coverage > 0.0) discard;
-                if (!centre) ink = max(ink, coverage);
-            }
-        if (ink == 0.0) discard;
-        vec4 contour = tabContour(ivec4(round(vertexColor * 255.0)), frameSurface.xy, GameTime * 24000.0);
-        vec4 result = contour * ColorModulator;
-        result.a *= ink;
+        if (texColor.a < 0.1) discard;
+        vec3 ink = tabInk(ivec4(round(vertexColor * 255.0)), frameSurface.xy, GameTime * 24000.0);
+        vec4 result = vec4(ink, texColor.a) * ColorModulator;
         if (result.a < 0.1) discard;
         #ifdef OIT_ALPHA_ONLY
         executeAlphaOnlyPhase(gl_FragCoord.z, result.a);

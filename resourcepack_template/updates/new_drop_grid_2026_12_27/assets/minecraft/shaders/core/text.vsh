@@ -56,26 +56,67 @@ void main() {
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     sphericalVertexDistance = fog_spherical_distance(Position);
     cylindricalVertexDistance = fog_cylindrical_distance(Position);
+    #ifndef IS_GRAYSCALE
+    // Cached sign lines carry their own white ink and grey one-pixel edge.
+    // Reproduce the glowing sign lightmap entry without the eight outline draws.
+    if (all(equal(ivec3(round(Color.rgb * 255.0)), ivec3(253, 254, 252)))) {
+        vertexColor = vec4(1.0, 1.0, 1.0, Color.a) * sample_lightmap(Sampler2, ivec2(240));
+        texCoord0 = UV0;
+        // A spyglass keeps the outline at any distance. World shaders see
+        // the projection and camera distance, not the player's scoping flag.
+        frameSurface.x = abs(ProjMat[1][1]) > 8.0 ? 0.0 : sphericalVertexDistance;
+        return;
+    }
+    #endif
     vertexColor = Color * sample_lightmap(Sampler2, UV2);
 #else
     vertexColor = Color;
 #endif
     texCoord0 = UV0;
 
+#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)
+    // Nameplates and below_name are world text. Only black quads can be
+    // backgrounds. Reuse the otherwise idle colour channels for UV corners.
+    if (all(equal(Color.rgb, vec3(0.0)))) {
+        frameSurface = (ModelViewMat * vec4(Position, 1.0)).xyz;
+        vertexColor.rgb = vec3(step(vec2(0.5), fract(UV0 * 256.0)), -1.0);
+        return;
+    }
+#endif
+#ifndef IS_GUI
+    // Vanilla glowing white signs draw each glyph in white and up to eight
+    // grey outline passes. No neutral colour can encode a frame or HUD icon.
+    if (Color.r == Color.g && Color.g == Color.b) return;
+#endif
     ivec3 checkColor = ivec3(round(Color.rgb * 255.0));
 #ifdef IS_GUI
     // TabContrast supplies one marker per ASCII glyph in the shadow pass.
-    // Undo its (+1,+1) translation and expand the sample area by one GUI pixel.
+    // Undo only the shadow translation. The original UV and quad stay intact.
     int tabFrame = int(round(Color.a * 255.0)) - 160;
     int tabSpan = ((checkColor.r & 3) << 5) | (checkColor.g >> 3);
     int tabPen = ((checkColor.g & 7) << 4) | (checkColor.b >> 4);
     if ((checkColor.r & 252) == 232 && tabFrame >= 1 && tabFrame <= 35 &&
         tabSpan <= 116 && tabPen + 4 < tabSpan) {
+        if (tabFrame < 17) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            return;
+        }
         vec2 corner = step(vec2(0.5), fract(UV0 * 256.0));
-        gl_Position.xy += (ProjMat * ModelViewMat * vec4(2.0 * corner - 2.0, 0.0, 0.0)).xy;
-        texCoord0 = (round(UV0 * 256.0) - 8.0 * corner) / 256.0;
-        frameSurface = vec3(corner * 10.0 - 1.0, 0.5);
+        gl_Position.xy += (ProjMat * ModelViewMat * vec4(-1.0, -1.0, 0.0, 0.0)).xy;
+        frameSurface = vec3(corner * 8.0, 0.5);
         return;
+    }
+    // Only the 16 reserved near-team fallback colours emitted by TabContrast.
+    if (Color.a == 1.0 && (checkColor.r == 2 || checkColor.r == 87 ||
+                           checkColor.r == 168 || checkColor.r == 253)) {
+        int rgb = (checkColor.r << 16) | (checkColor.g << 8) | checkColor.b;
+        if (rgb == 0x020102 || rgb == 0x0201a8 || rgb == 0x02ab02 || rgb == 0x02aba8 ||
+            rgb == 0xa80102 || rgb == 0xa801a8 || rgb == 0xfdab02 || rgb == 0xa8aba8 ||
+            rgb == 0x575457 || rgb == 0x5754fd || rgb == 0x57fe57 || rgb == 0x57fefd ||
+            rgb == 0xfd5457 || rgb == 0xfd54fd || rgb == 0xfdfe57 || rgb == 0xfdfefd) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            return;
+        }
     }
 #endif
     if (all(equal(checkColor, ivec3(254, 186, 1)))) {

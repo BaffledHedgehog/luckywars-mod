@@ -364,7 +364,16 @@ public final class CunnyChecks {
                 require(owner.getY()>300&&owner.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING),"source9 actualY320 teleport and1200tick slowfall");
                 require(level.getBlockState(platform.offset(-16,0,-16)).is(Blocks.QUARTZ_BLOCK)&&level.getBlockState(platform.offset(16,0,16)).is(Blocks.QUARTZ_BLOCK),"complete33x33 platform through shared work");
                 require(level.getBlockState(treeAt).is(Blocks.JUNGLE_LOG),"actual complete native mega jungle tree published through shared writes");
-                require(level.getBlockState(sign.below()).is(Blocks.BARREL)&&level.getBlockEntity(sign) instanceof SignBlockEntity s&&s.isWaxed()&&s.getText(SignTextSlot.FRONT).hasGlowingText()&&s.getText(SignTextSlot.BACK).hasGlowingText(),"native source corrector barrel and waxed glowing two-face sign");return true;}
+                require(level.getBlockState(sign.below()).is(Blocks.BARREL)&&level.getBlockEntity(sign) instanceof SignBlockEntity s&&s.isWaxed(),"native source corrector barrel and waxed sign");
+                var placed=(SignBlockEntity)level.getBlockEntity(sign);
+                for(var slot:List.of(SignTextSlot.FRONT,SignTextSlot.BACK)){
+                    var face=placed.getText(slot);
+                    require(!face.hasGlowingText(),"no repeated vanilla outline draws");
+                    for(var line:face.getMessages(false))require(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+                            &&tr.getKey().startsWith("skywars2.cunny.sign.")&&line.getString().startsWith("\uf82f\uf82f")
+                            &&line.getStyle().getColor().getValue()==0xfdfefc,"compiled sign glyph and literal fallback");
+                }
+                return true;}
             return false;
         }
         long draw(){var rng=RandomSource.create();service.state().random().restore(rng);return rng.nextLong();}

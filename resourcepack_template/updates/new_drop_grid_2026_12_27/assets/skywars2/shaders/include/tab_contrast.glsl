@@ -72,7 +72,7 @@ vec4 tabSlot(vec2 xy, float width, float t) {
         hash = (hash ^ (hash >> 16u)) * 0x7feb352du;
         int item = int(hash % uint(max(1, ReelCount)));
         // A transparent reel tile exposes the exact animated background.
-        // On occupied tiles prefer no contour to a guessed item colour.
+        // Keep the original ink when the item colour is unknown.
         ivec2 cell = clamp(ivec2(floor((q+0.5)/4.0)), ivec2(0), ivec2(3));
         uint mask = TabOccupied[item >> 1] >> ((item & 1) * 16);
         if ((mask & (1u << (cell.y*4 + cell.x))) != 0u) return vec4(0.0);
@@ -100,29 +100,32 @@ vec4 tabFramePixel(int id, int span, vec2 at, float ticks) {
     return vec4(rgb, 0.39);
 }
 
-vec4 tabContour(ivec4 tag, vec2 pixel, float ticks) {
+vec3 tabInk(ivec4 tag, vec2 pixel, float ticks) {
     int id = tag.a - 160;
     int data = ((tag.r & 3) << 16) | (tag.g << 8) | tag.b;
     int team = data & 15;
     int span = data >> 11;
     pixel.x += float(2 + ((data >> 4) & 127));
     vec4 paint = tabFramePixel(id, span, pixel, ticks);
-    if (paint.a < 0.1) return vec4(0.0);
     const vec3 ink[16] = vec3[16](
         vec3(0,0,0), vec3(0,0,170), vec3(0,170,0), vec3(0,170,170),
         vec3(170,0,0), vec3(170,0,170), vec3(255,170,0), vec3(170,170,170),
         vec3(85,85,85), vec3(85,85,255), vec3(85,255,85), vec3(85,255,255),
         vec3(255,85,85), vec3(255,85,255), vec3(255,255,85), vec3(255,255,255));
-    const vec3 rim[16] = vec3[16](
-        vec3(170,214,238), vec3(175,216,255), vec3(8,28,21), vec3(5,25,42),
-        vec3(255,208,169), vec3(255,206,251), vec3(52,23,11), vec3(22,28,45),
-        vec3(205,224,242), vec3(247,235,184), vec3(10,42,38), vec3(13,40,69),
-        vec3(48,12,53), vec3(53,12,37), vec3(55,31,20), vec3(27,34,60));
-    // Do not spread contrast from a neighbouring rail to an empty cell.
-    // Only translucent artwork needs an estimate of the scene behind TAB.
+    vec3 glyph = ink[team] / 255.0;
+    // The GUI shader cannot read the scene behind translucent frames.
+    // A conservative TAB tint keeps dark blue readable in the open rails.
     vec3 background = mix(vec3(49,64,78)/255.0, paint.rgb, paint.a);
-    vec3 delta = abs(ink[team] / 255.0 - background);
-    float distance2 = dot(delta * delta, vec3(0.30, 0.50, 0.20));
-    float strength = 1.0 - smoothstep(0.008, 0.041, distance2);
-    return vec4(rim[team] / 255.0, strength * min(1.0, paint.a * 2.0));
+    const vec3 weights = vec3(0.2126, 0.7152, 0.0722);
+    float paper = dot(background, weights);
+    float value = dot(glyph, weights);
+    float gap = mix(0.36, 0.51, paint.a);
+    if (abs(value - paper) >= gap) return glyph;
+    // Stay on the same side of the local luminance where possible. At
+    // nearly black or white extrema the opposite side has more headroom.
+    bool lift = paper < 0.42 || (paper < 0.58 && value > paper);
+    float target = clamp(paper + (lift ? gap : -gap), 0.0, 1.0);
+    float amount = lift ? (target - value) / max(1.0 - value, 0.001)
+                        : (value - target) / max(value, 0.001);
+    return mix(glyph, vec3(lift ? 1.0 : 0.0), clamp(amount, 0.0, 1.0));
 }

@@ -31,12 +31,12 @@ public final class TabSpacerChecks {
                 var inherited=child.getStyle().applyTo(name.getStyle());
                 require(name.getString().equals(nick)&&inherited.getShadowColor()==0,"no displaced TAB shadow");
                 require(inherited.getColor().equals(raw.getStyle().getColor()),"preserve inherited team RGB");
-                require(child.getSiblings().size()==(id==0?0:nick.length()),"glyph positions only for framed names");
+                require(child.getSiblings().size()==(id<17?0:nick.length()),"common and unframed names need no shader marker");
                 int x=0;
                 for(var glyph:child.getSiblings()){
                     var style=glyph.getStyle().applyTo(inherited);
                     int marker=style.getShadowColor();
-                    require(style.getColor().equals(inherited.getColor()),"intact glyph RGB");
+                    require((style.getColor().getValue()^0x020102)==inherited.getColor().getValue(),"lossless fallback marker");
                     require((marker>>>24)==160+id&&(marker&0xfc0000)==0xe80000,"frame signature");
                     require((marker&15)==color.ordinal()&&(marker>>4&127)==x,"palette and pen");
                     require((marker>>11&127)==me.skywars2.game.gui.hud.NameFrames.width(nick,false)+4,"span");
@@ -47,6 +47,10 @@ public final class TabSpacerChecks {
             require(raw.getSiblings().getFirst().getStyle().getShadowColor()==null,"source chat style unchanged");
         }
         require(samples==16*36,"all team colors including unframed names");
+        var custom=net.minecraft.network.chat.Component.literal(nick).withColor(0x319de1);
+        var unchanged=me.skywars2.game.gui.hud.LbcNameplates.tabName(custom,nick,29);
+        require(unchanged.getStyle().getColor().equals(custom.getStyle().getColor())&&unchanged.getSiblings().isEmpty()
+                &&unchanged.getStyle().getShadowColor()==0,"custom RGB without palette approximation or outline");
         String wide="WWWWWWWWWWWWWWWW";
         var bold=net.minecraft.network.chat.Component.literal(wide).withStyle(net.minecraft.ChatFormatting.BOLD);
         var last=me.skywars2.game.gui.hud.LbcNameplates.tabName(bold,wide,35).getSiblings().getLast();
