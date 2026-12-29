@@ -40,6 +40,7 @@ import org.joml.Vector3f;
 final class GingerbreadGallery {
     private static final int COLUMNS=32, ROWS=18;
     private final Map<UUID,View> views=new HashMap<>();
+    private final Map<UUID,View> foreground=new HashMap<>();
     private final List<Item> choices=BuiltInRegistries.ITEM.stream().filter(item->item!=Items.AIR).toList();
 
     private record Picture(Vec3 center,int width,int height) {}
@@ -84,7 +85,7 @@ final class GingerbreadGallery {
     }
 
     void items(ServerPlayer player){
-        var view=views.computeIfAbsent(player.getUUID(),id->new View(player));
+        var view=foreground.computeIfAbsent(player.getUUID(),id->new View(player));
         int i=view.ids.size();
         var point=view.center.add(view.right.scale((i%5-2)*.61)).add(view.up.scale((1.5-i/5)*.61));
         var item=choices.get(ThreadLocalRandom.current().nextInt(choices.size()));
@@ -100,7 +101,6 @@ final class GingerbreadGallery {
         var view=views.computeIfAbsent(player.getUUID(),id->new View(player));
         var packets=new ArrayList<Packet<? super ClientGamePacketListener>>();
         if(view.origin==null){
-            remove(packets,view);
             view.face=Direction.fromYRot(player.getYRot()).getOpposite();
             view.origin=BlockPos.containing(player.getEyePosition().add(player.getLookAngle().scale(15)));
             view.deck.addAll(player.level().registryAccess().lookupOrThrow(Registries.PAINTING_VARIANT)
@@ -174,12 +174,16 @@ final class GingerbreadGallery {
         }
     }
 
-    void clear(ServerPlayer player){
-        var view=views.remove(player.getUUID());
+    private static void clear(ServerPlayer player,View view){
         if(view!=null&&!view.ids.isEmpty()){
             player.connection.send(new ClientboundRemoveEntitiesPacket(view.ids.stream().mapToInt(Integer::intValue).toArray()));
         }
     }
 
-    void clearAll(){views.clear();}
+    void clearItems(ServerPlayer player){clear(player,foreground.remove(player.getUUID()));}
+    void clear(ServerPlayer player){
+        clearItems(player);
+        clear(player,views.remove(player.getUUID()));
+    }
+    void clearAll(){views.clear();foreground.clear();}
 }

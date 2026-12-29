@@ -125,7 +125,7 @@ void readGingerbread(ivec2 size) {
         float age=round(distance(basis[1],basis[0]))-1.0;
         bool grid=age>=2048.0;
         if(grid)age-=2048.0;
-        if(age<0.0||age>1167.0)return;
+        if(age<0.0||age>1207.0)return;
         zoneInverseViewProjection=inv;
         zoneCenter=vec3(-age-1.0,distance(basis[2],basis[0])-361.0,distance(basis[3],basis[0])-361.0);
         zoneInfo=vec4(-1.0,-100000.0,0.0,grid?1.0:0.0);

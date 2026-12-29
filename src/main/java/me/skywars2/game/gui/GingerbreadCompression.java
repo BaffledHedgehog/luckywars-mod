@@ -11,7 +11,6 @@ import me.skywars2.game.modes.bedwars.LbcBedwarsArena;
 import me.skywars2.game.modes.bedwars.LbcBedwarsRoleGuards;
 import me.skywars2.game.world.maps.MapManager;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -40,14 +39,16 @@ final class GingerbreadCompression {
     private final List<Gather> local=new ArrayList<>();
     private final LevelChunk[] cache=new LevelChunk[WIDTH*WIDTH];
     private final boolean[] lookedUp=new boolean[WIDTH*WIDTH];
-    private Page history;
+    private Page history,tail;
+    private final java.util.BitSet pending=new java.util.BitSet();
+    private int floor,scatterSeed,scatterDirections,minFlightSq=Integer.MAX_VALUE,maxFlightSq;
     private Gather giant;
-    private int scan,rotation,smallCount,moved,giantMoved,restored,peakMoves;
-    private int age,peakQueue,peakHistory,firstLocal,firstGiant,firstRestore,finishedShell,outerSize,outerMoved;
+    private int scan,rotation,smallCount,moved,giantMoved,scattered,peakMoves;
+    private int age,peakQueue,peakHistory,firstLocal,firstGiant,firstScatter,finishedShell,outerSize,outerMoved;
     private int minLift=Integer.MAX_VALUE,largeLift,localMoves,giantTicks;
     private long giantNanos;
     private long worstTickNanos;
-    private boolean reversing,stopped;
+    private boolean scattering,stopped;
 
     GingerbreadCompression(GameController game,ServerPlayer owner){
         this.game=game;
@@ -62,13 +63,13 @@ final class GingerbreadCompression {
     int smallCount(){return smallCount;}
     int moved(){return moved;}
     int giantMoved(){return giantMoved;}
-    int restored(){return restored;}
+    int scattered(){return scattered;}
     int peakMoves(){return peakMoves;}
     long worstTickNanos(){return worstTickNanos;}
     GingerbreadVictory.CompressionStats stats(){
         return new GingerbreadVictory.CompressionStats(GIANT_RX*2,minLift,largeLift,localMoves,
-                firstLocal,firstGiant,firstRestore,finishedShell,outerSize,outerMoved,
-                peakQueue,peakHistory,giantTicks,giantNanos);
+                firstLocal,firstGiant,firstScatter,finishedShell,outerSize,outerMoved,
+                peakQueue,peakHistory,giantTicks,giantNanos,minFlightSq,maxFlightSq,scatterDirections);
     }
 
     void small(){
@@ -101,10 +102,12 @@ final class GingerbreadCompression {
     void giant(){
         local.clear();
         giant=new Gather(center(GIANT_RY+1,GIANT_RY),2,0,8192);
+        floor=giant.center.getY()-GIANT_RY;
     }
 
-    void reverse(){
-        reversing=true;
+    void scatter(){
+        scatterSeed=random.nextInt();
+        scattering=true;
         giant=null;
     }
 
@@ -113,7 +116,8 @@ final class GingerbreadCompression {
         shapes.cancel(false);
         local.clear();
         giant=null;
-        history=null;
+        history=tail=null;
+        pending.clear();
     }
 
     // Repeated getChunkNow calls dominate a sparse surface scan. Cache misses as well as hits
@@ -150,9 +154,9 @@ final class GingerbreadCompression {
                 ||game.maps().busy()||game.maps().level()!=level){stop();return;}
         age++;
         long start=System.nanoTime();
-        int before=moved+restored;
+        int before=moved+scattered;
         // Discover only already resident terrain. Never keep a chunk reference or force a load.
-        for(int i=0;i<32&&giant==null&&!reversing;i++){
+        for(int i=0;i<32&&giant==null&&!scattering;i++){
             int key=(scan++*131)%(WIDTH*WIDTH);
             if(discovered[key])continue;
             var chunk=level.getChunkSource().getChunkNow(FIRST+key%WIDTH,FIRST+key/WIDTH);
@@ -163,12 +167,15 @@ final class GingerbreadCompression {
         }
         var plans=shapes.getNow(null);
         if(plans==null||!LbcBedwarsRoleGuards.publication(level))return;
-        if(reversing){
-            for(int n=0;n<16384&&history!=null&&System.nanoTime()-start<16_000_000L;n++){
-                undo(history,--history.size);
-                if(history.size==0)history=history.previous;
+        if(scattering){
+            // Drain the shell first. Bound both elapsed work and block changes per packet burst.
+            var arena=LbcBedwarsArena.at(level);
+            for(int n=0;n<2048&&history!=null&&System.nanoTime()-start<12_000_000L;n++){
+                scatterBlock(history,history.cursor++,arena);
+                if(history.cursor==history.size)history=history.next;
             }
-            if(restored>0&&firstRestore==0)firstRestore=age;
+            if(history==null)tail=null;
+            if(scattered>0&&firstScatter==0)firstScatter=age;
         }else if(giant!=null){
             var shape=plans.get(2);
             giant.advance(shape,start+9_000_000L);
@@ -189,7 +196,7 @@ final class GingerbreadCompression {
         }
         Arrays.fill(cache,null);
         Arrays.fill(lookedUp,false);
-        peakMoves=Math.max(peakMoves,moved+restored-before);
+        peakMoves=Math.max(peakMoves,moved+scattered-before);
         worstTickNanos=Math.max(worstTickNanos,System.nanoTime()-start);
     }
 
@@ -204,52 +211,71 @@ final class GingerbreadCompression {
         return false;
     }
 
-    // The rewind is LIFO. Two packed positions and a state replace four objects per move.
-    // Allocate NBT storage only for pages that actually contain a block entity.
+    // Only the visible pastry is scattered. Containers were baked into inert icing.
+    // The map journal owns the original terrain and its block entities at lobby reset.
     private static final class Page {
         static final int CAPACITY=1024;
-        final Page previous;
-        final long[] from=new long[CAPACITY],to=new long[CAPACITY];
-        final BlockState[] original=new BlockState[CAPACITY];
-        CompoundTag[] entities;
-        int size;
-        Page(Page previous){this.previous=previous;}
+        Page next;
+        final long[] positions=new long[CAPACITY];
+        final BlockState[] visible=new BlockState[CAPACITY];
+        int size,cursor;
     }
-    private void remember(BlockPos from,BlockPos to,BlockState state,CompoundTag entity){
-        if(history==null||history.size==Page.CAPACITY)history=new Page(history);
-        int i=history.size++;
-        history.from[i]=from.asLong();
-        history.to[i]=to.asLong();
-        history.original[i]=state;
-        if(entity!=null){
-            if(history.entities==null)history.entities=new CompoundTag[Page.CAPACITY];
-            history.entities[i]=entity;
+
+    private int cell(BlockPos pos){
+        int x=pos.getX()+GIANT_RX,z=pos.getZ()+GIANT_RZ,y=pos.getY()-floor;
+        if(x<0||x>=2*GIANT_RX||z<0||z>=2*GIANT_RZ||y<0||y>=2*GIANT_RY)return -1;
+        return (y*2*GIANT_RZ+z)*2*GIANT_RX+x;
+    }
+
+    private void remember(BlockPos pos,BlockState visible){
+        if(tail==null)history=tail=new Page();
+        if(tail.size==Page.CAPACITY){
+            tail.next=new Page();
+            tail=tail.next;
         }
+        int i=tail.size++;
+        tail.positions[i]=pos.asLong();
+        tail.visible[i]=visible;
+        pending.set(cell(pos));
         peakHistory=++giantMoved;
     }
+
     private static BlockState appearance(BlockState state){
         return state.hasBlockEntity()||!state.getFluidState().isEmpty()||!state.isSolidRender()?ICING:state;
     }
 
-    // Never overwrite later pillars, cottages or player edits. The normal map
-    // journal owns any remaining cells on skip, disconnect and lobby transition.
-    private void undo(Page page,int index){
-        var from=BlockPos.of(page.from[index]);
-        var to=BlockPos.of(page.to[index]);
-        var source=resident(from.getX(),from.getZ());
-        var destination=resident(to.getX(),to.getZ());
-        var state=page.original[index];
-        if(source==null||destination==null||!source.getBlockState(from).isAir()
-                ||destination.getBlockState(to)!=appearance(state))return;
-        var arena=LbcBedwarsArena.at(level);
-        if(arena!=null&&!arena.allowsType(level,from,state))return;
-        if(!level.setBlock(to,AIR,FLAGS))return;
-        if(!state.hasBlockEntity()&&arena==null){
-            if(level.setBlock(from,state,FLAGS))restored++;
-        }else{
-            var entity=page.entities==null?null:page.entities[index];
-            game.maps().restoreSnapshot(level,from,new MapManager.BlockSnapshot(state,entity),FLAGS);
-            if(source.getBlockState(from)==state)restored++;
+    private void scatterBlock(Page page,int index,LbcBedwarsArena arena){
+        var from=BlockPos.of(page.positions[index]);
+        pending.clear(cell(from));
+        var chunk=resident(from.getX(),from.getZ());
+        var state=page.visible[index];
+        if(chunk==null||chunk.getBlockState(from)!=state||arena!=null&&!arena.allowsRemoval(level,from))return;
+        // Nearby cells initially travel together as small fragments. A blocked cell
+        // can split off independently. Never displace a later house or another fragment.
+        int seed=scatterSeed^(from.getX()>>2)*73856093^(from.getY()>>2)*19349663^(from.getZ()>>2)*83492791;
+        var dest=new BlockPos.MutableBlockPos();
+        for(int attempt=0;attempt<12;attempt++){
+            int bits=attempt==0?it.unimi.dsi.fastutil.HashCommon.mix(seed):random.nextInt();
+            int dx=(bits&1023)*41/1024-20,dy=((bits>>>10)&1023)*41/1024-20,dz=((bits>>>20)&1023)*41/1024-20;
+            int distance=dx*dx+dy*dy+dz*dz;
+            if(distance<1||distance>400)continue;
+            dest.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
+            if(level.isOutsideBuildHeight(dest))continue;
+            int target=cell(dest);
+            if(target>=0&&pending.get(target))continue;
+            var destination=resident(dest.getX(),dest.getZ());
+            if(destination==null||!destination.getBlockState(dest).isAir()||occupied(dest)
+                    ||arena!=null&&!arena.allowsType(level,dest,state))continue;
+            if(!level.setBlock(from,AIR,FLAGS))return;
+            if(!level.setBlock(dest.immutable(),state,FLAGS)){
+                level.setBlock(from,state,FLAGS);
+                return;
+            }
+            minFlightSq=Math.min(minFlightSq,distance);
+            maxFlightSq=Math.max(maxFlightSq,distance);
+            scatterDirections|=1<<((dx<0?1:0)|(dy<0?2:0)|(dz<0?4:0));
+            scattered++;
+            return;
         }
     }
 
@@ -321,7 +347,7 @@ final class GingerbreadCompression {
                     continue;
                 }
                 if(index==2){
-                    remember(from,vacant,picked,snapshot==null?null:snapshot.entity());
+                    remember(vacant,visible);
                     if(onShell)outerMoved++;
                 }
                 vacant=null;
@@ -330,16 +356,16 @@ final class GingerbreadCompression {
             }
         }
 
-        // First pass visits the tops of all columns, striped across the map. A queued column
-        // then descends one solid block per pass so a tall tower cannot monopolise the effect.
+        // Drain one resident chunk at a time, keeping the surface-first passes within it.
+        // Collection and dispersal then dirty a small set of client meshes together.
         BlockPos source(Shape shape){
             int x,z,y;
             int width=radius*2;
             int columns=index==2?terrain.size()*256:width*width;
-            if(column<columns){
+            if(column<columns&&(index!=2||(column&255)!=0||deeper.isEmpty())){
                 if(index==2){
-                    int key=terrain.getInt(column%terrain.size());
-                    int cell=(seed+73*(column/terrain.size())+key)&255;
+                    int key=terrain.getInt(column>>>8);
+                    int cell=(seed+73*(column&255)+key)&255;
                     x=((FIRST+key%WIDTH)<<4)+(cell&15);
                     z=((FIRST+key/WIDTH)<<4)+(cell>>4);
                 }else{
@@ -400,13 +426,16 @@ final class GingerbreadCompression {
             }
             var boundary=new IntArrayList(2*area);
             var interior=new IntArrayList(area);
-            // Visit 8x8 patches in a shuffled order to limit client remeshing
-            // while letting distant parts of the loaf take shape together.
-            int width=(2*rx+7)/8,depth=(2*rz+7)/8;
+            // The giant is centred at (0,0). Align even the partial edge patches
+            // to chunk boundaries, keeping the shuffled order and complete shell.
+            int step=rx==GIANT_RX?16:8;
+            int left=step==16?(-rx&~15):-rx,back=step==16?(-rz&~15):-rz;
+            int width=(rx-left+step-1)/step,depth=(rz-back+step-1)/step;
             for(int i=0;i<width*depth;i++){
                 int tile=(i*131)%(width*depth);
-                int x0=tile%width*8-rx,z0=tile/width*8-rz;
-                for(int z=z0;z<Math.min(z0+8,rz);z++)for(int x=x0;x<Math.min(x0+8,rx);x++){
+                int x0=tile%width*step+left,z0=tile/width*step+back;
+                for(int z=Math.max(-rz,z0);z<Math.min(z0+step,rz);z++)
+                    for(int x=Math.max(-rx,x0);x<Math.min(x0+step,rx);x++){
                     int h=height(x,z);
                     if(h==0)continue;
                     int inner=Math.min(h-1,Math.min(Math.min(height(x-1,z),height(x+1,z)),

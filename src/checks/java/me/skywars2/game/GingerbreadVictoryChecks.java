@@ -271,27 +271,39 @@ public final class GingerbreadVictoryChecks {
                     require(pos.x==.5&&pos.z==.5&&pos.y==centerTop-4,"central pedestal four blocks deep, actual "+pos+" top "+centerTop);
                 }
             }
-            if(age==1066)owner.displays=viewer.displays=0;
+            if(age==1066){
+                require(owner.paintings==0&&viewer.paintings==0,"no paintings before cue");
+                owner.displays=viewer.displays=0;
+            }
+            if(age==1067)require(owner.paintings==1&&viewer.paintings==1,"first painting one second sooner");
             if(age==1086)require(owner.displays>=20&&viewer.displays>=20,"private item grids");
-            if(age==1126)owner.displays=viewer.displays=0;
-            if(age!=1158)return false;
+            if(age==1106){
+                require(owner.paintings==40&&viewer.paintings==40,"completed original gallery");
+                owner.displays=viewer.displays=0;
+            }
+            if(age==1146)require(owner.displays==0&&viewer.displays==0,"hold the original paintings");
+            if(age==1147)require(owner.displays==40&&viewer.displays==40,"replace all paintings one second later");
+            if(age!=1206)return false;
             progress=scene.progress();
             SkyWars2.LOGGER.info("[check] gingerbread {} gallery {}/{} displays {}/{}",progress,owner.paintings,viewer.paintings,owner.displays,viewer.displays);
             require(owner.paintings==40&&viewer.paintings==40&&owner.displays>=40&&viewer.displays>=40,"paintings and replacements");
-            require(progress.small()>0&&progress.small()<=16&&progress.giant()>0&&progress.restored()>0,"compression and reversal");
+            require(progress.small()>0&&progress.small()<=16&&progress.giant()>0&&progress.scattered()>0,"compression and scatter");
             var compression=progress.compression();
             require(compression.diameter()==200&&compression.smallLift()==7&&compression.largeLift()==7,
                     "200-block giant and both intermediate centres seven above ground");
             require(compression.outerSize()==60192&&compression.outerMoved()>0
                     &&compression.outerMoved()<=compression.outerSize(),"exact six-neighbour shell before interior");
             require(compression.localMoves()>0&&compression.localMoves()+progress.giant()==progress.moved()
-                    &&compression.peakHistory()==progress.giant()&&progress.restored()<=progress.giant(),
-                    "movement ledger and reverse bounds");
+                    &&compression.peakHistory()==progress.giant()&&progress.scattered()<=progress.giant(),
+                    "only collected giant blocks are scattered");
             require(compression.firstLocal()>=347&&compression.firstLocal()<667
                     &&compression.firstGiant()>=667&&compression.firstGiant()<1007
-                    &&compression.firstRestore()>=1007&&compression.firstRestore()<=age,
-                    "compression and reverse start on the correct cues");
-            require(compression.peakQueue()<=1024*1024&&compression.giantTicks()>0&&compression.giantNanos()>0,
+                    &&compression.firstScatter()>=1007&&compression.firstScatter()<=age,
+                    "compression and scatter start on the correct cues");
+            require(compression.minFlightSq()>=1&&compression.maxFlightSq()<=400
+                    &&compression.scatterDirections()==255,"scatter 1 to 20 blocks in all eight octants");
+            // The giant queues one chunk. The widest local search is 36 by 36.
+            require(compression.peakQueue()<=36*36&&compression.giantTicks()>0&&compression.giantNanos()>0,
                     "bounded column work queue and measured giant tick cost");
             require(progress.pillars()==16&&progress.falling()==20&&progress.filled()==14,"houses, pillars and rain");
             require(progress.shots()>=10&&progress.transformed()==10,"squad firing and conversion");

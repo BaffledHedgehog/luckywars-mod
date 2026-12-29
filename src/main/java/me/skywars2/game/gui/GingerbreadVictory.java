@@ -36,10 +36,10 @@ import org.joml.Vector3f;
 
 /** One server clock drives the scene, including the skip control and the sound cut. */
 public final class GingerbreadVictory {
-    // Source time 361.660 -> 420.000 s, rounded to the closest server tick.
-    public static final int DURATION=1167;
+    // Keep the original cues and hold the final gallery for two more seconds.
+    public static final int DURATION=1207;
     private static final int SPIN=607, ACTION=827, TRANSFORM=868, FREEZE=907, PHOTO=927, VIDEO=967,
-            LIBERTY=1007, ITEMS=1067, PAINTINGS=1087, GALLERY=1127;
+            LIBERTY=1007, ITEMS=1067, PAINTINGS=1067, GALLERY=1147;
     private static final int SLOT=8,RECIPE=89,RECIPE_END=152,CLOSE_SHOP=255;
     private static final Identifier TRACK=Identifier.parse("skywars2:gingerbread.win");
     private static final Identifier SKIP=Identifier.parse("lbc:gingerbread_skip");
@@ -286,7 +286,7 @@ public final class GingerbreadVictory {
             case GIANT -> compression.giant();
             case 707 -> buildings.surfaceHouses();
             case LIBERTY -> {
-                // Sample before undo removes the top of the giant. Keep the display on
+                // Sample before scattering removes the top of the giant. Keep the display on
                 // the scene holder for late spectators, skip and normal cleanup.
                 var pedestal=new Vec3(.5,buildings.surfaceAtCenter()-4,.5);
                 var statue=new ItemDisplayElement(model(STATUE));
@@ -296,7 +296,7 @@ public final class GingerbreadVictory {
                 statue.setViewRange(64);
                 statue.setDisplaySize(0,0);
                 holder.addElement(statue);
-                compression.reverse();
+                compression.scatter();
             }
         }
         compression.tick();
@@ -311,14 +311,14 @@ public final class GingerbreadVictory {
     }
 
     public record CompressionStats(int diameter,int smallLift,int largeLift,int localMoves,
-                                   int firstLocal,int firstGiant,int firstRestore,int finishedShell,
+                                   int firstLocal,int firstGiant,int firstScatter,int finishedShell,
                                    int outerSize,int outerMoved,int peakQueue,int peakHistory,
-                                   int giantTicks,long giantNanos){}
-    public record Progress(int small,int moved,int giant,int restored,int peakMoves,long maxNanos,
+                                   int giantTicks,long giantNanos,int minFlightSq,int maxFlightSq,int scatterDirections){}
+    public record Progress(int small,int moved,int giant,int scattered,int peakMoves,long maxNanos,
                            int filled,int pillars,int falling,int shots,int transformed,CompressionStats compression){}
     public Progress progress(){
         return new Progress(compression.smallCount(),compression.moved(),compression.giantMoved(),
-                compression.restored(),compression.peakMoves(),compression.worstTickNanos(),
+                compression.scattered(),compression.peakMoves(),compression.worstTickNanos(),
                 buildings.filledHouses(),buildings.pillarCount(),buildings.fallingCount(),shots,transformed,compression.stats());
     }
 
@@ -333,8 +333,11 @@ public final class GingerbreadVictory {
         for(var player:game.server().getPlayerList().getPlayers()){
             if(pulse)applyFilter(player);
             repair(player);
-            if(age>=ITEMS&&age<PAINTINGS)gallery.items(player);
-            if(age>=PAINTINGS&&age<GALLERY)gallery.paintings(player);
+            if(age>=ITEMS&&age<ITEMS+20)gallery.items(player);
+            if(age==ITEMS+20)gallery.clearItems(player);
+            // The first paintings now appear behind the foreground photos.
+            // Keep the same 40 paintings and leave the completed grid on view.
+            if(age>=PAINTINGS&&age<PAINTINGS+40)gallery.paintings(player);
             if(age==GALLERY)gallery.replace(player);
         }
         if(wasAtlas!=(filter==ATLAS))AtlasGlitchSignal.tick(game.server());
