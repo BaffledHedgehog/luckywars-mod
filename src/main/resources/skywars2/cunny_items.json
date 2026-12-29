@@ -679,11 +679,6 @@
                 "mode": "replace_all",
                 "lore": [
                   {
-                    "translate": "cunny_slab_13.lore.1",
-                    "italic": false,
-                    "color": "white"
-                  },
-                  {
                     "translate": "skywars2.cunny_13.lore",
                     "color": "light_purple",
                     "italic": false
@@ -731,11 +726,6 @@
                 "mode": "replace_all",
                 "lore": [
                   {
-                    "translate": "cunny_slab_14.lore.1",
-                    "italic": false,
-                    "color": "white"
-                  },
-                  {
                     "translate": "imba_version",
                     "italic": false,
                     "color": "dark_purple"
@@ -782,11 +772,6 @@
                 "function": "minecraft:set_lore",
                 "mode": "replace_all",
                 "lore": [
-                  {
-                    "translate": "cunny_slab_15.lore.1",
-                    "italic": false,
-                    "color": "white"
-                  },
                   {
                     "translate": "skywars2.cunny_15.lore.1",
                     "color": "light_purple",
