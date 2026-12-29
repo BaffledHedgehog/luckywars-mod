@@ -96,6 +96,7 @@ public final class SantofactGenerationChecks {
         var counts=new java.util.HashMap<String,int[]>();
         for(int n=0;n<count;n++) {
             var a=Santofact.drop(random,t->true);totalQuality+=a.quality();
+            if(a.quality()<1)throw new AssertionError("Santa case dropped a sub-Q1 artifact");
             var targets=new java.util.HashSet<String>();
             for(var effect:a.effects()) {
                 var trait=effect.trait();

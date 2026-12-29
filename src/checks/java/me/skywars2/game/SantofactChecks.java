@@ -264,6 +264,7 @@ public final class SantofactChecks {
             var pending=JSON.fromJson(p.casePending,LbcCases.Pending.class);
             for(var token:pending.strip()) {
                 total++;if(token.seasonal()!=null&&NewYearDrops.ARTIFACT.equals(token.seasonal().kind())){artifacts++;chosen=token;
+                    require(token.seasonal().artifact().quality()>=1,"Santa strip has no artifacts below Q1");
                     require(token.seasonal().artifact().effects().size()==3,"frozen procedural token bypasses ordinary compensation");}
             }
             String image=p.casePending;cases.onJoin(f.owner);

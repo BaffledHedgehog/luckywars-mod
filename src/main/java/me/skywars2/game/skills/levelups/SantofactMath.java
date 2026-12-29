@@ -42,12 +42,12 @@ public final class SantofactMath {
         return .8 * ((input + 1) / (target + 1));
     }
 
-    /** Truncated inverse-square density 1/(Q+2)^2 on [0,1000], mean about10.46. */
+    /** Santa case only. Floor before rolling traits, keeping the original odds above Q1. */
     public static double drawQuality(double uniform) {
         if (!Double.isFinite(uniform) || uniform < 0 || uniform >= 1)
             throw new IllegalArgumentException("Invalid random sample");
         double probability=uniform*(1000.0/1002.0);
-        return 2*probability/(1-probability);
+        return Math.max(1, 2*probability/(1-probability));
     }
 
     public static double requiredStrength(double quality, double usefulness) {
