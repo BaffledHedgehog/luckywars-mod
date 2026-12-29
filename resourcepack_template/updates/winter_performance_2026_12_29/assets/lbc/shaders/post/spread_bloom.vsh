@@ -72,7 +72,8 @@ void main() {
         if(length(h)<0.00001)h=cross(vec3(0,1,0),vec3(right.x,0,right.z));
         if(length(h)<0.00001)return;
         h=normalize(h);vec3 side=cross(h,vec3(0,1,0));
-        float pitch=-asin(clamp(forward.y,-1.0,1.0));
+        // Avoid nonzero asin(0) on Intel and precision loss near vertical aim.
+        float pitch=atan(-forward.y,length(forward.xz));
         x=vec2(100000,-100000);y=x;
         // For a fixed theta N/D is fractional-linear in tan(q), so
         // front-facing extrema in q lie on these two pitch boundaries.
@@ -86,14 +87,24 @@ void main() {
     vec4 extents = vec4(-x.x, x.y, -y.x, y.y) * scale.xxyy;
     vec4 viewport = vec4(size.x, size.x, size.y, size.y);
     vec4 bounds = clamp(extents, vec4(0), viewport);
-    // This pass precedes the GUI. Bound all legal vanilla scales, including
-    // Unicode rounding, solely to leave the center clear. Never resize the HUD.
+    // Before the HUD pass, the interface scale is unknown. Every native
+    // 15x15 cross includes the same physical pixel: floor((size-1)/2)
+    // from the top left. Align along its axes even with fractional viewports.
+    ivec2 anchor = (size - 1) / 2;
     int largest = max(1, min(size.x / 320, size.y / 240));
-    largest += largest & 1;
-    reticleGrid = ivec3(size, largest + 1);
-    // Keep the true projected limits in physical pixels, even under FOV zoom.
-    // Pixel centers straddle the axis on even sizes and sit on it on odd sizes.
+    largest += largest & 1; // Unicode can raise an odd scale by one.
+    // Include the complete four-cell arms at every legal GUI scale.
+    ivec2 guard = ivec2(0);
+    for (int s = 1; s <= largest; ++s) {
+        ivec2 offset = anchor % s;
+        guard = max(guard, max(4*s + offset, 5*s - 1 - offset));
+    }
     ivec4 reach = ivec4(floor(bounds + 0.5));
-    reticleReach = ivec4(size.x / 2 - reach.x, (size.x - 1) / 2 + reach.y,
-                         size.y / 2 - reach.z, (size.y - 1) / 2 + reach.w);
+    // Keep tips at the projected limits. Shorten all four equally on the
+    // inward side, leaving one blank pixel before the native arm.
+    ivec4 room = reach - guard.xxyy - 1;
+    int length = min(min(room.x, room.y), min(room.z, room.w));
+    if (length < 2) return;
+    reticleGrid = ivec3(anchor.x, size.y - 1 - anchor.y, min(length, 2 * largest + 2));
+    reticleReach = reach;
 }

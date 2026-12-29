@@ -18,20 +18,14 @@ layout(location = 2) flat in ivec4 reticleReach;
 layout(location = 0) out vec4 fragColor;
 
 bool invertReticle(ivec2 pixel) {
-    // Four one-pixel ticks at the projected boundaries. A native arm extends
-    // four GUI cells past the central one. Split close ticks around that arm
-    // instead of trying to cancel a guessed copy of the vanilla crosshair.
-    bool vertical = any(equal(ivec2(pixel.x), reticleReach.xy));
-    bool horizontal = any(equal(ivec2(pixel.y), reticleReach.zw));
-    if (!vertical && !horizontal) return false;
-    ivec2 dist = abs(pixel * 2 + 1 - reticleGrid.xy);
-    int gap = reticleGrid.z;
-    int halfLength = gap + 3;
-    int protectedRadius = (gap - 1) * 5 + 1;
-    if (max(dist.x, dist.y) < 2 * protectedRadius && min(dist.x, dist.y) < 2 * gap) return false;
-    // When the spread is tight, meet at the corners without crossing the tips.
-    return (vertical && dist.y < 2 * halfLength && pixel.y >= reticleReach.z && pixel.y <= reticleReach.w)
-        || (horizontal && dist.x < 2 * halfLength && pixel.x >= reticleReach.x && pixel.x <= reticleReach.y);
+    // Radial strokes cannot turn into corners or a second cross. Only the
+    // native HUD sprite draws the center, including when spread is zero.
+    ivec2 delta = pixel - reticleGrid.xy;
+    if (delta.x != 0 && delta.y != 0) return false;
+    int tip = delta.y == 0 ? (delta.x < 0 ? reticleReach.x : reticleReach.y)
+                           : (delta.y < 0 ? reticleReach.z : reticleReach.w);
+    int distance = abs(delta.x) + abs(delta.y);
+    return distance <= tip && distance > tip - reticleGrid.z;
 }
 
 void main() {
