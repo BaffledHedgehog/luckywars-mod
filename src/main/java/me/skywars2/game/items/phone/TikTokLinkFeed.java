@@ -12,6 +12,7 @@ import java.util.concurrent.*;
 final class TikTokLinkFeed implements AutoCloseable {
     @FunctionalInterface interface Fetcher { List<TikTokMedia.CdnSource> fetch(List<String> excluded)throws Exception; }
     private final Path root,cookies,incoming;
+    private final TikTokCache cache;
     private final Fetcher fetcher;
     private final ExecutorService worker=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"skywars-tiktok-links");t.setDaemon(true);t.setPriority(Thread.MIN_PRIORITY);return t;});
     private final ArrayDeque<TikTokMedia.CdnSource> ready=new ArrayDeque<>();
@@ -24,7 +25,7 @@ final class TikTokLinkFeed implements AutoCloseable {
     private String error="";
     private boolean warmup=true;
     TikTokLinkFeed(TikTokCache cache){this(cache,null);}
-    TikTokLinkFeed(TikTokCache cache,Fetcher fetcher){root=cache.root();cookies=cache.cookies();incoming=root.resolve("link-incoming");this.fetcher=fetcher==null?this::fetch:fetcher;}
+    TikTokLinkFeed(TikTokCache cache,Fetcher fetcher){this.cache=cache;root=cache.root();cookies=cache.cookies();incoming=root.resolve("link-incoming");this.fetcher=fetcher==null?this::fetch:fetcher;}
     int size(){return ready.size();}
     String error(){return error;}
     TikTokMedia.CdnSource take(){prune();return ready.pollFirst();}
@@ -44,7 +45,8 @@ final class TikTokLinkFeed implements AutoCloseable {
         }
         // Prime one metadata-only batch after startup; first phone use should not
         // have to cold-start the recommendation browser. Further work is demand-driven.
-        if((demand||warmup)&&pending==null&&ready.size()<20&&System.nanoTime()>=retry&&Files.isRegularFile(cookies)){
+        long now=System.nanoTime();
+        if((demand||warmup)&&pending==null&&ready.size()<20&&now>=retry&&cache.configuredForQueue(now)){
             var excluded=List.copyOf(seen);pending=worker.submit(()->fetcher.fetch(excluded));
         }
         warmup=false;

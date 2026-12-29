@@ -30,6 +30,7 @@ final class TikTokCache implements AutoCloseable {
     private volatile Process process;
     private volatile boolean closed;
     private long retryAfter;
+    private long nextCookieProbe;
     private String error="";
 
     TikTokCache(Path root, Path cookies) throws IOException {
@@ -73,6 +74,14 @@ final class TikTokCache implements AutoCloseable {
     }
 
     boolean configured(){return Files.isRegularFile(cookies);}
+    // Both queues run on the server thread. Cache only a missing file, so a deleted
+    // account cannot start a job and manual status checks always see the current file.
+    boolean configuredForQueue(long nowNanos){
+        if(nextCookieProbe!=0&&nowNanos-nextCookieProbe<0)return false;
+        if(configured()){nextCookieProbe=0;return true;}
+        nextCookieProbe=nowNanos+TimeUnit.SECONDS.toNanos(5);
+        return false;
+    }
     int sizeReady(){return clips.size();}
     String error(){return error;}
     String stateKey(){
@@ -105,6 +114,7 @@ final class TikTokCache implements AutoCloseable {
     }
     void applyImportedCookies(String normalized) throws IOException {
         cancel(); TikTokCookies.save(cookies,normalized);
+        nextCookieProbe=0;
         while(!clips.isEmpty())retire(clips.getFirst().id);
         recent.clear();saveRecent();
         retryAfter=0; error="";
@@ -152,7 +162,7 @@ final class TikTokCache implements AutoCloseable {
                 pending=worker.submit(()->preparation.run(stage,List.of(),source));break;
             }
         }
-        if(fillQueue&&demand&&pending==null&&clips.size()<CAPACITY&&configured()&&wallNow>=retryAfter){
+        if(fillQueue&&demand&&pending==null&&clips.size()<CAPACITY&&wallNow>=retryAfter&&configuredForQueue(wallNow)){
             var excluded=new LinkedHashSet<>(recent);excluded.addAll(ids());
             String token=UUID.randomUUID().toString();Path stage=incoming.resolve(token);
             var snapshot=List.copyOf(excluded);

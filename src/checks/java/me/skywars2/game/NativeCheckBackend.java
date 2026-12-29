@@ -27,6 +27,7 @@ public final class NativeCheckBackend implements NativeCheckHooks {
         else if (suite.equals("genie-transport")) GenieTransportChecks.start(game);
         else if (suite.equals("twilight-speed")) TwilightSpeedChecks.start(game);
         else if (suite.equals("winter-traffic")) WinterTrafficChecks.start(game);
+        else if (suite.equals("tiktok-queue")) me.skywars2.game.items.phone.TikTokAccountChecks.runQueue(game);
         else if (suite.equals("hylian-advancement")) HylianAdvancementChecks.run(game);
         else GameChecks.run(game, suite);
         } catch (RuntimeException | Error failure) {

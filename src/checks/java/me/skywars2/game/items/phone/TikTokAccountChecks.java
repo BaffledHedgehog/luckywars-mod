@@ -19,12 +19,18 @@ public final class TikTokAccountChecks {
     private TikTokAccountChecks(){}
     private static void require(boolean ok,String why){if(!ok)throw new IllegalStateException("TikTok account: "+why);}
     public static void run(GameController game){
+        runQueue(game);
+        nativeDialog(game);
+        SkyWars2.LOGGER.info("[check] PASS tiktok-account (native authenticated import and offline queue checks)");
+    }
+    public static void runQueue(GameController game){
         Path temporary=null;
         try{
             temporary=Files.createTempDirectory(game.server().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT),"tiktok-check-");
             String input="[{\"domain\":\".tiktok.com\",\"name\":\"sessionid\",\"value\":\"synthetic-fixture-value\",\"path\":\"/\",\"sameSite\":null,\"secure\":null,\"httpOnly\":null,\"expirationDate\":2000000000},"
                     +"{\"domain\":\"tiktok.com.evil.test\",\"name\":\"bad\",\"value\":\"never-import\"}]";
             String normalized=TikTokCookies.normalize(input);
+            queueConfiguration(temporary.resolve("queue-probe"),normalized);
             require(!normalized.contains("sameSite"),"nullable Cookie-Editor fields are omitted rather than rejected");
             require(normalized.contains("sessionid")&&!normalized.contains("evil.test")&&!normalized.contains("never-import"),"only real TikTok cookie domains retained");
             require(TikTokCookies.normalize("{\"cookies\":"+input+"}").equals(normalized),"array and browser-export wrapper accepted identically");
@@ -83,10 +89,23 @@ public final class TikTokAccountChecks {
                 require(cache.configured()&&cache.sizeReady()==0&&Files.readString(absentCookies).equals(normalized),"new account atomically persists and retires old account's complete media queue");
             }
             refill(temporary.resolve("refill"),cookies);
-            nativeDialog(game);
         }catch(IOException error){throw new IllegalStateException("TikTok account fixture I/O",error);}
         finally{if(temporary!=null)try(var files=Files.walk(temporary)){for(var p:files.sorted(Comparator.reverseOrder()).toList())Files.delete(p);}catch(IOException failure){throw new IllegalStateException("TikTok fixture cleanup",failure);}}
-        SkyWars2.LOGGER.info("[check] PASS tiktok-account (native authenticated import; twenty-clip eviction/pin/release; automatic refill with nineteen remaining; bounded recent exclusions; offline, no account/network)");
+        SkyWars2.LOGGER.info("[check] PASS tiktok-queue (offline configuration, eviction, pin, release, refill, bounded recent exclusions)");
+    }
+    private static void queueConfiguration(Path directory,String normalized)throws IOException{
+        var path=directory.resolve("private/cookies.json");
+        try(var cache=new TikTokCache(directory.resolve("cache"),path,false)){
+            long start=1234L,deadline=start+java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            require(!cache.configuredForQueue(start),"missing account blocks automatic preparation");
+            TikTokCookies.save(path,normalized);
+            require(cache.configured()&&!cache.configuredForQueue(deadline-1),"fresh manual status and bounded automatic probes");
+            require(cache.configuredForQueue(deadline),"external account file discovered after five seconds");
+            Files.delete(path);
+            require(!cache.configuredForQueue(deadline+1),"positive answer does not outlive file deletion");
+            cache.applyImportedCookies(normalized);
+            require(cache.configuredForQueue(deadline+2),"successful import immediately clears the missing-file delay");
+        }
     }
     private static void nativeDialog(GameController game){
         try(var f=new WoolBucketChecks.Fixture(game,false)){
