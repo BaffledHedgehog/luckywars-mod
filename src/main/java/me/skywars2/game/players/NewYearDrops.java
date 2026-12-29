@@ -3,11 +3,15 @@ package me.skywars2.game.players;
 import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import me.skywars2.game.gui.builds.GameBuilds;
+import me.skywars2.game.items.loot.LbcDropRequests;
 import me.skywars2.game.skills.levelups.Santofact;
 
 /** Canonical seasonal inventory lives in Profile, together with case debit and payout journals. */
@@ -141,48 +145,92 @@ public final class NewYearDrops {
         if(REQUEST.equals(reward.kind()))me.skywars2.game.items.loot.LbcDropRequests.grant(profile,reward.requestId());
         else grant(profile,reward);
     }
+
+    /** Settle only committed wins. Requests are entitlements and never enter the counted inventory. */
+    public static void receiveMany(PlayerStore.Profile profile,List<Drop> outputs) {
+        if(outputs.isEmpty())return;
+        var owned=read(profile);
+        var ids=new HashSet<String>();
+        for(var drop:owned)ids.add(drop.id());
+        var requests=new HashSet<Integer>();
+        var values=new ArrayList<>(owned);
+        for(var reward:outputs) {
+            if(!ids.add(reward.id()))throw new IllegalStateException("Duplicate seasonal payout identity");
+            if(REQUEST.equals(reward.kind())) {
+                if(!requests.add(reward.requestId()))throw new IllegalArgumentException("Duplicate request payout");
+            } else {
+                if(!reward.depositable())throw new IllegalArgumentException("Unknown seasonal payout");
+                reward.quality();
+                values.add(reward);
+            }
+        }
+        if(values.size()!=owned.size())write(profile,values);
+        for(int id:requests)LbcDropRequests.grant(profile,id);
+    }
+
+    /** Match the exact server-side snapshot, including the payload, before retiring any identity. */
+    public static void spendMany(PlayerStore.Profile profile,List<Drop> inputs) {
+        if(inputs.isEmpty())throw new IllegalArgumentException("Empty upgrade deposit");
+        for(var input:inputs) {
+            if(!input.depositable())throw new IllegalArgumentException("Not a depositable reward");
+            input.quality();
+        }
+        exchange(profile,inputs,null);
+    }
+
     /** Caller commits this and its attempt result in one existing saveAtomic transaction. */
     public static void replace(PlayerStore.Profile profile, String inputId, Drop result) {
         var input=find(profile,inputId);
-        var values = new ArrayList<>(read(profile));
-        if (!values.removeIf(drop -> drop.id().equals(inputId)))
+        if(input==null)throw new IllegalStateException("Upgrade input no longer owned");
+        exchange(profile,List.of(input),result);
+    }
+
+    private static void exchange(PlayerStore.Profile profile,List<Drop> inputs,Drop result) {
+        var spent=new HashMap<String,Drop>();
+        var retired=new HashSet<String>();
+        for(var input:inputs) {
+            if(spent.put(input.id(),input)!=null)throw new IllegalArgumentException("Repeated upgrade input");
+            if(!ARTIFACT.equals(input.kind()))retired.add(input.kind());
+        }
+        var owned=read(profile);
+        var values=new ArrayList<Drop>(owned.size());
+        for(var drop:owned) {
+            var input=spent.get(drop.id());
+            if(input==null) {
+                values.add(drop);
+                retired.remove(drop.kind());
+            } else if(!input.equals(drop))throw new IllegalStateException("Upgrade input changed");
+        }
+        if (owned.size()-values.size()!=spent.size())
             throw new IllegalStateException("Upgrade input no longer owned");
         if (result != null) {
             if (values.stream().anyMatch(drop -> drop.id().equals(result.id())))
                 throw new IllegalStateException("Upgrade output identity already owned");
             values.add(result);
+            retired.remove(result.kind());
         }
-        for (int i=0;i<profile.santofactSlots.length;i++)
-            if (inputId.equals(profile.santofactSlots[i])) profile.santofactSlots[i]=null;
-        // Saved loadouts reference the same owned identity. Retire that identity
-        // in the debit transaction too; a failed save restores all three together.
-        me.skywars2.game.gui.builds.GameBuilds.removeSantofact(profile,inputId);
-        if(input!=null&&GIFT_CAGE.equals(input.kind())&&values.stream().noneMatch(d->GIFT_CAGE.equals(d.kind()))) {
-            if(profile.cage==GIFT_CAGE_ID)profile.cage=0;
-            me.skywars2.game.gui.builds.GameBuilds.removeCage(profile,GIFT_CAGE_ID);
+        // Only the last copy of a cosmetic retires its selections. Identity-bound
+        // Santofacts are always retired, even if an equivalent one is still owned.
+        var selections=new HashMap<String,Set<Integer>>();
+        if(retired.contains(GIFT_CAGE))selections.put("cage",Set.of(GIFT_CAGE_ID));
+        if(retired.contains(LEDALITY))selections.put("killEffect",Set.of(LEDALITY_ID));
+        if(retired.contains(IGOR))selections.put("suffix",Set.of(IGOR_ID));
+        if(retired.contains(GINGERBREAD))selections.put("winEffect",Set.of(GINGERBREAD_ID));
+        for(var sound:SOUNDS)if(retired.contains(sound.kind()))
+            selections.computeIfAbsent("sound",key->new HashSet<>()).add(sound.id());
+        for(var kind:retired) {
+            int frame=frameId(kind);
+            if(frame>0)selections.computeIfAbsent("nameFrame",key->new HashSet<>()).add(frame);
         }
-        if(input!=null&&LEDALITY.equals(input.kind())&&values.stream().noneMatch(d->LEDALITY.equals(d.kind()))) {
-            if(profile.killEffect==LEDALITY_ID)profile.killEffect=0;
-            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"killEffect",LEDALITY_ID);
-        }
-        if(input!=null&&IGOR.equals(input.kind())&&values.stream().noneMatch(d->IGOR.equals(d.kind()))) {
-            if(profile.suffix==IGOR_ID)profile.suffix=0;
-            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"suffix",IGOR_ID);
-        }
-        if(input!=null&&GINGERBREAD.equals(input.kind())&&values.stream().noneMatch(d->GINGERBREAD.equals(d.kind()))) {
-            if(profile.winEffect==GINGERBREAD_ID)profile.winEffect=0;
-            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"winEffect",GINGERBREAD_ID);
-        }
-        for(var sound:SOUNDS)if(input!=null&&sound.kind().equals(input.kind())
-                &&values.stream().noneMatch(d->sound.kind().equals(d.kind()))) {
-            if(profile.killSound==sound.id())profile.killSound=0;
-            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"sound",sound.id());
-        }
-        int frame=input==null?0:frameId(input.kind());
-        if(frame>0&&values.stream().noneMatch(d->input.kind().equals(d.kind()))) {
-            if(profile.nameFrame==frame)profile.nameFrame=0;
-            me.skywars2.game.gui.builds.GameBuilds.removeSeasonalSelection(profile,"nameFrame",frame);
-        }
+        GameBuilds.removeSeasonalSelections(profile,spent.keySet(),selections);
+        for(int i=0;i<profile.santofactSlots.length;i++)
+            if(spent.containsKey(profile.santofactSlots[i]))profile.santofactSlots[i]=null;
+        if(selections.getOrDefault("cage",Set.of()).contains(profile.cage))profile.cage=0;
+        if(selections.getOrDefault("killEffect",Set.of()).contains(profile.killEffect))profile.killEffect=0;
+        if(selections.getOrDefault("suffix",Set.of()).contains(profile.suffix))profile.suffix=0;
+        if(selections.getOrDefault("winEffect",Set.of()).contains(profile.winEffect))profile.winEffect=0;
+        if(selections.getOrDefault("sound",Set.of()).contains(profile.killSound))profile.killSound=0;
+        if(selections.getOrDefault("nameFrame",Set.of()).contains(profile.nameFrame))profile.nameFrame=0;
         write(profile, values);
     }
     private static void write(PlayerStore.Profile profile, List<Drop> values) {

@@ -68,21 +68,27 @@ public final class GameBuilds {
         return records == null ? new Build[SLOTS] : Arrays.copyOf(records, SLOTS);
     }
 
-    /** Part of the caller's inventory transaction; preserves unknown saved-build fields. */
-    public static void removeSantofact(PlayerStore.Profile profile,String id) {
-        if(profile.savedBuilds==null||profile.savedBuilds.isBlank())return;
-        var builds=com.google.gson.JsonParser.parseString(profile.savedBuilds).getAsJsonArray();
-        boolean changed=false;
-        for(var build:builds) {
-            if(build.isJsonNull())continue;
-            var slots=build.getAsJsonObject().get("santofacts");
-            if(slots==null||slots.isJsonNull())continue;
-            var ids=slots.getAsJsonArray();
-            for(int i=0;i<ids.size();i++)if(!ids.get(i).isJsonNull()&&id.equals(ids.get(i).getAsString())) {
-                ids.set(i,com.google.gson.JsonNull.INSTANCE);changed=true;
+    /** A damaged loadout must never turn protected items into eligible bulk deposits. */
+    public static Set<String> savedSantofacts(Profile profile) {
+        if (profile.savedBuilds == null || profile.savedBuilds.isBlank()) return Set.of();
+        var saved = new HashSet<String>();
+        for (var build : com.google.gson.JsonParser.parseString(profile.savedBuilds).getAsJsonArray()) {
+            if (build.isJsonNull()) continue;
+            var slots = build.getAsJsonObject().get("santofacts");
+            if (slots == null || slots.isJsonNull()) continue;
+            for (var slot : slots.getAsJsonArray()) {
+                if (slot.isJsonNull()) continue;
+                String id = slot.getAsString();
+                if (!slot.getAsJsonPrimitive().isString() || !UUID.fromString(id).toString().equals(id))
+                    throw new IllegalStateException("Invalid saved Santofact identity");
+                saved.add(id);
             }
         }
-        if(changed)profile.savedBuilds=JSON.toJson(builds);
+        return Set.copyOf(saved);
+    }
+
+    public static void removeSantofact(PlayerStore.Profile profile,String id) {
+        removeSeasonalSelections(profile,Set.of(id),Map.of());
     }
     /** Losing the last counted cage copy also retires its saved selections. */
     public static void removeCage(PlayerStore.Profile profile,int id) {
@@ -90,12 +96,30 @@ public final class GameBuilds {
     }
     /** This cleanup participates in the same inventory-debit transaction. */
     public static void removeSeasonalSelection(PlayerStore.Profile profile,String field,int id) {
-        if(!java.util.Set.of("cage","killEffect","winEffect","nameFrame","sound","suffix").contains(field))throw new IllegalArgumentException("Unknown selection");
+        removeSeasonalSelections(profile,Set.of(),Map.of(field,Set.of(id)));
+    }
+
+    /** One edit of the original JSON for the entire debit, including any unknown build fields. */
+    public static void removeSeasonalSelections(Profile profile,Set<String> spent,Map<String,Set<Integer>> retired) {
+        if(!Set.of("cage","killEffect","winEffect","nameFrame","sound","suffix").containsAll(retired.keySet()))
+            throw new IllegalArgumentException("Unknown selection");
         if(profile.savedBuilds==null||profile.savedBuilds.isBlank())return;
         var builds=com.google.gson.JsonParser.parseString(profile.savedBuilds).getAsJsonArray();boolean changed=false;
         for(var value:builds)if(!value.isJsonNull()) {
             var build=value.getAsJsonObject();
-            if(build.has(field)&&build.get(field).getAsInt()==id){build.addProperty(field,0);changed=true;}
+            var slots=build.get("santofacts");
+            if(!spent.isEmpty()&&slots!=null&&!slots.isJsonNull()) {
+                var ids=slots.getAsJsonArray();
+                for(int i=0;i<ids.size();i++)if(!ids.get(i).isJsonNull()&&spent.contains(ids.get(i).getAsString())) {
+                    ids.set(i,com.google.gson.JsonNull.INSTANCE);changed=true;
+                }
+            }
+            for(var selection:retired.entrySet()) {
+                var field=selection.getKey();
+                if(build.has(field)&&selection.getValue().contains(build.get(field).getAsInt())) {
+                    build.addProperty(field,0);changed=true;
+                }
+            }
         }
         if(changed)profile.savedBuilds=JSON.toJson(builds);
     }
