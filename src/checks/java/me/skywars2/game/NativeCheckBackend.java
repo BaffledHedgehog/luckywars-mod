@@ -6,6 +6,7 @@ public final class NativeCheckBackend implements NativeCheckHooks {
         try {
         if(suite.equals("snowball-cannon")) SnowballCannonChecks.run(game);
         else if(suite.equals("ground-crafting")) GroundCraftingChecks.run(game);
+        else if(suite.equals("bot-possession")) BotPossessionChecks.run(game);
         else if(suite.equals("tablet-crafting")) FeedbackRoundTwoChecks.tabletCrafts(game);
         else if(suite.equals("gingerbread")) GingerbreadVictoryChecks.run(game);
         else if(suite.equals("father-frost-staff")) FatherFrostStaffChecks.run(game);

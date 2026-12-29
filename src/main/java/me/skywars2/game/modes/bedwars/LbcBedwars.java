@@ -101,6 +101,12 @@ public final class LbcBedwars {
     public boolean hasBed(ServerPlayer p){return hasBed(team(p));}
     public boolean hasBed(int number){return active()&&number>0&&beds.contains(number)&&(presentTeams&(1<<number))!=0;}
     public boolean pending(ServerPlayer p){return active()&&respawns.containsKey(p.getUUID());}
+    public void takeOver(ServerPlayer player,ServerPlayer bot){
+        if(!active())return;
+        int number=team(bot);
+        // Already flying projectiles still resolve the offline bot's original side.
+        assignments.put(player.getUUID(),number);
+    }
     public void death(ServerPlayer p){if(hasBed(p)){respawns.put(p.getUUID(),100);p.entityTags().add("have_bed");respawnTitle(p,100);}}
     public boolean startReady(){return !active()||activated;}
 

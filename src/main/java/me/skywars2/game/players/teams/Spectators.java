@@ -238,6 +238,7 @@ public final class Spectators {
         if (view == null || target == player || !target.isAlive() || target.isRemoved()
                 || target.level() != player.level()
                 || target instanceof ServerPlayer other && (!game.allowDamage(other) || contains(other))) return;
+        if (target instanceof ServerPlayer bot && game.takeOverBot(player, bot)) return;
         player.closeContainer();
         clearEffects(player, view);
         clearReturnProxy(player, view);

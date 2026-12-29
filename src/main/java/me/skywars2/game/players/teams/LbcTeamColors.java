@@ -93,6 +93,18 @@ public final class LbcTeamColors {
     public PlayerTeam assigned(ServerPlayer player){var assignment=assignments.get(player.getScoreboardName());return assignment==null?null:assignment.temporary();}
     public PlayerTeam original(ServerPlayer player){var assignment=assignments.get(player.getScoreboardName());return assignment==null?null:assignment.original();}
     public boolean active(){return !assignments.isEmpty();}
+    /** Keep the bot's match team, but restore the human's own team at round end. */
+    public void takeOver(ServerPlayer player,ServerPlayer bot){
+        String name=player.getScoreboardName();
+        var target=board.getPlayersTeam(bot.getScoreboardName());
+        if(target==null)target=assigned(bot);
+        if(target==null){rejoin(player);return;}
+        var old=assignments.get(name);
+        var prior=departed.remove(name);
+        if(old==null&&prior!=null)old=prior.assignment();
+        assignments.put(name,new Assignment(old==null?board.getPlayersTeam(name):old.original(),target));
+        board.addPlayerToTeam(name,target);
+    }
     public void leave(ServerPlayer player){
         String name=player.getScoreboardName();
         if(!assignments.isEmpty()||!departed.isEmpty())

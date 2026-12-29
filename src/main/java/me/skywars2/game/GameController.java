@@ -1532,6 +1532,49 @@ public final class GameController {
                 member.spawn.yaw(),member.spawn.pitch()),true),false);
     }
 
+    /** A camera click exchanges one living Carpet seat for one eliminated or late observer. */
+    public boolean takeOverBot(ServerPlayer player, ServerPlayer bot) {
+        if (stopped || !playing() || vanity.busy() || runeRestarting() || supernovaMapTransition()
+                || !isObserver(player) || !player.isAlive() || player.isRemoved() || player == bot
+                || ((MatchPlayerCheckpoint.SimulatedAcknowledgement)player.connection).skywars2$waitingForRespawn()
+                || player.level() != bot.level() || bot.level() != maps.level()
+                || server.getPlayerList().getPlayer(bot.getUUID()) != bot
+                || server.getPlayerList().getPlayer(player.getUUID()) != player
+                || !bot.getGameProfile().name().regionMatches(true,0,"bot_",0,4)
+                || !LbcCarpetBots.bot(bot) || !bot.isAlive() || bot.isRemoved() || bot.isSpectator()
+                || !allowDamage(bot) || items.actionsBlocked(bot) || items.timeStop().stopped(bot.level())
+                || bedwars.pending(player) || bedwars.pending(bot)
+                || bedwars.mode() && (!bedwars.active() || bedwars.team(bot)<1)) return false;
+        var old = participants.get(player.getUUID());
+        if (old != null && (old.awaitingRespawn || old.lives>0 && !old.disconnected)) return false;
+
+        // Consume the seat before disconnect callbacks. A second click cannot claim it,
+        // and combat logout must not score a kill or drop the inventory a second time.
+        var seat = participants.remove(bot.getUUID());
+        carpetBots.forget(bot);
+        bot.stopUsingItem();
+        bot.closeContainer();
+        spectators.remove(player);
+        pendingLobby.remove(player.getUUID());
+        resetPlayer(player,config.health,true);
+        participants.put(player.getUUID(),seat);
+        teamColors.takeOver(player,bot);
+        bedwars.takeOver(player,bot);
+        player.setGameMode(GameType.SURVIVAL);
+        GameType.SURVIVAL.updatePlayerAbilities(player.getAbilities());
+        player.onUpdateAbilities();
+        player.setNoGravity(false);
+        player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(
+                maps.level().dimension(), net.minecraft.core.BlockPos.containing(seat.spawn.position()),
+                seat.spawn.yaw(), seat.spawn.pitch()), true), false);
+        teleport(player,bot.position(),bot.getYRot(),bot.getXRot());
+        LbcMatchReset.takeOver(this,player,bot);
+        me.skywars2.game.entities.bots.BotPossession.transfer(this,player,bot);
+        bar.addPlayer(player);
+        LbcCarpetBots.disconnectFake(bot,Component.translatable("multiplayer.disconnect.generic"));
+        return true;
+    }
+
     /** Only the authorized /gamemode command calls this; internal mode changes do not enroll observers. */
     public boolean returnFromGameModeCommand(ServerPlayer player, GameType requested) {
         if (stopped || !playing() || requested == GameType.SPECTATOR || !player.isAlive()) return false;

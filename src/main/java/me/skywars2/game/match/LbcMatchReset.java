@@ -22,6 +22,22 @@ public final class LbcMatchReset {
         }catch(java.io.IOException error){throw new ExceptionInInitializerError(error);}
     }
     private LbcMatchReset(){}
+    /** Only round-local counters and tags. Never transfer account balances, permissions or achievements. */
+    public static void takeOver(GameController game,ServerPlayer player,ServerPlayer bot){
+        player(game,player);
+        for(var tag:bot.entityTags())if(TAGS.contains(tag))player.entityTags().add(tag);
+        // A subsequent respawn must remove the bot's level-up layer before applying the human build.
+        var mana=game.items().mana();
+        for(var name:List.of("levelup_mana_delta","levelup_manamax_delta","levelup_manaregen_delta","manaregen_visual"))
+            mana.score(player,name).set(mana.hudValue(bot,name));
+        var board=game.server().getScoreboard();
+        for(var name:SCORES.keySet()){
+            var objective=board.getObjective(name);
+            if(objective==null)continue;
+            var score=board.getPlayerScoreInfo(bot,objective);
+            if(score!=null)board.getOrCreatePlayerScore(player,objective,true).set(score.value());
+        }
+    }
     public static void player(GameController game,ServerPlayer player){
         player.entityTags().removeAll(TAGS);
         var board=game.server().getScoreboard();
