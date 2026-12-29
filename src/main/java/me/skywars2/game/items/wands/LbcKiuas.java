@@ -198,7 +198,7 @@ public final class LbcKiuas {
         var props=new Item.Properties() {
             @Override public Identifier effectiveModel() { return Identifier.parse(model); }
         }.setId(resource).overrideDescription(key).component(DataComponents.ITEM_MODEL,Identifier.parse(model))
-                .component(DataComponents.TOOLTIP_STYLE,Identifier.parse(sun?"lbc:tier_a":"lbc:tier_d"))
+                .component(DataComponents.TOOLTIP_STYLE,Identifier.parse(sun?"lbc:tier_s":"lbc:tier_d"))
                 .component(DataComponents.CUSTOM_DATA,CustomData.of(data));
         return Registry.register(BuiltInRegistries.ITEM,resource,new SimplePolymerItem(props,Items.REPEATING_COMMAND_BLOCK,true));
     }

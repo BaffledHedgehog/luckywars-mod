@@ -34933,7 +34933,7 @@
     ]
   },
   "sun_arcanum": {
-    "minecraft:tooltip_style": "lbc:tier_a",
+    "minecraft:tooltip_style": "lbc:tier_s",
     "minecraft:custom_name": [
       {
         "translate": "sun_arcanum",

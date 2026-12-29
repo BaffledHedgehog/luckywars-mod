@@ -13,7 +13,7 @@
             },
             {
               "components": {
-                "minecraft:tooltip_style": "lbc:tier_a",
+                "minecraft:tooltip_style": "lbc:tier_s",
                 "minecraft:item_model": "lbc:the_sun"
               },
               "type": "minecraft:set_components"
