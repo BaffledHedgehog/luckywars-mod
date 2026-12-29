@@ -246,7 +246,22 @@ public final class MapManager {
         throw new IllegalStateException("No map IDs remain");
     }
 
-    public boolean bedwars(String id) { return localModes.getOrDefault(id, id != null && id.matches("[0-9]+b")); }
+    // Mode checks traverse the whole catalog during play. Match ASCII map IDs without
+    // compiling a regular expression (or even creating a Matcher) for every entry.
+    private static boolean numericId(String id, int length) {
+        if (length <= 0) return false;
+        for (int i = 0; i < length; i++) {
+            char digit = id.charAt(i);
+            if (digit < '0' || digit > '9') return false;
+        }
+        return true;
+    }
+
+    public boolean bedwars(String id) {
+        Boolean local = localModes.get(id);
+        if (local != null) return local;
+        return id != null && id.endsWith("b") && numericId(id, id.length() - 1);
+    }
     public List<MapInfo> catalog(boolean bedwars) {
         return catalog.stream().filter(info -> bedwars(info.id()) == bedwars).toList();
     }
@@ -425,7 +440,7 @@ public final class MapManager {
     /** Use actual imported capacity; legacy numeric pools omitted valid large maps. */
     public List<MapInfo> quickStartCandidates(int players, boolean broken) {
         if (players < 1) return List.of();
-        return catalog.stream().filter(map -> map.id().matches("[0-9]+")
+        return catalog.stream().filter(map -> numericId(map.id(), map.id().length())
                 && map.available() && map.playerCapacity() >= players
                 && (!broken || brokenAvailable(map.id()))).toList();
     }

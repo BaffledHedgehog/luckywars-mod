@@ -39,6 +39,17 @@ public final class MapWorldChecks {
 
     public static void run(GameController game) {
         world(game);
+        var maps = game.maps();
+        require(!maps.bedwars(null), "null map ID has no mode");
+        for (var id : java.util.List.of("", "b", "0", "0b", "12b", "00001b", "1B", "1bb", "-1b",
+                "12b\n", "1 b", "\u0661b", "__balance_old", "1234567890123456789012345b"))
+            require(maps.bedwars(id) == id.matches("[0-9]+b"), "map mode for " + id);
+        for (boolean mode : new boolean[]{false, true})
+            require(maps.catalog(mode).equals(maps.catalog().stream()
+                    .filter(map -> map.id().matches("[0-9]+b") == mode).toList()), "map catalog mode and order");
+        require(maps.quickStartCandidates(1, false).equals(maps.catalog().stream()
+                .filter(map -> map.id().matches("[0-9]+") && map.available() && map.playerCapacity() >= 1)
+                .toList()), "numeric quick start map IDs and order");
         var level = game.server().overworld();
         // Saved WorldGenSettings can still name the old noise preset. Check the
         // actual baked generator used by ServerChunkCache, then request FULL
