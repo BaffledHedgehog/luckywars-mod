@@ -251,12 +251,13 @@ final class GingerbreadCompression {
         var chunk=resident(from.getX(),from.getZ());
         var state=page.visible[index];
         if(chunk==null||chunk.getBlockState(from)!=state||arena!=null&&!arena.allowsRemoval(level,from))return;
-        // Nearby cells initially travel together as small fragments. A blocked cell
-        // can split off independently. Never displace a later house or another fragment.
+        // The first vector often misses the 20-block sphere. Share retries within
+        // a 4x4x4 fragment as well, so one miss doesn't scatter its cells across
+        // unrelated client meshes. Keep two independent tries for trapped blocks.
         int seed=scatterSeed^(from.getX()>>2)*73856093^(from.getY()>>2)*19349663^(from.getZ()>>2)*83492791;
         var dest=new BlockPos.MutableBlockPos();
         for(int attempt=0;attempt<12;attempt++){
-            int bits=attempt==0?it.unimi.dsi.fastutil.HashCommon.mix(seed):random.nextInt();
+            int bits=attempt<10?it.unimi.dsi.fastutil.HashCommon.mix(seed+attempt*0x7f4a7c15):random.nextInt();
             int dx=(bits&1023)*41/1024-20,dy=((bits>>>10)&1023)*41/1024-20,dz=((bits>>>20)&1023)*41/1024-20;
             int distance=dx*dx+dy*dy+dz*dz;
             if(distance<1||distance>400)continue;
