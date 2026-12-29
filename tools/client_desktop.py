@@ -50,7 +50,9 @@ def launch_on_second_desktop(command, **kwargs):
                 # 26.3 uses SDL; ignore its tiny hidden auxiliary windows.
                 rect = win32gui.GetWindowRect(hwnd)
                 kind = win32gui.GetClassName(hwnd)
-                minimum_width = 800 if kind == 'SDL_app' else 300
+                # Windows can report a 960 px fixture as 640 logical px at 150%
+                # scaling. SDL's auxiliary windows here are under 300 px wide.
+                minimum_width = 600 if kind == 'SDL_app' else 300
                 if (kind in {'SDL_app', 'GLFW30', 'TkTopLevel'}
                         and rect[2] - rect[0] >= minimum_width and rect[3] - rect[1] >= 200):
                     windows.append(hwnd)
@@ -62,6 +64,9 @@ def launch_on_second_desktop(command, **kwargs):
                 # Moving a foreground window can make Windows follow it. Hide it
                 # before changing its desktop, and never activate it afterwards.
                 win32gui.ShowWindow(hwnd, win32con.SW_HIDE)
+                if win32gui.GetForegroundWindow() == hwnd:
+                    win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
+                    continue
                 # GLFW creates its window before showing it. Keep even the first
                 # shown frame off-screen until the shell has registered its view.
                 win32gui.SetWindowLong(hwnd, win32con.GWL_EXSTYLE,
@@ -73,6 +78,8 @@ def launch_on_second_desktop(command, **kwargs):
                 try:
                     view = pyvda.AppView(hwnd=hwnd)
                     win32gui.ShowWindow(hwnd, win32con.SW_HIDE)
+                    if win32gui.GetForegroundWindow() == hwnd:
+                        continue
                     view.move(target)
                     # The shell can expose the new view before assigning its
                     # desktop ID. Treat that short registration gap as pending;
