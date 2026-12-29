@@ -24,6 +24,10 @@ public final class NewYearFallbackChecks {
             var at=service.treePositions().getFirst();
             NewYearChecks.require(service.awayFromCages(at),"emergency tree respects10block cage exclusion");
             NewYearChecks.require(game.maps().level().getBlockState(at).is(Blocks.SPRUCE_LOG),"real native emergency trunk");
+            for(var gift:service.giftPositions())if(gift.getY()<at.getY()){
+                NewYearChecks.require(!game.maps().level().getBlockState(gift.below()).isAir(),"lowered gift has support");
+                game.maps().restoreSnapshot(gift,MapManager.BlockSnapshot.air());
+            }
             // Strict AIR was required for every cell before emergency placement.
             for(var p:BlockPos.betweenClosed(at.offset(-3,0,-3),at.offset(3,11,3)))
                 game.maps().restoreSnapshot(p,MapManager.BlockSnapshot.air());

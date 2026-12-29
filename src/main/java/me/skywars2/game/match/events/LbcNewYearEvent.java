@@ -29,6 +29,7 @@ public final class LbcNewYearEvent {
     private final LbcNewYearSnowfall snowfall;
     public LbcNewYearSnowfall snowfall(){return snowfall;}
     private final List<BlockPos> trees=new ArrayList<>();
+    private final List<BlockPos> gifts=new ArrayList<>();
     private int remaining;
     private boolean started,prepared;
     private List<net.minecraft.world.level.levelgen.structure.BoundingBox> areas=List.of();
@@ -42,7 +43,7 @@ public final class LbcNewYearEvent {
     private boolean scanInitialized;
     private void releaseFallback(){if(fallbackTickets!=null){fallbackTickets.close();fallbackTickets=null;}fallbackPoint=null;}
     public void beginGeneration(){
-        snowfall.stop();releaseFallback();remaining=0;started=false;prepared=false;scanInitialized=false;trees.clear();areas=List.of();
+        snowfall.stop();releaseFallback();remaining=0;started=false;prepared=false;scanInitialized=false;trees.clear();gifts.clear();areas=List.of();
         areaIndex=columnIndex=0;scanArea=-1;fallbackSpawn=fallbackDirection=fallbackGrid=0;fallbackRadius=16;
     }
     public boolean prepareMap(){
@@ -123,6 +124,7 @@ public final class LbcNewYearEvent {
     public LbcNewYearEvent(GameController game){this.game=game;this.snowfall=new LbcNewYearSnowfall(game);}
     public int treeCount(){return trees.size();}
     public List<BlockPos> treePositions(){return List.copyOf(trees);}
+    public List<BlockPos> giftPositions(){return List.copyOf(gifts);}
     public void start(){
         if(!game.config().eventNewYear)return;
         if(trees.isEmpty())beginGeneration();
@@ -183,8 +185,26 @@ public final class LbcNewYearEvent {
             if(level.getBlockState(p).isAir())slots.add(p);
         }
         shuffle(slots,random);
-        for(int n=0,count=Math.min(slots.size(),3+random.nextInt(4));n<count;n++)present(level,slots.get(n));
+        for(int n=0,count=Math.min(slots.size(),3+random.nextInt(4));n<count;n++){
+            var pos=giftPosition(level,slots.get(n));
+            // Lowered gifts can lie outside the tree's recovery box.
+            if(pos.getY()<at.getY())game.maps().recordGeneratedBounds(new BoundingBox(pos));
+            present(level,pos);
+            gifts.add(pos);
+        }
         trees.add(at.immutable());
+    }
+    private static BlockPos giftPosition(ServerLevel level,BlockPos slot){
+        // The canopy is already in place, so the column heightmap would point
+        // above the gift. Only descend through air in this loaded column.
+        var chunk=level.getChunkSource().getChunkNow(slot.getX()>>4,slot.getZ()>>4);
+        if(chunk==null)return slot;
+        var cursor=slot.mutable();
+        for(int y=slot.getY()-1;y>=level.getMinY();y--){
+            if(chunk.getSection(chunk.getSectionIndex(y)).hasOnlyAir()){y&=~15;continue;}
+            if(!chunk.getBlockState(cursor.setY(y)).isAir())return slot.atY(y+1);
+        }
+        return slot;
     }
     public static net.minecraft.world.level.block.Block decoration(ServerLevel level){
         var random=level.getRandom();var color=DyeColor.values()[random.nextInt(16)];

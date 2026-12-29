@@ -93,6 +93,7 @@ public final class NewYearChecks {
                 }else if(!state.isAir()&&!state.is(Blocks.SPRUCE_LOG)&&!state.is(Blocks.SPRUCE_LEAVES))ornaments++;
             }
             require(ornaments>=10&&ornaments<=20&&boxes>=3&&boxes<=6,"10..20edge ornaments and3..6gifts");
+            giftHeights(game,f,at);
             var sample=at.offset(4,0,4);var random=me.skywars2.game.match.checkpoints.MatchRandomState.capture(f.level.getRandom());
             try{
                 f.level.getRandom().setSeed(20261228L);
@@ -130,7 +131,30 @@ public final class NewYearChecks {
                 require(f.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance).count()==1,"repeat redemption sends no duplicate feedback");
             }finally{game.players().get(f.owner.getUUID()).memcoins=before;}
         }
-        SkyWars2.LOGGER.info("[check] PASS new-year (native tree/gifts/loot, exact currency weights and once-only redemption)");
+        SkyWars2.LOGGER.info("[check] PASS new-year (native tree/gifts/loot, uneven ground, void, exact currency weights and once-only redemption)");
+    }
+    private static void giftHeights(GameController game,WoolBucketChecks.Fixture f,BlockPos origin){
+        // Every possible slot has the same test condition regardless of the random draw.
+        for(boolean voidBelow:new boolean[]{false,true}){
+            var at=origin.atY(f.level.getMinY()+(voidBelow?6:38));
+            for(var p:BlockPos.betweenClosed(at.offset(-3,voidBelow?-6:-21,-3),at.offset(3,11,3))){
+                int depth=2+Math.floorMod(p.getX()+3*p.getZ(),19);
+                boolean floor=!voidBelow&&(p.getY()==at.getY()-depth-1||p.getY()==at.getY()-21);
+                f.set(p,floor?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());
+            }
+            var event=new LbcNewYearEvent(game);
+            event.plant(f.level,at);
+            var gifts=event.giftPositions();
+            require(gifts.size()>=3&&gifts.size()<=6,"gift count preserved on uneven or missing ground");
+            for(var p:gifts){
+                int depth=voidBelow?0:2+Math.floorMod(p.getX()+3*p.getZ(),19);
+                require(p.getY()==at.getY()-depth,"first surface below the canopy, original height over void");
+                require(voidBelow?f.level.getBlockState(p.below()).isAir():f.level.getBlockState(p.below()).is(Blocks.STONE),
+                        "gift does not replace its support or add a platform");
+                require(f.level.getBlockEntity(p) instanceof Container,"native container at final position");
+                checkGift((Container)f.level.getBlockEntity(p),f.level.getBlockState(p).is(Blocks.CHEST));
+            }
+        }
     }
     private static boolean checkGift(Container box,boolean chest){
         int currency=0,other=0,cannons=0,snow=0;boolean themed=false;
