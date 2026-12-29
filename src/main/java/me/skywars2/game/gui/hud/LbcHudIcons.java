@@ -23,8 +23,7 @@ public final class LbcHudIcons {
 
     public static MutableComponent mark(Component component) {
         MutableComponent result;
-        if (component.getContents() instanceof PlainTextContents literal &&
-                literal.text().codePoints().anyMatch(LbcHudIcons::isIcon)) {
+        if (component.getContents() instanceof PlainTextContents literal && hasIcon(literal.text())) {
             var runs = new IconRuns(component.getStyle());
             // Read inline section-sign formatting so text following an icon
             // keeps its original color, even when the icon overrides that color.
@@ -35,8 +34,16 @@ public final class LbcHudIcons {
             // Keep translation keys and other component contents client-resolved.
             result = component.plainCopy().setStyle(component.getStyle());
         }
+        // Keep the original tree on the wire. Pruning empty leaves drops a typical
+        // mana row below the 256-byte compression threshold and doubles its size.
         for (var child : component.getSiblings()) result.append(mark(child));
         return result;
+    }
+
+    private static boolean hasIcon(String text) {
+        // HUD glyphs all fit in a single UTF-16 code unit.
+        for (int i = 0; i < text.length(); i++) if (isIcon(text.charAt(i))) return true;
+        return false;
     }
 
     private static boolean isIcon(int codePoint) {

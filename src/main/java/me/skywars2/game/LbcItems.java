@@ -1278,11 +1278,12 @@ public final class LbcItems {
         }
         if(polymorph.masked(source)||!mana.visible(source)) { clearHud(viewer); return; }
         UUID viewerId=viewer.getUUID();
-        // Compare the actual row so a newly added status cannot be omitted from cache invalidation.
-        var content=LbcHudIcons.mark(hud(source));
+        // Compare the whole freshly built row, including styles and status counters.
+        // Splitting icons into styled runs is only needed for a real transmission.
+        var content=hud(source);
         var old=hudStates.get(viewerId); int now=game.server().getTickCount(); UUID sourceId=source.getUUID();
         if(old!=null && old.source().equals(sourceId) && old.content().equals(content) && now-old.sentAt()<20) return;
-        viewer.connection.send(new ClientboundSetActionBarTextPacket(content));
+        viewer.connection.send(new ClientboundSetActionBarTextPacket(LbcHudIcons.mark(content)));
         hudStates.put(viewerId,new HudState(sourceId,content,now));
     }
     private int akAmmoHudValue(ServerPlayer player) {

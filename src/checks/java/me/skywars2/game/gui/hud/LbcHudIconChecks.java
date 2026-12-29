@@ -50,6 +50,10 @@ public final class LbcHudIconChecks {
     }
 
     public static void main(String[] args) {
+        var sparse = Component.empty().append(Component.empty()).append(Component.empty().append("nested"))
+                .append(Component.empty().withStyle(ChatFormatting.BOLD)).append(" ");
+        check(sparse);
+        require(LbcHudIcons.mark(sparse).equals(sparse), "Plain rows retain their wire representation");
         var boots = Component.literal("  \uE102 ").append(Component.literal("123").withStyle(ChatFormatting.YELLOW));
         require(glyphs(boots).get(2).style.getColor() == null, "Old boots reproduction is already marked");
         check(boots);

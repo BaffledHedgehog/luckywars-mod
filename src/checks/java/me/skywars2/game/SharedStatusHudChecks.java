@@ -51,6 +51,15 @@ public final class SharedStatusHudChecks {
             psycho.afflict(player,player,13,0,0,0);
             require(psycho.hudValue(player,"scared")==13,"real native fear grant accepted");
             var row=packet(game,player,recording);var text=row.getString();
+            recording.packets.clear();
+            game.items().refreshHud(player);
+            require(recording.packets.isEmpty(),"unchanged HUD is suppressed");
+            mana.score(player,"void_resistance").set(8);
+            game.items().refreshHud(player);
+            require(recording.packets.stream().anyMatch(p -> p instanceof ClientboundSetActionBarTextPacket bar
+                    && bar.text().getString().contains("\uE126 8")), "same-tick HUD change bypasses cache");
+            mana.score(player,"void_resistance").set(7);
+            game.items().refreshHud(player);
             require(text.contains("\uE119 13")&&!text.contains("\uE119 9999"),"native fear wins over stale compatibility score");
             require(text.contains("\uE126 7"),"void resistance displays source seconds");
             final boolean[] green={false};row.visit((style,value)->{if(value.equals("7")&&style.getColor()!=null&&style.getColor().getValue()==0x55ff55)green[0]=true;return Optional.<Object>empty();},net.minecraft.network.chat.Style.EMPTY);
