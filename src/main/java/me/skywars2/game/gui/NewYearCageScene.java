@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
@@ -58,6 +59,9 @@ public final class NewYearCageScene {
             ((ChefMannequinAccess)(Object)body).skywars2$hideDescription(true);
             body.setSilent(true);body.setNoGravity(true);body.noPhysics=true;
             for(var slot:ARMOR)body.setItemSlot(slot,costume.getItemBySlot(slot).copy());
+            body.getAttribute(Attributes.SCALE).setBaseValue(costume.getAttributeValue(Attributes.SCALE));
+            // Virtual mannequins never tick in the world. Refresh eye height before aiming.
+            body.refreshDimensions();
             body.setPos(center.add(offsets.get(i)));
             body.lookAt(EntityAnchorArgument.Anchor.EYES,owner.getEyePosition());
             body.setYHeadRot(body.getYRot());body.setYBodyRot(body.getYRot());

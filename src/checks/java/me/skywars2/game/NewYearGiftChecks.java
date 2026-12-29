@@ -24,10 +24,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.Dialog;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.inventory.ContainerInput;
@@ -336,11 +338,19 @@ public final class NewYearGiftChecks {
             require(f.level.getBlockState(feet.offset(d).above(y)).is(Blocks.BARRIER),"exact Barrier17 cardinal walls");
         var scenes=game.items().cosmetics().giftCages().views();require(scenes.size()==1,"one scene per owner");
         var holder=scenes.getFirst();require(holder.getElements().size()==4&&holder.getAttachment().shouldTick(),"four virtual models with animation clock");
+        var rng=new java.util.Random(f.owner.getUUID().getLeastSignificantBits()^feet.asLong()^game.items().epoch().hashCode());
+        var variants=new java.util.ArrayList<>(List.of(1,2,3,4,5,6));
+        Collections.shuffle(variants,rng);
+        var expectedScales=new java.util.HashMap<Integer,Double>();
         for(var element:holder.getElements()){
             require(element instanceof EntityElement<?>,"native pairing element");
             var body=(Mannequin)((EntityElement<?>)element).entity();
             require(f.level.getEntity(body.getId())==null&&body.noPhysics,"unregistered mannequins cannot collide or hurt");
             require(body.getMainHandItem().isEmpty()&&body.getOffhandItem().isEmpty(),"empty hands");
+            var original=game.items().summons().cunnyDecoration(f.level,variants.get(expectedScales.size()));
+            double scale=original.getAttributeValue(Attributes.SCALE);
+            require(scale<1&&body.getAttributeValue(Attributes.SCALE)==scale,"mannequin preserves its costume scale");
+            expectedScales.put(body.getId(),scale);
             for(var slot:List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET))
                 require(!body.getItemBySlot(slot).isEmpty(),"preserved costume "+slot);
             var direction=f.owner.getEyePosition().subtract(body.getEyePosition()).normalize();
@@ -351,8 +361,14 @@ public final class NewYearGiftChecks {
                 .filter(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class::isInstance)
                 .map(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class::cast)
                 .filter(packet->holder.getEntityIds().contains(packet.getId())).count()==4,"actual native pairing sends four model bodies to viewer");
-        var rng=new java.util.Random(f.owner.getUUID().getLeastSignificantBits()^feet.asLong()^game.items().epoch().hashCode());
-        Collections.shuffle(new java.util.ArrayList<>(List.of(1,2,3,4,5,6)),rng);
+        for(var viewer:List.of(f.client,f.audience)){
+            var received=new java.util.HashMap<Integer,Double>();
+            for(var packet:SmokeVolumeChecks.flatten(viewer.packets()))
+                if(packet instanceof ClientboundUpdateAttributesPacket attrs&&expectedScales.containsKey(attrs.getEntityId()))
+                    for(var attr:attrs.getValues())if(attr.attribute().is(Attributes.SCALE))
+                        received.put(attrs.getEntityId(),attr.base());
+            require(received.equals(expectedScales),"all four costume scales reach the viewer during pairing");
+        }
         for(int tick=1;tick<=60;tick++){
             f.client.packets().clear();f.audience.packets().clear();
             holder.tick();
