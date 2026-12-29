@@ -18,16 +18,24 @@ public final class ArmorCalculationChecks {
     private static void near(float actual,float expected,String why){require(Float.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(1e-5,Math.abs(expected)*1e-5),why+" actual="+actual+" expected="+expected);}
     public static void run(GameController game){
         var victim=new Probe(game.maps().level());var source=victim.damageSources().generic();
-        float base=CombatRules.getDamageAfterAbsorb(victim,10,source,40,0);near(base,2,"native40 armor baseline");
-        near(CombatRules.getDamageAfterAbsorb(victim,10,source,80,0),base*.5f,"80 armor halves remaining damage");
-        near(CombatRules.getDamageAfterAbsorb(victim,10,source,160,0),base*.25f,"160 armor quarters remaining damage");
-        float previous=Float.POSITIVE_INFINITY;for(float armor:new float[]{40,80,160,1000,2_000_000_000f}){
-            float after=CombatRules.getDamageAfterAbsorb(victim,10,source,armor,0);require(after>=0&&after<previous,"continued finite positive mitigation above40");previous=after;
+        float base=CombatRules.getDamageAfterAbsorb(victim,10,source,30,0);near(base,2,"native armor baseline");
+        near(CombatRules.getDamageAfterAbsorb(victim,10,source,80,0),1.821356f,"slow remaining damage curve at 80");
+        near(CombatRules.getDamageAfterAbsorb(victim,10,source,160,0),1.713212f,"slow remaining damage curve at 160");
+        float previous=base;for(float armor:new float[]{30.01f,40,80,160,1000,2_000_000_000f}){
+            float after=CombatRules.getDamageAfterAbsorb(victim,10,source,armor,0);require(after>0&&after<previous,"continued finite positive mitigation above 30");previous=after;
         }
-        for(float armor:new float[]{-100,-1,0,20,40,80})for(float toughness:new float[]{-100,-8.0001f,-8,-7.9999f,0,20})for(float damage:new float[]{0,1,20,1000}){
+        float atCap=CombatRules.getDamageAfterAbsorb(victim,70,source,20,20);
+        near(atCap,42,"vanilla toughness baseline");
+        float high=CombatRules.getDamageAfterAbsorb(victim,70,source,20,100);
+        require(high<atCap&&high>38,"large toughness bonus has diminished effect");
+        near(CombatRules.getDamageAfterAbsorb(victim,70,source,20,20.001f),atCap,"continuous toughness transition");
+        near(CombatRules.getDamageAfterAbsorb(victim,70,source,30,20),14,"both vanilla caps");
+        near(CombatRules.getDamageAfterAbsorb(victim,70,source,60,40),13.09250f,"combined reduction counted once");
+        for(float armor:new float[]{-100,-1,0,20,40,80})for(float toughness:new float[]{-100,-28.0001f,-28,-27.9999f,-8,0,20})for(float damage:new float[]{0,1,20,1000}){
             float after=CombatRules.getDamageAfterAbsorb(victim,damage,source,armor,toughness);require(Float.isFinite(after)&&after>=0,"defense never creates nonfinite/negative damage: armor="+armor+" toughness="+toughness+" damage="+damage+" result="+after);
         }
-        require(CombatRules.getDamageAfterAbsorb(victim,10,source,-10,0)>10,"negative armor amplifies native unarmed damage");
+        near(CombatRules.getDamageAfterAbsorb(victim,10,source,-10,0),10,"existing negative buffer");
+        require(CombatRules.getDamageAfterAbsorb(victim,10,source,-30,0)>10,"armor beyond the negative buffer amplifies damage");
         for(float value:new float[]{Float.NaN,Float.POSITIVE_INFINITY,Float.NEGATIVE_INFINITY}){
             require(Float.isFinite(CombatRules.getDamageAfterAbsorb(victim,10,source,value,-8)),"nonfinite armor cannot corrupt damage");
             require(Float.isFinite(CombatRules.getDamageAfterAbsorb(victim,value,source,80,-8)),"nonfinite incoming value cannot corrupt armor result");

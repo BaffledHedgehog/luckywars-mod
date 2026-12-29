@@ -31,13 +31,16 @@ original private native fields: NaN/-infinity select original minimum and
 
 ## Armor behavior authorized by the user
 
-Stable native armor calculations at armor<=40 retain the original CombatRules
-implementation, including equipment enchantment effects. Above40, calculate
-the native outcome at armor40, then multiply remaining damage by40/armor.
-Where armor40 yields80% protection, armor80 yields90% and armor160 yields95%.
-Damage pressure/toughness and enchantment effects still affect that baseline.
+As of 29 December 2026, ordinary positive inputs through 30 armor and 20
+toughness retain Minecraft 26.3 CombatRules. Excess toughness contributes
+as `20 * (1 + 0.1 * ln(toughness / 20))` total effective toughness. Use at
+most 30 armor for the damage-pressure and enchantment calculation. Above 30
+divide remaining damage once by `1 + 0.1 * ln(armor / 30)`. Where 30 armor
+provides 80% protection, 80 now provides 81.79% and 160 provides 82.87%.
+Raw stats, item modifiers and the legacy ruleset remain unchanged.
 
-ArmorCalculation handles the `2 + toughness/4 == 0` singularity at toughness-8
+The first 20 negative points of each attribute are a neutral buffer.
+ArmorCalculation handles the `2 + toughness/4 == 0` singularity at effective toughness -8
 without division-generated NaN. Positive damage selects the minimum armor
 contribution at this exact singularity; zero damage stays zero. Values on both
 sides retain their authored native floating formula. Negative armor retains
