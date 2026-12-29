@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runHostedWish, probeHostedChat } from './genie_hosted_chat_worker.mjs';
 import { conversationReader } from './genie_chat_http.mjs';
+import { replayCheck } from './genie_chat_verify.mjs';
 
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const issues = new Set(['AUTH_REQUIRED', 'ACCESS_CHALLENGE', 'RATE_LIMITED', 'MODEL_UNAVAILABLE', 'CANCELLED']);
@@ -274,7 +275,11 @@ async function main() {
             const result = await withPage(signal, async ready => {
                 const observeConversation = conversationReader(await context(), ownedPage, input.prompt, targetModel);
                 try {
-                    return await runHostedWish(ready, { adapter, files, filePayloads, onStep, observeConversation, prompt: input.prompt, targetModel }, signal);
+                    return await runHostedWish(ready, { adapter, files, filePayloads, onStep, observeConversation,
+                        replayCheck: observation => {
+                            onStep('verify on gateway');
+                            return replayCheck(observation, input.contract, buffers[0], signal);
+                        }, prompt: input.prompt, targetModel }, signal);
                 } finally { observeConversation.close(); }
             });
             // Return the accepted result immediately. Preparation is shared with any

@@ -202,6 +202,15 @@ export async function runWish(browser, request, signal, timing = {}) {
                     return state.observation;
                 }
                 if (state?.generating) continue; // Server-side generation has no arbitrary wish deadline.
+                // Some completed turns expose the verified answer but omit the Python
+                // message even after persistence. Recheck that exact answer, never resubmit.
+                if (state?.observation?.executions?.length === 0 && request.replayCheck) {
+                    const checked = await request.replayCheck(state.observation);
+                    if (readyReply(checked.reply, checked.executions)) {
+                        completed = true;
+                        return checked;
+                    }
+                }
                 throw new ChatStepError('Chat verifier witness check failed');
             }
             page = await read();

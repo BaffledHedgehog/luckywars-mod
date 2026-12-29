@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { replayCheck } from './genie_chat_verify.mjs';
 import { chatCookies, probeHostedChat, runHostedWish } from './genie_hosted_chat_worker.mjs';
 
 const origin = 'https://chatgpt.com';
@@ -207,6 +209,33 @@ assert.deepEqual(await runHostedWish(httpBacked.context, { ...request,
 }, undefined, httpBacked.timing), { reply, executions: [receipt] });
 assert.equal(httpBacked.events.filter(e => e === 'submit').length, 1);
 assert.ok(!httpBacked.events.includes('reload'));
+
+// A real successful program with its tool message omitted, as seen on hosted Sol.
+const bundled = await readFile(new URL('./verify_genie_program.py', import.meta.url));
+const schema = JSON.stringify({ language: 'luckywars-item-script', version: 1, canonical: 'unicode-utf16-bigdecimal-v2',
+    events: ['use'], api: {}, limits: Object.fromEntries('nodes depth number_precision number_scale characters collection functions parameters instructions stack'
+        .split(' ').map(key => [key, 4096])), opcodes: { CONST: { width: 2, pops: 0, pushes: 1 }, RETURN: { width: 1, pops: 1, pushes: 0 } } });
+const valid = { decision: 'grant', program: { version: 1, state: {}, handlers: { use: 'test' },
+    functions: { test: { parameters: ['event'], code: [['CONST', 0], ['RETURN']] } } },
+    receipt: { ok: true, verifier: 'luckywars-script-1.2.0', functions: 1, instructions: 2,
+        program_sha256: '85042ace111762b3c0814df5c091000dd35267fe298d87937141b45f1e564569',
+        contract_sha256: 'abc2a0a671f883d95720d121880cd1a54fd500f30cad2602c1903ac5515b37a5' } };
+async function hostedGrant(body, executions = [], checker = bundled) {
+    const turn = scenario({ forbidResponseDOM: true });
+    try {
+        return await runHostedWish(turn.context, { ...request,
+            observeConversation: async () => ({ generating: false, observation: { reply: body, executions } }),
+            replayCheck: input => replayCheck(input, schema, checker)
+        }, undefined, turn.timing);
+    } finally { assert.equal(turn.events.filter(e => e === 'submit').length, 1); }
+}
+const json = JSON.stringify(valid);
+assert.deepEqual((await hostedGrant(json)).executions, [valid.receipt]);
+await assert.rejects(hostedGrant(json, [receipt]));
+await assert.rejects(hostedGrant(json.replace('["CONST",0]', '["CONST",1]')));
+await assert.rejects(hostedGrant(json.replace('"CONST"', '"UNRECOGNIZED"')));
+await assert.rejects(hostedGrant(json.replace('"version":1', '"version":0,"version":1')));
+await assert.rejects(hostedGrant(json, [], Buffer.from('not the bundled checker')));
 
 for (const [options, status] of [
     [{ redirect: 'https://auth.openai.com/log-in' }, 'AUTH_REQUIRED'],
