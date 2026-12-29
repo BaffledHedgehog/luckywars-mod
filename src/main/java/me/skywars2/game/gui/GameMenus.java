@@ -1014,13 +1014,17 @@ public final class GameMenus {
     }
 
     private void renderSantofacts(Menu gui,ServerPlayer player,PlayerStore.Profile profile) {
-        var all=me.skywars2.game.players.NewYearDrops.read(profile).stream()
-                .filter(d->me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(d.kind())).toList();
+        // Decode quality once per item. Stable ties retain acquisition order across page boundaries.
+        record Owned(NewYearDrops.Drop item,double quality) {}
+        var all=NewYearDrops.read(profile).stream()
+                .filter(d->NewYearDrops.ARTIFACT.equals(d.kind()))
+                .map(d->new Owned(d,d.quality()))
+                .sorted(java.util.Comparator.comparingDouble(Owned::quality).reversed()).toList();
         var pages=perkPages.computeIfAbsent(player.getUUID(),ignored->new java.util.EnumMap<>(Page.class));
         int page=Math.clamp(pages.getOrDefault(Page.SANTOFACTS,0),0,Math.max(0,(all.size()-1)/18));
         pages.put(Page.SANTOFACTS,page);
         for(int slot=0;slot<18 && page*18+slot<all.size();slot++) {
-            var drop=all.get(page*18+slot);var icon=SantofactIcons.artifact(player,drop);
+            var drop=all.get(page*18+slot).item();var icon=SantofactIcons.artifact(player,drop);
             boolean selected=java.util.Arrays.asList(profile.santofactSlots).contains(drop.id());
             original(gui,player,slot,icon,null,List.of(),()->{
                 if(controller.lbc().selectSantofact(player,drop.id())) {

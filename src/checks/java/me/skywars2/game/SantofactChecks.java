@@ -240,7 +240,12 @@ public final class SantofactChecks {
             gui.click(17,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
             require(SguiUtils.getCurrentGui(f.owner)==gui&&p.newYearDrops.equals("[]"),"locked collection entry does not open an empty page or mutate ownership");
         }
-        for(int i=0;i<20;i++)NewYearDrops.grant(p,baseline());
+        var low=NewYearDrops.Drop.artifact(Santofact.generate(new Random(190),.5,t->SantofactIcons.supported(f.owner,t)));
+        var high=NewYearDrops.Drop.artifact(Santofact.generate(new Random(191),650,t->SantofactIcons.supported(f.owner,t)));
+        NewYearDrops.grant(p,low);
+        for(int i=0;i<18;i++)NewYearDrops.grant(p,baseline());
+        NewYearDrops.grant(p,high);
+        var originalOrder=p.newYearDrops;
         gui=menu(f,GameMenus.Page.LBC_LEVELUPS);
         var entry=gui.getGuiElement(17).getItemStack();
         require(Identifier.parse("lbc:santofact_cube").equals(entry.get(DataComponents.ITEM_MODEL)),
@@ -252,6 +257,7 @@ public final class SantofactChecks {
                 &&text.getKey().equals("skywars2.santofact.collection_description"),"owned collection has the requested description in ordinary gray non-italic lore");
         gui.click(17,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);gui=(SimpleGui)SguiUtils.getCurrentGui(f.owner);
         var artifact=gui.getGuiElement(0).getItemStack();
+        require(artifact.getHoverName().equals(SantofactIcons.artifact(high).getHoverName()),"highest quality first across all pages");
         require(artifact.getHoverName().getStyle().equals(ordinary.getHoverName().getStyle()),"artifact title matches regular character-upgrade white non-italic name");
         var lore=artifact.get(DataComponents.LORE).lines();
         for(int i=0;i<3;i++)require(lore.get(i).getStyle().equals(ordinary.get(DataComponents.LORE).lines().getFirst().getStyle())
@@ -264,6 +270,8 @@ public final class SantofactChecks {
         gui.click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         gui=(SimpleGui)SguiUtils.getCurrentGui(f.owner);
         require(gui.getGuiElement(0)!=null&&gui.getGuiElement(1)!=null&&gui.getGuiElement(25)!=null,"second collection page has remaining owned items and previous");
+        require(gui.getGuiElement(1).getItemStack().getHoverName().equals(SantofactIcons.artifact(low).getHoverName())
+                &&originalOrder.equals(p.newYearDrops),"lowest quality last without reordering saved inventory");
         p.santofactSlots[0]=NewYearDrops.read(p).get(18).id();gui=menu(f,GameMenus.Page.SANTOFACTS);
         var selected=gui.getGuiElement(0).getItemStack();
         require(Boolean.TRUE.equals(selected.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE))
