@@ -433,8 +433,9 @@ public final class LbcMagic {
     }
     /** Free source accessories can use artifact-only admission without acquiring a new beacon gate. */
     public boolean artifactSuppressedAt(ServerLevel level,Vec3 position) {
+        if (activeArtifacts.isEmpty()) return false;
         var area = new AABB(position, position).inflate(RADIUS + 1e-6);
-        return !activeArtifacts.isEmpty() && !level.getEntitiesOfClass(ServerPlayer.class, area, player -> game.canUseGameplayItems(player)
+        return !level.getEntitiesOfClass(ServerPlayer.class, area, player -> game.canUseGameplayItems(player)
                 && artifactActive(player) && position.distanceToSqr(player.position()) <= RADIUS_SQUARED).isEmpty();
     }
     /** Home markers use the source artifact's 25-block deletion radius; beacon suppression stays 20. */
@@ -535,6 +536,7 @@ public final class LbcMagic {
         return Math.abs(a.x-b.x)<radius && Math.abs(a.y-b.y)<radius && Math.abs(a.z-b.z)<radius;
     }
     private boolean beaconSuppressed(Vec3 position, boolean mechanism) {
+        if (regions.isEmpty() && legacyMarkers.isEmpty()) return false;
         var nearby = regions.get(ChunkPos.pack(((int)Math.floor(position.x))>>4, ((int)Math.floor(position.z))>>4));
         if (nearby != null) for (var state : nearby)
             if (state.mechanism == mechanism && state.center.distanceToSqr(position) <= RADIUS_SQUARED) return true;

@@ -56,11 +56,15 @@ public final class SignedGlowVisuals {
         VIEWERS.clear(); TARGETS.clear();
     }
     public static void tick(MinecraftServer server) {
+        if (TARGETS.isEmpty() && VIEWERS.isEmpty()) return;
         if(!VanillaExpansionRules.enabled()){stop();return;}
         var game = SkyWars2.game();
         if (game == null) return;
         TARGETS.values().removeIf(t -> t.isRemoved() || !t.isAlive()
                 || SignedEffectVisuals.level(t, MobEffects.GLOWING) < 2);
+        // Retire the last virtual displays once. Empty rounds then need no
+        // connection set, per-viewer distance sort or slot scans.
+        if (TARGETS.isEmpty()) { stop(); return; }
         var connected = Collections.newSetFromMap(new IdentityHashMap<ServerGamePacketListenerImpl,Boolean>());
         for (var player : server.getPlayerList().getPlayers()) connected.add(player.connection);
         VIEWERS.entrySet().removeIf(entry -> {
