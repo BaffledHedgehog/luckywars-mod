@@ -43,23 +43,27 @@ const uvec3 iceFunnel[20]=uvec3[20](
 
 vec4 windCone(vec2 p, float ticks, bool mirrored, float along) {
     float x=p.x, y=p.y-9.5, r=abs(y);
-    float turn=mod(ticks,40.0)/40.0;
+    float turn=mod(ticks,20.0)/20.0;
     float angle=turn*6.283185307;
     int shade=-1;
     if (x<=22.0) {
         if (x>=17.0 && (r==6.5 || r==7.5)) shade=r==7.5?2:4;
         // The narrow end sweeps vertically in whole pixels, leaving
         // the lip and both joins stationary. Rotate the far end 180 degrees.
-        float sway=clamp(min(x*0.28,(11.0-x)*0.43),0.0,1.0);
+        // The last two columns travel together to keep the pointed tip
+        // connected. Lift it inwards to make room for a two-pixel swing.
+        float distanceFromTip=max(0.0,x-1.0);
+        float sway=max(0.0,min(1.0+0.14*distanceFromTip,(11.0-x)*0.43));
+        float lift=max(0.0,1.0-distanceFromTip*0.25);
         float direction=mirrored?-1.0:1.0;
         int column=int(x);
-        int row=int(mirrored?19.0-p.y:p.y)-int(round(sin(0.4*x-direction*angle)*sway));
+        int row=int(mirrored?19.0-p.y:p.y)-int(round(sin(0.3*distanceFromTip-direction*angle)*sway-lift));
         if (column<22 && row>=0 && row<20) {
             uint word=iceFunnel[row][column>>3];
             int ink=int((word>>((7-(column&7))*4))&15u);
             if (ink<6) {
                 float glint=abs(mod(x-0.4*float(row)-direction*20.0*turn,20.0)-10.0);
-                shade=glint<1.6 && ink>1?min(5,ink+1):ink;
+                shade=glint<2.0?min(5,ink+1):ink;
             }
         }
     }
@@ -69,7 +73,7 @@ vec4 windCone(vec2 p, float ticks, bool mirrored, float along) {
         // Project perpendicular to the local slope before covering the edge.
         float u=x-15.0;
         // One longitudinal phase carries both wakes from left to right.
-        float phase=angle-along*0.18;
+        float phase=mod(ticks,24.0)*(6.283185307/24.0)-along*0.18;
         float root=max(0.0,1.0-u/15.0);
         float amplitude=7.6*(1.0-root*root);
         float s=sin(phase), z=cos(phase);
