@@ -61,6 +61,7 @@ public final class GrimoireRoomChecks {
                 base.initialize();base.owner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);base.owner.setHealth(1000);var at=base.owner.position().add(0,0,3);var pos=BlockPos.containing(at);
                 for(var p:BlockPos.betweenClosed(pos.offset(-5,-1,-5),pos.offset(5,4,5)))blocks.put(p.immutable(),game.maps().snapshot(level,p));
                 legacyEggs(game, base.owner, pos);
+                creativeRooms(game,rooms,base.owner,pos);
                 for(int choice=1;choice<=12;choice++){
                     for(var p:BlockPos.betweenClosed(pos.offset(-2,-1,-2),pos.offset(2,3,2)))level.setBlock(p,Blocks.AIR.defaultBlockState(),818);
                     var seed=marker(game,rooms,at,"room_reward");var before=entities(level);rooms.reward(seed,at,choice);var spawned=fresh(level,before);
@@ -68,7 +69,8 @@ public final class GrimoireRoomChecks {
                         case 1->require(level.getBlockState(pos.below()).is(Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.RED))&&spawned.stream().anyMatch(e->e instanceof Marker&&e.entityTags().contains("miniboss")),"red glass/native proximity marker");
                         case 2,3->{var be=level.getBlockEntity(pos);require(be!=null,"actual loot container");var data=be.saveWithFullMetadata(level.registryAccess());
                             require(data.getStringOr("LootTable","").equals(choice==2?"lbc:random_glack_1":"lbc:random_grimoires"),"native deferred original chest loot");
-                            require(level.getBlockState(pos.below()).is(choice==2?Blocks.GOLD_BLOCK:Blocks.DIAMOND_BLOCK),"original reward pedestal");}
+                            require(level.getBlockState(pos.below()).is(choice==2?Blocks.GOLD_BLOCK:Blocks.DIAMOND_BLOCK),"original reward pedestal");
+                            if(choice==3)openBooks(base.owner,pos,5,5);}
                         case 4,12->{var data=level.getBlockEntity(pos).saveWithFullMetadata(level.registryAccess());
                             require(level.getBlockState(pos).is(Blocks.SPAWNER)&&data.getIntOr("SpawnCount",-1)==(choice==4?1:5)
                                     &&data.getIntOr("RequiredPlayerRange",-1)==(choice==4?5:3),"native spawner count/range");
@@ -131,6 +133,57 @@ public final class GrimoireRoomChecks {
             }
         }
         SkyWars2.LOGGER.info("[check] PASS grimoire-rooms (actual imba eggs activate Golden, Tiny and the Monument; ownerless Monument; all12 native rewards/loot BEs/spawners; barrier one-shot; exact tiny/golden bodies;11 bones; shared golden portal warmup/survival/finite retirement; native stop; scoped restoration)");
+    }
+    private static void openBooks(ServerPlayer player,BlockPos pos,int min,int max){
+        var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)player.level().getBlockEntity(pos);
+        require(chest!=null&&chest.getLootTable()!=null,"actual deferred grimoire chest");
+        chest.unpackLootTable(player);
+        int books=0;
+        for(int i=0;i<chest.getContainerSize();i++){
+            var stack=chest.getItem(i);
+            if(stack.isEmpty())continue;
+            require(me.skywars2.game.items.ItemData.intValue(stack,"libspell",0)==1,"actual grimoire in each occupied slot");
+            books+=stack.getCount();
+        }
+        require(chest.getLootTable()==null&&books>=min&&books<=max,"opened grimoire count "+books+" expected "+min+".."+max);
+        chest.clearContent();
+    }
+    private static void creativeRooms(GameController game,LbcGrimoireRooms rooms,ServerPlayer player,BlockPos pos){
+        var level=player.level();
+        var previous=player.gameMode.getGameModeForPlayer();
+        var before=entities(level);
+        try {
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            require(player.isCreative()&&!game.isObserver(player),"active creative visitor");
+            var template=game.server().getStructureTemplateManager().get(net.minecraft.resources.Identifier.parse("lbc:grimoire_dungeon/room_1")).orElseThrow();
+            var settings=new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+                    .setIgnoreEntities(true).setKnownShape(true);
+            var chests=template.filterBlocks(BlockPos.ZERO,settings,Blocks.CHEST);
+            require(chests.size()==6,"six authored library chests");
+            settings.setBoundingBox(new net.minecraft.world.level.levelgen.structure.BoundingBox(pos.getX(),pos.getY(),pos.getZ(),pos.getX(),pos.getY(),pos.getZ()));
+            for(var chest:chests){
+                var origin=pos.subtract(chest.pos());
+                require(template.placeInWorld(level,origin,origin,settings,level.getRandom(),818),"place actual room chest");
+                openBooks(player,pos,1,6);
+                level.setBlock(pos,Blocks.AIR.defaultBlockState(),818);
+            }
+            var pads=List.of(pos.offset(-3,1,-3),pos.offset(-3,1,3),pos.offset(3,1,-3),pos.offset(3,1,3));
+            for(var p:pads){
+                level.setBlock(p.below(),Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.PURPLE).defaultBlockState(),818);
+                level.setBlock(p,(p.getX()<pos.getX()?Blocks.VINE:Blocks.SNOW).defaultBlockState(),818);
+            }
+            var trigger=marker(game,rooms,Vec3.atCenterOf(pos),"room_reward_4");
+            rooms.tick();
+            require(trigger.isRemoved(),"creative visitor activates a group once");
+            for(var p:pads){
+                var state=level.getBlockState(p);
+                require(!state.is(Blocks.SNOW)&&!state.is(Blocks.VINE),"snow and hanging vines cannot suppress corner rewards");
+            }
+        }finally{
+            for(var entity:fresh(level,before)){rooms.unloaded(entity);game.items().entityUnloaded(entity);entity.discard();}
+            for(var p:BlockPos.betweenClosed(pos.offset(-4,0,-4),pos.offset(4,3,4)))level.setBlock(p,Blocks.AIR.defaultBlockState(),818);
+            player.setGameMode(previous);
+        }
     }
     private static void legacyEggs(GameController game, ServerPlayer owner, BlockPos center) {
         var level = owner.level();

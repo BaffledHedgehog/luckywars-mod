@@ -177,6 +177,10 @@ public final class LbcGrimoireRooms {
         if(tags.contains("room_reward")){room(marker,at);return;}
         int radius=tags.contains("room_reward_4")?3:tags.contains("room_reward_4_1")?4:0;
         if(radius!=0){
+            // The marker is consumed once for all four corners. On a chunk edge
+            // wait for the full footprint, including the three offset lucky mobs.
+            var center=marker.blockPosition();
+            if(!level.hasChunksAt(center.offset(-radius-1,0,-radius-1),center.offset(radius+1,0,radius)))return;
             // Source continues all four execute-positioned calls even after the first kill @s.
             for(var shift:new int[][]{{radius,radius},{-radius,radius},{radius,-radius},{-radius,-radius}})room(marker,at.add(shift[0],1,shift[1]),false);
             for(var player:level.players())if(player.isAlive()&&!game.isObserver(player)&&!player.isSpectator()&&player.position().distanceToSqr(at)<=225)
@@ -192,7 +196,14 @@ public final class LbcGrimoireRooms {
     private void room(Entity marker,Vec3 at,boolean consume){
         var level=(ServerLevel)marker.level();var pos=BlockPos.containing(at);if(!level.hasChunkAt(pos))return;
         var state=level.getBlockState(pos);
-        if(state.is(Blocks.AIR)){reward(marker,at,level.getRandom().nextInt(12)+1);if(consume)remove(marker);}
+        // The open tower can collect snow. In center_1 vines grow down from
+        // the ceiling over three reward pads. Neither should spend the marker.
+        if((state.is(Blocks.SNOW)||state.is(Blocks.VINE))
+                &&level.getBlockState(pos.below()).is(Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.PURPLE))){
+            level.setBlock(pos,Blocks.AIR.defaultBlockState(),818);
+            state=level.getBlockState(pos);
+        }
+        if(state.isAir()){reward(marker,at,level.getRandom().nextInt(12)+1);if(consume)remove(marker);}
         // Separate source execute checks: a previous reward may itself have changed this block.
         if(level.getBlockState(pos).is(Blocks.BARRIER)&&near(level,at,8)){boss.spawn(marker,level,at.add(0,-.5,0));if(consume)remove(marker);}
     }
