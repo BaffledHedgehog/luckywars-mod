@@ -149,33 +149,53 @@ public final class LbcChefBrain {
     private void clearTakeoff(){airborneJump=false;preparingJump=null;runway=null;flightAim=null;runwayPhase=0;runwayRetreats=0;
         pillarStep=null;pillarLaunched=false;pillarSettle=0;}
     private boolean loaded(BlockPos p){return level.isInWorldBounds(p)&&level.hasChunkAt(p)&&level.getWorldBorder().isWithinBounds(p);}
-    boolean hazard(BlockPos p){
-        if(!loaded(p))return true;
-        BlockState s=level.getBlockState(p);
-        return level.getFluidState(p).is(FluidTags.LAVA)||s.is(Blocks.FIRE)||s.is(Blocks.SOUL_FIRE)
-                ||s.is(Blocks.CACTUS)||s.is(Blocks.SWEET_BERRY_BUSH)||s.is(Blocks.WITHER_ROSE)
-                ||s.is(Blocks.MAGMA_BLOCK)||s.is(Blocks.POWDER_SNOW)
-                ||((s.is(Blocks.CAMPFIRE)||s.is(Blocks.SOUL_CAMPFIRE))
+    private static boolean hazardous(BlockState s){
+        var block=s.getBlock();
+        if(block==Blocks.AIR)return false;
+        return s.getFluidState().is(FluidTags.LAVA)||block==Blocks.FIRE||block==Blocks.SOUL_FIRE
+                ||block==Blocks.CACTUS||block==Blocks.SWEET_BERRY_BUSH||block==Blocks.WITHER_ROSE
+                ||block==Blocks.MAGMA_BLOCK||block==Blocks.POWDER_SNOW
+                ||((block==Blocks.CAMPFIRE||block==Blocks.SOUL_CAMPFIRE)
                 &&s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT));
     }
-    private boolean support(BlockPos p){return loaded(p)&&!hazard(p)&&!level.getBlockState(p).getCollisionShape(level,p,CollisionContext.of(chef)).isEmpty();}
-    private boolean breakable(BlockPos p){return loaded(p)&&!hazard(p)&&level.getBlockState(p).getDestroySpeed(level,p)>=0
-            &&!level.getBlockState(p).is(Blocks.BEDROCK);}
+    // Keep a single probe local to this decision. Terrain can change between route steps.
+    private BlockState safeState(BlockPos p){
+        if(!loaded(p))return null;
+        var state=level.getBlockState(p);
+        return hazardous(state)?null:state;
+    }
+    boolean hazard(BlockPos p){return safeState(p)==null;}
+    private boolean support(BlockPos p){
+        var state=safeState(p);
+        return state!=null&&!state.getCollisionShape(level,p,CollisionContext.of(chef)).isEmpty();
+    }
+    private boolean breakable(BlockPos p){
+        var state=safeState(p);
+        return state!=null&&state.getDestroySpeed(level,p)>=0&&!state.is(Blocks.BEDROCK);
+    }
+    private boolean hazardFree(AABB b){
+        int x0=(int)Math.floor(b.minX), x1=(int)Math.floor(b.maxX);
+        int y0=(int)Math.floor(b.minY), y1=(int)Math.floor(b.maxY);
+        int z0=(int)Math.floor(b.minZ), z1=(int)Math.floor(b.maxZ);
+        var cell=new BlockPos.MutableBlockPos();
+        for(int z=z0;z<=z1;z++)
+            for(int y=y0;y<=y1;y++)
+                for(int x=x0;x<=x1;x++)
+                    if(hazard(cell.set(x,y,z)))return false;
+        return true;
+    }
     private AABB body(Vec3 p){return new AABB(p.x-.299,p.y+.012,p.z-.299,p.x+.299,p.y+1.79,p.z+.299);}
     private boolean clear(Vec3 p){
         probes++;
         AABB b=body(p);
-        for(BlockPos cell:BlockPos.betweenClosed(BlockPos.containing(b.minX,b.minY,b.minZ),BlockPos.containing(b.maxX,b.maxY,b.maxZ)))
-            if(hazard(cell))return false;
-        return level.noCollision(chef,b);
+        return hazardFree(b)&&level.noCollision(chef,b);
     }
     private boolean safe(Spot p){return safeFooting(p.point());}
     private boolean floorSupported(Vec3 p){
         // A tiny downward native collision probe checks real shape, including partial blocks.
         probes++;
         AABB feet=new AABB(p.x-.299,p.y-.075,p.z-.299,p.x+.299,p.y+.005,p.z+.299);
-        if(!loaded(BlockPos.containing(p.x,p.y-.05,p.z)))return false;
-        return !level.noCollision(chef,feet)&&!hazard(BlockPos.containing(p.x,p.y-.05,p.z));
+        return !hazard(BlockPos.containing(p.x,p.y-.05,p.z))&&!level.noCollision(chef,feet);
     }
     boolean grounded(){return chef.onGround()&&floorSupported(chef.position());}
     /** A deliberate lower route surface is distinct from the bottom of an unexpected trap. */
@@ -247,8 +267,9 @@ public final class LbcChefBrain {
         TreeSet<Integer> heights=new TreeSet<>();
         for(int y=(int)Math.floor(low)-2;y<=(int)Math.floor(high);y++){
             BlockPos b=new BlockPos(x,y,z);
-            if(!loaded(b)||hazard(b))continue;
-            for(AABB shape:level.getBlockState(b).getCollisionShape(level,b,CollisionContext.of(chef)).toAabbs()){
+            var state=safeState(b);
+            if(state==null)continue;
+            for(AABB shape:state.getCollisionShape(level,b,CollisionContext.of(chef)).toAabbs()){
                 // Require support beneath the centre, rather than calling a fence in a corner a floor.
                 if(shape.minX>.51||shape.maxX<.49||shape.minZ>.51||shape.maxZ<.49)continue;
                 double top=y+shape.maxY;
@@ -325,9 +346,7 @@ public final class LbcChefBrain {
                 for(int n=1;n<=5;n++){
                     Vec3 at=chef.position().lerp(end,n/5d);
                     AABB box=chef.getBoundingBox().move(at.subtract(chef.position())).deflate(.005);
-                    for(BlockPos cell:BlockPos.betweenClosed(BlockPos.containing(box.minX,box.minY,box.minZ),
-                            BlockPos.containing(box.maxX,box.maxY,box.maxZ)))if(hazard(cell)){pass=false;break;}
-                    if(!pass||!floorSupported(at)||!level.noCollision(chef,box)){pass=false;break;}
+                    if(!hazardFree(box)||!floorSupported(at)||!level.noCollision(chef,box)){pass=false;break;}
                 }
                 if(!pass)continue;
                 double value=direction.dot(toward)+(clear(end)?2:0);
@@ -916,7 +935,7 @@ public final class LbcChefBrain {
         if(!loaded(p))return false;var state=level.getBlockState(p);
         // A real placed support replaces water or extinguishes fire before the actor
         // stands on it. These cells must agree with native block-item placement.
-        return state.canBeReplaced()&&(!hazard(p)||state.is(Blocks.FIRE)||state.is(Blocks.SOUL_FIRE));
+        return state.canBeReplaced()&&(!hazardous(state)||state.is(Blocks.FIRE)||state.is(Blocks.SOUL_FIRE));
     }
     private boolean mineableBody(Spot p){
         BlockPos obstacle=obstacle(p.point());
@@ -929,8 +948,9 @@ public final class LbcChefBrain {
         boolean obstruction=false;
         for(int y=to.cell().getY();y<from.cell().getY();y++){
             BlockPos p=new BlockPos(from.x,y,from.z);
-            if(!loaded(p)||hazard(p))return false;
-            if(!level.getBlockState(p).getCollisionShape(level,p,CollisionContext.of(chef)).isEmpty()){
+            var state=safeState(p);
+            if(state==null)return false;
+            if(!state.getCollisionShape(level,p,CollisionContext.of(chef)).isEmpty()){
                 if(!breakable(p))return false;
                 obstruction=true;
             }
