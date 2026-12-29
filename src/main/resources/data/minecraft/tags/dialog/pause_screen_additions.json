@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "skywars2:community"
+    "skywars2:community",
+    "skywars2:downloads"
   ]
 }

@@ -1,5 +1,9 @@
 {
-  "skywars2.menu.community.join": "Присоединиться к нам",
+  "skywars2.menu.community.join": "Присоединиться к нам!",
   "skywars2.menu.community.description": "Новости сервера и общение в Discord.",
-  "skywars2.menu.community.open": "Открыть Discord"
+  "skywars2.menu.community.open": "Открыть Discord",
+  "skywars2.menu.community.addons": "Дополнительные моды...",
+  "skywars2.menu.community.media_client": "Скачать SkyWars Media Client %s",
+  "skywars2.menu.community.uncensored": "Скачать Uncensored",
+  "skywars2.menu.community.high_res": "Скачать High-Res"
 }

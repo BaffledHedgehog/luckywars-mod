@@ -21,6 +21,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -29,10 +30,14 @@ import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.Dialog;
+import net.minecraft.server.dialog.DialogListDialog;
+import net.minecraft.server.dialog.Dialogs;
+import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.SimpleDialog;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.ItemBody;
 import net.minecraft.server.dialog.body.PlainMessage;
+import net.minecraft.tags.DialogTags;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -158,8 +163,10 @@ public final class LobbyMenuCorrectionChecks {
         require(f.owner.getInventory().countItem(me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey.EGG)==1,"ordinary spawn grants one donkey egg with skills disabled");
         f.owner.getInventory().clearContent();game.config().vanillaKits=false;game.events().giveKit(f.owner);
         require(f.owner.getInventory().countItem(me.skywars2.game.entities.mobs.summons.LbcChristmasDonkey.EGG)==0,"vanilla kit toggle controls donkey grant");
-        game.config().vanillaKits=true;open(f,GameMenus.Page.LBC_SKILLS);click(f,26,ClickType.MOUSE_LEFT);
-        require(gui(f).getGuiElement(9)==null,"donkey no longer appears as an LBC skill");
+        game.config().vanillaKits=true;game.config().ranked=true;
+        open(f,GameMenus.Page.LBC_SKILLS);click(f,26,ClickType.MOUSE_LEFT);
+        require(gui(f).getGuiElement(9).getItemStack().is(Items.BLUE_ICE),"Zero Field occupies the former donkey skill slot");
+        game.config().ranked=false;
         var legacy=new me.skywars2.game.gui.builds.GameBuilds.Build("legacy",0,0,0,37,0,0,new int[0],new int[0],0,0,0,0,0);
         var apply=me.skywars2.game.gui.builds.GameBuilds.class.getDeclaredMethod("apply",net.minecraft.server.level.ServerPlayer.class,me.skywars2.game.gui.builds.GameBuilds.Build.class);
         apply.setAccessible(true);apply.invoke(game.menus().builds(),f.owner,legacy);
@@ -248,8 +255,52 @@ public final class LobbyMenuCorrectionChecks {
         }
         f.owner.closeContainer();
     }
+    static void pauseMenu(GameController game) {
+        var dialogs=game.server().registryAccess().lookupOrThrow(Registries.DIALOG);
+        var entries=dialogs.getOrThrow(DialogTags.PAUSE_SCREEN_ADDITIONS);
+        // Vanilla uses CUSTOM_OPTIONS for multiple pause entries and labels each by its external title.
+        var options=(DialogListDialog)dialogs.getOrThrow(Dialogs.CUSTOM_OPTIONS).value();
+        require(entries.size()==2&&options.dialogs().size()==2,"two entries in vanilla pause submenu");
+        var red=net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.RED);
+        for(int i=0;i<2;i++) {
+            var menu=entries.get(i).value();
+            require(menu==options.dialogs().get(i).value()
+                    &&menu==dialogs.getValue(Identifier.parse(i==0?"skywars2:community":"skywars2:downloads")),
+                    "community and downloads in pause order");
+            var title=menu.common().computeExternalTitle();
+            require(red.equals(title.getStyle().getColor())&&title.getContents() instanceof TranslatableContents text
+                    &&text.getKey().equals(i==0?"skywars2.menu.community.join":"skywars2.menu.community.addons"),
+                    "red pause submenu title "+i);
+        }
+        var community=(MultiActionDialog)entries.get(0).value();
+        var menu=(MultiActionDialog)entries.get(1).value();
+        require(community.actions().size()==1&&community.exitAction().isPresent()
+                &&menu.actions().size()==3&&menu.exitAction().isPresent(),"Discord and separate downloads each have Back");
+        var labels=List.of("skywars2.menu.community.open","skywars2.menu.community.media_client",
+                "skywars2.menu.community.uncensored","skywars2.menu.community.high_res");
+        for(int i=0;i<labels.size();i++) {
+            var button=i==0?community.actions().getFirst():menu.actions().get(i-1);
+            var label=button.button().label();
+            var text=(TranslatableContents)label.getContents();
+            require(labels.get(i).equals(text.getKey())&&!label.getString().isBlank(),"translated download button "+i);
+            require(label.getStyle().getColor()==null,"normal text for links");
+            var action=(StaticAction)button.action().orElseThrow();
+            var url=((ClickEvent.OpenUrl)action.value()).uri();
+            require(url.getHost()!=null&&url.getUserInfo()==null&&List.of("http","https").contains(url.getScheme()),
+                    "browser URL for "+text.getKey());
+            switch(i) {
+                case 0 -> require(url.toString().equals("https://discord.gg/b-gensokyo"),"Discord invite");
+                case 1 -> require(text.getArgs().length==1&&url.getPath().endsWith("/skywars2-media-client-"+text.getArgs()[0]+".jar"),
+                        "media client version matches the download");
+                case 2,3 -> require(url.getPath().endsWith(i==2?"_override_uncensored.zip":"_override_high_res.zip"),
+                        "correct resource pack for "+text.getKey());
+            }
+        }
+    }
+
     public static void run(GameController game) {
         try(var f=new WoolBucketChecks.Fixture(game,false)) {
+            pauseMenu(game);
             var profile=new MatchValueSnapshot(game.players().get(f.owner.getUUID()));
             var stage=GameController.class.getDeclaredField("stage");stage.setAccessible(true);
             var ready=GameController.class.getDeclaredField("lobbyReady");ready.setAccessible(true);

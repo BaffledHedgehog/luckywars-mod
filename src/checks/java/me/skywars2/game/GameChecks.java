@@ -1569,6 +1569,16 @@ public final class GameChecks {
                                 case "snowferz" -> {SnowferzChecks.run(game);return;}
                                 case "tab-spacers" -> {TabSpacerChecks.run(game);return;}
                                 case "new-year-drop-requests" -> {NewYearDropRequestChecks.run(game);return;}
+                                case "pause-downloads" -> {
+                                    LobbyMenuCorrectionChecks.pauseMenu(game);
+                                    me.skywars2.SkyWars2.LOGGER.info("[check] PASS pause-downloads");
+                                    return;
+                                }
+                                case "loot-names" -> {
+                                    CaseCosmeticChecks.checkLootText(game);
+                                    me.skywars2.SkyWars2.LOGGER.info("[check] PASS loot-names");
+                                    return;
+                                }
                                 case "lobby-menu-corrections" -> {LobbyMenuCorrectionChecks.run(game);return;}
                                 case "santofacts-native" -> {SantofactChecks.run(game);return;}
                                 case "cases-native" -> {CaseCosmeticChecks.runCases(game);return;}

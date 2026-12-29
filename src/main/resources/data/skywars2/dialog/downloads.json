@@ -1,0 +1,57 @@
+{
+  "type": "minecraft:multi_action",
+  "title": {
+    "translate": "skywars2.menu.community.addons",
+    "fallback": "Дополнительные моды..."
+  },
+  "external_title": {
+    "translate": "skywars2.menu.community.addons",
+    "fallback": "Дополнительные моды...",
+    "color": "red"
+  },
+  "columns": 1,
+  "actions": [
+    {
+      "label": {
+        "translate": "skywars2.menu.community.media_client",
+        "fallback": "Скачать SkyWars Media Client %s",
+        "with": [
+          "0.1.7"
+        ]
+      },
+      "width": 220,
+      "action": {
+        "type": "minecraft:open_url",
+        "url": "http://185.222.161.49:8089/skywars2-media-client-0.1.7.jar"
+      }
+    },
+    {
+      "label": {
+        "translate": "skywars2.menu.community.uncensored",
+        "fallback": "Скачать Uncensored"
+      },
+      "width": 220,
+      "action": {
+        "type": "minecraft:open_url",
+        "url": "https://www.dropbox.com/scl/fi/q6sky7mhdrdvq8la9ol6k/all_in_one_1.21.8_override_uncensored.zip?rlkey=mgrdhfh6bliz3pvztmop0l0qa&st=iixka8ve&dl=1"
+      }
+    },
+    {
+      "label": {
+        "translate": "skywars2.menu.community.high_res",
+        "fallback": "Скачать High-Res"
+      },
+      "width": 220,
+      "action": {
+        "type": "minecraft:open_url",
+        "url": "https://www.dropbox.com/scl/fi/6xsi305eco04zjncr75i1/all_in_one_1.21.11_override_high_res.zip?rlkey=4itcic0akea7s6qnml7ebvwsk&st=aja4j3qx&dl=1"
+      }
+    }
+  ],
+  "exit_action": {
+    "label": {
+      "translate": "gui.back"
+    },
+    "width": 220
+  }
+}

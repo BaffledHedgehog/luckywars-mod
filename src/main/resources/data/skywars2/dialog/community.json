@@ -2,11 +2,12 @@
   "type": "minecraft:multi_action",
   "title": {
     "translate": "skywars2.menu.community.join",
-    "fallback": "Присоединиться к нам"
+    "fallback": "Присоединиться к нам!"
   },
   "external_title": {
     "translate": "skywars2.menu.community.join",
-    "fallback": "Присоединиться к нам"
+    "fallback": "Присоединиться к нам!",
+    "color": "red"
   },
   "body": {
     "type": "minecraft:plain_message",
