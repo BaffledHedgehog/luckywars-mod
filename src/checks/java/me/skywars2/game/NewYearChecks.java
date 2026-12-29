@@ -107,7 +107,7 @@ public final class NewYearChecks {
         try(var f=new WoolBucketChecks.Fixture(game,false)){
             f.prepareParticipants();var at=f.owner.blockPosition().above(8);var service=game.items().newYear();
             winRewards(game,f);
-            for(var item:Map.of("father_frost_staff","c","santa_contract","s","snowball_cannon","b","snowferz","b").entrySet()){
+            for(var item:Map.of("father_frost_staff","c","santa_contract","s","snowball_cannon","c","snowferz","b").entrySet()){
                 var stack=f.loot("lbc:new_year/"+item.getKey());
                 var tier=Identifier.parse("lbc:tier_"+item.getValue());
                 require(tier.equals(stack.get(DataComponents.TOOLTIP_STYLE))

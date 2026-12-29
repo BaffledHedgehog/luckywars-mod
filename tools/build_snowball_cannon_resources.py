@@ -107,7 +107,7 @@ def main():
     def stat(number, key):
         return [{'text': str(number) + ' ', 'italic': False, 'color': 'aqua', 'type': 'text'}, text(key, 'aqua')]
     cannon = item('skywars2:snowball_cannon', components={
-        'minecraft:item_model': 'lbc:snowball_cannon', 'minecraft:tooltip_style': 'lbc:tier_b',
+        'minecraft:item_model': 'lbc:snowball_cannon', 'minecraft:tooltip_style': 'lbc:tier_c',
         'minecraft:custom_name': text('new_year.snowball_cannon', 'aqua'),
         'minecraft:lore': [copy.deepcopy(pine_lore[0]), text('new_year.snowball_cannon.lore.1'),
             text('new_year.snowball_cannon.lore.ammo'),
