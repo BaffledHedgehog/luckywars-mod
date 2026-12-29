@@ -235,6 +235,19 @@ public final class SnowferzChecks {
                 wand.tick();
                 require(wand.displays()==5&&f.level.getBlockState(origin.below()).is(Blocks.SNOW_BLOCK)
                         &&f.level.getBlockState(origin.offset(6,4,0)).is(Blocks.SNOW_BLOCK),"cross, floor and fifth wall layer");
+                // Count real spawns. Divert each wave below and beyond the arena
+                // after counting, so it cannot interrupt the cadence fixture.
+                for(int age=0;age<=376;age++){
+                    if(age!=0)wand.tick();
+                    var fresh=f.level.getEntitiesOfClass(Display.BlockDisplay.class,new AABB(origin.above(20)).inflate(7),
+                            b->!b.isRemoved()&&b.entityTags().contains("skywars2.snowferz"));
+                    int count=fresh.size();
+                    if(age<40)require(count==(age%2==0?5:0),"snowflake cadence "+age);
+                    else if(age<160)require(age%10==0?count==33||count==44:count==0,"stripe cadence "+age);
+                    else if(age<240)require(count==1,"one aimed block every tick "+age);
+                    else require(count==((age-240)%34==0?117:0),"five walls at 34 tick intervals "+age);
+                    for(var b:fresh)b.setPos(origin.getX()+8,origin.getY()-4,origin.getZ());
+                }
                 f.move(owner,at.add(7,0,0));wand.tick();
                 require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw),"left zone");
                 // Place one real flake just outside the inset. The others are still at the ceiling.
