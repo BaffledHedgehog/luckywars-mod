@@ -185,15 +185,39 @@ public final class LbcChefBrain {
         return true;
     }
     private AABB body(Vec3 p){return new AABB(p.x-.299,p.y+.012,p.z-.299,p.x+.299,p.y+1.79,p.z+.299);}
-    private boolean clear(Vec3 p){
-        probes++;
-        AABB b=body(p);
-        return hazardFree(b)&&level.noCollision(chef,b);
-    }
+    // Adjacent edges share many samples. Keep only the exact answers from this
+    // actor's synchronous expansion, never across ticks or actual movement.
+    private static final int SLOTS=1024, BODY_CLEAR=1, BODY_BLOCKED=2, SUPPORTED=4, UNSUPPORTED=8;
+    private final Vec3[] points=new Vec3[SLOTS];
+    private final byte[] answers=new byte[SLOTS];
+    private boolean expanding;
+
+    private boolean clear(Vec3 p){return probe(p,false);}
+    private boolean floorSupported(Vec3 p){return probe(p,true);}
     private boolean safe(Spot p){return safeFooting(p.point());}
-    private boolean floorSupported(Vec3 p){
+
+    private boolean probe(Vec3 p,boolean floor){
+        probes++; // Preserve the work budget even on a hit.
+        if(!expanding)return checkCollision(p,floor);
+        // Quantization is only for the slot index. Distinct points never share answers.
+        int hash=(int)(p.x*24)*73856093^(int)(p.y*24)*19349663^(int)(p.z*24)*83492791;
+        int slot=(hash^(hash>>>16))&(SLOTS-1);
+        int yes=floor?SUPPORTED:BODY_CLEAR, no=floor?UNSUPPORTED:BODY_BLOCKED;
+        if(!p.equals(points[slot])){
+            points[slot]=p;
+            answers[slot]=0;
+        }else if((answers[slot]&(yes|no))!=0)return (answers[slot]&yes)!=0;
+        boolean result=checkCollision(p,floor);
+        answers[slot]|=(byte)(result?yes:no);
+        return result;
+    }
+
+    private boolean checkCollision(Vec3 p,boolean floor){
+        if(!floor){
+            AABB b=body(p);
+            return hazardFree(b)&&level.noCollision(chef,b);
+        }
         // A tiny downward native collision probe checks real shape, including partial blocks.
-        probes++;
         AABB feet=new AABB(p.x-.299,p.y-.075,p.z-.299,p.x+.299,p.y+.005,p.z+.299);
         return !hazard(BlockPos.containing(p.x,p.y-.05,p.z))&&!level.noCollision(chef,feet);
     }
@@ -695,7 +719,7 @@ public final class LbcChefBrain {
             if(!clear(p))return to.y>from.y&&to.y-from.y<=1.05&&stepWalkClear(from,to);
             if(supported){
                 boolean floor=false;
-                for(double drop=0;drop<=.65;drop+=.125)if(floorSupported(p.add(0,-drop,0))){floor=true;break;}
+                for(double drop=0;drop<=.65;drop+=.125)if(floorSupported(drop==0?p:p.add(0,-drop,0))){floor=true;break;}
                 if(!floor)return false;
             }
         }
@@ -836,7 +860,15 @@ public final class LbcChefBrain {
             if(column!=null){commit(column);return;}
             search=new Search(start,destination);
         }
-        Search work=search;int count=0,probeStart=probes;
+        expanding=true;
+        try{expandSlice(search);}
+        finally{
+            expanding=false;
+            Arrays.fill(points,null);
+        }
+    }
+    private void expandSlice(Search work){
+        int count=0,probeStart=probes;
         long sliceDeadline=Math.min(deadline,System.nanoTime()+6_000_000L);
         Node completed=null;
         while(!work.open.isEmpty()&&count<SLICE&&budget>0&&probes<GLOBAL_PROBES&&probes-probeStart<SLICE_PROBES
