@@ -3,7 +3,8 @@
     "sounds": [
       {
         "name": "skywars2:gingerbread/win",
-        "stream": true,
+        "stream": false,
+        "preload": true,
         "attenuation_distance": 65536
       }
     ]
