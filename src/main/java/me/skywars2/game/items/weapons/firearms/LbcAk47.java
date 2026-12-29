@@ -169,14 +169,13 @@ public final class LbcAk47 {
                     net.minecraft.sounds.SoundSource.MASTER,heard.x,heard.y,heard.z,loudness,pitch,seed));
         }
     }
-    /** Use the AK tracer and muzzle report without reopening combat after victory. */
+    /** Keep the victory tracer visual only so the volley does not drown out the soundtrack. */
     public void victoryShot(net.minecraft.world.entity.Mob actor) {
         if(!game.gingerbread().active()||!actor.isAlive())return;
         var origin=actor.getEyePosition();
         var end=origin.add(actor.getLookAngle().scale(24));
         var hit=game.items().wands().firstHit(actor,origin,end,e->false);
         trail(actor,origin,hit==null?end:hit.getLocation());
-        sound(actor,actor.position(),"minecraft:lbcsounds.shot",.5f,1,200,.05f);
     }
 
     private void trail(net.minecraft.world.entity.LivingEntity owner,Vec3 origin,Vec3 end) {

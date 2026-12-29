@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /** Last suite of a disposable match. Real server ticks drive the show, cold loads and the normal lobby reset. */
 public final class GingerbreadVictoryChecks {
     private static final Identifier MUSIC=Identifier.parse("skywars2:gingerbread.win");
+    private static final Identifier SHOT=Identifier.parse("minecraft:lbcsounds.shot");
     private static final Identifier SKIP=Identifier.parse("lbc:gingerbread_skip");
     private static Fixture running;
     private GingerbreadVictoryChecks(){}
@@ -87,6 +88,8 @@ public final class GingerbreadVictoryChecks {
                 }
                 if(packet instanceof ClientboundSoundPacket p&&MUSIC.equals(p.getSound().value().location()))plays++;
                 if(packet instanceof ClientboundSoundEntityPacket p&&MUSIC.equals(p.getSound().value().location()))plays++;
+                if(packet instanceof ClientboundSoundPacket p)require(!SHOT.equals(p.getSound().value().location()),"silent victory tracer");
+                if(packet instanceof ClientboundSoundEntityPacket p)require(!SHOT.equals(p.getSound().value().location()),"silent victory actor");
                 if(packet instanceof ClientboundStopSoundPacket p&&MUSIC.equals(p.getName()))stops++;
                 if(packet instanceof net.minecraft.network.protocol.common.ClientboundClearDialogPacket)clears++;
                 if(packet instanceof net.minecraft.network.protocol.common.ClientboundPostEffectsPacket p)
@@ -217,6 +220,18 @@ public final class GingerbreadVictoryChecks {
                 require(firstTick<secondTick&&centralRoof()>lowerRoof+8,"second mansion rises above first roof");
             }
             if(age<667&&owner.filter!=null)seenFilters.add(owner.filter);
+            if(age==820){
+                viewer.player.setGameMode(GameType.SPECTATOR);
+                viewer.player.teleportTo(winner.getX(),winner.getY()+24,winner.getZ());
+            }
+            if(age==828){
+                require(viewer.player.isSpectator()&&viewer.player.distanceToSqr(winner)>16*16,"separate spectator viewpoint");
+                for(var listener:List.of(owner,viewer)){
+                    var nearby=game.maps().level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                            listener.player.getBoundingBox().inflate(8),mob->mob.getType()==EntityTypes.ZOMBIFIED_PIGLIN);
+                    require(nearby.size()==5,"five victory actors per viewpoint, actual="+nearby.size());
+                }
+            }
             if(age==667){
                 require(seenFilters.size()==18,"all random post chains appeared before the giant: "+seenFilters);
                 for(String id:List.of("lbc:atlas_glitch","minecraft:creeper","minecraft:spider","skywars2:gingerbread/blur",

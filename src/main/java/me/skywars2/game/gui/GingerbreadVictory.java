@@ -244,8 +244,19 @@ public final class GingerbreadVictory {
 
     private void action(ServerPlayer owner){
         if(age==ACTION){
-            var center=owner==null?game.maps().look():owner.position();
+            // Share the original ten actors across viewpoints, including free spectator cameras.
+            var centers=new ArrayList<Vec3>();
+            if(owner!=null)centers.add(owner.position());
+            for(var viewer:game.server().getPlayerList().getPlayers()){
+                if(viewer==owner||!viewers.contains(viewer.getUUID())||viewer.level()!=game.maps().level())continue;
+                var camera=viewer.getCamera();
+                if(camera.level()!=viewer.level()||camera.isRemoved())continue;
+                var pos=camera.position();
+                if(centers.stream().noneMatch(center->center.distanceToSqr(pos)<4))centers.add(pos);
+            }
+            if(centers.isEmpty())centers.add(game.maps().look());
             for(int i=0;i<10;i++){
+                var center=centers.get(i%centers.size());
                 float yaw=i*36;
                 var at=center.add(Vec3.directionFromRotation(0,yaw).scale(6)).add(0,1.3,0);
                 var actor=game.items().stalin().victoryActor(at,yaw);
