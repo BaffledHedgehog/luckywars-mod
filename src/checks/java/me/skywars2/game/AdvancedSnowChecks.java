@@ -107,8 +107,20 @@ public final class AdvancedSnowChecks {
             reset();block(new BlockPos(-241,241,100),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());require(use(academy(1),InteractionHand.OFF_HAND),"long ray cast");drain();require(owner.getZ()>99&&owner.position().distanceTo(at)>330,"loaded ray reaches341 blocks with no artificial fixed cap");
             block(new BlockPos(-241,241,100),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             reset();var victim=cow(at.add(0,1,8));require(use(academy(1),InteractionHand.OFF_HAND),"entity aim");drain();require(owner.distanceToSqr(victim)<4&&victim.getHealth()==1000,"actual entity hitbox aims teleport without damaging target");victim.discard();
-            reset();owner.setXRot(90);block(new BlockPos(-241,-10,-241),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());var cost=game.items().mana().score(net.minecraft.world.scores.ScoreHolder.forNameOnly("advanced_ender_wand_mana_use"),"lbc.math");int old=cost.get();cost.set(4000);
-            try{require(use(academy(2),InteractionHand.OFF_HAND),"low topmost cast");drain();require(owner.position().equals(at)&&game.items().mana().get(owner)==100000,"invalid low surface keeps original position and refunds configured4000, no hardcoded3000");}finally{cost.set(old);}reset();
+            reset();owner.setXRot(90);
+            // A flat fixture can start at Y=0. Placing stone at -10 there gives a miss,
+            // not a hit with an invalid destination. Target a real entity over the void.
+            Cow floating=null;
+            if(owner.level().getMinY()<=-10)block(new BlockPos(-241,-10,-241),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            else floating=cow(new Vec3(at.x,owner.level().getMinY()+2,at.z));
+            var cost=game.items().mana().score(net.minecraft.world.scores.ScoreHolder.forNameOnly("advanced_ender_wand_mana_use"),"lbc.math");
+            int old=cost.get();cost.set(4000);
+            try{
+                require(use(academy(2),InteractionHand.OFF_HAND),"low topmost cast");drain();
+                require(owner.position().equals(at)&&game.items().mana().get(owner)==100000,
+                        "invalid low surface keeps original position and refunds configured4000, no hardcoded3000");
+            }finally{if(floating!=null)floating.discard();cost.set(old);}
+            reset();
             owner.setXRot(-90);var high=cow(new Vec3(at.x,400,at.z));require(use(academy(1),InteractionHand.OFF_HAND),"above-build-height entity aim");drain();require(owner.getY()>399,"living target beyond build height extends natural ray, not a ceiling cap");high.discard();reset();
             owner.setXRot(-90);require(use(academy(1),InteractionHand.OFF_HAND),"empty vertical ray");drain();require(owner.position().equals(at),"no target above dimension means no arbitrary teleport");reset();
         }
@@ -168,6 +180,14 @@ public final class AdvancedSnowChecks {
                 require(owner.getY() == level.getMaxY() + 1.5 && owner.blockPosition().getZ() == -231
                                 && level.noCollision(owner),
                         "the actual topmost build-plane block permits unobstructed landing above the world ceiling");
+
+                reset();
+                block(roof,net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState());
+                require(use(academy(2),InteractionHand.OFF_HAND),"column capped at max height outside the arena");
+                drain();
+                require(owner.position().equals(Vec3.atCenterOf(roof.above()))
+                                &&game.items().mana().get(owner)==97000&&owner.fallDistance==0,
+                        "non-solid highest block counts above the build ceiling without a failed cast or refund");
 
                 reset();
                 block(entityRoof, stone);

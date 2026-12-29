@@ -160,14 +160,26 @@ public final class LbcAdvancedSnow {
         var level = player.level();
         var chunk = level.getChunkSource().getChunkNow(cell.getX() >> 4, cell.getZ() >> 4);
         if (chunk == null) return null;
-        int surface = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, cell.getX(), cell.getZ()) + 1;
+        // A non-motion-blocking cap (or even an entire decorative pillar)
+        // is still part of the column struck by the ray.
+        int x=cell.getX()&15,z=cell.getZ()&15;
+        int surface=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x,z)+1;
+        int solid=chunk.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z)+1;
+        // Ignore air-like map decorations above the column, including invisible light blocks.
+        // The same tag decides what can stop the ray in the first place.
+        var cursor=cell.mutable();
+        while(surface>solid && chunk.getBlockState(cursor.setY(surface-1)).is(AIRS))surface--;
         if (surface <= 0 || surface <= level.getMinY()) return null;
 
         // A ray can hit a wall exactly on its face. Land over that block with
         // the player's full body clear of the neighboring column.
         var destination = Vec3.atCenterOf(new BlockPos(cell.getX(), surface, cell.getZ()));
+        // A build limit is not an entity ceiling. The border is enforced by
+        // gameplay separately and must not act as a solid roof outside the map.
+        if (surface > level.getMaxY()) return destination;
         var body = player.getBoundingBox().move(destination.subtract(player.position()));
-        return level.noCollision(player, body) ? destination : null;
+        return level.noBlockCollision(player, body, false) && level.noEntityCollision(player, body)
+                ? destination : null;
     }
 
     private int inProgress,cadenceOffset;
