@@ -1,10 +1,14 @@
 // Read only the newly submitted owned conversation. Never list account history.
-const model = 'gpt-5-6-thinking';
+const models = new Map([
+    ['GPT-5.6', 'gpt-5-6-thinking'],
+    ['GPT-5.6 Sol', 'gpt-5-6-thinking'],
+    ['GPT-6.2 Sol', 'gpt-6-2-thinking-wm']
+]);
 const normalized = text => text.replace(/\r\n/g, '\n').trim();
 const plain = message => (message.content?.parts ?? []).filter(p => typeof p === 'string').join('');
 const failure = status => Object.assign(new Error(status), { status });
 
-export function conversationState(value, expectedPrompt) {
+export function conversationState(value, expectedPrompt, targetModel = 'GPT-5.6') {
     if (!value || !value.mapping || typeof value.current_node !== 'string') return { generating: true };
     const path = [], seen = new Set();
     for (let id = value.current_node; id; id = value.mapping[id]?.parent) {
@@ -20,7 +24,7 @@ export function conversationState(value, expectedPrompt) {
         && (m.channel === 'final' || !m.channel));
     if (!final || final.status !== 'finished_successfully') return { generating: true };
     // The Work model slugs differ. Do not accept a result from a silently substituted model.
-    if (final.metadata?.model_slug !== model) throw failure('MODEL_UNAVAILABLE');
+    if (!models.has(targetModel) || final.metadata?.model_slug !== models.get(targetModel)) throw failure('MODEL_UNAVAILABLE');
     let reply = plain(final).trim();
     const fenced = /^```(?:json)?\s*\n([\s\S]*)\n```$/.exec(reply);
     if (fenced) reply = fenced[1].trim();
@@ -45,7 +49,7 @@ export function conversationState(value, expectedPrompt) {
 }
 
 /** Cookie updates remain inside the authenticated browser context. All bodies are disposed promptly. */
-export function conversationReader(context, page, expectedPrompt) {
+export function conversationReader(context, page, expectedPrompt, targetModel) {
     let conversation, token, refreshed = 0, unauthorized = 0;
     let rejected;
     const responseStatus = response => {
@@ -86,7 +90,7 @@ export function conversationReader(context, page, expectedPrompt) {
         const value = await json('https://chatgpt.com/backend-api/conversation/' + conversation,
             { Authorization: 'Bearer ' + token });
         signal?.throwIfAborted();
-        return value ? conversationState(value, expectedPrompt) : { generating: true };
+        return value ? conversationState(value, expectedPrompt, targetModel) : { generating: true };
     };
     read.close = () => page.off?.('response', responseStatus);
     return read;

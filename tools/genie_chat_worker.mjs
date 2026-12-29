@@ -49,7 +49,7 @@ function readyReply(text, executions) {
 
 export async function runWish(browser, request, signal, timing = {}) {
     const targetModel = request.targetModel ?? 'GPT-5.6 Sol';
-    if (!['GPT-5.6 Sol', 'GPT-5.6'].includes(targetModel)) throw new ChatModelUnavailable('Unsupported configured Chat model');
+    if (!['GPT-5.6 Sol', 'GPT-5.6', 'GPT-6.2 Sol'].includes(targetModel)) throw new ChatModelUnavailable('Unsupported configured Chat model');
     const clock = timing.clock ?? Date.now;
     const pause = timing.pause ?? (milliseconds => sleep(milliseconds, undefined, { signal }));
     const idleTimeout = timing.timeout ?? 210_000;
@@ -130,7 +130,10 @@ export async function runWish(browser, request, signal, timing = {}) {
             await step(`click ${chat}`, 'select Chat mode');
             page = root(await read());
         }
-        if (targetModel === 'GPT-5.6') {
+        if (targetModel === 'GPT-6.2 Sol') {
+            page = await closeModelMenu(page, 'close model menu');
+            if (!page.sol62Medium) throw new ChatModelUnavailable('Current GPT-6.2 Sol Medium required');
+        } else if (targetModel === 'GPT-5.6') {
             // Explicit operator choice: keep the current regular 5.6 model. Do not
             // enter locked model-selection controls or substitute another family.
             page = await closeModelMenu(page, 'close model menu');
@@ -157,6 +160,7 @@ export async function runWish(browser, request, signal, timing = {}) {
         }
         const checkedRoot = async () => {
             let current = root(await read());
+            if (targetModel === 'GPT-6.2 Sol') return { ...current, exactModel: current.sol62Medium === true };
             if (targetModel === 'GPT-5.6') return { ...current, exactModel: current.family56Medium === true };
             // The modern composer only names the effort while closed. Verify the actual
             // selected family in its native menu before attachment and again before send.
@@ -167,7 +171,7 @@ export async function runWish(browser, request, signal, timing = {}) {
             return current;
         };
         const ready = await checkedRoot();
-        if (!ready.exactModel || ready.chat !== 'true' || ready.work === 'true') throw new Error('GPT-5.6 Medium Chat required');
+        if (!ready.exactModel || ready.chat !== 'true' || ready.work === 'true') throw new Error('Configured Medium Chat required');
 
         // Only fixed paths built by the caller are uploaded. Wish text is a quoted fill argument.
         await step(`upload ${attach} ${request.files.map(path => JSON.stringify(path.replaceAll('\\', '/'))).join(' ')}`);

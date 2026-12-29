@@ -59,6 +59,7 @@
         selected,
         exactModel: modernModelPicker ? solSelected && effort === "medium" : explicitFamilyAndEffort,
         family56Medium: explicitFamilyAndEffort && (!modernModelPicker || effort === "medium"),
+        sol62Medium: /^(?:GPT-)?6\.2 Sol Medium$/.test(renderedModel) && (!modernModelPicker || effort === "medium"),
         modelLocked: Boolean(model?.disabled || model?.getAttribute("aria-disabled") === "true"),
         olderModelsVisible: menuItems.some(node => node.textContent.trim() === "Older models"),
         modelSubmenuVisible: menuItems.some(node => (node.innerText ?? node.textContent).trim().startsWith("Select model")),

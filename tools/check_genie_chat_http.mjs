@@ -24,6 +24,10 @@ changed = structuredClone(fixture); changed.mapping.python.message.author.name =
 assert.equal(conversationState(changed, 'owned\nwish').observation.executions.length, 0, 'file contents cannot impersonate Python output');
 changed = structuredClone(fixture); changed.mapping.final.message.metadata.model_slug = 'gpt-6-thinking';
 assert.throws(() => conversationState(changed, 'owned\nwish'), { status: 'MODEL_UNAVAILABLE' });
+changed.mapping.final.message.metadata.model_slug = 'gpt-6-2-thinking-wm';
+assert.ok(conversationState(changed, 'owned\nwish', 'GPT-6.2 Sol').observation);
+assert.throws(() => conversationState(changed, 'owned\nwish', 'GPT-5.6'), { status: 'MODEL_UNAVAILABLE' });
+assert.throws(() => conversationState(fixture, 'owned\nwish', 'GPT-6.2 Sol'), { status: 'MODEL_UNAVAILABLE' });
 changed = structuredClone(fixture); changed.mapping.final.message.status = 'in_progress';
 assert.equal(conversationState(changed, 'owned\nwish').generating, true);
 changed = structuredClone(fixture); changed.mapping.final.parent = 'user';

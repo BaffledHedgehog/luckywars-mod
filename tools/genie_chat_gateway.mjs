@@ -125,12 +125,12 @@ async function main() {
     const { chromium } = await import('playwright-core');
     let browser;
     const context = async () => {
-        if (!browser?.isConnected()) browser = await chromium.connectOverCDP('http://127.0.0.1:19222');
+        if (!browser?.isConnected()) browser = await chromium.connectOverCDP('http://127.0.0.1:19222', { timeout: 30_000 });
         return browser.contexts()[0];
     };
     const adapter = await readFile(new URL('./genie_chat_page.js', import.meta.url), 'utf8');
     const targetModel = process.env.GENIE_CHAT_TARGET_MODEL ?? 'GPT-5.6 Sol';
-    if (!['GPT-5.6', 'GPT-5.6 Sol'].includes(targetModel)) throw new Error('Unsupported configured Chat model');
+    if (!['GPT-5.6', 'GPT-5.6 Sol', 'GPT-6.2 Sol'].includes(targetModel)) throw new Error('Unsupported configured Chat model');
     let ownedPage, preparation;
     const prepare = () => {
         if (preparation) return preparation;
@@ -219,7 +219,14 @@ async function main() {
         if (previous && !previous.isClosed()) {
             await previous.getByRole('textbox', { name: 'Ask ChatGPT', exact: true }).fill('', { timeout: 1000 }).catch(() => {});
         }
-        await previous?.close().catch(() => {});
+        // A dead browser can leave close() pending forever, blocking all subsequent wishes.
+        if (previous) {
+            let timer;
+            try {
+                await Promise.race([previous.close().catch(() => {}),
+                    new Promise(resolve => { timer = setTimeout(() => { browser = undefined; resolve(); }, 10_000); })]);
+            } finally { clearTimeout(timer); }
+        }
     };
     const withPage = async (signal, action, readOnly = false) => {
         const abort = () => {
@@ -271,7 +278,7 @@ async function main() {
             signal.throwIfAborted();
             onStep('prepare');
             return withPage(signal, async ready => {
-                const observeConversation = conversationReader(await context(), ownedPage, input.prompt);
+                const observeConversation = conversationReader(await context(), ownedPage, input.prompt, targetModel);
                 try {
                     return await runHostedWish(ready, { adapter, files, filePayloads, onStep, observeConversation, prompt: input.prompt, targetModel }, signal);
                 } finally { observeConversation.close(); }

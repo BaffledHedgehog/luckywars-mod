@@ -39,6 +39,10 @@ assert.equal(inspect({ stopVisible: true, stopDisabled: true }).generating, fals
 assert.equal(normal.executions[0].program_sha256, "test");
 assert.equal(JSON.parse(normal.replies[0].text).receipt.ok, true);
 assert.equal(inspect({ selected: "Thinking effort 5.6 High" }).exactModel, false);
+assert.equal(inspect({ selected: "6.2 Sol\nMedium", modern: true }).sol62Medium, true);
+for (const selected of ["6.2 Sol Work Medium", "6.2 Astra Medium", "6.2 Sol High", "6.3 Sol Medium"])
+    assert.equal(inspect({ selected, modern: true }).sol62Medium, false);
+assert.equal(inspect({ selected: "6.2 Sol Medium", modern: true, effort: "high" }).sol62Medium, false);
 assert.equal(inspect({ selected: "Thinking effort 6 Medium" }).exactModel, false);
 assert.equal(inspect({ modern: true, selected: 'Medium' }).exactModel, true);
 assert.equal(inspect({ modern: true, sol: false, selected: 'Medium' }).exactModel, false, 'Medium alone cannot identify the model');
