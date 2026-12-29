@@ -40,6 +40,10 @@ final class SnowferzTornado {
     private static final int LIFT_FLAGS=Block.UPDATE_ALL|Block.UPDATE_SUPPRESS_DROPS
             |Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS|Block.UPDATE_SKIP_ON_PLACE;
     private static final double GRAVITY=.04;
+    private static final int RING_COUNT=20, LIFETIME=400, RING_TICKS=2;
+    // The existing ice side tint draws the whole face, without hiding the
+    // portion that normally overlaps an adjacent ring.
+    private static final int EXPOSED_CAP=0xF8FEFA;
     final LbcSnowferz host;
     final ServerPlayer owner;
     final ServerLevel level;
@@ -47,7 +51,7 @@ final class SnowferzTornado {
     private final Vec3 step;
     private int age;
     private long started;
-    private final List<Display.ItemDisplay> rings=new ArrayList<>(20);
+    private final Display.ItemDisplay[] rings=new Display.ItemDisplay[RING_COUNT];
     private final List<Debris> ascending=new ArrayList<>();
 
     SnowferzTornado(LbcSnowferz host,ServerPlayer owner,Vec3 at,Vec3 step){
@@ -61,26 +65,47 @@ final class SnowferzTornado {
     // GameTime wraps at 24000. Two cap tints send the epoch once per cast so
     // the pack can mask just the area shared with each adjacent rotating box.
     private float yaw(int i){return (float)(i*25+age*(25.05-1.05*i));}
-    private ItemStack ringStack(int i){
+    private ItemStack ringStack(int i,int first,int limit){
         var stack=new ItemStack(Items.STICK);
         stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:snowferz_ring_"+(i<9?"0":"")+(i+1)));
         int epoch=Math.floorMod(started,2400);
         int top=((208+2*i)<<16)|((208+epoch/50)<<8)|(206+epoch%50);
-        stack.set(DataComponents.CUSTOM_MODEL_DATA,new CustomModelData(List.of(),List.of(),List.of(),List.of(top,top+0x10000)));
+        stack.set(DataComponents.CUSTOM_MODEL_DATA,new CustomModelData(List.of(),List.of(),List.of(),
+                List.of(i+1==limit?EXPOSED_CAP:top,i==first?EXPOSED_CAP:top+0x10000)));
         return stack;
     }
     boolean begin(){
         started=level.getGameTime();
-        for(int i=0;i<20;i++){
-            var ring=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,level);
-            ring.setItemStack(ringStack(i));
-            ring.setYRot(yaw(i));
-            ring.setItemTransform(ItemDisplayContext.NONE);
-            ring.setBrightnessOverride(new net.minecraft.util.Brightness(15,15));
-            // Same scale for every ring. The model sizes vary, keeping their texel density constant.
-            ring.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(2),new Quaternionf()));
-            if(!host.spawn(ring,center(i))){end(false);return false;}
-            rings.add(ring);
+        return updateRings(false);
+    }
+    private boolean updateRings(boolean resumed){
+        // Cast age stops with time. Ring 0 appears at age 0, ring 19 at 38.
+        // Remove the bottom at 362 and the last ring on the final gameplay tick.
+        int first=Math.max(0,age-(LIFETIME-RING_COUNT*RING_TICKS))/RING_TICKS;
+        int limit=Math.min(RING_COUNT,1+age/RING_TICKS);
+        boolean shrinking=first>0&&rings[first-1]!=null;
+        if(shrinking){
+            host.discard(rings[first-1]);
+            rings[first-1]=null;
+        }
+        boolean growing=rings[limit-1]==null;
+        for(int i=first;i<limit;i++){
+            var ring=rings[i];
+            if(ring==null){
+                ring=new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY,level);
+                ring.setItemStack(ringStack(i,first,limit));
+                ring.setYRot(yaw(i));
+                ring.setItemTransform(ItemDisplayContext.NONE);
+                ring.setBrightnessOverride(new net.minecraft.util.Brightness(15,15));
+                ring.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(2),new Quaternionf()));
+                if(!host.spawn(ring,center(i)))return false;
+                rings[i]=ring;
+            }else{
+                if(ring.isRemoved())return false;
+                // Refresh only the cap touching the changed boundary, or the epoch after a pause.
+                if(resumed||growing&&i==limit-2||shrinking&&i==first)ring.setItemStack(ringStack(i,first,limit));
+                ring.setPos(center(i));ring.setYRot(yaw(i));
+            }
         }
         return true;
     }
@@ -96,12 +121,7 @@ final class SnowferzTornado {
         age++;
         boolean resumed=level.getGameTime()-started>age+1;
         if(resumed)started=level.getGameTime()-age;
-        for(int i=0;i<rings.size();i++){
-            var ring=rings.get(i);
-            if(ring.isRemoved())return false;
-            if(resumed)ring.setItemStack(ringStack(i));
-            ring.setPos(center(i));ring.setYRot(yaw(i));
-        }
+        if(!updateRings(resumed))return false;
         vortex();
         if(age%5==0)lift();
         for(int i=ascending.size()-1;i>=0;i--){
@@ -109,7 +129,7 @@ final class SnowferzTornado {
             if(block.display.isRemoved()){ascending.remove(i);host.discard(block.display);}
             else if(block.ascend()){ascending.remove(i);block.launch();host.debris.add(block);}
         }
-        return age<400;
+        return age<LIFETIME;
     }
     private void descend(BlockPos base){
         int x=base.getX(),z=base.getZ();
@@ -131,8 +151,8 @@ final class SnowferzTornado {
         if(top>=level.getMinY()&&at.y>top+2)at=at.add(0,-Math.min(.1,at.y-top-2),0);
     }
     void end(boolean spill){
-        for(var ring:rings)host.discard(ring);
-        rings.clear();
+        for(var ring:rings)if(ring!=null)host.discard(ring);
+        java.util.Arrays.fill(rings,null);
         // Suppression kills the magic, never the material already torn from the world.
         if(spill)host.debris.addAll(ascending);
         ascending.clear();
@@ -212,12 +232,13 @@ final class SnowferzTornado {
     }
     private BlockPos funnelBlock(){
         var cursor=new BlockPos.MutableBlockPos();
-        int start=owner.getRandom().nextInt(rings.size());
-        for(int n=0;n<rings.size();n++){
-            int i=(start+n)%rings.size();
-            var ring=rings.get(i);
-            var c=ring.position();
-            double angle=Math.toRadians(ring.getYRot()),cos=Math.cos(angle),sin=Math.sin(angle);
+        // All twenty collision slices stay active throughout the visual transitions.
+        int start=owner.getRandom().nextInt(RING_COUNT);
+        for(int n=0;n<RING_COUNT;n++){
+            int i=(start+n)%RING_COUNT;
+            var ring=rings[i];
+            var c=ring==null?center(i):ring.position();
+            double angle=Math.toRadians(ring==null?yaw(i):ring.getYRot()),cos=Math.cos(angle),sin=Math.sin(angle);
             double half=.1*(i+1),projection=Math.abs(cos)+Math.abs(sin);
             double reach=half*projection,localReach=half+.5*projection;
             // Each rotating half-block-high square intersects at most two rows.

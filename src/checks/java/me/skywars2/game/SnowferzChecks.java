@@ -62,10 +62,10 @@ public final class SnowferzChecks {
                 for(int x=-1;x<=1;x++)for(int z=-1;z<=2;z++)f.set(ground.offset(x,0,z),Blocks.AIR.defaultBlockState());
                 f.set(ground,Blocks.SNOW_BLOCK.defaultBlockState());
                 f.set(ground.above(),Blocks.SNOW.defaultBlockState());
-                require(items.wands().use(owner,hand)&&mana.get(owner)==cost*9&&wand.displays()==20,"debit and twenty rings");
+                require(items.wands().use(owner,hand)&&mana.get(owner)==cost*9&&wand.displays()==1,"debit and first ring");
                 var rings=f.level.getEntitiesOfClass(Display.ItemDisplay.class,owner.getBoundingBox().inflate(14),
                         ring->ring.entityTags().contains("skywars2.snowferz"));
-                require(rings.size()==20,"ring display count");
+                require(rings.size()==1,"ring display count");
                 for(var ring:rings){
                     var tag=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,f.level.registryAccess());
                     ring.saveWithoutId(tag);
@@ -98,7 +98,7 @@ public final class SnowferzChecks {
                 require(f.level.getBlockState(ground).is(Blocks.SNOW_BLOCK)
                         &&f.level.getBlockState(ground.above()).is(Blocks.SNOW),"lift cadence");
                 wand.tick();
-                require(f.level.getBlockState(ground).isAir()&&wand.displays()==21,"one physical lift, got "+f.level.getBlockState(ground)+" and "+wand.displays()+" displays");
+                require(f.level.getBlockState(ground).isAir()&&wand.displays()==4,"one physical lift, got "+f.level.getBlockState(ground)+" and "+wand.displays()+" displays");
                 require(f.level.getBlockState(ground.above()).isAir(),"unsupported snow removed by lift neighbour update");
                 // Ticks 6..9 stay in one column, before the next physical lift.
                 var column=ground.south();
@@ -132,7 +132,7 @@ public final class SnowferzChecks {
                 f.set(side,Blocks.STONE.defaultBlockState());
                 f.set(outside,Blocks.STONE.defaultBlockState());
                 wand.tick();
-                require(f.level.getBlockState(side).isAir()&&wand.displays()==22,"upper ring lifts one side block on tick ten: "
+                require(f.level.getBlockState(side).isAir()&&wand.displays()==8,"upper ring lifts one side block on tick ten: "
                         +f.level.getBlockState(side)+", displays="+wand.displays());
                 require(f.level.getBlockState(column.west()).is(Blocks.SNOW_BLOCK)
                         &&f.level.getBlockState(column).is(Blocks.BEDROCK)
@@ -146,9 +146,10 @@ public final class SnowferzChecks {
                 wand.tick();
                 var overlap=f.level.getEntitiesOfClass(Display.ItemDisplay.class,owner.getBoundingBox().inflate(14),
                         r->!r.isRemoved()&&r.entityTags().contains("skywars2.snowferz"));
-                require(overlap.size()==40&&overlap.stream().allMatch(r->r.getDeltaMovement().lengthSqr()==0),
+                require(overlap.size()==2&&overlap.stream().allMatch(r->r.getDeltaMovement().lengthSqr()==0),
                         "neither storm accelerates the other's displays");
                 wand.stop();
+                require(overlap.stream().allMatch(Display::isRemoved)&&wand.displays()==0,"no trailing rings on reset");
 
                 // A failed attempt must neither promote the item nor leave falling helpers.
                 var data=LbcFartus.data(raw);data.putInt("upgradable",1);
@@ -236,6 +237,29 @@ public final class SnowferzChecks {
                         &&f.level.getBlockState(origin.offset(6,4,0)).is(Blocks.SNOW_BLOCK),"cross, floor and fifth wall layer");
                 f.move(owner,at.add(7,0,0));wand.tick();
                 require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw),"left zone");
+                // Place one real flake just outside the inset. The others are still at the ceiling.
+                for(boolean floorContact:new boolean[]{false,true}){
+                    f.move(owner,Vec3.atBottomCenterOf(origin));owner.setShiftKeyDown(true);mana.set(owner,2*cost);
+                    require(items.wands().use(owner,hand)&&wand.meditating(owner),"begin interpolation trial");
+                    wand.tick();
+                    var flake=f.level.getEntitiesOfClass(Display.BlockDisplay.class,new AABB(origin.above(20)).inflate(7),
+                            b->!b.isRemoved()&&b.entityTags().contains("skywars2.snowferz")).getFirst();
+                    double head=owner.getBoundingBox().maxY;
+                    if(floorContact){
+                        f.move(owner,owner.position().add(origin.getX()+.09-owner.getBoundingBox().maxX,0,0));
+                        flake.setPos(origin.getX(),origin.getY()+.01,origin.getZ());
+                    }else flake.setPos(origin.getX(),head-.09,origin.getZ());
+                    wand.tick();
+                    require(wand.meditating(owner)&&!flake.isRemoved()&&flake.getY()<head-.1,
+                            "no early hit inside the next server position or outer 0.09 margin");
+                    if(floorContact){
+                        require(flake.getY()==origin.getY()&&f.level.getBlockState(origin).isAir(),"final descent still visible");
+                        f.move(owner,owner.position().add(.02,0,0)); // 0.11 overlap now touches the 0.8 cube.
+                    }
+                    wand.tick();
+                    require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw),
+                            "delayed contact fails trial and clears helpers, landing="+floorContact);
+                }
                 for(int edge:new int[]{f.level.getMinY(),f.level.getMaxY()-1}){
                     int floor=Math.clamp(edge,f.level.getMinY()+1,f.level.getMaxY()-21);
                     var center=origin.atY(floor);
@@ -282,6 +306,7 @@ public final class SnowferzChecks {
                 int before=mana.get(owner);
                 require(items.wands().use(owner,hand)&&wand.activeStorms()==1&&mana.get(owner)==before-cost,"targeted cast");
                 wand.stop();
+                ringLifecycle(f);
                 owner.setShiftKeyDown(true);
                 require(LbcModeScroll.withSteps(1,()->items.wands().use(owner,hand)),"mode three");
                 owner.setShiftKeyDown(false);
@@ -304,6 +329,48 @@ public final class SnowferzChecks {
             }
             require(wand.displays()==0&&wand.blizzardTicks(owner)==0&&wand.debrisCount()==0,"cleanup");
         }
-        SkyWars2.LOGGER.info("[check] PASS snowferz (loot, mana, lift, snow support, terrain descent and void, cancelled trial, Academy promotion, scroll, three modes, occlusion, dry bridge)");
+        SkyWars2.LOGGER.info("[check] PASS snowferz (loot, mana, staged rings, lift, snow support, terrain descent and void, cancelled trial, Academy promotion, scroll, three modes, occlusion, dry bridge)");
+    }
+
+    private static void ringLifecycle(WoolBucketChecks.Fixture f){
+        var owner=f.owner;
+        var wand=f.game.items().snowferz();
+        var start=owner.position();
+        // Isolate the slow aimed storm above the trial. It travels at most four blocks.
+        f.move(owner,start.add(0,24,0));
+        var target=BlockPos.containing(owner.getEyePosition().add(0,0,4));
+        for(var pos:BlockPos.betweenClosed(target.offset(-7,-3,-7),target.offset(7,11,7))){
+            if(pos.getY()==target.getY()-1)f.set(pos.immutable(),Blocks.BEDROCK.defaultBlockState());
+            else if(!f.level.getBlockState(pos).isAir())f.set(pos.immutable(),Blocks.AIR.defaultBlockState());
+        }
+        f.set(target,Blocks.BEDROCK.defaultBlockState());
+        require(f.game.items().wands().use(owner,InteractionHand.MAIN_HAND),"ring lifecycle cast");
+        f.move(owner,start);
+        var box=new AABB(target).inflate(14);
+        for(int tick=0;tick<=400;tick++){
+            if(tick>0)wand.tick();
+            if(tick==7||tick==383){
+                int count=wand.displays();
+                f.pause();
+                try{for(int j=0;j<4;j++)wand.tick();}finally{f.thaw();}
+                require(wand.displays()==count,"ring animation paused with time");
+            }
+            if(tick>39&&tick<360)continue;
+            var rings=f.level.getEntitiesOfClass(Display.ItemDisplay.class,box,
+                    r->!r.isRemoved()&&r.entityTags().contains("skywars2.snowferz"));
+            rings.sort(java.util.Comparator.comparingDouble(Display::getY));
+            int first=tick<=361?1:2+(tick-362)/2;
+            int top=Math.min(20,1+tick/2);
+            require(rings.size()==top-first+1&&wand.displays()==rings.size(),"active rings on tick "+tick);
+            for(int i=first;i<=top;i++){
+                var stack=rings.get(i-first).getItemStack();
+                require(Identifier.parse("lbc:snowferz_ring_"+(i<10?"0":"")+i).equals(stack.get(DataComponents.ITEM_MODEL)),
+                        "bottom to top ring order "+tick);
+                var caps=stack.get(DataComponents.CUSTOM_MODEL_DATA).colors();
+                require((caps.get(0)==0xF8FEFA)==(i==top)&&(caps.get(1)==0xF8FEFA)==(i==first),
+                        "only exposed caps skip neighbour masking "+tick);
+            }
+        }
+        require(wand.activeStorms()==0&&wand.displays()==0,"natural completion at tick 400");
     }
 }

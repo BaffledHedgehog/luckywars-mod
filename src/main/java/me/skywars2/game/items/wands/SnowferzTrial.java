@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Trial progress belongs to the exact hand stack the Academy marked. */
@@ -174,25 +173,41 @@ final class SnowferzTrial {
         falling.clear();
     }
     private final class Flake {
+        private static final double INSET=.1;
         final Display.BlockDisplay actor;
-        double speed;
+        double speed,previousY;
+        BlockPos landing;
         boolean hit;
-        Flake(Display.BlockDisplay actor){this.actor=actor;}
+        Flake(Display.BlockDisplay actor){this.actor=actor;previousY=actor.getY();}
         boolean advance(){
             double x=actor.getX(),z=actor.getZ(),top=actor.getY();
+            // LbcSnowferz.spawn interpolates each move for one tick. Test the
+            // last segment against the player's current position, including
+            // the final descent before replacing the display with terrain.
+            if(top<=previousY&&owner.getBoundingBox().intersects(
+                    x+INSET,top+INSET,z+INSET,x+1-INSET,previousY+1-INSET,z+1-INSET)){
+                hit=true;return true;
+            }
+            if(landing!=null){
+                var state=level.getBlockState(landing);
+                if(state.is(Blocks.POWDER_SNOW)||!state.getCollisionShape(level,landing).isEmpty())return settle(landing);
+                landing=null; // Support disappeared during the last interpolation.
+            }
+            previousY=top;
             double next=top-(speed+.04);
             speed=(speed+.04)*.98;
             if(next<origin.getY()-2)return true;
-            BlockPos surface=null;
             for(int y=(int)Math.floor(top);y>=(int)Math.floor(next);y--){
                 var pos=new BlockPos((int)x,y,(int)z);
                 var state=level.getBlockState(pos);
                 if(state.is(Blocks.POWDER_SNOW)||!state.getCollisionShape(level,pos).isEmpty()){
-                    surface=pos;next=y+1;break;
+                    if(y+1>top)return settle(pos);
+                    landing=pos;next=y+1;break;
                 }
             }
-            if(next<=top&&owner.getBoundingBox().intersects(new AABB(x,next,z,x+1,top+1,z+1))){hit=true;return true;}
-            if(surface==null){actor.setPos(x,next,z);return false;}
+            actor.setPos(x,next,z);return false;
+        }
+        private boolean settle(BlockPos surface){
             if(level.getBlockState(surface).is(Blocks.POWDER_SNOW))level.setBlock(surface,Blocks.AIR.defaultBlockState(),SILENT);
             else if(level.getBlockState(surface.above()).canBeReplaced())
                 level.setBlock(surface.above(),Blocks.POWDER_SNOW.defaultBlockState(),Block.UPDATE_CLIENTS);
