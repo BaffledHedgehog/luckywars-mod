@@ -14,6 +14,9 @@ const chat = 'getByRole("button",{name:"Chat",exact:true})';
 const stop = 'getByRole("button",{name:"Stop",exact:true})';
 const requestFiles = ['verify_genie_program.py', 'contract.json', 'game_knowledge.json'];
 const actionTimeout = { timeout: 12_000 };
+// Chromium can spend tens of seconds paging the composer back into memory.
+// Bound the entire pre-submit operation separately, including the native file chooser.
+const attachmentTimeout = { timeout: 45_000 };
 
 class HostedChatError extends Error {
     constructor(status) {
@@ -51,10 +54,10 @@ async function loginVisible(page) {
     return await page.getByRole('button', name).first().isVisible() || await page.getByRole('link', name).first().isVisible();
 }
 
-async function interruptible(signal, action) {
+async function interruptible(signal, action, timeout = 30_000) {
     const boundary = signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
-        : AbortSignal.timeout(30_000);
+        ? AbortSignal.any([signal, AbortSignal.timeout(timeout)])
+        : AbortSignal.timeout(timeout);
     boundary.throwIfAborted();
     let abort;
     const interrupted = new Promise((_, reject) => {
@@ -68,16 +71,21 @@ async function interruptible(signal, action) {
     }
 }
 
-async function upload(page, files, payloads) {
+async function upload(page, files, payloads, signal, onStep) {
+    onStep?.('attachment control');
     const target = page.getByLabel('Attach files', { exact: true });
-    const isFileInput = await target.evaluate(node => node.localName === 'input' && node.type === 'file');
+    const isFileInput = await target.evaluate(node => node.localName === 'input' && node.type === 'file', null, attachmentTimeout);
+    signal.throwIfAborted();
     if (isFileInput) {
-        await target.setInputFiles(payloads ?? files, actionTimeout);
+        onStep?.('attachment input');
+        await target.setInputFiles(payloads ?? files, attachmentTimeout);
     } else {
+        onStep?.('attachment picker');
         const [chooser] = await Promise.all([
-            page.waitForEvent('filechooser', actionTimeout), target.click(actionTimeout)
+            page.waitForEvent('filechooser', attachmentTimeout), target.click(attachmentTimeout)
         ]);
-        await chooser.setFiles(payloads ?? files, actionTimeout);
+        signal.throwIfAborted();
+        await chooser.setFiles(payloads ?? files, attachmentTimeout);
     }
 }
 
@@ -143,9 +151,9 @@ async function runHosted(context, request, probe, signal, timing) {
                         }
                         throw new HostedChatError('PROBE_READY');
                     }
-                    await upload(page, request.files, request.filePayloads);
+                    await upload(page, request.files, request.filePayloads, boundary, request.onStep);
                 } else if (command === fillCommand) await page.getByRole('textbox', { name: 'Ask ChatGPT', exact: true })
-                    .fill(request.prompt, actionTimeout);
+                    .fill(request.prompt, attachmentTimeout);
                 else if (command === `click ${chat}`) await page.getByRole('button', { name: 'Chat', exact: true }).click(actionTimeout);
                 else if (command === `click ${stop}`) await page.getByRole('button', { name: 'Stop', exact: true }).click(actionTimeout);
                 else if (command === `click ${JSON.stringify(send)}`) {
@@ -177,7 +185,7 @@ async function runHosted(context, request, probe, signal, timing) {
                     return JSON.stringify(await page.evaluate(command.slice(5, -10)));
                 } else throw new HostedChatError('UNAVAILABLE');
                 return '';
-            });
+            }, command === uploadCommand ? 75_000 : command === fillCommand ? 50_000 : 30_000);
         } catch (error) {
             if (error instanceof HostedChatError && !failure) {
                 // A rate limit observed while reading an already sent turn cannot authorize resubmission.

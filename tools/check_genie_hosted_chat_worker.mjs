@@ -27,7 +27,10 @@ function scenario(options = {}) {
     };
     const upload = {
         evaluate: async () => !options.fileChooser,
-        setInputFiles: async files => { events.push(['input files', files]); },
+        setInputFiles: async (files, {timeout}) => {
+            events.push(['input files', files]);
+            if (timeout < 30_000 || options.failUpload) throw new Error('Attachment timeout');
+        },
         click: async () => { events.push('native attachment picker'); }
     };
     const textBox = {
@@ -150,6 +153,12 @@ assert.equal((await runHostedWish(direct.context, request, undefined, direct.tim
 assert.deepEqual(direct.events.find(e => e[0] === 'input files'), ['input files', request.files]);
 assert.equal(direct.events.filter(e => e === 'reload').length, 1);
 assert.equal(direct.events.filter(e => e === 'submit').length, 1);
+
+const failedUpload = scenario({ failUpload: true });
+await assert.rejects(runHostedWish(failedUpload.context, request, undefined, failedUpload.timing), /Chat upload failed/);
+assert.equal(failedUpload.events.filter(e => e[0] === 'input files').length, 1);
+assert.ok(!failedUpload.events.includes('submit'));
+assert.equal(failedUpload.events.at(-1), 'close');
 
 const probe = scenario({ controls: true });
 assert.deepEqual(await probeHostedChat(probe.context, request.adapter, undefined, probe.timing), { ready: true });
