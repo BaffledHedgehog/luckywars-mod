@@ -30,11 +30,13 @@ public final class SantofactMathChecks {
             require(q>previous&&q>1&&q<1000,"Strictly increasing drop distribution without endpoint masses");
             previous=q;sum+=q;if(q<2)low++;if(q>=100)high++;if(q>500)bright++;
         }
-        require(Math.abs(sum/samples-11.073)<.001,"Santa case mean just above ten");
+        require(Math.abs(sum/samples-25.96679)<.001,"Santa case expected quality");
         double median=SantofactMath.drawQuality(.5);
-        require(Math.abs(median-10.5)<.05&&Math.abs(sum/samples-median)<.65,"Median stays close to the mean");
+        near(median,16);
         near(SantofactMath.drawQuality(0),1);
-        require(low>52000&&low<54000&&high>900&&high<930&&bright>80&&bright<90,"Santa case low and high tails");
+        near(SantofactMath.drawQuality(.92),100);
+        near(SantofactMath.drawQuality(.999),500);
+        require(low==50000&&high==80000&&bright==1000,"Santa case low and high tails");
         rejects(()->SantofactMath.drawQuality(1));
         rejects(()->SantofactMath.drawQuality(-.01));
         rejects(()->SantofactMath.drawQuality(Double.NaN));

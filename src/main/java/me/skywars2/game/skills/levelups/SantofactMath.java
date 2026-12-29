@@ -42,19 +42,30 @@ public final class SantofactMath {
         return .8 * ((input + 1) / (target + 1));
     }
 
-    private static final double DROP_SPAN = 18.8;
-    private static final double TAIL_WEIGHT = .08;
-    private static final double TAIL_OFFSET = TAIL_WEIGHT / (1000 - 1 - DROP_SPAN);
+    private record Quantile(double probability, double quality) {}
+    private static final Quantile[] SANTA_DROPS = {
+            new Quantile(0, 1), new Quantile(.05, 2), new Quantile(.25, 6),
+            new Quantile(.5, 16), new Quantile(.75, 22), new Quantile(.88, 32),
+            new Quantile(.92, 100), new Quantile(.98, 145), new Quantile(.995, 220),
+            new Quantile(.999, 500), new Quantile(1, 1000)
+    };
 
     /**
-     * Santa case only. The linear part keeps ordinary rolls close to a median
-     * of 10.5. The reciprocal term extends the rare tail smoothly to Q1000 at
-     * u=1, without clamping rolls or drawing extra random numbers for traits.
+     * Santa case only. Interpolate in log quality so higher values are less
+     * frequent inside each band. Explicit percentiles keep the median independent
+     * of the 8% chance of Q100+ and consume one roll before trait generation.
      */
     public static double drawQuality(double uniform) {
         if (!Double.isFinite(uniform) || uniform < 0 || uniform >= 1)
             throw new IllegalArgumentException("Invalid random sample");
-        return 1 + DROP_SPAN * uniform + TAIL_WEIGHT * uniform / (1 - uniform + TAIL_OFFSET);
+        for (int i = 1; i < SANTA_DROPS.length; i++) {
+            Quantile upper = SANTA_DROPS[i];
+            if (uniform >= upper.probability) continue;
+            Quantile lower = SANTA_DROPS[i - 1];
+            double fraction = (uniform - lower.probability) / (upper.probability - lower.probability);
+            return lower.quality * Math.pow(upper.quality / lower.quality, fraction);
+        }
+        throw new IllegalStateException("Incomplete Santa quality distribution");
     }
 
     public static double requiredStrength(double quality, double usefulness) {

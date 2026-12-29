@@ -108,11 +108,13 @@ public final class SantofactGenerationChecks {
             var edge=Santofact.generate(new Random(5){@Override public double nextDouble(){return Math.nextDown(1.0);}},q,t->true);
             if(!Double.isFinite(edge.effects().get(0).coefficient()))throw new AssertionError("Penalty RNG edge generated NaN");
         }
-        int count=20000,upperHalf=0,strong=0;double totalQuality=0,totalPenalty=0,totalFraction=0;
+        int count=20000,upperHalf=0,strong=0,high=0,belowMedian=0;double totalQuality=0,totalPenalty=0,totalFraction=0;
         var random=new Random(26122026);
         var counts=new java.util.HashMap<String,int[]>();
         for(int n=0;n<count;n++) {
             var a=Santofact.drop(random,t->true);totalQuality+=a.quality();
+            if(a.quality()>=100)high++;
+            if(a.quality()<16)belowMedian++;
             if(a.quality()<1)throw new AssertionError("Santa case dropped a sub-Q1 artifact");
             var targets=new java.util.HashSet<String>();
             for(var effect:a.effects()) {
@@ -147,10 +149,12 @@ public final class SantofactGenerationChecks {
         }
         if(paired!=21)throw new AssertionError("Missing second operation "+paired);
         double mean=totalQuality/count,penaltyFraction=totalFraction/count;
-        if(mean<8.5||mean>12.5||penaltyFraction<.73||penaltyFraction>.77||upperHalf<count*.85)
+        if(Math.abs(high/(double)count-.08)>.01||Math.abs(belowMedian/(double)count-.5)>.02)
+            throw new AssertionError("Unexpected Santa quality distribution: below Q16="+belowMedian+", Q100+="+high);
+        if(mean<24||mean>28||penaltyFraction<.73||penaltyFraction>.77||upperHalf<count*.85)
             throw new AssertionError("Drop balance: mean="+mean+", penaltyFraction="+penaltyFraction+", upperHalf="+upperHalf);
         System.out.println("Santofact frozen traits, quality boundaries and penalty-edge generation PASS");
-        System.out.println("{\"samples\":"+count+",\"meanQuality\":"+mean+",\"meanPenalty\":"+totalPenalty/count
+        System.out.println("{\"samples\":"+count+",\"quality100Plus\":"+high+",\"meanQuality\":"+mean+",\"meanPenalty\":"+totalPenalty/count
                 +",\"meanFeasiblePenaltyFraction\":"+penaltyFraction+",\"upperHalfPenaltyShare\":"+(upperHalf/(double)count)
                 +",\"atLeastBaselinePenaltyShare\":"+(strong/(double)count)+"}");
     }
