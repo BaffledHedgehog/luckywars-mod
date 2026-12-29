@@ -41,9 +41,29 @@ const uvec3 iceFunnel[20]=uvec3[20](
     uvec3(0x2321ffffu,0xffffffffu,0xffffffffu)
 );
 
+// Rotate the ice around the slanted opening. Continue the same flow down
+// the visible face of successive coils with a phase lag towards the tip.
+// This independent six-tick rotation never displaces a silhouette pixel.
+int spinningIce(int ink, float x, float row, float spin) {
+    float dy=row-8.5;
+    float dx=x-14.2-0.44*dy;
+    vec2 normal=vec2(dx/3.5,dy/7.0);
+    float radius=length(normal);
+    if (dx>=-4.9 && radius<1.38 && x<20.0) {
+        normal/=max(0.15,radius);
+    } else if (dx<0.0) {
+        float v=clamp((row-18.5+0.91*x)/max(1.0,0.68*x),-1.0,1.0);
+        normal=vec2(-sqrt(max(0.0,1.0-v*v)),v);
+        spin+=0.72*(11.0-x);
+    } else return ink;
+    float light=dot(normal,vec2(cos(spin),-sin(spin)));
+    int shift=light>0.955?2:(light>0.65?1:(light< -0.65?-1:0));
+    return clamp(ink+shift,0,5);
+}
+
 vec4 windCone(vec2 p, float ticks, bool mirrored, float along) {
     float x=p.x, y=p.y-9.5, r=abs(y);
-    float turn=mod(ticks,20.0)/20.0;
+    float turn=mod(ticks,8.0)/8.0;
     float angle=turn*6.283185307;
     int shade=-1;
     if (x<=22.0) {
@@ -62,8 +82,8 @@ vec4 windCone(vec2 p, float ticks, bool mirrored, float along) {
             uint word=iceFunnel[row][column>>3];
             int ink=int((word>>((7-(column&7))*4))&15u);
             if (ink<6) {
-                float glint=abs(mod(x-0.4*float(row)-direction*20.0*turn,20.0)-10.0);
-                shade=glint<2.0?min(5,ink+1):ink;
+                float spin=direction*mod(ticks,6.0)*(6.283185307/6.0);
+                shade=spinningIce(ink,x,float(row),spin);
             }
         }
     }
