@@ -14,7 +14,7 @@
             },
             {
               "components": {
-                "minecraft:tooltip_style": "lbc:tier_s",
+                "minecraft:tooltip_style": "lbc:tier_b",
                 "minecraft:item_model": "lbc:snowferz"
               },
               "type": "minecraft:set_components"

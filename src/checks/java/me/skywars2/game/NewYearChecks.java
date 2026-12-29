@@ -7,6 +7,8 @@ import me.skywars2.game.items.weapons.melee.LbcFatherFrostStaff;
 import me.skywars2.game.items.weapons.ranged.LbcShooters;
 import me.skywars2.game.match.events.LbcNewYearEvent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -74,7 +76,28 @@ public final class NewYearChecks {
             settings.eventNewYear=newYear;settings.eventHalloween=halloween;settings.eventTournament=tournament;
         }
     }
+    private static void festiveLuckyGate(){
+        // Check the actual shipped branch without counting year-round drops of the same items.
+        try(var stream=NewYearChecks.class.getResourceAsStream("/data/lbc/loot_table/lucky_items.json")){
+            require(stream!=null,"packaged lucky item pool");
+            var table=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            var branches=table.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries")
+                    .get(0).getAsJsonObject().getAsJsonArray("children");
+            int gates=0;
+            for(var entry:branches){
+                var branch=entry.getAsJsonObject();
+                if(!branch.has("value")||!branch.get("value").getAsString().equals("lbc:new_year/lucky_items"))continue;
+                var terms=branch.getAsJsonObject("condition").getAsJsonArray("terms");
+                var score=terms.get(0).getAsJsonObject().getAsJsonObject("value");
+                require(score.get("score").getAsString().equals("lbc.event")&&score.getAsJsonObject("target").get("name").getAsString().equals("new_year")
+                        &&terms.get(1).getAsJsonObject().get("chance").getAsDouble()==0.1,"New Year bonus roll is ten percent");
+                gates++;
+            }
+            require(gates==1,"one New Year bonus gate");
+        }catch(java.io.IOException e){throw new IllegalStateException(e);}
+    }
     public static void run(GameController game){
+        festiveLuckyGate();
         require(game.items().newYear().treeCount()>0,"actual map preparation generated festive trees");
         require(game.items().newYear().treePositions().stream().allMatch(game.items().newYear()::awayFromCages),"all generated trees stay10blocks fromcagecenters");
         int[] counts=new int[4];for(int n=0;n<1111;n++){
@@ -84,6 +107,13 @@ public final class NewYearChecks {
         try(var f=new WoolBucketChecks.Fixture(game,false)){
             f.prepareParticipants();var at=f.owner.blockPosition().above(8);var service=game.items().newYear();
             winRewards(game,f);
+            for(var item:Map.of("father_frost_staff","c","santa_contract","s","snowball_cannon","b","snowferz","b").entrySet()){
+                var stack=f.loot("lbc:new_year/"+item.getKey());
+                var tier=Identifier.parse("lbc:tier_"+item.getValue());
+                require(tier.equals(stack.get(DataComponents.TOOLTIP_STYLE))
+                        &&tier.equals(stack.getItem().getDefaultInstance().get(DataComponents.TOOLTIP_STYLE)),
+                        item.getKey()+" loot and default tier "+tier);
+            }
             for(var p:BlockPos.betweenClosed(at.offset(-4,-1,-4),at.offset(4,12,4))){f.level.getChunkAt(p);f.remember(p);f.level.setBlock(p,p.getY()==at.getY()-1?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState(),2|16);}
             service.plant(f.level,at);int ornaments=0,boxes=0;
             for(var p:BlockPos.betweenClosed(at.offset(-3,0,-3),at.offset(3,11,3))){

@@ -15,7 +15,7 @@
               "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "lbc:snowball_cannon",
-                "minecraft:tooltip_style": "lbc:tier_a"
+                "minecraft:tooltip_style": "lbc:tier_b"
               }
             },
             {

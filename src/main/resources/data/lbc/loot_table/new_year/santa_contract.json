@@ -10,7 +10,8 @@
             {
               "type": "minecraft:set_components",
               "components": {
-                "minecraft:item_model": "lbc:santa_contract"
+                "minecraft:item_model": "lbc:santa_contract",
+                "minecraft:tooltip_style": "lbc:tier_s"
               }
             },
             {

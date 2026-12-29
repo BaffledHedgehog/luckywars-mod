@@ -80,6 +80,7 @@ def main():
 
     item = {'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'skywars2:father_frost_staff', 'modifier': [
         {'type': 'minecraft:set_components', 'components': {'minecraft:item_model': 'lbc:father_frost_staff',
+                                                              'minecraft:tooltip_style': 'lbc:tier_c',
                                                               'minecraft:enchantments': {'minecraft:lunge': 5}}},
         {'type': 'minecraft:set_name', 'name': text('new_year.father_frost_staff')},
         {'type': 'minecraft:set_custom_data', 'tag': '{father_frost_staff:1,sword:1,transformable:1}'},

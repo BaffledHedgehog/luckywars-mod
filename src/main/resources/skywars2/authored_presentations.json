@@ -669,7 +669,7 @@
     ]
   },
   "new_year.snowferz": {
-    "minecraft:tooltip_style": "lbc:tier_s",
+    "minecraft:tooltip_style": "lbc:tier_b",
     "minecraft:custom_name": [
       {
         "translate": "new_year.snowferz",

@@ -41,9 +41,12 @@ def text(key, color):
     return {'translate': key, 'color': color, 'italic': False}
 
 
-def item(carrier, model, key, flags, lore=(), color='white'):
+def item(carrier, model, key, flags, lore=(), color='white', tier=None):
+    components = {'minecraft:item_model': 'lbc:' + model}
+    if tier:
+        components['minecraft:tooltip_style'] = 'lbc:tier_' + tier
     modifiers = [
-        {'type': 'minecraft:set_components', 'components': {'minecraft:item_model': 'lbc:' + model}},
+        {'type': 'minecraft:set_components', 'components': components},
         {'type': 'minecraft:set_name', 'name': text(key, color)},
         {'type': 'minecraft:set_custom_data', 'tag': flags},
     ]
@@ -98,7 +101,7 @@ def main():
 
     table('new_year/santa_contract', item('skywars2:santa_contract', 'santa_contract', 'santa_contract',
           '{santa_contract:1,transformable:1,spellitem:1}',
-          [[text('type', 'aqua'),text('spell', 'aqua')],text('santa_contract.lore.1', 'aqua'), text('santa_contract.lore.2', 'aqua')], 'aqua'))
+          [[text('type', 'aqua'),text('spell', 'aqua')],text('santa_contract.lore.1', 'aqua'), text('santa_contract.lore.2', 'aqua')], 'aqua', tier='s'))
     table('new_year/lucky_items', pool([ref('new_year/santa_contract', 10)]))
     table('new_year/transformables_spells', pool([ref('new_year/santa_contract', 10)]))
     for name, value, color in [('memcoin', 1, 'white'), ('memcoin_silver', 10, 'gray'),
@@ -110,10 +113,14 @@ def main():
     lucky_path = RES / 'data/lbc/loot_table/lucky_items.json'
     lucky = load(lucky_path)
     branches = lucky['pools'][0]['entries'][0]['children']
-    if not any(x.get('value') == 'lbc:new_year/lucky_items' for x in branches):
+    branch = next((x for x in branches if x.get('value') == 'lbc:new_year/lucky_items'), None)
+    if branch is None:
         halloween = next(x for x in branches if x.get('value') == 'lbc:halloween/lucky_items')
         branch = json.loads(json.dumps(halloween).replace('halloween', 'new_year'))
         branches.insert(branches.index(halloween), branch)
+    # Only the bonus roll changes. The ordinary pool and tree gifts have their own odds.
+    chance = next(x for x in branch['condition']['terms'] if x['type'].split(':')[-1] == 'random_chance')
+    chance['chance'] = 0.1
     group = next(x for x in branches if x.get('type') == 'minecraft:group')['children']
     if not any(x.get('value') == 'lbc:new_year/santa_contract' for x in group):
         group.append(ref('new_year/santa_contract', 10))

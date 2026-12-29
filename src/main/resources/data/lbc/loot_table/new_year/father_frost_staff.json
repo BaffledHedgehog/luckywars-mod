@@ -11,6 +11,7 @@
               "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "lbc:father_frost_staff",
+                "minecraft:tooltip_style": "lbc:tier_c",
                 "minecraft:enchantments": {
                   "minecraft:lunge": 5
                 }
