@@ -262,24 +262,45 @@ public final class MatchEvents {
         PlayerStore.Profile profile = players.get(player.getUUID());
         if (profile == null || profile.kit <= 0 || controller.balanceLegacy()&&!TrueLegacyRules.kit(profile.kit)
                 || !OriginalGuiDesign.unlocked(player, "swrg", 3000, profile.kit - 1, profile, config)) return;
-        for (String item : KIT_COMMANDS.getOrDefault(profile.kit, List.of())) {
+        for (var stack : kitStacks(player.level(), profile.kit))
+            player.getInventory().placeItemBackInInventory(stack,net.minecraft.util.Prediction.SERVER_ONLY);
+        String table=kitTable(profile.kit);
+        if (table!=null) controller.lbc().grantTable(player,table);
+        if (profile.kit == 11) player.giveExperienceLevels(20);
+    }
+
+    // Gifts reuse the physical grant, never the player's unlock, selection or XP.
+    static String kitTable(int kit) {
+        return switch (kit) {
+            case 12, 18 -> "swrg:game/kit/" + kit;
+            case 22 -> "swrg:game/kit/halloween_pies";
+            case 25 -> "swrg:game/kit/christmas_snowman";
+            case me.skywars2.game.gui.loadouts.VanillaKitSelections.CHRISTMAS_DONKEY -> "lbc:kit/christmas_donkey";
+            default -> null;
+        };
+    }
+
+    static boolean hasKitItems(int kit) {
+        return !KIT_COMMANDS.getOrDefault(kit,List.of()).isEmpty() || kitTable(kit)!=null;
+    }
+
+    static List<ItemStack> kitStacks(ServerLevel level, int kit) {
+        var stacks=new java.util.ArrayList<ItemStack>();
+        for (String item : KIT_COMMANDS.getOrDefault(kit, List.of())) {
             try {
                 var input = new com.mojang.brigadier.StringReader(item);
-                var parsed = new net.minecraft.commands.arguments.item.ItemParser(player.registryAccess()).parse(input);
+                var parsed = new net.minecraft.commands.arguments.item.ItemParser(level.registryAccess()).parse(input);
                 input.skipWhitespace();
                 int count = input.canRead() ? Integer.parseInt(input.getRemaining()) : 1;
-                player.getInventory().placeItemBackInInventory(parsed.createItemStack(count),net.minecraft.util.Prediction.SERVER_ONLY);
+                // Milk buckets and cakes are granted in pairs but cannot share a slot.
+                var sample=parsed.createItemStack(1);
+                for(int left=count;left>0;left-=sample.getMaxStackSize())
+                    stacks.add(sample.copyWithCount(Math.min(left,sample.getMaxStackSize())));
             } catch (Exception error) {
-                me.skywars2.SkyWars2.LOGGER.error("Cannot give native vanilla kit {} item {}",profile.kit,item,error);
+                me.skywars2.SkyWars2.LOGGER.error("Cannot give native vanilla kit {} item {}",kit,item,error);
             }
         }
-        if (profile.kit == 25) controller.lbc().grantTable(player,"swrg:game/kit/christmas_snowman");
-        if (profile.kit == me.skywars2.game.gui.loadouts.VanillaKitSelections.CHRISTMAS_DONKEY)
-            controller.lbc().grantTable(player,"lbc:kit/christmas_donkey");
-        if (profile.kit == 11) player.giveExperienceLevels(20);
-        if (profile.kit == 12 || profile.kit == 18 || profile.kit == 22) {
-            controller.lbc().grantTable(player,"swrg:game/kit/" + (profile.kit == 22 ? "halloween_pies" : profile.kit));
-        }
+        return stacks;
     }
 
     /** Records the selected skill for a fresh spawn or respawn. */

@@ -197,7 +197,7 @@ public final class NewYearChecks {
             themed|=ItemData.intValue(stack,"santa_contract",0)==1||LbcFatherFrostStaff.matches(stack)||ItemData.intValue(stack,"snowferz",0)==1;
         }
         if(cannons>0)require(snow>=cannons&&snow<=3*cannons,"each snowball cannon has 1..3 full snow stacks");
-        if(!chest)require(currency>=1&&currency<=10&&other==(cannons>0?1+snow:1),"shulker contains 1..10 coins and a superkit item");
+        if(!chest)require(currency>=1&&currency<=10&&other==(cannons>0?1+snow:1),"shulker contains 1..10 coins and one kit item or trinket");
         else{
             require(other>=2&&other<=11+3*cannons,"chest contains 1..10 items and the complete themed reward");
             require(themed||cannons>0,"chest guarantees a New Year item rather than ammunition alone");
@@ -206,6 +206,23 @@ public final class NewYearChecks {
     }
     private static void giftFamilies(GameController game,WoolBucketChecks.Fixture f,LbcNewYearEvent service){
         try{
+            var shulker=LbcNewYearEvent.class.getDeclaredMethod("shulkerItem",net.minecraft.server.level.ServerLevel.class,net.minecraft.world.phys.Vec3.class,int.class);
+            shulker.setAccessible(true);
+            var trinkets=me.skywars2.game.gui.loadouts.LbcLoadouts.grantTables(
+                    me.skywars2.game.gui.loadouts.LbcLoadouts.Kind.TRINKETS);
+            require(trinkets.size()==23,"all physical trinkets");
+            for(int index=0;index<50+trinkets.size();index++){
+                var gift=(ItemStack)shulker.invoke(service,f.level,f.home,index);
+                require(!gift.isEmpty(),"physical shulker reward "+index);
+                if(index==30)require(gift.is(Items.CHAINMAIL_CHESTPLATE)&&gift.isEnchanted(),"ordinary kit enchantments");
+                if(index>=25&&index<50)require(gift.getCount()<=gift.getMaxStackSize(),"one legal ordinary kit stack");
+                if(index==48)require(gift.is(Items.SNOWBALL)||gift.is(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                        Identifier.parse("skywars2:christmas_snowman_egg"))),"snowman kit table");
+                if(index==49)require(gift.is(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                        Identifier.parse("skywars2:christmas_donkey_egg"))),"donkey kit table");
+                if(index>=50)require(game.lbc().rollTable(f.level,f.home,null,trinkets.get(index-50)).stream()
+                        .anyMatch(stack->stack.is(gift.getItem())),"canonical trinket "+index);
+            }
             var one=LbcNewYearEvent.class.getDeclaredMethod("one",net.minecraft.server.level.ServerLevel.class,net.minecraft.world.phys.Vec3.class,String.class);one.setAccessible(true);
             boolean sand=false,dirt=false,compost=false,pill=false,rocket=false,banana=false;
             for(int i=0;i<96;i++){

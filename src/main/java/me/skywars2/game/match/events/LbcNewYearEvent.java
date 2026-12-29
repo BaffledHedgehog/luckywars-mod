@@ -2,6 +2,8 @@ package me.skywars2.game.match.events;
 
 import java.util.*;
 import me.skywars2.game.GameController;
+import me.skywars2.game.gui.loadouts.LbcLoadouts;
+import me.skywars2.game.gui.loadouts.VanillaKitSelections;
 import me.skywars2.game.items.ItemData;
 import me.skywars2.game.items.weapons.ranged.LbcShooters;
 import me.skywars2.game.effects.magic.LbcOverload;
@@ -242,7 +244,7 @@ public final class LbcNewYearEvent {
                 box.setItem(slots.get(count++),stack.copy());
             }
         }else{
-            var stack=one(level,at,"lbc:new_year/super_kit_items");
+            var stack=shulkerItem(level,at,random.nextInt(ShulkerPool.SIZE));
             if(LbcShooters.isSnowballCannon(stack))cannons++;
             box.setItem(slots.get(count++),stack);
         }
@@ -254,12 +256,38 @@ public final class LbcNewYearEvent {
         }
         box.setChanged();
     }
+    // Equal weight per parent, even for kits with many items or derivative families.
+    // The existing super-kit table already chooses uniformly among its parents.
+    private static final class ShulkerPool {
+        static final int SUPER=LbcLoadouts.grantTables(LbcLoadouts.Kind.KITS).size();
+        static final int[] ORDINARY=java.util.stream.IntStream.rangeClosed(1,VanillaKitSelections.MAX)
+                .filter(MatchEvents::hasKitItems).toArray();
+        static final List<String> TRINKETS=LbcLoadouts.grantTables(LbcLoadouts.Kind.TRINKETS);
+        static final int SIZE=SUPER+ORDINARY.length+TRINKETS.size();
+    }
+
+    private ItemStack shulkerItem(ServerLevel level,Vec3 at,int roll){
+        if(roll<ShulkerPool.SUPER)return one(level,at,"lbc:new_year/super_kit_items");
+        int index=roll-ShulkerPool.SUPER;
+        if(index>=ShulkerPool.ORDINARY.length)
+            return one(level,at,ShulkerPool.TRINKETS.get(index-ShulkerPool.ORDINARY.length));
+        int kit=ShulkerPool.ORDINARY[index];
+        var stacks=MatchEvents.kitStacks(level,kit);
+        String table=MatchEvents.kitTable(kit);
+        if(table!=null)stacks.addAll(game.lbc().rollTable(level,at,null,table));
+        var reward=chooseStack(level,stacks,"kit/"+kit);
+        reward.setCount(Math.min(reward.getCount(),reward.getMaxStackSize()));
+        return reward;
+    }
+
     public static String coinName(int roll){
         if(roll<0||roll>=1111)throw new IllegalArgumentException("Coin roll 0..1110");
         return roll<1000?"memcoin":roll<1100?"memcoin_silver":roll<1110?"memcoin_epic":"memcoin_gold";
     }
     private ItemStack one(ServerLevel level,Vec3 at,String table){
-        var values=game.lbc().rollTable(level,at,null,table);
+        return chooseStack(level,game.lbc().rollTable(level,at,null,table),table);
+    }
+    private static ItemStack chooseStack(ServerLevel level,List<ItemStack> values,String table){
         if(values.isEmpty())throw new IllegalStateException("Empty New Year gift loot "+table);
         // Loot rolls can produce repeated copies of one native stack (e.g. Moisei's
         // sixteen stacks of dirt). Keep their grant count while making one stack the choice.

@@ -53,6 +53,12 @@ public final class LbcLoadouts {
         }).toList();
     }
 
+    /** Physical sources only, without menu text, unlock gates or a player selection. */
+    public static List<String> grantTables(Kind kind) {
+        return CATALOG.get(kind).stream().map(Entry::table)
+                .filter(table -> table != null && !table.isBlank()).distinct().toList();
+    }
+
     private record Modifier(Holder<Attribute> attribute, AttributeModifier value) {}
     private record UnlockNotification(String subtitle, List<String> requiresAll) {}
     private record Entry(int id, int page, int slot, String table, String gate,
