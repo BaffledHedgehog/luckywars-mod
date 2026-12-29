@@ -1,0 +1,23 @@
+--- a/assets/minecraft/shaders/core/item.fsh
++++ b/assets/minecraft/shaders/core/item.fsh
+@@ -209,13 +209,18 @@
+     // The native item material has to stay opaque/cutout. The reserved face tint
+     // permits an exact atlas texel lookup independently of color filtering and mipmaps.
+     uvec3 faceTint = uvec3(tmtTintSeed.x, tmtTintSeed.y >> 8u, tmtTintSeed.y & 255u);
+-    bool bloomFace = !isTmt && all(equal(faceTint, LBC_BLOOM_TINT));
++    // Genie body highlights share palette entries with other emitting items.
++    // The animated lamp opts in only for the blue smoke texels.
++    bool genieSmoke = !isTmt && all(equal(faceTint, uvec3(252u, 253u, 248u)));
++    bool bloomFace = genieSmoke || (!isTmt && all(equal(faceTint, LBC_BLOOM_TINT)));
+     int alphaMarker = isTmt || bloomFace ? 255 : int(round(rawColor.a * 255.0));
+     if (bloomFace) {
+         ivec2 atlasSize = textureSize(Sampler0, 0);
+         ivec2 texel = clamp(ivec2(texCoord0 * vec2(atlasSize)), ivec2(0), atlasSize - 1);
+         vec4 material = texelFetch(Sampler0, texel, 0);
+-        if (material.a == 1.0 && lbc_bloom_rule(material.rgb) >= 0) {
++        if (material.a == 1.0 && (genieSmoke
++                ? all(equal(ivec3(round(material.rgb * 255.0)), ivec3(55, 181, 253)))
++                : lbc_bloom_rule(material.rgb) >= 0)) {
+             rawColor = material;
+             alphaMarker = 254;
+         }
