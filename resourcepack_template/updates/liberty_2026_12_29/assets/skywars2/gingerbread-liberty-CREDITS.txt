@@ -1,0 +1,8 @@
+Statue of Liberty 3D Scan by Metron3D
+https://sketchfab.com/3d-models/statue-of-liberty-3d-scan-8e808365b5a6453497826b114b02f155
+https://zenodo.org/records/10355435
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+LuckyWars adaptation uses a simplified, reoriented mesh with a gingerbread
+surface, sugar glaze and illuminated torch for the victory scene.

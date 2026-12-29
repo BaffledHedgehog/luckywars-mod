@@ -117,6 +117,8 @@ public final class GingerbreadVictoryChecks {
         final java.util.Set<Identifier> seenFilters=new java.util.HashSet<>();
         boolean removedSkip,restoredSkip,shopOpened,checkedShop;
         GingerbreadVictory.Progress progress;
+        eu.pb4.polymer.virtualentity.api.ElementHolder sceneHolder;
+        int centerTop;
         Fixture(GameController game){this.game=game;started=game.server().getTickCount();}
 
         void start()throws ReflectiveOperationException{
@@ -162,6 +164,8 @@ public final class GingerbreadVictoryChecks {
             viewer.sample();
             var scene=game.gingerbread();
             if(!scene.active()){
+                require(sceneHolder!=null&&sceneHolder.getAttachment()==null&&sceneHolder.getWatchingPlayers().isEmpty(),
+                        "statue retired with victory holder");
                 require(progress!=null&&scene.age()==GingerbreadVictory.DURATION
                         &&(game.stage()==GameController.Stage.LOADING||game.stage()==GameController.Stage.LOBBY),
                         "natural lobby transition at cue");
@@ -240,12 +244,30 @@ public final class GingerbreadVictoryChecks {
                     require(seenFilters.contains(Identifier.parse(id)),"missing "+id);
             }
             if(age>=667&&age<907||age>=1127)require(owner.filter==null&&viewer.filter==null,"clear filters during giant and gallery");
-            if(age==920||age==935||age==1010){
-                String name=age==920?"photo_freeze":age==935?"photo":"negative";
+            if(age==920||age==935){
+                String name=age==920?"photo_freeze":"photo";
                 require(Identifier.parse("skywars2:gingerbread/"+name).equals(owner.filter)&&owner.filter.equals(viewer.filter),
                         "forced filter "+name+" at "+age);
             }
             if(age==970)require(owner.filter==null&&viewer.filter==null,"video resumes after freeze");
+            if(age==1006){
+                var member=GingerbreadVictory.class.getDeclaredField("holder");
+                member.setAccessible(true);
+                sceneHolder=(eu.pb4.polymer.virtualentity.api.ElementHolder)member.get(scene);
+                require(sceneHolder.getElements().size()==1,"only the signal before the liberty cue");
+                centerTop=game.maps().level().getHeight(Heightmap.Types.WORLD_SURFACE,0,0);
+            }
+            if(age>=1007){
+                require(owner.filter==null&&viewer.filter==null,"no negative during the finale");
+                require(sceneHolder.getElements().size()==2,"one statue until cleanup");
+                if(age==1007){
+                    var statue=(eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement)sceneHolder.getElements().getLast();
+                    require(Identifier.parse("skywars2:gingerbread_liberty").equals(statue.getItem().get(DataComponents.ITEM_MODEL)),
+                            "liberty model on cue");
+                    var pos=sceneHolder.getPos().add(statue.getOffset());
+                    require(pos.x==.5&&pos.z==.5&&pos.y==centerTop-4,"central pedestal four blocks deep, actual "+pos+" top "+centerTop);
+                }
+            }
             if(age==1066)owner.displays=viewer.displays=0;
             if(age==1086)require(owner.displays>=20&&viewer.displays>=20,"private item grids");
             if(age==1126)owner.displays=viewer.displays=0;

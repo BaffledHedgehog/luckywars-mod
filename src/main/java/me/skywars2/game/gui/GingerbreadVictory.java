@@ -39,11 +39,12 @@ public final class GingerbreadVictory {
     // Source time 361.660 -> 420.000 s, rounded to the closest server tick.
     public static final int DURATION=1167;
     private static final int SPIN=607, ACTION=827, TRANSFORM=868, FREEZE=907, PHOTO=927, VIDEO=967,
-            INVERT=1007, ITEMS=1067, PAINTINGS=1087, GALLERY=1127;
+            LIBERTY=1007, ITEMS=1067, PAINTINGS=1087, GALLERY=1127;
     private static final int SLOT=8,RECIPE=89,RECIPE_END=152,CLOSE_SHOP=255;
     private static final Identifier TRACK=Identifier.parse("skywars2:gingerbread.win");
     private static final Identifier SKIP=Identifier.parse("lbc:gingerbread_skip");
     private static final Identifier CAKE=Identifier.parse("skywars2:gingerbread_photo_mob");
+    private static final Identifier STATUE=Identifier.parse("skywars2:gingerbread_liberty");
     private static final Identifier SIGNAL=Identifier.parse("lbc:gingerbread_signal");
     // Onsets in the 60 s clip starting at 361.660 s. Keep the fractional beat drift.
     private static final int[] NOTES={47,56,66,124,134,143,202,211,221,279,289,298,
@@ -56,7 +57,6 @@ public final class GingerbreadVictory {
                     "nexus","imprinted","mono","reverse_mono","ghost","negative","pixelate","bounce",
                     "photo_freeze","photo")
             .stream().map(name->Identifier.parse(name.contains(":")?name:"skywars2:gingerbread/"+name)).toList();
-    private static final int NEGATIVE=FILTERS.indexOf(Identifier.parse("skywars2:gingerbread/negative"));
     private static final int RANDOM_FILTERS=FILTERS.size()-2, GRID=-2, ATLAS=-3;
     // Some native and pack effects can be enabled independently before the victory.
     private final java.util.Map<UUID,Identifier> applied=new java.util.HashMap<>();
@@ -225,7 +225,6 @@ public final class GingerbreadVictory {
         else if(age==FREEZE)filter=RANDOM_FILTERS;
         else if(age==PHOTO)filter=RANDOM_FILTERS+1;
         else if(age==VIDEO)filter=-1;
-        else if(age==INVERT)filter=NEGATIVE;
         else if(beat&&age<GIANT){
             // Draw without replacement. Give the temporal grid a long note
             // after its three seconds of history have been recorded.
@@ -284,7 +283,19 @@ public final class GingerbreadVictory {
             case 547 -> compression.large();
             case GIANT -> compression.giant();
             case 707 -> buildings.surfaceHouses();
-            case INVERT -> compression.reverse();
+            case LIBERTY -> {
+                // Sample before undo removes the top of the giant. Keep the display on
+                // the scene holder for late spectators, skip and normal cleanup.
+                var pedestal=new Vec3(.5,buildings.surfaceAtCenter()-4,.5);
+                var statue=new ItemDisplayElement(model(STATUE));
+                statue.setItemDisplayContext(ItemDisplayContext.NONE);
+                statue.setBillboardMode(Display.BillboardConstraints.FIXED);
+                statue.setOffset(pedestal.subtract(holder.getPos()));
+                statue.setViewRange(64);
+                statue.setDisplaySize(0,0);
+                holder.addElement(statue);
+                compression.reverse();
+            }
         }
         compression.tick();
         if(age>=767&&age<847&&(age-767)%5==0)buildings.pillar();

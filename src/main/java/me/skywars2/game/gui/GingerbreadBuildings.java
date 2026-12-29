@@ -321,7 +321,7 @@ final class GingerbreadBuildings {
         return null;
     }
 
-    private int surfaceAtCenter(){
+    int surfaceAtCenter(){
         // If a crater removed the center column, keep the same X/Z and use the closest
         // remaining island's height. Do not anchor the entrance corner at the origin.
         for(int radius=0;radius<=24;radius++)
