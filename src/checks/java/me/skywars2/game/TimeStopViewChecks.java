@@ -30,6 +30,42 @@ public final class TimeStopViewChecks {
         return f.owner.gameMode.useItem(f.owner,f.level,f.owner.getItemInHand(hand),hand).consumesAction();
     }
 
+    private static void postEffectSnapshots(WoolBucketChecks.Fixture f){
+        var player=f.other;
+        var before=List.copyOf(player.getPostEffects());
+        var first=Identifier.parse("skywars2:gingerbread/nexus");
+        var second=Identifier.parse("skywars2:gingerbread/negative");
+        var codec=ClientboundPostEffectsPacket.STREAM_CODEC;
+        var buf=io.netty.buffer.Unpooled.buffer();
+        try{
+            f.audience.packets().clear();
+            player.clearPostEffects();
+            player.addPostEffect(first);
+            player.addPostEffect(second);
+            player.sendPostEffects();
+            player.removePostEffect(first);
+            player.sendPostEffects();
+            player.clearPostEffects();
+            player.sendPostEffects();
+            player.addPostEffect(first);
+            // Delay encoding until all three queued lists would have been mutated.
+            var packets=flat(f.audience).stream().filter(ClientboundPostEffectsPacket.class::isInstance)
+                    .map(ClientboundPostEffectsPacket.class::cast).toList();
+            var expected=List.of(List.of(first,second),List.of(second),List.<Identifier>of());
+            require(packets.size()==expected.size(),"queued post-effect changes including clear");
+            for(int i=0;i<packets.size();i++){
+                codec.encode(buf,packets.get(i));
+                require(codec.decode(buf).postEffects().equals(expected.get(i))&&!buf.isReadable(),
+                        "delayed native post-effect encoding at index "+i);
+            }
+        }finally{
+            buf.release();
+            player.clearPostEffects();
+            before.forEach(player::addPostEffect);
+            player.sendPostEffects();
+        }
+    }
+
     private static ItemStack checkOrdinaryWatch(WoolBucketChecks.Fixture f){
         var stop=f.game.items().timeStop();
         // This is the existing weighted result referenced by the Loli pool, rolled deterministically in isolation.
@@ -128,6 +164,7 @@ public final class TimeStopViewChecks {
         var stop=game.items().timeStop();require(!stop.stopped(game.maps().level()),"unpaused native fixture");
         try(var f=new WoolBucketChecks.Fixture(game,false)){
             f.prepareParticipants();
+            postEffectSnapshots(f);
             f.owner.entityTags().remove("have_stand");f.other.entityTags().remove("have_stand");
             var ordinary=checkOrdinaryWatch(f);
             var clocks=f.leaf("stand_clocks");f.owner.setItemInHand(InteractionHand.MAIN_HAND,clocks);
