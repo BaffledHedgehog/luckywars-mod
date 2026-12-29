@@ -16,53 +16,32 @@ vec3 spectrum(float phase) {
     return mix(Spectrum[i], Spectrum[(i+1)%6], smoothstep(0.0,1.0,fract(hue))) / 255.0;
 }
 
-// A projected half-turn joins its two endpoints (top and bottom) while
-// bowing towards tipX. The return arcs pass behind the next turn.
-void windArc(inout int shade, vec2 p, vec2 top, vec2 bottom, float tipX, vec2 light, bool front) {
-    vec2 center=0.5*(top+bottom);
-    vec2 radius=0.5*(bottom-top);
-    float v=(p.y-center.y)/radius.y;
-    float u=(p.x-center.x-radius.x*v)/(tipX-center.x);
-    if (u < -0.1) return;
-    float edge=(length(vec2(u,v))-1.0)*radius.y;
-    if (abs(edge)>(front?1.26:0.94)) return;
-    float highlight=dot(vec2(u,v),light);
-    if (front) shade=edge>0.68?1:int(round(3.46+1.5*highlight));
-    else shade=highlight>0.57?3:(edge>0.22?1:2);
-}
-
+// Two antipodal strands on a horizontal cone. Positive screen Y points
+// down, so increasing phase carries the front strand down across the axis.
 vec4 windCone(vec2 p, float ticks) {
-    vec2 q=p-vec2(0.0,9.5);
+    float x=p.x, y=p.y-9.5;
+    float phase=mod(ticks,40.0)*0.157079633-x*0.18849556;
+    float radius=2.1+5.9*smoothstep(0.0,17.0,x);
+    float h=radius*sin(phase), z=cos(phase);
+    float trail=1.0-smoothstep(20.0,44.0,x);
+    float taper=(0.45+0.55*smoothstep(0.0,8.0,x))*mix(0.48,1.0,trail);
+    // Measure across the slope to keep diagonal segments connected.
+    float slope=0.18849556*radius*z;
+    float width=1.28*sqrt(1.0+slope*slope)*taper;
+    float frontHeight=z>=0.0?h:-h;
+    float edge=y-frontHeight;
     int shade=-1;
-    float phase=ticks*0.31415927;
-    vec2 light=vec2(cos(phase),sin(phase));
-    if (q.x<=20.0) {
-        float roll=0.75*light.y;
-        vec2 a=vec2(6.0,-3.6), b=vec2(9.0,5.6);
-        vec2 c=vec2(13.0,-5.7), d=vec2(16.0,8.35);
-        vec2 back=vec2(-light.x,light.y);
-        if (q.x<12.0) {
-            windArc(shade,q,a,b,10.0+roll,back,false);
-            windArc(shade,q,a,vec2(4.0,3.0),0.65,-light,true);
-        } else {
-            windArc(shade,q,c,d,19.0+roll,back,false);
-        }
-        // Three successive highlights rotate through the tip and two coils.
-        if (q.x<=13.0) windArc(shade,q,c,b,5.0+roll,vec2(light.y,-light.x),true);
-        if (q.x>=8.0) windArc(shade,q,vec2(20.0,-8.35),d,11.0+roll,light,true);
-        if (abs(q.x-3.0)+abs(q.y+6.5)<=step(0.45,light.x)) shade=5;
-        if (abs(q.x-7.0)+abs(q.y-8.5)<=step(0.45,-light.x)) shade=4;
-    }
-    // Sweep both tails across the middle glyph. At x=31 the two edges
-    // have the exact same heights and palette indices as flurry's rails.
-    float start=q.y<0.0?20.0:16.0;
-    if (q.x>=start) {
-        float taper=1.0-smoothstep(start,31.0,q.x);
-        float edge=abs(q.y)-7.0-1.52*taper;
-        if (abs(edge)<1.06) shade=edge>0.25?2:int(round(4.0+sign(q.y)*light.y*taper));
+    if (abs(edge)<width) {
+        shade=edge>0.58*width?2:(edge< -0.75*width?3:4);
+        if (abs(edge)<0.42*width && abs(z)>0.42) shade=5;
+    } else if (abs(y+frontHeight)<0.88*width) {
+        shade=y+frontHeight>0.0?1:2;
     }
     if (shade<0) return vec4(0.0);
-    return vec4(IceRamp[shade]/255.0,1.0);
+    // Keep the extension visible behind the name without whitening the ink.
+    float dim=smoothstep(18.0,25.0,x)*(1.0-smoothstep(4.5,6.5,abs(y)));
+    float alpha=round(8.0*trail*(1.0-0.76*dim))*0.125;
+    return vec4(IceRamp[shade]/255.0,alpha);
 }
 
 vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
@@ -70,7 +49,12 @@ vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
     vec2 p = floor(uv*vec2(width,20.0));
     bool right = (id&1)!=0;
     if (right) p.x=width-1.0-p.x;
-    if (id<6) return windCone(p,ticks+(right?5.0:0.0));
+    if (id<6) {
+        if (AnimatedParts[0]!=7) return windCone(p,ticks);
+        vec2 point=abs(p-vec2(3.0,3.0));
+        float halo=step(0.56,cos((ticks+(right?8.0:0.0))*0.31415927));
+        return point.x+point.y<=halo?vec4(IceRamp[5]/255.0,1.0):vec4(0.0);
+    }
     if (p.x>14.0) return vec4(0.0);
     if (id<8) {
         // The middle completes an integer number of colour cycles. Both
@@ -126,11 +110,6 @@ vec4 flurry(vec2 p, float t) {
     if (depth>=0.0 && abs(side)<=2.0-depth)
         shade=side==0.0?4:(side<0.0?1:2);
 
-    float x=mod(p.x-floor(t*(lane==0.0?1.0:0.75))+lane*13.0+12.0,24.0)-12.0;
-    vec2 a=abs(vec2(x,y));
-    if (max(a.x,a.y)<=2.0 && (a.x==0.0 || a.y==0.0 || a.x==a.y))
-        shade=(a.x+a.y<=1.0)?5:3;
-
     // A diagonal white glint runs over the rails and blooms briefly at
     // each facet. Keep its phase fixed across all pixels of the same star.
     float sweep=p.x+lane*24.0-1.6*t;
@@ -144,6 +123,39 @@ vec4 flurry(vec2 p, float t) {
     }
     if (shade<0) return vec4(0.0);
     return vec4(IceRamp[shade]/255.0,1.0);
+}
+
+
+// The two ends use the very same flake positions as the middle, even
+// when the name is shorter than one snowflake interval.
+vec4 vortexStrip(vec2 p, float width, float ticks) {
+    float reach=min(p.x,width-1.0-p.x);
+    vec4 ink=reach>=0.0?flurry(p,ticks):vec4(0.0);
+    if (AnimatedParts[0]==7) {
+        float left=p.x+22.0, right=width+22.0-p.x;
+        bool mirrored=right<left;
+        float x=min(left,right);
+        if (x<44.0) {
+            vec4 gust=windCone(vec2(x,p.y),ticks+(mirrored?10.0:0.0));
+            if (gust.a>=0.1) {
+                if (ink.a==1.0) ink.rgb=mix(ink.rgb,gust.rgb,gust.a);
+                else ink=gust;
+            }
+        }
+    }
+    bool top=p.y<10.0;
+    int shift=int(ticks*(top?1.0:0.75));
+    int dx=(int(p.x)+24000-shift+(top?0:13)+12)%24-12;
+    if (abs(dx)<=2) {
+        float center=p.x-float(dx);
+        float distanceFromEnd=min(center+22.0,width+22.0-center);
+        float lane=6.5-floor(3.0*(1.0-smoothstep(0.0,12.0,distanceFromEnd)));
+        vec2 a=abs(vec2(float(dx),abs(p.y-9.5)-lane));
+        float size=distanceFromEnd<15.0?1.0:2.0;
+        if (max(a.x,a.y)<=size && (a.x==0.0 || a.y==0.0 || (size>1.0 && a.x==a.y)))
+            ink=vec4(IceRamp[(a.x+a.y<=1.0)?5:3]/255.0,1.0);
+    }
+    return ink;
 }
 
 bool letterPixel(ivec2 cell, bool isV) {
@@ -383,7 +395,10 @@ vec4 animatedFrame(vec4 texel, vec3 surface, float ticks, sampler2D atlas, vec2 
     float width=float(key&255);
     if (key>1024) return slotReel(atlas,uv,surface.xy,width,ticks,(key>>8)-4);
     vec2 p=floor(surface.xy*vec2(width,20.0));
-    if (key<512) return flurry(p,ticks);
+    if (key<512) {
+        if (AnimatedParts[0]==7) p.x=floor(surface.x*(width+45.0))-22.0;
+        return vortexStrip(p,width,ticks);
+    }
     if (key>=768) return fireTrail(p,width,ticks);
     float rail=abs(p.y-9.5);
     if (rail>7.5) return vec4(0.0);

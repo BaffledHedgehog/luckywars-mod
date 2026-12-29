@@ -566,11 +566,13 @@ def install(pack):
         assert "frameSurface" not in text and text.count(STRETCH)==1
         text = text.replace("void main() {", "layout(location = 4) out vec3 frameSurface;\n\nvoid main() {\n    frameSurface = vec3(0.0);")
         text = text.replace(STRETCH, FINISH+STRETCH)
-    text = text.replace(REEL_LEGEND, LEGEND)
+    template = (OUT / shader).read_text(encoding="utf-8")
+    current_legend = template[template.index(LEGEND.splitlines()[0]):template.index(FINISH)]
+    text = text.replace(current_legend, LEGEND).replace(REEL_LEGEND, LEGEND)
     if LEGEND not in text:
         assert text.count(FINISH)==1 and "AnimatedParts[" not in text
         text = text.replace(FINISH, LEGEND+FINISH)
-    text = text.replace(LEGEND, REEL_LEGEND)
+    text = text.replace(LEGEND, current_legend)
     text = merge_gradient(text, vertex=True)
     include = "skywars2/shaders/include/legendary_frames.glsl"
     changes[include] = (OUT / include).read_text(encoding="utf-8")

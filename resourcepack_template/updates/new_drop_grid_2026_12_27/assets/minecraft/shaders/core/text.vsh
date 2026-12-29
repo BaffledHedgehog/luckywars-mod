@@ -157,6 +157,16 @@ void main() {
     if (checkColor.r == 254 && checkColor.g >= 181 && checkColor.g < 185) {
         int index = checkColor.g - 181;
         if ((AnimatedParts[index] & 2) != 0) {
+            // Vortex uses one continuous wind field across the full glyph run.
+            // Account for the 1px font advance on the mirrored end.
+            if (index == 0 && AnimatedParts[0] == 7) {
+                float extent = fract(UV0.x * 256.0) > 0.5 ? 23.0 : -22.0;
+#ifdef IS_GUI
+                gl_Position.x += ProjMat[0][0] * extent;
+#else
+                gl_Position.x += ProjMat[0][0] * (0.025 * extent);
+#endif
+            }
             // Carry the last half-slot under the spinning block, without
             // changing the font advances or the position of the nickname.
             if (index == 3 && (AnimatedParts[3] & 4) != 0 && fract(UV0.x * 256.0) > 0.5) {
