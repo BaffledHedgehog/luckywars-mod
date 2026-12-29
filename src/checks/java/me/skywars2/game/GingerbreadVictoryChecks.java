@@ -94,7 +94,7 @@ public final class GingerbreadVictoryChecks {
                 if(packet instanceof net.minecraft.network.protocol.common.ClientboundClearDialogPacket)clears++;
                 if(packet instanceof net.minecraft.network.protocol.common.ClientboundPostEffectsPacket p)
                     filter=p.postEffects().stream().filter(id->id.toString().startsWith("skywars2:gingerbread/")
-                            ||id.toString().equals("minecraft:creeper")
+                            ||id.toString().equals("lbc:time_stop_freeze")||id.toString().equals("minecraft:creeper")
                             ||id.toString().equals("minecraft:spider")||id.toString().equals("lbc:atlas_glitch")).findFirst().orElse(null);
             }
             client.packets().clear();
@@ -237,9 +237,12 @@ public final class GingerbreadVictoryChecks {
                 }
             }
             if(age==667){
-                require(seenFilters.size()==18,"all random post chains appeared before the giant: "+seenFilters);
+                require(seenFilters.size()==17,"all random post chains appeared before the giant: "+seenFilters);
+                for(String excluded:List.of("lbc:time_stop_freeze","skywars2:gingerbread/photo_freeze",
+                        "skywars2:gingerbread/photo","skywars2:gingerbread/nausea_16"))
+                    require(!seenFilters.contains(Identifier.parse(excluded)),"unexpected random filter "+excluded);
                 for(String id:List.of("lbc:atlas_glitch","minecraft:creeper","minecraft:spider","skywars2:gingerbread/blur",
-                        "skywars2:gingerbread/heat","skywars2:gingerbread/nausea_16","skywars2:gingerbread/contrast_16",
+                        "skywars2:gingerbread/heat","skywars2:gingerbread/contrast_16",
                         "skywars2:gingerbread/fried_16","skywars2:gingerbread/bright_16"))
                     require(seenFilters.contains(Identifier.parse(id)),"missing "+id);
             }

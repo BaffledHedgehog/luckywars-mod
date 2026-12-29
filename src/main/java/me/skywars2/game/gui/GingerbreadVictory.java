@@ -51,13 +51,14 @@ public final class GingerbreadVictory {
             357,366,376,434,444,453,512,521,531,589,599,608,667,676,686,744,754,763,
             822,831,841,899,909,918,977,986,996,1054,1064,1073,1132,1141,1151};
     private static final int GIANT=667;
-    private static final List<Identifier> FILTERS=List.of("nausea_16","contrast_16",
+    private static final List<Identifier> RANDOM_FILTERS=List.of("contrast_16",
                     "invert_5","bright_16","fried_16",
                     "minecraft:creeper","minecraft:spider","blur","heat",
-                    "nexus","imprinted","mono","reverse_mono","ghost","negative","pixelate","bounce",
-                    "photo_freeze","photo")
+                    "nexus","imprinted","mono","reverse_mono","ghost","negative","pixelate","bounce")
             .stream().map(name->Identifier.parse(name.contains(":")?name:"skywars2:gingerbread/"+name)).toList();
-    private static final int RANDOM_FILTERS=FILTERS.size()-2, GRID=-2, ATLAS=-3;
+    private static final int GRID=-2, ATLAS=-3, STILL=-4, PICTURE=-5;
+    private static final Identifier PHOTO_FREEZE=Identifier.parse("skywars2:gingerbread/photo_freeze");
+    private static final Identifier PHOTO_IMAGE=Identifier.parse("skywars2:gingerbread/photo");
     // Some native and pack effects can be enabled independently before the victory.
     private final java.util.Map<UUID,Identifier> applied=new java.util.HashMap<>();
     private final List<Integer> deck=new ArrayList<>();
@@ -184,8 +185,9 @@ public final class GingerbreadVictory {
 
     private void applyFilter(ServerPlayer player){
         boolean changed=releaseFilter(player);
-        if(filter>=0&&player.addPostEffect(FILTERS.get(filter))){
-            applied.put(player.getUUID(),FILTERS.get(filter));
+        Identifier effect=filter>=0?RANDOM_FILTERS.get(filter):filter==STILL?PHOTO_FREEZE:filter==PICTURE?PHOTO_IMAGE:null;
+        if(effect!=null&&player.addPostEffect(effect)){
+            applied.put(player.getUUID(),effect);
             changed=true;
         }
         if(changed)player.sendPostEffects();
@@ -222,15 +224,15 @@ public final class GingerbreadVictory {
         boolean beat=note<NOTES.length&&age==NOTES[note];
         if(beat)note++;
         if(age==GIANT||age==GALLERY)filter=-1;
-        else if(age==FREEZE)filter=RANDOM_FILTERS;
-        else if(age==PHOTO)filter=RANDOM_FILTERS+1;
+        else if(age==FREEZE)filter=STILL;
+        else if(age==PHOTO)filter=PICTURE;
         else if(age==VIDEO)filter=-1;
         else if(beat&&age<GIANT){
             // Draw without replacement. Give the temporal grid a long note
             // after its three seconds of history have been recorded.
             if(deck.isEmpty()){
                 var rng=game.maps().level().getRandom();
-                for(int i=0;i<RANDOM_FILTERS;i++)deck.add(rng.nextInt(i+1),i);
+                for(int i=0;i<RANDOM_FILTERS.size();i++)deck.add(rng.nextInt(i+1),i);
                 deck.add(rng.nextInt(deck.size()+1),ATLAS);
                 if(deck.getFirst()==filter)java.util.Collections.swap(deck,0,1);
                 // Zero-based indices of long notes in each shuffled group.
