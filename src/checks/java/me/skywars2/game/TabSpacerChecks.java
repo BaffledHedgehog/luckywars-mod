@@ -141,6 +141,12 @@ public final class TabSpacerChecks {
             }
             reset.invoke(null);
             var pair=population.subList(0,2);
+            client.packets().clear();
+            for(int n:List.of(1,2,24,80,2)){
+                capture.invoke(null,population.subList(0,n),Collections.nCopies(n,PLAIN));
+                publish.invoke(null,owner.connection);
+            }
+            require(client.packets().isEmpty(),"vanilla handles the order for unframed joins and leaves");
             int previous=0;
             for(var frame:List.of(PLAIN,COMMON,TALL,COMMON,PLAIN)){
                 var input=List.of(frame,frame);
@@ -153,6 +159,16 @@ public final class TabSpacerChecks {
                 require(first==gaps&&second-first-1==gaps,"leading and internal gaps "+gaps);
                 require(ids.size()-second-1==(frame==PLAIN?0:1),"trailing protection "+gaps);
                 int count=current.size()-pair.size();
+                var orders=new HashMap<UUID,Integer>();
+                for(var sentPacket:client.packets())if(sentPacket instanceof ClientboundPlayerInfoUpdatePacket info
+                        &&info.actions().contains(Action.UPDATE_LIST_ORDER)){
+                    for(var entry:info.entries())require(orders.put(entry.profileId(),entry.listOrder())==null,
+                            "new padding receives list order only once");
+                }
+                if(previous>0||count>0){
+                    require(orders.size()==current.size(),"complete ordering including vanilla restoration");
+                    for(var entry:current)require(Objects.equals(orders.get(entry.profileId()),entry.listOrder()),"correct final order");
+                }
                 if(count>previous)require(client.packets().stream().anyMatch(p->p instanceof ClientboundPlayerInfoUpdatePacket info
                         &&info.actions().contains(Action.ADD_PLAYER)),"added placeholders for changed frame");
                 if(count<previous)require(client.packets().stream().anyMatch(p->p instanceof ClientboundPlayerInfoRemovePacket),

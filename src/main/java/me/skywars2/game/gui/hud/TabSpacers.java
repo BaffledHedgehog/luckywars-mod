@@ -120,17 +120,28 @@ public final class TabSpacers {
         var previous=VIEWS.get(connection);
         if(previous==layout)return;
         int old=previous==null?0:previous.fillers();
+        // Vanilla already sends list order on join. Restore it explicitly only
+        // when this connection has previously seen a custom padded layout.
+        if(old==0&&layout.fillers()==0){
+            VIEWS.put(connection,layout);
+            return;
+        }
         if(old>layout.fillers()){
             var obsolete=new ArrayList<UUID>();
             for(int i=layout.fillers();i<old;i++)obsolete.add(spacer(i));
             connection.send(new ClientboundPlayerInfoRemovePacket(obsolete));
         }
+        var reordered=rows;
         if(old<layout.fillers()){
             var added=fillers.subList(old,fillers.size());
             connection.send(packet(EnumSet.of(Action.ADD_PLAYER,Action.UPDATE_LISTED,Action.UPDATE_GAME_MODE,
                     Action.UPDATE_LATENCY,Action.UPDATE_DISPLAY_NAME,Action.UPDATE_LIST_ORDER,Action.UPDATE_HAT),added));
+            // ADD_PLAYER already includes each new row's final list order.
+            var inserted=new HashSet<UUID>();
+            for(var entry:added)inserted.add(entry.profileId());
+            reordered=rows.stream().filter(e->!inserted.contains(e.profileId())).toList();
         }
-        if(!rows.isEmpty())connection.send(packet(EnumSet.of(Action.UPDATE_LIST_ORDER),rows));
+        if(!reordered.isEmpty())connection.send(packet(EnumSet.of(Action.UPDATE_LIST_ORDER),reordered));
         VIEWS.put(connection,layout);
     }
     public static void tick(MinecraftServer server){
