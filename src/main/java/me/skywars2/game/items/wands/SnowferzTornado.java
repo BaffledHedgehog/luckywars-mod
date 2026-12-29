@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import me.skywars2.game.players.attributes.PlayerForces;
 import me.skywars2.game.world.maps.MapManager.BlockSnapshot;
+import me.skywars2.mixin.projectiles.WandProjectileMixin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -16,6 +17,8 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
@@ -136,7 +139,15 @@ final class SnowferzTornado {
     }
     private void vortex(){
         var items=host.game.items();
-        for(var e:level.getEntitiesOfClass(LivingEntity.class,new AABB(at,at.add(0,10,0)).inflate(4,0,4),items.wands()::validTarget)){
+        var area=new AABB(at,at.add(0,10,0)).inflate(4,0,4);
+        for(var entity:level.getEntities((net.minecraft.world.entity.Entity)null,area,
+                candidate->candidate instanceof Projectile||candidate instanceof LivingEntity&&items.wands().validTarget(candidate))){
+            if(entity instanceof Projectile shot){
+                if(!shot.isRemoved()&&!shot.isPassenger()&&!(shot instanceof AbstractArrow arrow
+                        &&((WandProjectileMixin.ArrowAccess)arrow).skywars2$isInGround()))spiral(shot);
+                continue;
+            }
+            var e=(LivingEntity)entity;
             double dx=at.x-e.getX(),dz=at.z-e.getZ(),d=Math.sqrt(dx*dx+dz*dz);
             if(d>=4)continue;
             Vec3 impulse;
@@ -152,6 +163,22 @@ final class SnowferzTornado {
             else{e.setDeltaMovement(e.getDeltaMovement().add(impulse));e.needsSync=true;e.syncVelocity=true;}
             if(e!=owner)items.indirectKills().displaced(e,owner);
         }
+    }
+    // Steer the actual projectile, never its display or a storm's ring. A chord
+    // toward the next orbit point keeps even fast arrows in the funnel while
+    // preserving vanilla swept collisions, ownership and impact handling.
+    private void spiral(Projectile shot){
+        double x=shot.getX()-at.x,z=shot.getZ()-at.z,r2=x*x+z*z;
+        if(r2>=16)return;
+        double radius=Math.sqrt(r2);
+        double orbit=.65+.075*Math.clamp(shot.getY()-at.y,0,10);
+        double next=orbit+.32*(radius-orbit);
+        double ax=radius<.001?1:x/radius,az=radius<.001?0:z/radius;
+        // 45 degrees per tick, with a gentle upward escape at the top.
+        double k=next*Math.sqrt(.5);
+        shot.setDeltaMovement((ax-az)*k-x+step.x,.20,(ax+az)*k-z+step.z);
+        shot.needsSync=true;
+        shot.syncVelocity=true;
     }
     private void lift(){
         // Share the original one-block budget. Alternate priority so a solid wall

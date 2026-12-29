@@ -72,7 +72,29 @@ public final class SnowferzChecks {
                     var light=tag.buildResult().getCompoundOrEmpty("brightness");
                     require(light.getIntOr("block",-1)==15&&light.getIntOr("sky",-1)==15,"ring brightness override");
                 }
-                for(int i=0;i<4;i++)wand.tick();
+                var axis=at.add(0,4,4);
+                var arrow=new net.minecraft.world.entity.projectile.arrow.Arrow(EntityTypes.ARROW,f.level);
+                arrow.setOwner(other);arrow.setPos(axis.add(3.75,0,0));arrow.setDeltaMovement(3,0,0);
+                require(f.level.addFreshEntity(arrow),"fast outbound arrow");f.own(arrow);
+                var iceWand=items.iceWand();
+                require(iceWand.count()==0,"isolated ice projectiles");
+                try{
+                    require(iceWand.scriptShot(owner,hand,raw,axis.add(-3.75,0,0),new Vec3(-1,0,0)),"magical shot");
+                    var iceShot=iceWand.shotSnapshot().getFirst();
+                    for(int i=0;i<4;i++){
+                        wand.tick();
+                        for(var shot:java.util.List.<net.minecraft.world.entity.projectile.Projectile>of(arrow,iceShot)){
+                            var before=shot.position().subtract(axis);
+                            var next=shot.position().add(shot.getDeltaMovement());
+                            var after=next.subtract(axis.add(0,0,.1));
+                            require(before.x*after.z-before.z*after.x>.5&&after.horizontalDistance()<2
+                                    &&after.y>before.y,"strong capture, spin and lift "+i);
+                            shot.setPos(next);
+                        }
+                        axis=axis.add(0,0,.1);
+                    }
+                    require(arrow.getOwner()==other&&iceShot.getOwner()==owner,"projectile ownership retained");
+                }finally{f.discard(arrow);iceWand.forget(owner);}
                 require(f.level.getBlockState(ground).is(Blocks.SNOW_BLOCK)
                         &&f.level.getBlockState(ground.above()).is(Blocks.SNOW),"lift cadence");
                 wand.tick();
@@ -119,6 +141,13 @@ public final class SnowferzChecks {
                 f.set(column.above(8),Blocks.AIR.defaultBlockState());
                 wand.forget(owner);
                 require(wand.displays()==2&&wand.debrisCount()==2,"ground and funnel debris survive cancellation");
+                wand.stop();
+                require(items.wands().use(owner,hand)&&items.wands().use(owner,hand)&&wand.activeStorms()==2,"overlapping storms");
+                wand.tick();
+                var overlap=f.level.getEntitiesOfClass(Display.ItemDisplay.class,owner.getBoundingBox().inflate(14),
+                        r->!r.isRemoved()&&r.entityTags().contains("skywars2.snowferz"));
+                require(overlap.size()==40&&overlap.stream().allMatch(r->r.getDeltaMovement().lengthSqr()==0),
+                        "neither storm accelerates the other's displays");
                 wand.stop();
 
                 // A failed attempt must neither promote the item nor leave falling helpers.
