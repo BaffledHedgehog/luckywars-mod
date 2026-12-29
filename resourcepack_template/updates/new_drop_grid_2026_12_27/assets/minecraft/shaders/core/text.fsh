@@ -80,6 +80,8 @@ void main() {
     // The main glyph is still drawn by vanilla in its original team colour.
     // Clamp all taps to this ASCII cell so adjacent atlas glyphs never bleed.
     if (frameSurface.z == 0.5) {
+        // The common centres are empty across the nickname. No outline there.
+        if (vertexColor.a * 255.0 < 176.5) discard;
         ivec2 origin = ivec2(round(texCoord0 * 256.0));
         ivec2 pixel = ivec2(floor(frameSurface.xy));
         ivec2 lo = max(pixel - 1, ivec2(0));
@@ -87,15 +89,20 @@ void main() {
         float ink = 0.0;
         for (int y = lo.y; y <= hi.y; ++y)
             for (int x = lo.x; x <= hi.x; ++x) {
+                bool centre = x == pixel.x && y == pixel.y;
                 vec4 sampleInk = texelFetch(Sampler0, origin + ivec2(x, y), 0);
                 #ifdef IS_GRAYSCALE
-                ink = max(ink, sampleInk.r);
+                float coverage = sampleInk.r;
                 #else
-                ink = max(ink, sampleInk.a);
+                float coverage = sampleInk.a;
                 #endif
+                // Inverse dilation: a destination pixel must touch ink on one
+                // of its eight sides, and must not belong to the glyph itself.
+                if (centre && coverage > 0.0) discard;
+                if (!centre) ink = max(ink, coverage);
             }
         if (ink == 0.0) discard;
-        vec4 contour = tabContour(ivec4(round(vertexColor * 255.0)), pixel, GameTime * 24000.0);
+        vec4 contour = tabContour(ivec4(round(vertexColor * 255.0)), frameSurface.xy, GameTime * 24000.0);
         vec4 result = contour * ColorModulator;
         result.a *= ink;
         if (result.a < 0.1) discard;

@@ -412,7 +412,11 @@ def merge_tab_contrast(source, vertex):
         if previous in source:
             start = source.rindex("#ifdef IS_GUI", 0, source.index(previous))
             old = source[start:source.index(end, start)]
-            if hashlib.sha256(old.encode()).hexdigest() != digest:
+            known = {digest}
+            if not vertex:
+                # The previous directional pass still used the luminance-only atlas.
+                known.add("dfbf4a82b0277e1bf4a420952d8bea49fbecf1079f39491c6ebd7b4724a9980e")
+            if hashlib.sha256(old.encode()).hexdigest() not in known:
                 raise ValueError("Merge custom TAB outline manually")
             source = source.replace(old, block)
         elif "frameSurface.z == 0.5" in source or "tabFrame" in source:
@@ -484,7 +488,8 @@ def install(pack):
     legends = "#include <skywars2:legendary_frames.glsl>"
     if metrics not in frag or frag.index(metrics) > frag.index(legends):
         frag = frag.replace(metrics+"\n", "").replace(legends, metrics+"\n"+legends)
-    if not (assets / "skywars2/shaders/include/tab_light.glsl").is_file():
+    tab_data = assets / "skywars2/shaders/include/tab_light.glsl"
+    if not tab_data.is_file() or "TabLayout[" not in tab_data.read_text("utf-8"):
         raise ValueError("Run sync_name_frame_parts.py first to sample the active TAB artwork")
     contour = "skywars2/shaders/include/tab_contrast.glsl"
     changes[contour] = (OUT / contour).read_text(encoding="utf-8")
