@@ -441,9 +441,12 @@ public final class LbcWtf {
         }finally{leaveCheckpointCallback();}
     }
     public void crafted(ServerPlayer owner){
+        crafted(owner.level(),owner.position());
+    }
+    public void crafted(ServerLevel level,Vec3 at){
         enterCheckpointCallback();try {
-            var base=owner.blockPosition();fountains.add(new Fountain(owner.level(),new Vec3(base.getX()+.5,base.getY()+1,base.getZ()+.5),game.items().epoch()));
-            LbcOverload.sound(owner,owner.position(),"minecraft:lbcsounds.icum",1,1,0);
+            var base=net.minecraft.core.BlockPos.containing(at);fountains.add(new Fountain(level,new Vec3(base.getX()+.5,base.getY()+1,base.getZ()+.5),game.items().epoch()));
+            LbcOverload.sound(level,at,"minecraft:lbcsounds.icum",1,1,0,0);
         }finally{leaveCheckpointCallback();}
     }
     private void pin(Chef chef,Vec3 at){

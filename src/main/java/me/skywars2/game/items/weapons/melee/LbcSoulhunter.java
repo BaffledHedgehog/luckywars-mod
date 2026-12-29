@@ -167,8 +167,10 @@ public final class LbcSoulhunter {
                 ?Component.literal(Integer.toString(value)).withStyle(ChatFormatting.WHITE):Component.translatable("ready").withStyle(ChatFormatting.GREEN));}
         return out;
     }
-    public void crafted(ServerPlayer p){p.level().sendParticles(ParticleTypes.SOUL_FIRE_FLAME,p.getX(),p.getY()+1,p.getZ(),100,1,1,1,1);
-        LbcOverload.sound(p,p.position(),"minecraft:block.enchantment_table.use",1,0,0);}
+    public void crafted(net.minecraft.server.level.ServerLevel level,Vec3 at){
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,at.x,at.y+1,at.z,100,1,1,1,1);
+        LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,0,0,0);
+    }
     public void purify(ServerPlayer p){seconds.remove(p);p.entityTags().remove("unstamined");mana.score(p,"mace_1").set(60);
         for(var name:new String[]{"mace_2","mace_3","mace_4"})mana.score(p,name).set(0);}
     public void forget(ServerPlayer p){purify(p);}

@@ -12,6 +12,7 @@ import me.skywars2.game.effects.magic.LbcOverload;
 import me.skywars2.game.entities.LbcDimensionItems;
 import me.skywars2.game.items.drops.LbcInfiniteShulker;
 import me.skywars2.game.items.tools.LbcCraftingRecipe;
+import me.skywars2.game.items.tools.LbcGroundCrafting;
 import me.skywars2.game.items.wands.LbcFartus;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -210,7 +211,9 @@ public final class LbcNyauwuCrafting {
         if(!game.playing()||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%20;if(phase!=0)return;
         items.removeIf(item->item.isRemoved()||!LbcDimensionItems.crafting(game,item.level()));
-        for(var first:List.copyOf(items)){
+        var tracked=List.copyOf(items);
+        LbcGroundCrafting.combine(game,tracked);
+        for(var first:tracked){
             if(!eligible(first)||LbcFartus.data(first.getItem()).getIntOr("craftusable",0)!=1)continue;
             var level=(ServerLevel)first.level();
             if(tryInfiniteShulker(first)||tryTechnoSet(first))continue;

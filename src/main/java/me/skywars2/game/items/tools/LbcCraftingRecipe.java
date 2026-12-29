@@ -395,7 +395,7 @@ public final class LbcCraftingRecipe extends CustomRecipe {
         var tag=donorFlag("wall"); tag.putInt("upgraded",1); return tag;
     }
 
-    private static String neutralCriterion(Kind kind){
+    static String neutralCriterion(Kind kind){
         return switch(kind){case ICE->"ice";case NEUTRAL_FIRE->"fire";case NEUTRAL_STONE->"stone";case NEUTRAL_RUBY->"void";default->null;};
     }
     private static boolean neutralDonor(ItemStack stack){
@@ -452,112 +452,128 @@ public final class LbcCraftingRecipe extends CustomRecipe {
         if(LbcNyauwuCrafting.mk2Kind(input)==kind){LbcNyauwuCrafting.craftedMk2(player.level(),player.position());return;}
         if(kind==Kind.FLYING_BOOTS){LbcNyauwuCrafting.craftedFlyingBoots(player.level(),player.position());return;}
         if(kind==Kind.RAILGUN||kind==Kind.SHISHGUN){LbcChargedBowCrafting.present(player.level(),player.position(),kind);return;}
+        present(game,kind,player.level(),player.position(),player);
+    }
+
+    /** Called only after a grid take or successful publication of every ground output. */
+    static void present(GameController game,Kind kind,net.minecraft.server.level.ServerLevel level,
+                        net.minecraft.world.phys.Vec3 at,net.minecraft.server.level.ServerPlayer player){
         if(kind==Kind.COMMUNISM){
-            player.level().sendParticles(net.minecraft.core.particles.ParticleTypes.FIREWORK,player.getX(),player.getY(),player.getZ(),300,0,0,0,1);
-            LbcOverload.sound(player,player.position(),"minecraft:entity.player.levelup",1,0,0);return;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.FIREWORK,at.x,at.y,at.z,300,0,0,0,1);
+            LbcOverload.sound(level,at,"minecraft:entity.player.levelup",1,0,0,0);return;
         }
-        if(kind==Kind.FARTUS){game.items().wtf().crafted(player);return;}
-        if(kind==Kind.METAL_DIVIDER){game.items().metalPipe().crafted(player.level(),player.position());return;}
-        if(kind==Kind.SOULHUNTER){game.items().soulhunter().crafted(player);return;}
+        if(kind==Kind.FARTUS){game.items().wtf().crafted(level,at);return;}
+        if(kind==Kind.METAL_DIVIDER){game.items().metalPipe().crafted(level,at);return;}
+        if(kind==Kind.SOULHUNTER){game.items().soulhunter().crafted(level,at);return;}
         if(kind==Kind.FEVGALEA){
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,.129f,.82f,.43932f)&0xffffff,1),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);return;
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);return;
         }
         if(neutralCriterion(kind)!=null){
             var advancement=game.server().getAdvancements().get(Identifier.parse("lbc:true_advancements/staffs/neutral"));
-            if(advancement!=null)player.getAdvancements().award(advancement,neutralCriterion(kind));
+            if(player==null){
+                double nearest=14*14;
+                for(var candidate:level.players()){
+                    double distance=candidate.position().distanceToSqr(at);
+                    if(distance<=nearest&&candidate.isAlive()&&!candidate.isSpectator()&&!game.isObserver(candidate)){
+                        player=candidate;
+                        nearest=distance;
+                    }
+                }
+            }
+            if(advancement!=null&&player!=null)player.getAdvancements().award(advancement,neutralCriterion(kind));
             if(kind==Kind.ICE){
-                player.level().sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,player.getX(),player.getY(),player.getZ(),30,.2,.2,.2,0);
-                LbcOverload.sound(player,player.position(),"minecraft:entity.player.hurt_freeze",1,0,0);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,at.x,at.y,at.z,30,.2,.2,.2,0);
+                LbcOverload.sound(level,at,"minecraft:entity.player.hurt_freeze",1,0,0,0);
             }else{
                 int color=switch(kind){
                     case NEUTRAL_FIRE->net.minecraft.util.ARGB.colorFromFloat(1,.933f,.757f,.376f)&0xffffff;
                     case NEUTRAL_STONE->net.minecraft.util.ARGB.colorFromFloat(1,.286f,.275f,.247f)&0xffffff;
                     default->net.minecraft.util.ARGB.colorFromFloat(1,.839f,.376f,.933f)&0xffffff;
                 };
-                player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(color,2),true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-                LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(color,2),true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+                LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             }
             return;
         }
         if(kind==Kind.SHISH_WALL) {
-            player.level().sendParticles(new net.minecraft.core.particles.ItemParticleOption(
+            level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(
                             net.minecraft.core.particles.ParticleTypes.ITEM,net.minecraft.world.item.Items.SPRUCE_SAPLING),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,.15);
-            LbcOverload.sound(player,player.position(),"minecraft:block.grass.break",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,.15);
+            LbcOverload.sound(level,at,"minecraft:block.grass.break",1,1,0,0);
             return;
         }
         if(kind==Kind.STAND_CLOCKS) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,.38f,.133f,.388f)&0xffffff,2),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.CONSUMING || kind==Kind.DUPLICATING) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,kind==Kind.DUPLICATING?.812f:.553f,kind==Kind.DUPLICATING?.643f:.129f,kind==Kind.DUPLICATING?.761f:.427f)&0xffffff,2),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.BOLTBOLT || kind==Kind.INFBOLT) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,kind==Kind.INFBOLT?.933f:.643f,kind==Kind.INFBOLT?.969f:.765f,kind==Kind.INFBOLT?.98532f:.812f)&0xffffff,kind==Kind.INFBOLT?4:2),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.EXAHOMING) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,.886f,.843f,.729f)&0xffffff,2),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.PSYCHOBLIND || kind==Kind.PSYCHOVEX) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             (kind==Kind.PSYCHOVEX ? net.minecraft.util.ARGB.colorFromFloat(1,.001f,0,.001f)
                                     : net.minecraft.util.ARGB.colorFromFloat(1,.384f,.549f,.561f))&0xffffff,2),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.SUN || kind==Kind.FIREBLAZE) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,kind==Kind.SUN?.937f:.988f,kind==Kind.SUN?.988f:.733f,.263f)&0xffffff,2),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.STONEKIVI) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,.345f,.235f,.173f)&0xffffff,4),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.BEDROCK) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,.125f,.141f,.145f)&0xffffff,4),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.EXASPERATO) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
                             net.minecraft.util.ARGB.colorFromFloat(1,.988f,.804f,.294f)&0xffffff,2),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
             return;
         }
         if(kind==Kind.SHIT_KATANA) {
-            player.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xffff00,1),
-                    true,false,player.getX(),player.getY()+1,player.getZ(),100,1,1,1,1);
-            LbcOverload.sound(player,"minecraft:entity.zombie_villager.cure",2,1,0);
-            LbcOverload.sound(player,"minecraft:entity.player.breath",2,0,0);
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xffff00,1),
+                    true,false,at.x,at.y+1,at.z,100,1,1,1,1);
+            LbcOverload.sound(level,at,"minecraft:entity.zombie_villager.cure",2,1,0,0);
+            LbcOverload.sound(level,at,"minecraft:entity.player.breath",2,0,0,0);
             return;
         }
         boolean enchant=switch(kind) {
@@ -568,8 +584,8 @@ public final class LbcCraftingRecipe extends CustomRecipe {
                 ? net.minecraft.util.ARGB.colorFromFloat(1,.196f,.514f,.592f)&0xffffff : kind==Kind.SWORD
                 ? net.minecraft.util.ARGB.colorFromFloat(1,.475f,.761f,.435f)&0xffffff
                 : net.minecraft.util.ARGB.colorFromFloat(1,.263f,.427f,.239f)&0xffffff,2);
-        player.level().sendParticles(enchant ? net.minecraft.core.particles.ParticleTypes.ENCHANT : dust,
-                true,false,player.getX(),player.getY()+(enchant ? .2 : 1),player.getZ(),100,1,1,1,1);
-        LbcOverload.sound(player,player.position(),"minecraft:block.enchantment_table.use",1,1,0);
+        level.sendParticles(enchant ? net.minecraft.core.particles.ParticleTypes.ENCHANT : dust,
+                true,false,at.x,at.y+(enchant ? .2 : 1),at.z,100,1,1,1,1);
+        LbcOverload.sound(level,at,"minecraft:block.enchantment_table.use",1,1,0,0);
     }
 }

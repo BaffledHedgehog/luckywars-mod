@@ -102,10 +102,20 @@ public final class MageNyauwuChecks {
         @SuppressWarnings("unchecked") void reforges(){var at=owner.position();
             for(int family=0;family<2;family++)for(int n=0;n<4;n++){
                 require(LbcBolts.reforgeTables(pieces[family][n],false).equals(List.of("transformables_"+PARTS[n]))&&LbcBolts.reforgeTables(pieces[family][n],true).equals(List.of(family==0?"neko_set_mage":"neko_set_nyauwu")),"original normal slot and Ultra family routes");
-                var table=game.server().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,Identifier.parse("lbc:transformables_"+PARTS[n])));
-                var pool=((List<net.minecraft.world.level.storage.loot.LootPool>)read(table,"pools")).getFirst();var sequence=(Optional<Identifier>)read(table,"randomSequence");require(sequence.isEmpty(),"ordinary reforge uses native level random");
-                var params=new net.minecraft.world.level.storage.loot.LootParams.Builder(owner.level()).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,at).withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY,owner).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.COMMAND);var context=new net.minecraft.world.level.storage.loot.LootContext.Builder(params).create(sequence);int total=0,offset=-1,weight=0;
-                for(int i=0;i<pool.entries.size();i++){var expanded=new ArrayList<net.minecraft.world.level.storage.loot.entries.LootPoolEntry>();pool.entries.get(i).expand(context,expanded::add);for(var e:expanded){int w=e.getWeight(context.getLuck());if(w<=0)continue;if(i==4){if(offset<0)offset=total;weight+=w;}total+=w;}}require(weight==1&&offset>=0,"original weight1 Mage slot branch");int bound=total,pick=offset;Object random=read(owner.level(),"random");int[] calls={0};var donor=new net.minecraft.world.entity.item.ItemEntity(owner.level(),at.x,at.y,at.z,pieces[family][n].copy());donor.setNoGravity(true);require(owner.level().addFreshEntity(donor),"actual normal reforge donor");created.add(donor);var out=new ArrayList<ItemStack>();
+                // Normal reforges now choose one logical ticket from a typed pool.
+                // Force the Mage ticket there, not a row of the old weighted source table.
+                var slots=game.items().allItemPools().slots(
+                        me.skywars2.game.items.loot.LbcAllItemPools.Domain.CUSTOM,List.of(PARTS[n]));
+                String mageSlot=switch(SLOTS[n]){
+                    case FEET -> "custom/f93f6a639a1049453096";
+                    case LEGS -> "custom/be973e6372ab1cd85566";
+                    case CHEST -> "custom/870652e509109b193ffc";
+                    case HEAD -> "custom/168ceb57ca85e1bedbc0";
+                    default -> throw new AssertionError(SLOTS[n]);
+                };
+                int bound=slots.size(),pick=slots.indexOf(mageSlot);
+                require(pick>=0&&Collections.frequency(slots,mageSlot)==1,"one Mage ticket for "+PARTS[n]);
+                Object random=read(owner.level(),"random");int[] calls={0};var donor=new net.minecraft.world.entity.item.ItemEntity(owner.level(),at.x,at.y,at.z,pieces[family][n].copy());donor.setNoGravity(true);require(owner.level().addFreshEntity(donor),"actual normal reforge donor");created.add(donor);var out=new ArrayList<ItemStack>();
                 try{set(owner.level(),"random",java.lang.reflect.Proxy.newProxyInstance(net.minecraft.util.RandomSource.class.getClassLoader(),new Class<?>[]{net.minecraft.util.RandomSource.class},(proxy,m,args)->{if(m.getName().equals("nextInt")&&args!=null&&args.length==1&&args[0].equals(bound)){calls[0]++;return pick;}try{return m.invoke(random,args);}catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}}));reforge(donor,LbcBolts.ReforgeFamily.NORMAL,out);require(calls[0]==1&&donor.isRemoved()&&out.size()==1&&ItemStack.matches(out.getFirst(),pieces[0][n]),"actual native normal reforge consumes source donor and retains exact slot leaf");}finally{set(owner.level(),"random",random);donor.discard();}
                 donor=new net.minecraft.world.entity.item.ItemEntity(owner.level(),at.x,at.y,at.z,pieces[family][n].copy());donor.setNoGravity(true);require(owner.level().addFreshEntity(donor),"actual Ultra source donor");created.add(donor);out.clear();reforge(donor,LbcBolts.ReforgeFamily.ULTRA,out);require(donor.isRemoved()&&out.size()==1&&Arrays.stream(pieces[family]).anyMatch(p->ItemStack.matches(p,out.getFirst())),"actual native Ultra reforge follows own family root");
             }
@@ -113,31 +123,45 @@ public final class MageNyauwuChecks {
         void reforge(net.minecraft.world.entity.item.ItemEntity donor,LbcBolts.ReforgeFamily family,List<ItemStack> outputs){try{var method=LbcBolts.class.getDeclaredMethod("reforgeInput",net.minecraft.world.entity.item.ItemEntity.class,LbcBolts.ReforgeFamily.class,int.class,ServerPlayer.class,java.util.function.Consumer.class);method.setAccessible(true);var work=(LbcStonekivi.Work)method.invoke(game.items().bolts(),donor,family,1,owner,(java.util.function.Consumer<ItemStack>)outputs::add);require(work!=null&&work.step(),"existing native reforge Work completes");}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}
 
 
+        // Each simulated equipment tick must advance the real-time mana clock by 50 ms.
+        @SuppressWarnings("unchecked") void tickMana(){
+            var clocks=(Map<UUID,me.skywars2.game.time.RealtimeTickClock>)read(mana,"regenerationClocks");
+            var now=new java.util.concurrent.atomic.AtomicLong();
+            var previous=clocks.put(owner.getUUID(),new me.skywars2.game.time.RealtimeTickClock(now::get));
+            try{now.set(50_000_000L);mana.tickPlayer(owner);}
+            finally{
+                if(previous==null)clocks.remove(owner.getUUID());
+                else clocks.put(owner.getUUID(),previous);
+            }
+        }
+
         void mage(){
             int[] perSlot={4,7,6,4};
             for(int family=0;family<2;family++){
                 for(int n=0;n<4;n++){
-                    wear(family,0);owner.setItemSlot(SLOTS[n],pieces[family][n].copy());apply();mana.set(owner,0);mana.maximum(owner,5000);mana.tickPlayer(owner);
+                    wear(family,0);owner.setItemSlot(SLOTS[n],pieces[family][n].copy());apply();mana.set(owner,0);mana.maximum(owner,5000);tickMana();
                     require(mana.get(owner)==10+perSlot[n]&&mana.regeneration(owner)==10+perSlot[n]&&!mana.mageFullSet(owner),"actual shared mana slot "+family+":"+PARTS[n]);
                 }
                 for(int n=0;n<=4;n++){
                     wear(family,n);apply();mana.maximum(owner,5000);mana.set(owner,1000);int before=mana.get(owner);
-                    int expected=10;for(int j=0;j<n;j++)expected+=perSlot[j];mana.tickPlayer(owner);
+                    int expected=10;for(int j=0;j<n;j++)expected+=perSlot[j];tickMana();
                     require(mana.get(owner)==before+expected&&mana.mageFullSet(owner)==(n==4),"native partial/full regen and Mage compatibility "+family+":"+n);
                 }
             }
-            wear(0,0);for(int n=0;n<4;n++)owner.getInventory().setItem(9+n,pieces[0][n].copy());owner.setItemInHand(InteractionHand.OFF_HAND,pieces[1][3].copy());apply();mana.set(owner,0);mana.tickPlayer(owner);
+            wear(0,0);for(int n=0;n<4;n++)owner.getInventory().setItem(9+n,pieces[0][n].copy());owner.setItemInHand(InteractionHand.OFF_HAND,pieces[1][3].copy());apply();mana.set(owner,0);tickMana();
             require(mana.get(owner)==10&&!mana.mageFullSet(owner),"carried/offhand armor grants neither regen nor full bonus");owner.getInventory().clearContent();
             for(int raw:new int[]{0,2}){wear(0,4);var altered=pieces[0][3].copy();var tag=LbcFartus.data(altered).copy();tag.putInt("mage",raw);altered.set(DataComponents.CUSTOM_DATA,net.minecraft.world.item.component.CustomData.of(tag));owner.setItemSlot(EquipmentSlot.HEAD,altered);apply();require(!mana.mageFullSet(owner),"exact Mage flag "+raw);}
             wear(0,4);owner.setItemSlot(EquipmentSlot.HEAD,pieces[1][3].copy());apply();require(mana.mageFullSet(owner),"mixed Nyauwu/Mage compatibility");
         }
         void casts(){
+            int cost=mana.score(net.minecraft.world.scores.ScoreHolder.forNameOnly("tiny_fire_wand_mana_use"),"lbc.math").get();
+            require(cost>0&&cost<=1000,"configured tiny fire cost");
             for(int family=0;family<2;family++)for(int count:new int[]{3,4}){
                 wear(family,count);owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(LbcWands.TINY_FIRE));owner.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);apply();
                 mana.maximum(owner,5000);mana.set(owner,1000);int expected=count==4?5150:5000;
                 var before=new HashSet<Entity>();owner.level().getAllEntities().forEach(before::add);
                 try{require(game.items().wands().use(owner,InteractionHand.MAIN_HAND),"actual paid native wand cast");
-                    require(mana.get(owner)==975&&mana.maximum(owner)==expected,"one actual cast grants +150 only with four mage flags "+family+":"+count);
+                    require(mana.get(owner)==1000-cost&&mana.maximum(owner)==expected,"one actual cast grants +150 only with four mage flags "+family+":"+count);
                     long spawned=java.util.stream.StreamSupport.stream(owner.level().getAllEntities().spliterator(),false).filter(entity->!before.contains(entity)&&game.items().wands().isFireProjectile(entity)).count();
                     require(spawned==1,"actual cast produces one native fire projectile");
                 }finally{owner.level().getAllEntities().forEach(entity->{if(!before.contains(entity)){created.add(entity);entity.discard();}});}
@@ -194,14 +218,14 @@ public final class MageNyauwuChecks {
             var service=game.items().armorSets().nyauwu();var speed=owner.getAttribute(Attributes.MOVEMENT_SPEED);var id=Identifier.parse("minecraft:916c89e6-ae62-4b11-91d7-10e7e57c726d");
             var board=game.server().getScoreboard();var oldTeam=owner.getTeam();var oldBetaTeam=beta.getTeam();var team=board.addPlayerTeam("codex_nyauwu_passive");
             try{board.addPlayerToTeam(owner.getScoreboardName(),team);board.addPlayerToTeam(beta.getScoreboardName(),team);
-                wear(1,0);owner.setItemSlot(EquipmentSlot.HEAD,pieces[1][3].copy());apply();mana.maximum(owner,5000);mana.set(owner,0);mana.tickPlayer(owner);
+                wear(1,0);owner.setItemSlot(EquipmentSlot.HEAD,pieces[1][3].copy());apply();mana.maximum(owner,5000);mana.set(owner,0);tickMana();
                 require(mana.maximum(owner)==5020&&mana.get(owner)==14,"allied other player triggers helmet +20 maximum on native shared tick");
-                beta.teleportTo(owner.level(),owner.getX(),owner.getY()-40,owner.getZ(),Set.of(),0,0,true);mana.tickPlayer(owner);require(mana.maximum(owner)==5020,"helmet player outside ten blocks excluded");
-                wear(1,0);owner.setItemSlot(EquipmentSlot.LEGS,pieces[1][1].copy());apply();mana.baseRegen(owner,13);mana.set(owner,0);mana.boost(owner,1);mana.tickPlayer(owner);
+                beta.teleportTo(owner.level(),owner.getX(),owner.getY()-40,owner.getZ(),Set.of(),0,0,true);tickMana();require(mana.maximum(owner)==5020,"helmet player outside ten blocks excluded");
+                wear(1,0);owner.setItemSlot(EquipmentSlot.LEGS,pieces[1][1].copy());apply();mana.baseRegen(owner,13);mana.set(owner,0);mana.boost(owner,1);tickMana();
                 require(mana.regeneration(owner)==60&&mana.get(owner)==60,"leggings doubles entire base13 plus Mage7 before native boost x1.5");
-                var ally=cow(owner.position().add(2,0,0));board.addPlayerToTeam(ally.getScoreboardName(),team);mana.set(owner,0);mana.tickPlayer(owner);
+                var ally=cow(owner.position().add(2,0,0));board.addPlayerToTeam(ally.getScoreboardName(),team);mana.set(owner,0);tickMana();
                 require(mana.get(owner)==20,"any allied source mob prevents leggings doubling");ally.discard();
-                beta.teleportTo(owner.level(),owner.getX()+2,owner.getY(),owner.getZ(),Set.of(),0,0,true);mana.set(owner,0);mana.tickPlayer(owner);require(mana.get(owner)==20,"nearby allied player in source mobs prevents doubling");
+                beta.teleportTo(owner.level(),owner.getX()+2,owner.getY(),owner.getZ(),Set.of(),0,0,true);mana.set(owner,0);tickMana();require(mana.get(owner)==20,"nearby allied player in source mobs prevents doubling");
                 wear(1,0);owner.setItemSlot(EquipmentSlot.FEET,pieces[1][0].copy());apply();mana.maximum(owner,5000);mana.set(owner,4999);service.refreshSpeed(owner);
                 var modifier=speed.getModifier(id);require(modifier!=null&&modifier.amount()==1&&modifier.operation()==AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,"exact original boots native modifier");
                 var external=Identifier.parse("skywars2:nyauwu_check_neighbor");speed.addTransientModifier(new AttributeModifier(external,.13,AttributeModifier.Operation.ADD_VALUE));
@@ -215,7 +239,7 @@ public final class MageNyauwuChecks {
                 }finally{speed.removeModifier(external);}
                 wear(1,0);owner.setItemSlot(EquipmentSlot.CHEST,pieces[1][2].copy());apply();mana.baseRegen(owner,10);mana.maximum(owner,5000);mana.set(owner,5000);
                 var water=owner.blockPosition();var previous=game.maps().snapshot(owner.level(),water);
-                try{owner.level().setBlock(water,net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),2);mana.tickPlayer(owner);require(mana.get(owner)==5001,"water chest adds one above full mana without cap");mana.tickPlayer(owner);require(mana.get(owner)==5002,"water chest overcap survives consecutive shared regeneration ticks");}
+                try{owner.level().setBlock(water,net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),2);tickMana();require(mana.get(owner)==5001,"water chest adds one above full mana without cap");tickMana();require(mana.get(owner)==5002,"water chest overcap survives consecutive shared regeneration ticks");}
                 finally{game.maps().restoreSnapshot(owner.level(),water,previous);}
                 wear(1,0);service.refreshSpeed(owner);require(speed.getModifier(id)==null,"final unequip reconciles boots");
             }finally{board.removePlayerTeam(team);if(oldTeam!=null)board.addPlayerToTeam(owner.getScoreboardName(),oldTeam);if(oldBetaTeam!=null)board.addPlayerToTeam(beta.getScoreboardName(),oldBetaTeam);mana.baseRegen(owner,10);}
@@ -233,7 +257,7 @@ public final class MageNyauwuChecks {
         void effectTick(LivingEntity entity){try{var method=LivingEntity.class.getDeclaredMethod("tickEffects");method.setAccessible(true);method.invoke(entity);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}
         boolean paidPulse(){owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(LbcWands.TINY_FIRE));owner.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);var before=new HashSet<Entity>();owner.level().getAllEntities().forEach(before::add);try{return game.items().wands().use(owner,InteractionHand.MAIN_HAND);}finally{owner.level().getAllEntities().forEach(entity->{if(!before.contains(entity)){created.add(entity);if(game.items().wands().isFireProjectile(entity))entity.discard();}});}}
         void nyauwuMelee(){
-            var service=game.items().armorSets().nyauwu();wear(1,0);owner.setItemSlot(EquipmentSlot.CHEST,pieces[1][2].copy());owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);owner.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);apply();mana.baseRegen(owner,10);mana.maximum(owner,100000);mana.set(owner,0);mana.tickPlayer(owner);int visual=mana.regeneration(owner);require(visual==16,"native chest visual baseline");
+            var service=game.items().armorSets().nyauwu();wear(1,0);owner.setItemSlot(EquipmentSlot.CHEST,pieces[1][2].copy());owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);owner.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);apply();mana.baseRegen(owner,10);mana.maximum(owner,100000);mana.set(owner,0);tickMana();int visual=mana.regeneration(owner);require(visual==16,"native chest visual baseline");
             for(int hit=0;hit<2;hit++){var target=cow(owner.position().add(2+hit,0,0));int before=mana.get(owner);require(target.hurtServer(owner.level(),owner.damageSources().playerAttack(owner),1),"accepted native direct melee hit");require(mana.get(owner)==before+visual*70&&mana.regeneration(owner)==visual,"actual melee restores visual times70 without changing or compounding visual "+hit);target.discard();}
             var arrow=new net.minecraft.world.entity.projectile.arrow.Arrow(EntityTypes.ARROW,owner.level());arrow.setOwner(owner);created.add(arrow);var target=cow(owner.position().add(3,0,0));int before=mana.get(owner);require(target.hurtServer(owner.level(),owner.damageSources().arrow(arrow,owner),1),"accepted attributed native arrow control");require(mana.get(owner)==before&&mana.regeneration(owner)==visual,"arrow attribution cannot trigger chest melee bonus");target.discard();
             var mag=jammer("stopper_magic",owner.position());try{target=cow(owner.position().add(3,0,0));require(target.hurtServer(owner.level(),owner.damageSources().playerAttack(owner),1),"physical native melee still accepted under MAG");require(mana.get(owner)==before&&mana.regeneration(owner)==visual,"MAG blocks chest mana gain without mutating shared visual");target.discard();}finally{discardJammer(mag);}
