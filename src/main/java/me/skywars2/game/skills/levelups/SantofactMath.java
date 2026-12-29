@@ -42,12 +42,19 @@ public final class SantofactMath {
         return .8 * ((input + 1) / (target + 1));
     }
 
-    /** Santa case only. Floor before rolling traits, keeping the original odds above Q1. */
+    private static final double DROP_SPAN = 18.8;
+    private static final double TAIL_WEIGHT = .08;
+    private static final double TAIL_OFFSET = TAIL_WEIGHT / (1000 - 1 - DROP_SPAN);
+
+    /**
+     * Santa case only. The linear part keeps ordinary rolls close to a median
+     * of 10.5. The reciprocal term extends the rare tail smoothly to Q1000 at
+     * u=1, without clamping rolls or drawing extra random numbers for traits.
+     */
     public static double drawQuality(double uniform) {
         if (!Double.isFinite(uniform) || uniform < 0 || uniform >= 1)
             throw new IllegalArgumentException("Invalid random sample");
-        double probability=uniform*(1000.0/1002.0);
-        return Math.max(1, 2*probability/(1-probability));
+        return 1 + DROP_SPAN * uniform + TAIL_WEIGHT * uniform / (1 - uniform + TAIL_OFFSET);
     }
 
     public static double requiredStrength(double quality, double usefulness) {

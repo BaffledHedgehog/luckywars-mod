@@ -24,23 +24,28 @@ public final class SantofactMathChecks {
             near(SantofactMath.quality(t/2,t/2,0,1),q);
             require(SantofactMath.chance(q,q)<=.8,"No over-80% chance");
         }
-        int samples=1000000,low=0,high=0;double sum=0,previous=-1;
+        int samples=1000000,low=0,high=0,bright=0;double sum=0,previous=-1;
         for(int i=0;i<samples;i++) {
             double q=SantofactMath.drawQuality((i+.5)/samples);
-            require(q>=previous&&q>=1&&q<1000,"Bounded monotone drop distribution");
-            previous=q;sum+=q;if(q==1)low++;if(q>=100)high++;
+            require(q>previous&&q>1&&q<1000,"Strictly increasing drop distribution without endpoint masses");
+            previous=q;sum+=q;if(q<2)low++;if(q>=100)high++;if(q>500)bright++;
         }
-        double expectedMean=2*(1.002*Math.log(501)-1)+1.002*(1-2*Math.log(1.5));
-        require(Math.abs(sum/samples-expectedMean)<.00001&&expectedMean>10&&expectedMean<11,"New-drop mean must remain near10");
+        require(Math.abs(sum/samples-11.073)<.001,"Santa case mean just above ten");
+        double median=SantofactMath.drawQuality(.5);
+        require(Math.abs(median-10.5)<.05&&Math.abs(sum/samples-median)<.65,"Median stays close to the mean");
         near(SantofactMath.drawQuality(0),1);
-        require(low==334000&&high<samples*.02,"Only rolls below one move to the floor");
+        require(low>52000&&low<54000&&high>900&&high<930&&bright>80&&bright<90,"Santa case low and high tails");
+        rejects(()->SantofactMath.drawQuality(1));
+        rejects(()->SantofactMath.drawQuality(-.01));
+        rejects(()->SantofactMath.drawQuality(Double.NaN));
         require(SantofactMath.drawQuality(Math.nextDown(1.0))<=1000,"Upper RNG edge stays bounded");
         rejects(()->SantofactMath.chance(Double.NaN,1));
         rejects(()->SantofactMath.quality(3,1,1,1));
         rejects(()->SantofactMath.requiredStrength(1000,.1));
         near(SantofactMath.target(0,2),1);
         near(SantofactMath.target(700,10),1000);
-        System.out.println("Santofact numeric boundaries, near10 drop mean and unchanged upgrade odds PASS; mean="+sum/samples);
+        System.out.println("Santofact boundaries and upgrade odds PASS; mean="+sum/samples
+                +", median="+SantofactMath.drawQuality(.5)+", below2="+low+", from100="+high);
     }
     private static void near(double a,double b){require(Math.abs(a-b)<1e-8,"Expected "+b+", got "+a);}
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
