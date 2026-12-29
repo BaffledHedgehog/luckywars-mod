@@ -148,6 +148,33 @@ public final class GrimoireRoomChecks {
         require(chest.getLootTable()==null&&books>=min&&books<=max,"opened grimoire count "+books+" expected "+min+".."+max);
         chest.clearContent();
     }
+    private static void openAuthoredChests(GameController game,ServerPlayer player,BlockPos pos,boolean library){
+        var level=player.level();
+        var id=library?"lbc:grimoire_dungeon/room_1":"lbc:grimoire_dungeon/room_2";
+        var template=game.server().getStructureTemplateManager().get(net.minecraft.resources.Identifier.parse(id)).orElseThrow();
+        var settings=new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+                .setIgnoreEntities(true).setKnownShape(true);
+        var chests=template.filterBlocks(BlockPos.ZERO,settings,Blocks.CHEST);
+        require(chests.size()==(library?6:5),"authored chest count in "+id);
+        settings.setBoundingBox(new net.minecraft.world.level.levelgen.structure.BoundingBox(pos.getX(),pos.getY(),pos.getZ(),pos.getX(),pos.getY(),pos.getZ()));
+        // Each placement installs the original chest NBT. Keep the loot seeds
+        // reproducible without replacing the registry table or its actual rolls.
+        var random=net.minecraft.util.RandomSource.create(library?0xA110L:0xA120L);
+        for(var chest:chests){
+            var origin=pos.subtract(chest.pos());
+            require(template.placeInWorld(level,origin,origin,settings,random,818),"place "+id+" chest "+chest.pos());
+            var container=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(pos);
+            require(container!=null&&container.getLootTable()!=null&&container.getLootTable().identifier().toString()
+                    .equals(library?"lbc:random_grimoire":"lbc:random_glack_1"),"authored loot table at "+id+" "+chest.pos());
+            if(library)openBooks(player,pos,1,6);
+            else{
+                container.unpackLootTable(player);
+                require(container.getLootTable()==null&&!container.isEmpty(),"creative treasure chest empty at "+id+" "+chest.pos());
+                container.clearContent();
+            }
+            level.setBlock(pos,Blocks.AIR.defaultBlockState(),818);
+        }
+    }
     private static void creativeRooms(GameController game,LbcGrimoireRooms rooms,ServerPlayer player,BlockPos pos){
         var level=player.level();
         var previous=player.gameMode.getGameModeForPlayer();
@@ -155,18 +182,8 @@ public final class GrimoireRoomChecks {
         try {
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             require(player.isCreative()&&!game.isObserver(player),"active creative visitor");
-            var template=game.server().getStructureTemplateManager().get(net.minecraft.resources.Identifier.parse("lbc:grimoire_dungeon/room_1")).orElseThrow();
-            var settings=new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
-                    .setIgnoreEntities(true).setKnownShape(true);
-            var chests=template.filterBlocks(BlockPos.ZERO,settings,Blocks.CHEST);
-            require(chests.size()==6,"six authored library chests");
-            settings.setBoundingBox(new net.minecraft.world.level.levelgen.structure.BoundingBox(pos.getX(),pos.getY(),pos.getZ(),pos.getX(),pos.getY(),pos.getZ()));
-            for(var chest:chests){
-                var origin=pos.subtract(chest.pos());
-                require(template.placeInWorld(level,origin,origin,settings,level.getRandom(),818),"place actual room chest");
-                openBooks(player,pos,1,6);
-                level.setBlock(pos,Blocks.AIR.defaultBlockState(),818);
-            }
+            openAuthoredChests(game,player,pos,true);
+            openAuthoredChests(game,player,pos,false);
             var pads=List.of(pos.offset(-3,1,-3),pos.offset(-3,1,3),pos.offset(3,1,-3),pos.offset(3,1,3));
             for(var p:pads){
                 level.setBlock(p.below(),Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.PURPLE).defaultBlockState(),818);
