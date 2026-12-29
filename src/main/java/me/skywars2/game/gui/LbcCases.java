@@ -8,16 +8,20 @@ import me.skywars2.game.gui.loadouts.LbcSourceUnlocks;
 import me.skywars2.game.items.loot.LbcDropRequests;
 import me.skywars2.game.items.wands.LbcFartus;
 import me.skywars2.game.match.checkpoints.MatchValueSnapshot;
+import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.players.PlayerStore;
 import me.skywars2.game.players.PlayerStore.Profile;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -26,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -226,15 +231,25 @@ public final class LbcCases {
         else apply(profile, roll.payout());
     }
 
+    // A Santa reel can also contain legacy prizes without quality. Interleave those
+    // at the corresponding catalog tiers, without assigning them a displayed quality.
+    private record Notice(Payout reward, Token winner, double order) {
+        Notice(Payout reward, Token winner) {
+            this(reward, winner, winner.seasonal() != null ? winner.seasonal().quality()
+                    : switch (winner.tier()) { case 1 -> 10; case 2 -> 100; case 3 -> 200; default -> 500; });
+        }
+    }
+
     private void publish(ServerPlayer player, Pending roll) {
         LbcSourceUnlocks.publish(player, profile(player));
         if (roll.isBulk()) {
-            for (int i = 0; i < BULK_SIZE; i++) {
-                Payout reward = roll.batch().get(i);
-                if (reward.manualClaim()) LbcDropRequests.announceCompact(player);
-                else announce(player, reward, roll.strip().get(i));
-            }
-        } else announce(player, roll.payout(), roll.strip().get(2));
+            // Stable sort only the chat projection. Award order and duplicate compensation
+            // remain exactly as committed, including when a match skips the animation.
+            var notices = new ArrayList<Notice>(BULK_SIZE);
+            for (int i = 0; i < BULK_SIZE; i++) notices.add(new Notice(roll.batch().get(i), roll.strip().get(i)));
+            notices.sort(Comparator.comparingDouble(Notice::order));
+            for (var notice : notices) announce(player, notice, true);
+        } else announce(player, new Notice(roll.payout(), roll.strip().get(2)), false);
         notifySound(player,SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 1, 1);
     }
 
@@ -576,18 +591,43 @@ public final class LbcCases {
             profile.legacyUnlocks.add(payout.unlock());
         }
     }
-    private void announce(ServerPlayer player,Payout payout,Token winner) {
-        if(winner.seasonal()!=null) {
-            if(me.skywars2.game.players.NewYearDrops.REQUEST.equals(winner.seasonal().kind())){LbcDropRequests.announce(player);return;}
-            if(me.skywars2.game.players.NewYearDrops.ARTIFACT.equals(winner.seasonal().kind()))
-                player.sendSystemMessage(Component.translatable("skywars2.santofact.received",SantofactIcons.number(winner.seasonal().quality())));
-            else player.sendSystemMessage(Component.translatable("skywars2.new_year.received",NewYearRewardIcons.name(winner.seasonal().kind())));
+    private void announce(ServerPlayer player, Notice notice, boolean bulk) {
+        var winner = notice.winner();
+        var payout = notice.reward();
+        var card = icons.get(player.getUUID()).get(winner);
+        String template = payout.message();
+        if (winner.seasonal() != null) {
+            // The original generic item message reads rarity from the lore and the
+            // prize from the title. Do not copy artifact stats into chat or edit the reel.
+            card = card.copy();
+            double quality = notice.order();
+            String rarity = switch (NewYearRewardIcons.tier(quality)) {
+                case 0 -> "rare.a";
+                case 1 -> "rare.b";
+                case 2 -> "rare.c";
+                default -> "rare.d";
+            };
+            card.set(DataComponents.LORE, new ItemLore(List.of(
+                    OriginalGuiDesign.sourceMessage(rarity, player, profile(player), game.config()),
+                    Component.literal(" (").append(Component.translatableWithFallback("skywars2.new_year.quality",
+                            "Quality: %s", SantofactIcons.number(quality))).append(")").withStyle(ChatFormatting.GOLD))));
+            String kind = winner.seasonal().kind();
+            if (!NewYearDrops.ARTIFACT.equals(kind))
+                card.set(DataComponents.CUSTOM_NAME, NewYearRewardIcons.upgraderName(kind).withStyle(card.getHoverName().getStyle()));
+            template = "reward.coin";
+        } else if (payout.manualClaim()) {
+            if (bulk) LbcDropRequests.announceCompact(player);
+            else LbcDropRequests.announce(player);
             return;
+        } else if (winner.family().equals("suffix")) {
+            card = card.copy();
+            card.set(DataComponents.CUSTOM_NAME, Component.translatable("skywars2.upgrader.type.suffix", card.getHoverName()));
+            template = "reward.coin";
         }
-        if(payout.message().startsWith("reward."))player.sendSystemMessage(OriginalGuiDesign.sourceMessage(payout.message(),player,profile(player),game.config(),icons.get(player.getUUID()).get(winner)));
-        else if(payout.manualClaim())LbcDropRequests.announce(player);
-        else player.sendSystemMessage(Component.translatable("new_suffix").append(icons.get(player.getUUID()).get(winner).getHoverName()));
-
+        var message = OriginalGuiDesign.sourceMessage(template, player, profile(player), game.config(), card);
+        if (winner.seasonal() != null && NewYearDrops.REQUEST.equals(winner.seasonal().kind()))
+            LbcDropRequests.announceCase(player, bulk, message);
+        else player.sendSystemMessage(message);
     }
     private static void notifySound(ServerPlayer player,net.minecraft.sounds.SoundEvent sound,SoundSource category,float volume,float pitch){
         var at=LbcFpvDrone.viewpoint(player);

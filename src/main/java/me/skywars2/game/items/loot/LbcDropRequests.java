@@ -100,15 +100,16 @@ public final class LbcDropRequests {
     }
     /** Shared manual-claim presentation; never contacts an external service. */
     public static void announce(net.minecraft.server.level.ServerPlayer player) {
-        announce(player, false);
+        announceCase(player, false, null);
     }
 
     public static void announceCompact(net.minecraft.server.level.ServerPlayer player) {
-        announce(player, true);
+        announceCase(player, true, null);
     }
 
-    private static void announce(net.minecraft.server.level.ServerPlayer player, boolean compact) {
+    public static void announceCase(net.minecraft.server.level.ServerPlayer player, boolean compact, Component reward) {
         var title = Component.translatable("new_drop_request").withStyle(net.minecraft.ChatFormatting.RED,net.minecraft.ChatFormatting.BOLD);
+        if (reward != null) title = Component.empty().append(reward).append(" ").append(title);
         var hint = Component.translatable("drop_request_hint").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)
                 .append(Component.literal("https://discord.gg/eTr7Wybutc").withStyle(style->style.withColor(net.minecraft.ChatFormatting.BLUE)
                         .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create("https://discord.gg/eTr7Wybutc")))));

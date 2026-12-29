@@ -5,16 +5,20 @@ import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.SguiUtils;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Objects;
 import me.skywars2.game.gui.GameMenus;
 import me.skywars2.game.gui.LbcCases;
+import me.skywars2.game.gui.NewYearRewardIcons;
+import me.skywars2.game.gui.SantofactIcons;
 import me.skywars2.game.gui.loadouts.LbcSourceUnlocks;
 import me.skywars2.game.match.checkpoints.MatchRandomState;
 import me.skywars2.game.match.checkpoints.MatchValueSnapshot;
 import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.players.PlayerStore;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,6 +92,41 @@ final class BulkCaseChecks {
         }
     }
 
+    private static void checkMessages(LbcCases.Pending paid, LbcCases.View view,
+                                      RegenerationBeltChecks.ScheduledClient client, int from) {
+        var messages = client.packets().subList(from, client.packets().size()).stream()
+                .filter(ClientboundSystemChatPacket.class::isInstance).map(ClientboundSystemChatPacket.class::cast)
+                .map(ClientboundSystemChatPacket::content).map(Component::getString).toList();
+        require(messages.size() == 10, "one notification per winning slot");
+        int[] byTier = {0, 10, 100, 200, 500};
+        var expected = java.util.stream.IntStream.range(0, 10).boxed().sorted(Comparator.comparingDouble(i -> {
+            var token = paid.strip().get(i);
+            return token.seasonal() == null ? byTier[token.tier()] : token.seasonal().quality();
+        })).toList();
+        for (int line = 0; line < 10; line++) {
+            int slot = expected.get(line);
+            var token = paid.strip().get(slot);
+            var drop = token.seasonal();
+            String text = messages.get(line);
+            String name = view.strip().get(slot).getHoverName().getString();
+            if (drop != null) {
+                double quality = drop.quality();
+                String rarity = quality >= 500 ? "swrg.rare.d" : quality >= 200 ? "swrg.rare.c"
+                        : quality >= 100 ? "swrg.rare.b" : "swrg.rare.a";
+                String label = Component.translatableWithFallback("skywars2.new_year.quality",
+                        "Quality: %s", SantofactIcons.number(quality)).getString();
+                require(text.contains(rarity + " (" + label + ")"), "rarity followed by exact winter quality " + line);
+                if (!drop.kind().equals(NewYearDrops.ARTIFACT)) name = NewYearRewardIcons.upgraderName(drop.kind()).getString();
+                if (drop.kind().equals(NewYearDrops.REQUEST))
+                    require(text.contains("new_drop_request") && text.contains("discord.gg"), "compact claim instructions");
+            } else if (token.family().equals("suffix")) {
+                name = Component.translatable("skywars2.upgrader.type.suffix", view.strip().get(slot).getHoverName()).getString();
+            }
+            require(text.contains("skywars2.gui.source.reward.bar.part0") && text.contains(name),
+                    "original case design and sorted winner at line " + line + " from slot " + slot + ": " + text);
+        }
+    }
+
     private static void roll(GameController game, ServerPlayer player, RegenerationBeltChecks.ScheduledClient client,
                              int kind) {
         var cases = game.cases();
@@ -156,6 +195,7 @@ final class BulkCaseChecks {
                 require(current.phase() == 48 && current.strip().subList(0, 10).equals(accepted.strip().subList(37, 47)),
                         "ten accepted winners reach slots 0 through 8 and 17");
                 checkAwards(accepted, player, p);
+                checkMessages(current, cases.renderView(player), client, beforeTick);
             }
             if (tick == 1 || current.timer() == 3 || tick == 70) {
                 String journal = p.casePending;
