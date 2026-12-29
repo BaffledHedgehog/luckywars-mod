@@ -52,45 +52,34 @@
                 "player": {
                     "terms": [
                         {
+                            "entity": "this",
+                            "predicate": {
+                                "minecraft:equipment": {
+                                    "mainhand": {
+                                        "predicates": {
+                                            "minecraft:custom_data": "{hylianshield:1, transformable: 1,shield: 1}"
+                                        }
+                                    },
+                                    "offhand": {
+                                        "predicates": {
+                                            "minecraft:custom_data": "{hylianshield:1, transformable: 1,shield: 1}"
+                                        }
+                                    }
+                                }
+                            },
+                            "type": "minecraft:entity_properties"
+                        },
+                        {
                             "term": {
                                 "entity": "this",
                                 "predicate": {
-                                    "minecraft:nbt": "{playerGameType:3}"
+                                    "minecraft:type_specific/player": {
+                                        "gamemode": ["spectator"]
+                                    }
                                 },
                                 "type": "minecraft:entity_properties"
                             },
                             "type": "minecraft:inverted"
-                        },
-                        {
-                            "terms": [
-                                {
-                                    "entity": "this",
-                                    "predicate": {
-                                        "minecraft:equipment": {
-                                            "mainhand": {
-                                                "predicates": {
-                                                    "minecraft:custom_data": "{hylianshield:1, transformable: 1,shield: 1}"
-                                                }
-                                            }
-                                        }
-                                    },
-                                    "type": "minecraft:entity_properties"
-                                },
-                                {
-                                    "entity": "this",
-                                    "predicate": {
-                                        "minecraft:equipment": {
-                                            "offhand": {
-                                                "predicates": {
-                                                    "minecraft:custom_data": "{hylianshield:1, transformable: 1,shield: 1}"
-                                                }
-                                            }
-                                        }
-                                    },
-                                    "type": "minecraft:entity_properties"
-                                }
-                            ],
-                            "type": "minecraft:all_of"
                         }
                     ],
                     "type": "minecraft:all_of"
