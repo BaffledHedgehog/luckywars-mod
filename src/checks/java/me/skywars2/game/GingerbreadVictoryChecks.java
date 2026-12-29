@@ -293,6 +293,9 @@ public final class GingerbreadVictoryChecks {
                     "200-block giant and both intermediate centres seven above ground");
             require(compression.outerSize()==60192&&compression.outerMoved()>0
                     &&compression.outerMoved()<=compression.outerSize(),"exact six-neighbour shell before interior");
+            require(compression.finishedShell()-compression.firstGiant()>=119
+                    &&compression.finishedShell()<compression.firstScatter(),
+                    "giant surface grows for six seconds and completes before dispersal");
             require(compression.localMoves()>0&&compression.localMoves()+progress.giant()==progress.moved()
                     &&compression.peakHistory()==progress.giant()&&progress.scattered()<=progress.giant(),
                     "only collected giant blocks are scattered");

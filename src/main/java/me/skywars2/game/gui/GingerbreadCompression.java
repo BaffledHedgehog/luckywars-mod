@@ -27,6 +27,7 @@ final class GingerbreadCompression {
     private static final BlockState AIR=Blocks.AIR.defaultBlockState();
     private static final BlockState ICING=Blocks.DYED_TERRACOTTA.pick(DyeColor.BROWN).defaultBlockState();
     private static final int LIFT=7, GIANT_RX=100, GIANT_RY=46, GIANT_RZ=80;
+    private static final int GIANT_SHELL_TICKS=6*20;
     private static final int LIMIT=MapManager.OUTER_ARENA_LIMIT;
     private static final int FIRST=(-LIMIT)>>4, WIDTH=(LIMIT>>4)-FIRST+1;
     private final GameController game;
@@ -101,7 +102,7 @@ final class GingerbreadCompression {
 
     void giant(){
         local.clear();
-        giant=new Gather(center(GIANT_RY+1,GIANT_RY),2,0,8192);
+        giant=new Gather(center(GIANT_RY+1,GIANT_RY),2,0,512);
         floor=giant.center.getY()-GIANT_RY;
     }
 
@@ -178,7 +179,7 @@ final class GingerbreadCompression {
             if(scattered>0&&firstScatter==0)firstScatter=age;
         }else if(giant!=null){
             var shape=plans.get(2);
-            giant.advance(shape,start+9_000_000L);
+            giant.advance(shape,start+(giant.target<shape.shell.length?12_000_000L:9_000_000L));
             if(giantMoved>0&&firstGiant==0)firstGiant=age;
             outerSize=shape.shell.length;
             if(giant.target>=outerSize&&giant.vacant==null&&finishedShell==0)finishedShell=age;
@@ -314,9 +315,15 @@ final class GingerbreadCompression {
         void advance(Shape shape,long deadline){
             if(done)return;
             var arena=LbcBedwarsArena.at(level);
+            // Pace the visible surface itself, including skipped or occupied cells.
+            // Never catch up with a burst after a slow tick. Interior work can use
+            // the remaining time before the scatter cue, under the same deadline.
+            int shellEnd=index==2&&target<shape.shell.length
+                    ?target+Math.ceilDiv(shape.shell.length,GIANT_SHELL_TICKS):Integer.MAX_VALUE;
             int remaining=limit;
             for(int work=0;work<limit*16&&remaining>0&&System.nanoTime()<deadline;work++){
                 if(vacant==null){
+                    if(target>=shellEnd)return;
                     var pos=next(shape);
                     if(pos==null){done=true;return;}
                     var chunk=resident(pos.getX(),pos.getZ());
