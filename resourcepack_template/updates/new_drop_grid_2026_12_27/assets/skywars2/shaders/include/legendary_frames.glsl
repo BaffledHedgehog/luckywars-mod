@@ -16,31 +16,57 @@ vec3 spectrum(float phase) {
     return mix(Spectrum[i], Spectrum[(i+1)%6], smoothstep(0.0,1.0,fract(hue))) / 255.0;
 }
 
-// Two antipodal strands on a horizontal cone. Positive screen Y points
-// down, so increasing phase carries the front strand down across the axis.
+// Project a horizontal funnel with a recessed mouth. The fixed outer lip
+// joins the two flurry rails independently of the rotating ice and wakes.
 vec4 windCone(vec2 p, float ticks) {
-    float x=p.x, y=p.y-9.5;
-    float phase=mod(ticks,40.0)*0.157079633-x*0.18849556;
-    float radius=2.1+5.9*smoothstep(0.0,17.0,x);
-    float h=radius*sin(phase), z=cos(phase);
-    float trail=1.0-smoothstep(20.0,44.0,x);
-    float taper=(0.45+0.55*smoothstep(0.0,8.0,x))*mix(0.48,1.0,trail);
-    // Measure across the slope to keep diagonal segments connected.
-    float slope=0.18849556*radius*z;
-    float width=1.28*sqrt(1.0+slope*slope)*taper;
-    float frontHeight=z>=0.0?h:-h;
-    float edge=y-frontHeight;
+    float x=p.x, y=p.y-9.5, r=abs(y);
+    float turn=mod(ticks,40.0)/40.0;
     int shade=-1;
-    if (abs(edge)<width) {
-        shade=edge>0.58*width?2:(edge< -0.75*width?3:4);
-        if (abs(edge)<0.42*width && abs(z)>0.42) shade=5;
-    } else if (abs(y+frontHeight)<0.88*width) {
-        shade=y+frontHeight>0.0?1:2;
+    if (x<=22.0) {
+        float blend=smoothstep(13.0,22.0,x);
+        float radius=0.55+7.05*smoothstep(-3.0,14.0,x);
+        float v=clamp(y/radius,-1.0,1.0);
+        float depth=sqrt(max(0.0,1.0-v*v));
+        float lip=13.0+2.6*depth;
+        if (x<=lip && r<radius+0.5) {
+            float spiral=fract((x+2.2*depth-1.7*v)/4.7+turn);
+            shade=spiral<0.22?1:(spiral<0.4?2:(spiral<0.73?4:3));
+            if (spiral>0.42 && spiral<0.66 && v<0.4) shade=5;
+            if (v>0.3) shade=max(1,shade-1);
+            if (x>13.0-2.6*depth) shade=x>lip-1.15?3:(y<0.0?0:1);
+            if (abs(x-13.0+2.6*depth)<1.05) shade=y<0.0?5:3;
+        }
+        float rail=r-mix(7.6,7.0,blend);
+        if (x>=12.0 && abs(rail)<mix(1.38,1.0,blend))
+            shade=rail>0.0?2:4;
+        if (x<12.0 && shade>=0 && r>radius-0.8) shade=2;
+    }
+    // Both wakes start at the very same point in the mouth. The front
+    // strand descends across the axis and hides the rear at the crossing.
+    float alpha=shade>=0?1.0:0.0;
+    if (x>=13.0) {
+        float u=x-13.0;
+        float phase=turn*6.283185307-u*0.23;
+        float root=max(0.0,1.0-u/12.0);
+        float amplitude=7.6*(1.0-root*root);
+        float h=amplitude*sin(phase), z=cos(phase);
+        float trail=1.0-smoothstep(24.0,44.0,x);
+        float slope=(15.2/12.0)*root*sin(phase)-0.23*amplitude*z;
+        float thickness=1.12*sqrt(1.0+slope*slope)*mix(0.45,1.0,trail);
+        thickness*=mix(0.62,1.0,smoothstep(0.0,2.0,u));
+        float edge=y-(z>=0.0?h:-h);
+        float back=y+(z>=0.0?h:-h);
+        float frontWeight=1.0-smoothstep(thickness-0.6,thickness+0.6,abs(edge));
+        float rearWeight=1.0-smoothstep(thickness-0.8,thickness+0.4,abs(back));
+        float dim=smoothstep(20.0,25.0,x)*(1.0-smoothstep(4.5,6.5,r));
+        float strength=round(8.0*max(frontWeight,rearWeight)*trail*(1.0-0.76*dim))*0.125;
+        if (strength>0.0) {
+            int color=frontWeight>=rearWeight*0.42?(edge>0.45*thickness?3:5):(back>0.0?1:2);
+            if (shade<0 || strength>=0.5) shade=color;
+            alpha=max(alpha,strength);
+        }
     }
     if (shade<0) return vec4(0.0);
-    // Keep the extension visible behind the name without whitening the ink.
-    float dim=smoothstep(18.0,25.0,x)*(1.0-smoothstep(4.5,6.5,abs(y)));
-    float alpha=round(8.0*trail*(1.0-0.76*dim))*0.125;
     return vec4(IceRamp[shade]/255.0,alpha);
 }
 
