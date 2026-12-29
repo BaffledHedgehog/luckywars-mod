@@ -70,19 +70,22 @@ public final class CaseCosmeticChecks {
                 + " card " + index + " tier " + token.tier() + " expected " + expected + ", got " + actual);
     }
 
-    private static void checkLootText(GameController game){
+    static void checkLootText(GameController game){
         var player=Objects.requireNonNull(game.server().getPlayerList().getPlayer(GameChecks.offlineUuid("TestAlpha")));
         var literal=Component.literal("Ordinary loot").withColor(0x12abcd);
         require(OriginalGuiDesign.resolveLootText(literal,player)==literal,"ordinary loot text keeps its exact component and style");
         var json=com.google.gson.JsonParser.parseString("{\"nbt\":\"kit.d1\",\"storage\":\"swrg:lang\"}");
         var reference=net.minecraft.network.chat.ComponentSerialization.CODEC.parse(player.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),json).getOrThrow();
         var resolved=OriginalGuiDesign.resolveLootText(reference,player);
-        require(!resolved.getString().isBlank(),"actual source storage loot name resolves before vanilla can erase it");
+        require(resolved.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents kit
+                && kit.getKey().equals("swrg.kit.d1"),"Anonymous kit keeps its separate menu name");
         var mask = game.lbc().rollTable(player.level(), player.position(), player, "swrg:game/kit/18");
         require(mask.size() == 1 && !mask.getFirst().isEmpty()
+                && mask.getFirst().getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
+                && title.getKey().equals("swrg.item.kit18") && "Маска Анонима".equals(title.getFallback())
                 && mask.getFirst().getHoverName().getStyle().getColor() != null
                 && mask.getFirst().getHoverName().getStyle().getColor().getValue() == 0xff5555,
-                "Anonymous Mask real native kit loot resolves item.kit18.Name and original red style without crashing");
+                "Anonymous Mask has a real translated name, literal fallback and original red style");
         var siblings=Component.literal("Reward: ").append(reference);
         require(OriginalGuiDesign.resolveLootText(siblings,player).getString().contains(resolved.getString()),"nested source references in sibling components remain visible");
         var translated=Component.translatableWithFallback("skywars2.check.source_argument","[%s]",reference);

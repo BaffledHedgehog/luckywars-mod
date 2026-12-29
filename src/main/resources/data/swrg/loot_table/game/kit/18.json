@@ -30,13 +30,11 @@
               "type": "minecraft:set_attributes"
             },
             {
-              "entity": "this",
               "name": {
-                "nbt": "item.kit18.Name",
-                "storage": "swrg:lang",
-                "interpret": true,
-                "source": "storage",
-                "type": "nbt"
+                "translate": "swrg.item.kit18",
+                "fallback": "Маска Анонима",
+                "color": "red",
+                "italic": false
               },
               "type": "minecraft:set_name"
             },
