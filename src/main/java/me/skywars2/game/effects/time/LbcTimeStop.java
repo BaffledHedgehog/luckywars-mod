@@ -89,7 +89,8 @@ public final class LbcTimeStop {
     }
     private static final class Frozen {
         final ServerLevel level;
-        final Vec3 position, velocity;
+        Vec3 position;
+        final Vec3 velocity;
         final float yaw,pitch;
         final boolean noGravity;
         int correctedAt=Integer.MIN_VALUE, presentedAt=Integer.MIN_VALUE;
@@ -234,10 +235,6 @@ public final class LbcTimeStop {
         }
         if(state==null) {
             state=new Frozen(entity); frozen.put(entity,state);
-            // У смешанной связки транспорта tick родителя иначе двигал бы замершего пассажира
-            // или пропускал бы свободного пассажира. Разделяем только такую связку на переходе.
-            if(entity.getVehicle()!=null && !frozen(entity.getVehicle())) entity.stopRiding();
-            for(var passenger:List.copyOf(entity.getPassengers())) if(!frozen(passenger)) passenger.stopRiding();
             if(entity instanceof ServerPlayer player) {
                 TimeStopView.publish(player,true);
                 player.setLastClientInput(Input.EMPTY);
@@ -256,7 +253,14 @@ public final class LbcTimeStop {
                 sendTntFuse(tnt,presentationFuse());
             }
         }
-        entity.setPos(state.position); entity.setYRot(state.yaw); entity.setXRot(state.pitch);
+        // A rider's anchor belongs to its seat. Freeze its own simulation, not
+        // its relationship to the vehicle, even when only one side is immune.
+        var vehicle=entity.getVehicle();
+        if(vehicle!=null){
+            vehicle.positionRider(entity);
+            state.position=entity.position();
+        }else entity.setPos(state.position);
+        entity.setYRot(state.yaw); entity.setXRot(state.pitch);
         entity.setDeltaMovement(Vec3.ZERO);
     }
 
@@ -268,7 +272,8 @@ public final class LbcTimeStop {
         int tick=game.server().getTickCount();
         if(state.correctedAt==tick) return;
         state.correctedAt=tick;
-        player.connection.teleport(state.position.x,state.position.y,state.position.z,state.yaw,state.pitch);
+        if(!player.isPassenger())
+            player.connection.teleport(state.position.x,state.position.y,state.position.z,state.yaw,state.pitch);
         player.setDeltaMovement(Vec3.ZERO);
         player.connection.resetPosition(); player.connection.resetFlyingTicks();
     }

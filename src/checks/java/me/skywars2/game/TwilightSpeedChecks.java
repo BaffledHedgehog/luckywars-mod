@@ -25,6 +25,10 @@ final class TwilightSpeedChecks implements AutoCloseable {
     private Horse legacy, current;
     private Vec3 direction, legacyStart, currentStart;
     private int axis, ticks;
+    private int stoppedTicks, immuneAge;
+    private ItemDisplay immune;
+    private net.minecraft.world.entity.Entity saddle;
+    private Vec3 pausedAt;
 
     private TwilightSpeedChecks(GameController game) {
         this.game = game;
@@ -85,6 +89,39 @@ final class TwilightSpeedChecks implements AutoCloseable {
     private boolean step() throws Exception {
         base.client().acknowledge();
         require(!current.isRemoved() && !legacy.isRemoved(), "both native horses remain alive");
+        if (axis == 0 && stoppedTicks < 6) {
+            var stop = game.items().timeStop();
+            if (stoppedTicks == 0) {
+                saddle = base.owner().getVehicle();
+                require(saddle != null && saddle.getVehicle() == current, "Twilight rider has the actual display seat");
+                immune = new ItemDisplay(EntityTypes.ITEM_DISPLAY, base.level());
+                immune.entityTags().add("have_stand");
+                immune.setPos(legacy.position());
+                owned.add(immune);
+                require(base.level().addFreshEntity(immune) && immune.startRiding(legacy, true, false)
+                        && base.other.startRiding(legacy, true, false), "mixed riders admitted on reference horse");
+                base.owner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, base.leaf("stand_clocks"));
+                pausedAt = current.position();
+                immuneAge = immune.tickCount;
+                require(stop.useClocks(base.owner, net.minecraft.world.InteractionHand.MAIN_HAND), "mounted owner activates real clocks");
+            }
+            require(!stop.frozen(base.owner) && stop.frozen(saddle) && stop.frozen(current) && stop.frozen(base.other), "mixed freeze state");
+            require(base.owner.getVehicle() == saddle && saddle.getVehicle() == current && current.position().equals(pausedAt),
+                    "frozen Twilight keeps the same saddle and clock owner");
+            require(legacy.getPassengers().size() == 3 && base.other.getVehicle() == legacy && immune.getVehicle() == legacy,
+                    "frozen and immune passengers remain seated");
+            if (stoppedTicks == 2) stop.begin(base.level(), 40);
+            if (++stoppedTicks == 6) {
+                require(immune.tickCount == immuneAge + 5, "immune passenger ticks exactly once per world tick");
+                stop.end(base.level());
+                require(base.owner.getVehicle() == saddle && base.other.getVehicle() == legacy && immune.getVehicle() == legacy,
+                        "thaw preserves passengers");
+                base.other.stopRiding();
+                immune.discard();
+                stop.forget(base.owner);
+            }
+            return false;
+        }
         ++ticks;
         if ((ticks & 1) == 0) legacy.setDeltaMovement(direction);
         if (ticks == 4) { legacyStart = legacy.position(); currentStart = current.position(); }
@@ -111,6 +148,9 @@ final class TwilightSpeedChecks implements AutoCloseable {
     }
 
     @Override public void close() {
+        if (game.items().timeStop().stopped(base.level())) game.items().timeStop().end(base.level());
+        game.items().timeStop().forget(base.owner);
+        base.other.stopRiding();
         base.owner().stopRiding();
         game.items().reactiveTrinkets().defense().stop();
         for (var entity : owned) entity.discard();

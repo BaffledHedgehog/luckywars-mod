@@ -23,6 +23,8 @@ import me.skywars2.game.GameController;
 /** Scoped simulation gates. Global clocks and vanilla tick-rate state remain authoritative. */
 @Mixin(ServerLevel.class)
 public abstract class TimeStopNativeMixin {
+    @Shadow private void tickPassenger(Entity vehicle, Entity passenger) { throw new AssertionError(); }
+
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method="tickChunk",at=@At("HEAD"),argsOnly=true)
     private int skywars2$nexusRandomTicks(int speed){
         return me.skywars2.game.entities.LbcDimensionItems.nexus((ServerLevel)(Object)this)?0:speed;
@@ -42,6 +44,15 @@ public abstract class TimeStopNativeMixin {
         if(game!=null&&game.items().polymorph().suspended(entity))return true;
         if (game == null || !game.items().timeStop().frozen(entity)) return original;
         game.items().timeStop().prepareFrozen(entity);
+        // Vanilla normally reaches riders only through their vehicle's tick.
+        // Each frozen vehicle still gets this gate once, including nested seats.
+        // Resume only its direct immune riders, leaving the frozen root stationary.
+        if (!original && entity.isVehicle()) {
+            for (var rider : entity.getPassengers()) {
+                if (rider.getVehicle() == entity && !rider.isRemoved() && !game.items().timeStop().frozen(rider))
+                    tickPassenger(entity, rider);
+            }
+        }
         return true;
     }
 
