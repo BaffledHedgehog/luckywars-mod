@@ -54,6 +54,23 @@ public final class BadAppleChecks {
     /** Expected values came from a separate Python decoder of the read-only legacy file. */
     static void media(){
         var media=LbcBadAppleMedia.instance();require(media.width()==228&&media.height()==171&&media.frameCount()==2191&&media.frameBytes()==4874&&media.pixelCount()==38988,"exact finite source dimensions");
+        for(int tick=0;tick<=4382;tick++){
+            int due=Math.min(2190,media.elapsedTicks(tick*50_000_000L)/2);
+            require(due==Math.min(2190,tick/2),"20 TPS timing");
+        }
+        require(LbcBadAppleMedia.nextPaint(10,13)==11&&LbcBadAppleMedia.nextPaint(10,14)==14,"300ms late relative to first unpainted frame");
+        for(int tps:new int[]{20,17,12,10,8,5}){
+            int painted=0,skipped=0,lag=0;
+            for(int step=1;step<=60*tps;step++){
+                long nanos=step*1_000_000_000L/tps;
+                int due=media.elapsedTicks(nanos)/2;
+                int next=LbcBadAppleMedia.nextPaint(painted,due);
+                require(next>=painted&&next<=due&&(next<=painted+1||due-painted>=4),"bounded catchup");
+                skipped+=Math.max(0,next-painted-1);painted=next;lag=Math.max(lag,due-painted);
+            }
+            require(lag<=2&&(tps<10?skipped>0:skipped==0),"no skipping at adequate service rate");
+        }
+        require(media.elapsedTicks(Long.MAX_VALUE)==4382&&LbcBadAppleMedia.nextPaint(19,2190)==2190,"finite end after stall");
         int[] indices={0,1,100,1095,2190};
         String[] hashes={"096fa0bd19ca328749d311c84ba3d54297c49682557196369fdd1929ae887450","096fa0bd19ca328749d311c84ba3d54297c49682557196369fdd1929ae887450","70210b82d6d4534ddce4c14d1554ef8fca52385eed289bbc8c34f4b25e02658d","ef06ed21aeaa1d4ef0fcc08796947f5a95fed956b866fa5154932341036c688a","096fa0bd19ca328749d311c84ba3d54297c49682557196369fdd1929ae887450"};
         int[] counts={0,0,22727,5628,0};
@@ -63,7 +80,7 @@ public final class BadAppleChecks {
         }
         var sample=media.newFrame(1095);require(!media.white(sample,16647)&&media.white(sample,16648)&&media.white(sample,38934)&&!media.white(sample,38935),"independent LSB row-major boundary bits");
         var firstPaint=media.newFrame(14);require(sha(firstPaint).equals("2b452ab789583a4c8a5d5e7aeba8f192e8d942149d2c117169f2234ea2e720c0")&&media.white(firstPaint,17555)&&!media.white(firstPaint,17554)&&!media.white(media.newFrame(116),17555),"independent first nonempty frame14/column and later black transition used by supporting checks");
-        var moving=media.newFrame(100);media.moveFrame(100,1095,moving);require(Arrays.equals(moving,sample),"forward XOR seek");media.moveFrame(1095,100,moving);require(sha(moving).equals(hashes[2]),"reverse XOR seek");
+        var moving=media.newFrame(100);media.moveFrame(100,1095,moving);require(Arrays.equals(moving,sample),"forward packed seek");media.moveFrame(1095,100,moving);require(sha(moving).equals(hashes[2]),"reverse packed seek");
         var detached=media.newFrame(100);detached[0]^=127;require(sha(media.newFrame(100)).equals(hashes[2]),"caller buffers cannot mutate immutable source");
     }
     private static String sha(byte[] bytes){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}catch(java.security.NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}}
@@ -176,7 +193,16 @@ public final class BadAppleChecks {
                     @SuppressWarnings("unchecked") var journal=(Map<Long,MapManager.BlockSnapshot>)get(capturedPlayback,"originals");capturedOriginals=new LinkedHashMap<>(journal);
                     if(rewind){require(game.vanity().requestCapture(owner,false),"whole coordinator accepts actual nonempty movie/cursor");next(10);}else next(3);
                 }
-                case 3->{require(service.view().equals(captured),"real TimeStop freezes movie clock and pending accepted writes");if(elapsed<4)return false;thaw();service.stop();support();next(20);}
+                case 3->{require(service.view().equals(captured),"real TimeStop freezes movie clock and pending accepted writes");if(elapsed<4)return false;thaw();service.stop();next(4);}
+                case 4->{
+                    // This fixed source pixel is outside the initial tickets on smaller maps.
+                    testTop=new BlockPos(113,(int)origin.y,-9);
+                    if(!level.hasChunkAt(testTop)){
+                        game.maps().prepareChunk(level,new net.minecraft.world.level.ChunkPos(testTop.getX()>>4,testTop.getZ()>>4));
+                        return false;
+                    }
+                    support();next(20);
+                }
                 case 10->{require(service.view().equals(captured),"capture pause retains exact accepted cursor and latch");if(game.vanity().busy()||!game.vanity().hasSnapshot())return false;thaw();next(11);}
                 case 11->{if(service.view().columnCursor()==captured.columnCursor()){require(elapsed<10,"future native accepted work advances");return false;}pause();require(game.vanity().requestRestoreForCheck(),"whole coordinator restores actual pending movie");restoring=true;next(12);}
                 case 12->{
@@ -196,7 +222,7 @@ public final class BadAppleChecks {
         }
         void support(){
             // A separate real-media kernel uses a narrow policy; it does not replace the actual item path above.
-            testTop=new BlockPos(113,(int)origin.y,-9);require(level.hasChunkAt(testTop),"resident independent source frame14 column");
+            require(level.hasChunkAt(testTop),"resident independent source frame14 column");
             for(int dy=0;dy<=12;dy++)set(testTop.below(dy),dy%3==0?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());
             set(testTop,Blocks.CHEST.defaultBlockState());var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(testTop);
             chest.setItem(0,new ItemStack(Items.DIAMOND,7));chest.setChanged();

@@ -164,14 +164,10 @@ public final class LbcBadApple {
                 if(actor.age>=60)display(actor);
             }
             var p=current;
-            if(p!=null&&!p.closed&&!p.retiring&&p.predecessorDone()&&!game.items().timeStop().stopped(p.level)){
-                if(!p.baselined)p.baseline();
-                else{
-                    p.logical++;
-                    p.nextDesired=Math.min(media.frameCount()-1,p.logical/2);
-                    // The full finite clip is retained (219.1s); the old 219s schedule cut its tail.
-                    if(p.logical>=media.frameCount()*2){p.retiring=true;p.finalFrame=true;}
-                }
+            if(p!=null&&!p.closed&&!p.retiring&&p.predecessorDone()){
+                if(game.items().timeStop().stopped(p.level))p.clockPaused=true;
+                else if(!p.baselined)p.baseline();
+                else p.sampleClock(System.nanoTime());
             }
             tickVisuals();
         }finally{callbacks--;}
@@ -273,7 +269,9 @@ public final class LbcBadApple {
         final LinkedHashMap<Long,BlockState> painted=new LinkedHashMap<>();
         final ArrayList<Long> restoreOrder=new ArrayList<>();
         int restoreCursor;
-        int logical,nextDesired,desiredIndex,accepted=-1,cursor,appliedIndex=-1;
+        int logical,nextDesired,accepted=-1,cursor,appliedIndex=-1;
+        long activeNanos,lastSample;
+        boolean clockPaused;
         boolean baselined,soundStarted,retiring,finalFrame,closed;
         long writes,coalesced;
         Playback(ServerPlayer author,ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause,Playback predecessor){
@@ -287,8 +285,18 @@ public final class LbcBadApple {
         void baseline(){
             // Actual Paper semantics: frame zero establishes a baseline, without initial terrain fill.
             media.decodeFrame(0,applied);System.arraycopy(applied,0,desired,0,applied.length);
-            baselined=true;appliedIndex=desiredIndex=0;
+            baselined=true;appliedIndex=0;
+            lastSample=System.nanoTime();clockPaused=false;
             if(!soundStarted){soundStarted=true;playSound();}
+        }
+        void sampleClock(long now){
+            // Count wall time since the sound dispatch, excluding deliberate freezes.
+            // A burst of catch-up ticks cannot advance the film faster than the song.
+            if(!clockPaused)activeNanos+=Math.max(0L,now-lastSample);
+            clockPaused=false;lastSample=now;
+            logical=media.elapsedTicks(activeNanos);
+            nextDesired=Math.min(media.frameCount()-1,logical/2);
+            if(logical>=media.frameCount()*2){retiring=true;finalFrame=true;}
         }
         public boolean ready(){return !restoring&&(closed||!game.items().timeStop().stopped(level)&&predecessorDone()&&(retiring||baselined&&nextDesired>appliedIndex));}
         /** Every quantum has a complete typed adapter; a movie is safe to capture while partial. */
@@ -301,11 +309,11 @@ public final class LbcBadApple {
                 if(!ready())return false;
                 if(accepted<0){
                     if(retiring&&(!finalFrame||appliedIndex>=media.frameCount()-1))return restore();
-                    int target=nextDesired;
+                    int target=LbcBadAppleMedia.nextPaint(appliedIndex,nextDesired);
                     if(target<=appliedIndex)return false;
-                    // Pure CPU decoding is bounded too. Unaccepted targets may follow the latest clock.
-                    int decoded=0;while(desiredIndex<target&&decoded++<8)media.applyDelta(++desiredIndex,desired);
-                    if(desiredIndex<target)return false;
+                    // Pin the chosen frame through chunk waits and partial paints. Only
+                    // choose another target after finishing this entire terrain pass.
+                    media.decodeFrame(target,desired);
                     accepted=target;cursor=0;coalesced+=Math.max(0,target-appliedIndex-1);
                 }
                 long deadline=Math.min(EffectTerrain.deadlineNanos(),System.nanoTime()+12_000_000);
@@ -313,6 +321,9 @@ public final class LbcBadApple {
                 while(cursor<media.pixelCount()&&visits++<media.pixelCount()){
                     if((visits&15)==0&&System.nanoTime()>=deadline)break;
                     int index=cursor;
+                    if((index&7)==0&&desired[index>>>3]==applied[index>>>3]){
+                        cursor=Math.min(index+8,media.pixelCount());continue;
+                    }
                     boolean white=media.white(desired,index);
                     if(white==media.white(applied,index)){cursor++;continue;}
                     int x=minX+index%media.width(),z=minZ+index/media.width();
@@ -370,13 +381,15 @@ public final class LbcBadApple {
         public MatchQueuedWorkCheckpoint.Image checkpoint(MatchQueuedWorkCheckpoint.Graph graph){
             checkpointBoundary();var owner=graph.links.key(author);
             byte[] savedApplied=applied.clone(),savedDesired=desired.clone();
-            int savedLogical=logical,savedNext=nextDesired,savedDesiredIndex=desiredIndex,savedAccepted=accepted,savedCursor=cursor,savedAppliedIndex=appliedIndex;
+            int savedLogical=logical,savedNext=nextDesired,savedAccepted=accepted,savedCursor=cursor,savedAppliedIndex=appliedIndex;
+            long savedActiveNanos=activeNanos;
             boolean savedBaseline=baselined,savedSound=soundStarted,savedRetiring=retiring,savedFinal=finalFrame,savedClosed=closed;
             long savedWrites=writes,savedCoalesced=coalesced;
             var savedOriginals=new LinkedHashMap<Long,MapManager.BlockSnapshot>();originals.forEach((key,value)->savedOriginals.put(key,copy(value)));
             var savedPainted=new LinkedHashMap<>(painted);var savedOrder=List.copyOf(restoreOrder);int savedRestore=restoreCursor;
             return links->{checkpointBoundary();MatchAuthorityCheckpoint.world(game,level);var rebound=(ServerPlayer)links.get(owner);
-                return ()->{author=rebound;applied=savedApplied.clone();desired=savedDesired.clone();logical=savedLogical;nextDesired=savedNext;desiredIndex=savedDesiredIndex;
+                return ()->{author=rebound;applied=savedApplied.clone();desired=savedDesired.clone();logical=savedLogical;nextDesired=savedNext;
+                    activeNanos=savedActiveNanos;clockPaused=true;
                     accepted=savedAccepted;cursor=savedCursor;appliedIndex=savedAppliedIndex;baselined=savedBaseline;soundStarted=savedSound;retiring=savedRetiring;finalFrame=savedFinal;closed=savedClosed;writes=savedWrites;coalesced=savedCoalesced;
                     originals.clear();savedOriginals.forEach((key,value)->originals.put(key,copy(value)));painted.clear();painted.putAll(savedPainted);restoreOrder.clear();restoreOrder.addAll(savedOrder);restoreCursor=savedRestore;Arrays.fill(surfaceCounts,(byte)-1);};};
         }

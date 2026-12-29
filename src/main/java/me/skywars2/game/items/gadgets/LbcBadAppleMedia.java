@@ -9,7 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
 
-/** Immutable source BAF2 bytes. Playback and checkpoint cursors belong to the caller. */
+/** Immutable bit-packed frames. Playback and checkpoint cursors belong to the caller. */
 public final class LbcBadAppleMedia {
     private static final String RESOURCE = "/skywars2/badapple.baf2";
     private static final int HEADER_BYTES = 16;
@@ -47,7 +47,10 @@ public final class LbcBadAppleMedia {
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
-        // The only constructor caller transfers its fresh resource array; it is never exposed.
+        // Resolve the XOR chain in place once, after validation. The same 10.7 MB now
+        // gives constant-time random access without a decode queue or a second movie.
+        for (int i = HEADER_BYTES + frameBytes; i < ownedBytes.length; i++)
+            ownedBytes[i] ^= ownedBytes[i - frameBytes];
         media = ownedBytes;
     }
 
@@ -74,12 +77,11 @@ public final class LbcBadAppleMedia {
     public int pixelCount() { return pixelCount; }
     public int frameBytes() { return frameBytes; }
 
-    /** Literal frame zero followed by XOR deltas; no decoded frames are cached globally. */
+    /** One immutable packed row of the time index, even after a long server stall. */
     void decodeFrame(int targetFrame, byte[] destination) {
         checkFrame(targetFrame);
         checkBuffer(destination);
-        System.arraycopy(media, HEADER_BYTES, destination, 0, frameBytes);
-        for (int frame = 1; frame <= targetFrame; frame++) xorUnchecked(frame, destination);
+        System.arraycopy(media, HEADER_BYTES + targetFrame * frameBytes, destination, 0, frameBytes);
     }
 
     /** Caller-owned packed absolute frame, useful for activation or checkpoint reconstruction. */
@@ -89,34 +91,19 @@ public final class LbcBadAppleMedia {
         return result;
     }
 
-    /**
-     * Move an absolute caller buffer forward or backward in O(abs(target-current) * stride).
-     * XOR is reversible. A current index of -1 initializes the caller buffer from frame zero.
-     */
+    /** A current index of -1 initializes the caller buffer. */
     public void moveFrame(int currentFrame, int targetFrame, byte[] destination) {
-        checkFrame(targetFrame);
-        checkBuffer(destination);
-        if (currentFrame == -1) {
-            decodeFrame(targetFrame, destination);
-            return;
-        }
-        checkFrame(currentFrame);
-        int first = Math.min(currentFrame, targetFrame) + 1;
-        int last = Math.max(currentFrame, targetFrame);
-        for (int frame = first; frame <= last; frame++) xorUnchecked(frame, destination);
+        if (currentFrame != -1) checkFrame(currentFrame);
+        decodeFrame(targetFrame, destination);
     }
 
-    /** XOR the named transition (frame-1 -> frame), also valid for the reverse transition. */
-    void applyDelta(int frame, byte[] destination) {
-        checkFrame(frame);
-        if (frame == 0) throw new IllegalArgumentException("Frame zero is literal, not a delta");
-        checkBuffer(destination);
-        xorUnchecked(frame, destination);
+    /** Judge lateness against the next unpainted frame, not the last completed one. */
+    public static int nextPaint(int applied, int due) {
+        return due - applied >= 4 ? due : Math.min(applied + 1, due);
     }
 
-    private void xorUnchecked(int frame, byte[] destination) {
-        int offset = HEADER_BYTES + frame * frameBytes;
-        for (int i = 0; i < frameBytes; i++) destination[i] ^= media[offset + i];
+    public int elapsedTicks(long activeNanos) {
+        return (int)Math.min(frameCount * 2L, activeNanos / 50_000_000L);
     }
 
     /** Source order: z * width + x, least significant bit first; one means white concrete. */
