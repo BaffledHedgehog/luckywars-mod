@@ -16,32 +16,53 @@ vec3 spectrum(float phase) {
     return mix(Spectrum[i], Spectrum[(i+1)%6], smoothstep(0.0,1.0,fract(hue))) / 255.0;
 }
 
+// A projected half-turn joins its two endpoints (top and bottom) while
+// bowing towards tipX. The return arcs pass behind the next turn.
+void windArc(inout int shade, vec2 p, vec2 top, vec2 bottom, float tipX, vec2 light, bool front) {
+    vec2 center=0.5*(top+bottom);
+    vec2 radius=0.5*(bottom-top);
+    float v=(p.y-center.y)/radius.y;
+    float u=(p.x-center.x-radius.x*v)/(tipX-center.x);
+    if (u < -0.1) return;
+    float edge=(length(vec2(u,v))-1.0)*radius.y;
+    if (abs(edge)>(front?1.26:0.94)) return;
+    float highlight=dot(vec2(u,v),light);
+    if (front) shade=edge>0.68?1:int(round(3.46+1.5*highlight));
+    else shade=highlight>0.57?3:(edge>0.22?1:2);
+}
+
 vec4 windCone(vec2 p, float ticks) {
-    // Two flared, curved wakes. Each ribbon rotates around the horizontal
-    // axis. Project Y and use depth to light the part facing the camera.
-    if (p.x>22.0) return vec4(0.0);
-    float y = p.y - 9.5;
-    float shade = -1.0;
-    for (int i=0; i<2; ++i) {
-        float u = p.x - float(i)*8.0;
-        if (u < 0.0) continue;
-        float s=u/(i==0?22.0:14.0);
-        float angle=ticks*0.31415927 - s*6.2831853 + float(i)*2.1;
-        vec2 axis = vec2(sin(angle),cos(angle));
-        // Ease around a rounded tip, then curl the tail back towards the rail.
-        float r=(i==0?7.0:4.2)*sqrt(1.0-(1.0-s)*(1.0-s));
-        float lift=sin(3.141593*s);
-        float bend=lift*(1.55*sin(6.2831853*s)+1.2*axis.x);
-        float side = y < 0.0 ? -1.0 : 1.0;
-        float edge=abs(abs(y)-r-side*bend);
-        if (edge<1.2) shade=max(shade,edge>0.8 ? 1.0 : floor(3.25+1.74*side*axis.y));
-        if (i==1 && abs(y-r*axis.x)<0.74) shade=max(shade,axis.y>0.0?5.0:0.0);
+    vec2 q=p-vec2(0.0,9.5);
+    int shade=-1;
+    float phase=ticks*0.31415927;
+    vec2 light=vec2(cos(phase),sin(phase));
+    if (q.x<=20.0) {
+        float roll=0.75*light.y;
+        vec2 a=vec2(6.0,-3.6), b=vec2(9.0,5.6);
+        vec2 c=vec2(13.0,-5.7), d=vec2(16.0,8.35);
+        vec2 back=vec2(-light.x,light.y);
+        if (q.x<12.0) {
+            windArc(shade,q,a,b,10.0+roll,back,false);
+            windArc(shade,q,a,vec2(4.0,3.0),0.65,-light,true);
+        } else {
+            windArc(shade,q,c,d,19.0+roll,back,false);
+        }
+        // Three successive highlights rotate through the tip and two coils.
+        if (q.x<=13.0) windArc(shade,q,c,b,5.0+roll,vec2(light.y,-light.x),true);
+        if (q.x>=8.0) windArc(shade,q,vec2(20.0,-8.35),d,11.0+roll,light,true);
+        if (abs(q.x-3.0)+abs(q.y+6.5)<=step(0.45,light.x)) shade=5;
+        if (abs(q.x-7.0)+abs(q.y-8.5)<=step(0.45,-light.x)) shade=4;
     }
-    if (p.x>=20.0 && abs(y)>=6.0 && abs(y)<8.0) shade=max(shade,3.0);
-    vec2 spark = abs(p-vec2(3.0,4.0));
-    if (spark.x+spark.y <= step(0.45,sin(ticks*0.628319))) shade=5.0;
-    if (shade<0.0) return vec4(0.0);
-    return vec4(IceRamp[int(min(shade,5.0))]/255.0,1.0);
+    // Sweep both tails across the middle glyph. At x=31 the two edges
+    // have the exact same heights and palette indices as flurry's rails.
+    float start=q.y<0.0?20.0:16.0;
+    if (q.x>=start) {
+        float taper=1.0-smoothstep(start,31.0,q.x);
+        float edge=abs(q.y)-7.0-1.52*taper;
+        if (abs(edge)<1.06) shade=edge>0.25?2:int(round(4.0+sign(q.y)*light.y*taper));
+    }
+    if (shade<0) return vec4(0.0);
+    return vec4(IceRamp[shade]/255.0,1.0);
 }
 
 vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
