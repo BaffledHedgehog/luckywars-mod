@@ -1,25 +1,35 @@
 package me.skywars2.game;
 
+import com.google.gson.Gson;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.stream.Stream;
 import me.skywars2.game.gui.NewDropCanvas;
 import me.skywars2.game.gui.NewDropRoulette;
+import me.skywars2.game.gui.NewDropUpgrader;
 import me.skywars2.game.gui.SantofactIcons;
 import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.skills.levelups.Santofact;
+import me.skywars2.game.skills.levelups.SantofactMath;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.dialog.ActionButton;
 import net.minecraft.server.dialog.Dialog;
+import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.SimpleDialog;
+import net.minecraft.server.dialog.action.CustomAll;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.PlainMessage;
+import net.minecraft.server.dialog.input.NumberRangeInput;
 
 /** Native component hit targets, tooltips, stable selection and bounded inventory windows. */
 final class NewDropGuiChecks {
@@ -37,9 +47,13 @@ final class NewDropGuiChecks {
     static Stream<Identifier> actions(Dialog dialog) {
         var text=contents(dialog).map(c->c.getStyle().getClickEvent()).filter(ClickEvent.Custom.class::isInstance)
                 .map(ClickEvent.Custom.class::cast).map(ClickEvent.Custom::id);
-        var buttons=dialog instanceof SimpleDialog simple?simple.mainActions().stream()
-                .flatMap(b->b.action().stream()).filter(StaticAction.class::isInstance).map(StaticAction.class::cast)
-                .map(a->((ClickEvent.Custom)a.value()).id()):Stream.<Identifier>empty();
+        Stream<ActionButton> main=dialog instanceof SimpleDialog simple?simple.mainActions().stream()
+                :dialog instanceof MultiActionDialog multi?multi.actions().stream():Stream.empty();
+        var buttons=main
+                .flatMap(b->b.action().stream()).<Identifier>mapMulti((action,ids)->{
+                    if(action instanceof StaticAction fixed&&fixed.value() instanceof ClickEvent.Custom custom)ids.accept(custom.id());
+                    if(action instanceof CustomAll custom)ids.accept(custom.id());
+                });
         return Stream.concat(text,buttons).distinct();
     }
     static NewDropRoulette.Frame wheel(Dialog dialog) {
@@ -47,8 +61,9 @@ final class NewDropGuiChecks {
                 .map(PlainMessage.class::cast).map(b->b.contents().getString()).reduce("",String::concat);
         require(text.chars().filter(c->c==0xE400).count()==1,"exactly one center wheel");
         int sector=text.chars().filter(c->c>=0xE500&&c<=0xE668).findFirst().orElseThrow()-0xE500;
-        int pointer=text.chars().filter(c->c>=0xE700&&c<0xE868).findFirst().orElseThrow()-0xE700;
-        return new NewDropRoulette.Frame(sector,pointer);
+        var pointers=text.chars().filter(c->c>=0xE700&&c<0xE868).map(c->c-0xE700).boxed().toList();
+        require(!pointers.isEmpty(),"at least one wheel pointer");
+        return new NewDropRoulette.Frame(sector,pointers);
     }
     private static Dialog dialog(WoolBucketChecks.Fixture f) {
         var packet=f.client.packets().stream().filter(ClientboundShowDialogPacket.class::isInstance)
@@ -59,10 +74,15 @@ final class NewDropGuiChecks {
             return ClientboundShowDialogPacket.CONTEXT_FREE_STREAM_CODEC.decode(buffer).dialog().value();
         } finally {buffer.release();}
     }
-    private static void click(WoolBucketChecks.Fixture f,String verb,int index) {
-        var id=actions(dialog(f)).filter(a->a.getPath().endsWith("/"+verb+"/"+index)).findFirst()
+    private static Identifier action(WoolBucketChecks.Fixture f,String verb,int index) {
+        return actions(dialog(f)).filter(a->a.getPath().endsWith("/"+verb+"/"+index)).findFirst()
                 .orElseThrow(()->new IllegalStateException("Missing action "+verb+"/"+index+": "+actions(dialog(f)).toList()));
-        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
+    }
+    private static void click(WoolBucketChecks.Fixture f,Identifier id,CompoundTag payload) {
+        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.ofNullable(payload)));
+    }
+    private static void click(WoolBucketChecks.Fixture f,String verb,int index) {
+        click(f,action(f,verb,index),null);
     }
     private static long count(Dialog dialog,String verb) {
         return actions(dialog).filter(a->a.getPath().contains("/"+verb+"/")).count();
@@ -205,5 +225,141 @@ final class NewDropGuiChecks {
         require(NewYearDrops.count(p,common)==2&&targets(dialog(f)).equals(firstPage)&&borders(dialog(f))==1,
                 "90 percent payout keeps exact selected offer and page");
         service.left(f.owner);p.newYearDrops="[]";p.newYearUpgradeReceipt="";
+    }
+
+    private static NumberRangeInput.RangeInfo quantity(WoolBucketChecks.Fixture f) {
+        var inputs=dialog(f).common().inputs();
+        require(inputs.size()==1&&inputs.getFirst().key().equals("quantity"),"unique quantity input");
+        return ((NumberRangeInput)inputs.getFirst().control()).rangeInfo();
+    }
+
+    /** Real slider payloads, result cues and the single durable journal for a whole stack. */
+    static void batches(WoolBucketChecks.Fixture f) {
+        var service=f.game.menus().newDrop();
+        var p=f.game.players().get(f.owner.getUUID());
+        var snapshot=new me.skywars2.game.match.checkpoints.MatchValueSnapshot(p);
+        try {
+            service.left(f.owner);p.newYearDrops="[]";p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
+            p.savedBuilds="[]";Arrays.fill(p.santofactSlots,null);
+            var stack=new ArrayList<NewYearDrops.Drop>();
+            for(int i=0;i<6;i++)stack.add(NewYearDrops.Drop.fixed(NewYearDrops.frameKind(1)));
+            var crystal=NewYearDrops.Drop.artifact(Santofact.generate(new Random(517),5,t->SantofactIcons.supported(f.owner,t)));
+            NewYearDrops.receiveMany(p,stack);NewYearDrops.grant(p,crystal);
+            service.open(f.owner);click(f,"pick",0);click(f,"target",8);
+            require(dialog(f).common().inputs().isEmpty()&&count(dialog(f),"bulk")==0,"new player has only single rolls");
+            var forged=Identifier.parse(action(f,"roll",0).toString().replace("/roll/","/bulk/"));
+            click(f,forged,null);require(count(dialog(f),"filter")==0,"hidden controls cannot be invoked by packet");
+            service.left(f.owner);
+            var receipt=new NewDropUpgrader.Receipt(java.util.UUID.randomUUID().toString(),crystal.id(),5,10,false,"",9);
+            p.newYearUpgradeReceipt=new Gson().toJson(receipt);
+            service.open(f.owner);click(f,"pick",0);click(f,"target",8);
+            require(dialog(f).common().inputs().isEmpty()&&count(dialog(f),"bulk")==0,"nine completed rolls still locked");
+            click(f,"roll",0);click(f,"close",0);
+            var persisted=me.skywars2.game.players.PlayerStore.load().get(f.owner.getUUID());
+            require(new Gson().fromJson(persisted.newYearUpgradeReceipt,NewDropUpgrader.Receipt.class).singles()==10,
+                    "tenth single roll advances durable progress");
+            service.open(f.owner);click(f,"pick",0);
+            require(quantity(f).end()==5&&count(dialog(f),"bulk")==1,"both features unlock after ten single rolls");
+            service.left(f.owner);p.newYearDrops="[]";
+            // Actual pre-upgrade receipts have no singles field, including losses.
+            p.newYearUpgradeReceipt=new Gson().toJson(new NewDropUpgrader.Receipt(receipt.token(),receipt.input(),5,10,false,"",null));
+            NewYearDrops.receiveMany(p,stack);String inventory=p.newYearDrops;
+            service.open(f.owner);click(f,"pick",0);click(f,"target",8);
+            var range=quantity(f);
+            require(range.start()==1&&range.end()==6&&range.step().orElseThrow()==1,"full integer stack range");
+            click(f,"minus",0);
+            require(quantity(f).initial().orElseThrow()==5&&p.newYearDrops.equals(inventory),"MAX-1 only selects");
+            export(f,"quantity");
+            var payload=new CompoundTag();
+            for(float invalid:new float[]{0,7,2.5f,Float.NaN}){
+                payload.putFloat("quantity",invalid);
+                click(f,action(f,"roll",0),payload);
+                require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"malformed quantity rejected");
+            }
+            var roll=action(f,"roll",0);payload.putFloat("quantity",5);
+            int cursor=f.client.packets().size();
+            f.owner.getRandom().setSeed(1);click(f,roll,payload);
+            var committed=p.newYearUpgradePending;
+            var pending=new Gson().fromJson(committed,NewDropUpgrader.Pending.class);
+            require(pending.size()==5&&NewYearDrops.read(p).equals(List.of(stack.getFirst())),"five distinct newest copies spent");
+            require(me.skywars2.game.players.PlayerStore.load().get(f.owner.getUUID()).newYearUpgradePending.equals(committed),
+                    "batch outcomes survive disk reload");
+            click(f,roll,payload);require(committed.equals(p.newYearUpgradePending),"replay cannot consume last copy");
+            var initial=wheel(dialog(f));
+            require(initial.pointers().size()==5&&initial.equals(NewDropRoulette.frame(pending)),"five simultaneous pointers on one wheel");
+            export(f,"batch");
+            var expected=new ArrayList<>(NewYearDrops.read(p));
+            for(int i=0;i<pending.size();i++)if(pending.roll(i).output()!=null)expected.add(pending.roll(i).output());
+            int spins=0,results=0;
+            for(int tick=0;tick<NewDropRoulette.duration(pending);tick++) {
+                service.tick();
+                if(tick==5)require(!wheel(dialog(f)).equals(initial),"batch wheel advances");
+                int sounds=0;
+                var packets=f.client.packets();
+                for(var packet:SmokeVolumeChecks.flatten(packets.subList(cursor,packets.size()))) {
+                    if(!(packet instanceof ClientboundSoundPacket sound))continue;
+                    String path=sound.getSound().value().location().getPath();
+                    if(path.startsWith("ui.new_drop.spin."))spins++;
+                    if(!path.equals("ui.new_drop.loss")&&!path.equals("ui.new_drop.win"))continue;
+                    require(++sounds==1&&sound.getVolume()>0&&sound.getVolume()<.75f,"staggered quieter result cues");
+                    require(path.equals("ui.new_drop.win")==(pending.roll(results++).output()!=null),"cue matches frozen roll");
+                }
+                cursor=packets.size();
+            }
+            require(spins==1&&results==5&&p.newYearUpgradePending.isEmpty(),"one spin and one cue per outcome");
+            require(NewYearDrops.read(p).equals(expected),"all frozen rewards granted once");
+            click(f,roll,payload);require(NewYearDrops.read(p).equals(expected)&&p.newYearUpgradePending.isEmpty(),"stale roll after payout");
+            qualityBatch(f,false);
+            qualityBatch(f,true);
+        } finally { service.left(f.owner);snapshot.restore(); }
+    }
+
+    private static void qualityBatch(WoolBucketChecks.Fixture f,boolean matchStart) {
+        var service=f.game.menus().newDrop();var p=f.game.players().get(f.owner.getUUID());
+        service.left(f.owner);p.newYearDrops="[]";
+        var items=new ArrayList<NewYearDrops.Drop>();
+        for(int q:List.of(1,2,4,8,9))items.add(NewYearDrops.Drop.artifact(
+                Santofact.generate(new Random(190+q),q,t->SantofactIcons.supported(f.owner,t))));
+        items.add(NewYearDrops.Drop.fixed(NewYearDrops.frameKind(1)));
+        NewYearDrops.receiveMany(p,items);
+        p.santofactSlots[0]=items.get(0).id();
+        p.savedBuilds="[{\"name\":\"saved\",\"santofacts\":[\""+items.get(1).id()+"\"]}]";
+        String inventory=p.newYearDrops,saved=p.savedBuilds;
+        service.open(f.owner);click(f,"target",0);click(f,"bulk",0);
+        var payload=new CompoundTag();
+        payload.putString("quality","1001");click(f,action(f,"filter",0),payload);
+        require(p.newYearDrops.equals(inventory)&&count(dialog(f),"roll")==0,"invalid threshold cannot commit");
+        payload.putString("quality","8");
+        click(f,action(f,"filter",0),payload);
+        export(f,"quality-group");
+        double mean=(SantofactMath.chance(4,8)+SantofactMath.chance(8,16))/2;
+        require(p.newYearDrops.equals(inventory)&&wheel(dialog(f)).sector()==NewDropRoulette.sector(mean),
+                "inclusive preview uses mean of individual chances without spending");
+        if(matchStart) {
+            p.santofactSlots[0]=items.get(2).id();
+            click(f,"roll",0);
+            require(p.newYearDrops.equals(inventory)&&p.newYearUpgradePending.isEmpty(),"selection invalidated by new equipment");
+            p.santofactSlots[0]=items.getFirst().id();
+            click(f,"bulk",0);click(f,action(f,"filter",0),payload);
+        }
+        var roll=action(f,"roll",0);f.owner.getRandom().setSeed(1);click(f,roll,null);
+        var pending=new Gson().fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
+        var remaining=List.of(items.get(0),items.get(1),items.get(4),items.get(5));
+        require(pending.size()==2&&NewYearDrops.read(p).equals(remaining)
+                &&items.getFirst().id().equals(p.santofactSlots[0])&&saved.equals(p.savedBuilds),
+                "equipped, saved, higher quality and non-artifact items protected");
+        var expected=new ArrayList<>(remaining);
+        for(int i=0;i<2;i++) {
+            var part=pending.roll(i);
+            require(part.input().equals(items.get(i+2).id())&&part.targetQuality()==2*items.get(i+2).quality(),
+                    "x2 uses each individual quality");
+            if(part.output()!=null)expected.add(part.output());
+        }
+        var close=action(f,"close",0);
+        if(matchStart)require(service.finishBeforeMatch(),"match transition accepts committed series");
+        else click(f,close,null);
+        require(p.newYearUpgradePending.isEmpty()&&NewYearDrops.read(p).equals(expected),"close or start settles full batch");
+        click(f,close,null);click(f,roll,null);service.joined(f.owner);service.tick();
+        require(NewYearDrops.read(p).equals(expected)&&p.newYearUpgradePending.isEmpty(),"no replay after close or rejoin");
     }
 }

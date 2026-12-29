@@ -52,7 +52,12 @@ public final class NewYearGiftChecks {
     private static void click(WoolBucketChecks.Fixture f,String verb,int index){
         var id=NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().endsWith("/"+verb+"/"+index)).findFirst()
                 .orElseThrow(()->new IllegalStateException("Missing "+verb+"/"+index+": "+NewDropGuiChecks.actions(dialog(f)).toList()));
-        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.empty()));
+        net.minecraft.nbt.CompoundTag payload=null;
+        if(verb.equals("roll")&&dialog(f).common().inputs().stream().anyMatch(input->input.key().equals("quantity"))){
+            payload=new net.minecraft.nbt.CompoundTag();
+            payload.putFloat("quantity",1f);
+        }
+        f.client.listener.handleCustomClickAction(new ServerboundCustomClickActionPacket(id,Optional.ofNullable(payload)));
     }
     private static boolean target(WoolBucketChecks.Fixture f,int index){
         return NewDropGuiChecks.actions(dialog(f)).anyMatch(a->a.getPath().endsWith("/target/"+index));

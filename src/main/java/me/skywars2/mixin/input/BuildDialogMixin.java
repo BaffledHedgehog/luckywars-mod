@@ -21,7 +21,7 @@ public abstract class BuildDialogMixin {
         var game = SkyWars2.game();
         if (game != null && (Object) this instanceof ServerGamePacketListenerImpl connection) {
             PacketUtils.ensureRunningOnSameThread(packet, connection, game.server().packetProcessor());
-            if(packet.id().getPath().startsWith("new_drop/"))game.menus().newDrop().click(connection.player,packet.id());
+            if(packet.id().getPath().startsWith("new_drop/"))game.menus().newDrop().click(connection.player,packet.id(),packet.payload());
             else game.menus().builds().click(connection.player, packet.id(), packet.payload());
         }
         ci.cancel();

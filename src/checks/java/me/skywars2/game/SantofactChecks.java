@@ -559,6 +559,7 @@ public final class SantofactChecks {
                 var p=game.players().get(f.owner.getUUID());p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
                 Arrays.fill(p.santofactSlots,null);storage(p);crystalLayers(f);revisedTraits(f);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
                 upgrader(f,true);upgrader(f,false);exhaustedNavigation(f);rewardHighlight(f);
+                NewDropGuiChecks.batches(f);
                 stage.set(game,GameController.Stage.ENDING);spectatorBoundary(f);
             } finally {
                 game.lbc().clear(f.owner);profileImage.restore();game.menus().newDrop().left(f.owner);

@@ -129,8 +129,19 @@ public final class NewDropCanvas {
     public static MutableComponent anchor() {return glyph(0xE140);}
     public static MutableComponent wheel(NewDropRoulette.Frame frame) {
         // Every layer advances 81px. Return to the same origin before each overlay.
+        var pointers=glyph(0xE700+frame.pointer());
+        if(frame.pointers().size()>1) {
+            // All pointer and backspace glyphs share the same font and style.
+            // Encode one literal instead of two styled components per arrow.
+            var layers=new StringBuilder(frame.pointers().size()*2);
+            for(int angle:frame.pointers()) {
+                if(!layers.isEmpty())layers.append((char)(0xF400+81));
+                layers.append((char)(0xE700+angle));
+            }
+            pointers=Component.literal(layers.toString()).setStyle(pointers.getStyle());
+        }
         return Component.empty().append(glyph(0xE400)).append(gap(-81))
                 .append(glyph(0xE500+frame.sector())).append(gap(-81))
-                .append(glyph(0xE700+frame.pointer()));
+                .append(pointers);
     }
 }

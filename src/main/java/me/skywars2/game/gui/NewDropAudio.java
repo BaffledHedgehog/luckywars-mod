@@ -34,13 +34,20 @@ final class NewDropAudio {
     }
     static void loss(ServerPlayer player) {play(player,LOSS,.75f);}
     static void win(ServerPlayer player) {play(player,WIN,.75f);}
+    static void result(ServerPlayer player,boolean success,int count) {
+        play(player,success?WIN:LOSS,.75f/(float)Math.sqrt(count));
+    }
     static void spin(ServerPlayer player,NewDropUpgrader.Pending pending) {
         var current=PLAYING.get(player);
         if(current!=null&&current.token().equals(pending.token()))return;
+        // A batch shares the five-second track. Never restart it for late
+        // stops, including after a pause or a restored session.
+        if(pending.phase()>=NewDropRoulette.TICKS)return;
         pause(player);stop(player,OPEN);
         // Native sound packets have no seek field. Stream a pre-trimmed remaining
         // tail on resume, without replaying the beginning or loading every variant.
-        var id=Identifier.parse("skywars2:ui.new_drop.spin."+pending.version()+"_"+pending.phase());
+        int track=pending.version()==1?1:2;
+        var id=Identifier.parse("skywars2:ui.new_drop.spin."+track+"_"+pending.phase());
         PLAYING.put(player,new Playing(pending.token(),id));play(player,id,.21f);
     }
     static void pause(ServerPlayer player) {
