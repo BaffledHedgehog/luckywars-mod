@@ -154,22 +154,57 @@ final class SnowferzTornado {
         }
     }
     private void lift(){
+        // Share the original one-block budget. Alternate priority so a solid wall
+        // never starves the floor, or a continuous floor the rest of the funnel.
+        boolean floorFirst=age%10!=0;
+        var pos=floorFirst?groundBlock():funnelBlock();
+        if(pos==null)pos=floorFirst?funnelBlock():groundBlock();
+        if(pos==null)return;
+        var snapshot=host.game.maps().snapshot(level,pos);
+        var piece=new Debris(snapshot,Vec3.atCenterOf(pos));
+        if(!host.spawn(piece.display,piece.pos))return;
+        host.game.maps().restoreSnapshot(level,pos,BlockSnapshot.air(),LIFT_FLAGS);
+        if(!level.getBlockState(pos).isAir()){host.discard(piece.display);return;}
+        level.levelEvent(2001,pos,Block.getId(snapshot.state()));
+        ascending.add(piece);
+    }
+    private boolean liftable(BlockPos pos){
+        if(!LbcSnowferz.resident(level,pos))return false;
+        var state=level.getBlockState(pos);
+        return !state.isAir()&&!state.liquid()&&state.getDestroySpeed(level,pos)>=0;
+    }
+    private BlockPos groundBlock(){
         var base=BlockPos.containing(at.x,Math.ceil(at.y),at.z);
         int start=owner.getRandom().nextInt(9);
         for(int depth=1;depth<=3;depth++)for(int k=0;k<9;k++){
             int n=(start+k)%9;
             var pos=base.offset(n%3-1,-depth,n/3-1);
-            if(!LbcSnowferz.resident(level,pos))continue;
-            var state=level.getBlockState(pos);
-            if(state.isAir()||state.liquid()||state.getDestroySpeed(level,pos)<0)continue;
-            var snapshot=host.game.maps().snapshot(level,pos);
-            var piece=new Debris(snapshot,Vec3.atCenterOf(pos));
-            if(!host.spawn(piece.display,piece.pos))return;
-            host.game.maps().restoreSnapshot(level,pos,BlockSnapshot.air(),LIFT_FLAGS);
-            if(!level.getBlockState(pos).isAir()){host.discard(piece.display);return;}
-            level.levelEvent(2001,pos,Block.getId(state));
-            ascending.add(piece);return;
+            if(liftable(pos))return pos;
         }
+        return null;
+    }
+    private BlockPos funnelBlock(){
+        var cursor=new BlockPos.MutableBlockPos();
+        int start=owner.getRandom().nextInt(rings.size());
+        for(int n=0;n<rings.size();n++){
+            int i=(start+n)%rings.size();
+            var ring=rings.get(i);
+            var c=ring.position();
+            double angle=Math.toRadians(ring.getYRot()),cos=Math.cos(angle),sin=Math.sin(angle);
+            double half=.1*(i+1),projection=Math.abs(cos)+Math.abs(sin);
+            double reach=half*projection,localReach=half+.5*projection;
+            // Each rotating half-block-high square intersects at most two rows.
+            // Bounds test world axes, then project the unit cell onto both ring
+            // axes to exclude empty corners of its enclosing box.
+            for(int x=(int)Math.floor(c.x-reach);x<c.x+reach;x++)
+                for(int z=(int)Math.floor(c.z-reach);z<c.z+reach;z++){
+                    double dx=x+.5-c.x,dz=z+.5-c.z;
+                    if(Math.abs(dx*cos+dz*sin)>=localReach||Math.abs(dz*cos-dx*sin)>=localReach)continue;
+                    for(int y=(int)Math.floor(c.y-.25);y<c.y+.25;y++)
+                        if(liftable(cursor.set(x,y,z)))return cursor.immutable();
+                }
+        }
+        return null;
     }
 
     final class Debris {
@@ -181,6 +216,9 @@ final class SnowferzTornado {
         Debris(BlockSnapshot snapshot,Vec3 pos){
             this.snapshot=snapshot;this.pos=pos;
             angle=Math.atan2(pos.z-at.z,pos.x-at.x);
+            // Enter the accelerating orbit at the contact height, without
+            // sweeping a block from the crown back down through the entire storm.
+            spin=Math.clamp((int)Math.round((pos.y-at.y-.45)*74/9.65),0,74);
             display.setBlockState(snapshot.state());rotate();
         }
         void rotate(){

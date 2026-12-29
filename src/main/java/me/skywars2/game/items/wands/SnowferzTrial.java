@@ -43,11 +43,17 @@ final class SnowferzTrial {
 
     SnowferzTrial(LbcSnowferz host,ServerPlayer owner,InteractionHand hand,ItemStack stack){
         this.host=host;this.owner=owner;level=owner.level();this.hand=hand;this.stack=stack;
-        origin=owner.blockPosition();prev=owner.position();
+        // Fit both the floor and the full fall into the dimension. Shortening
+        // the fall at the ceiling would remove the warning time for each wave.
+        var feet=owner.blockPosition();
+        origin=feet.atY(Math.clamp(feet.getY(),level.getMinY()+1,level.getMaxY()-1-SPAWN_Y));
+        prev=owner.position();
     }
-    boolean begin(){
+    boolean begin(int cost){
         for(int x:new int[]{-6,6})for(int z:new int[]{-6,6})
             if(!LbcSnowferz.resident(level,origin.offset(x,-1,z))||!LbcSnowferz.resident(level,origin.offset(x,SPAWN_Y,z)))return false;
+        // Charge once after admission and before changing any blocks, including the normal Overload overdraft.
+        if(!host.game.items().mana().trySpendWand(owner,cost))return false;
         boolean drops=level.getGameRules().get(GameRules.BLOCK_DROPS);
         for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++){
             boolean wall=Math.abs(x)==6||Math.abs(z)==6;
@@ -58,6 +64,20 @@ final class SnowferzTrial {
                 if(state==target||state.isAir()&&target.isAir()||state.getDestroySpeed(level,p)<0)continue;
                 replace(p,state,target,drops);
             }
+        }
+        if(owner.blockPosition().getY()!=origin.getY()){
+            // Protected blocks survive construction. Prefer the original column,
+            // then the nearest clear cell rather than putting the caster in bedrock.
+            Vec3 landing=owner.position();
+            search: for(int y=0;y<5;y++)for(int radius=0;radius<=5;radius++)for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++){
+                if(Math.max(Math.abs(x),Math.abs(z))!=radius)continue;
+                var at=Vec3.atBottomCenterOf(origin.offset(x,y,z));
+                if(level.noCollision(owner,owner.getBoundingBox().move(at.subtract(owner.position())))){
+                    landing=at;break search;
+                }
+            }
+            owner.teleportTo(landing.x,landing.y,landing.z);
+            owner.setDeltaMovement(Vec3.ZERO);owner.fallDistance=0;prev=owner.position();
         }
         LbcOverload.sound(owner,owner.position(),"minecraft:lbcsounds.snow_wand",2,.8f,0);
         owner.sendSystemMessage(Component.translatable("new_year.snowferz.trial").withStyle(ChatFormatting.AQUA));

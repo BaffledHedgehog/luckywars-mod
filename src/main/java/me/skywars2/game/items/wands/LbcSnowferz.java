@@ -97,7 +97,7 @@ public final class LbcSnowferz {
             if(LbcAcademy.trial(stack)){
                 if(trials.containsKey(owner))return false;
                 var trial=new SnowferzTrial(this,owner,hand,stack);
-                if(!trial.begin())return false;
+                if(!trial.begin(cost))return false;
                 trials.put(owner,trial);return true;
             }
         }

@@ -15,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -95,8 +96,29 @@ public final class SnowferzChecks {
                 double near=ring.getY();
                 wand.tick();
                 require(ring.getY()==near,"no sinking into nearby ground");
+                // The descent put the lowest ring 0.2 blocks INSIDE the center
+                // support. A random scan starting near ring zero could correctly
+                // pick that snow instead of our side witness. Isolate the volume
+                // and place the competing floor block one cell off the axis.
+                for(var pos:BlockPos.betweenClosed(column.offset(-3,0,-3),column.offset(3,10,3)))
+                    if(!f.level.getBlockState(pos).isAir())f.set(pos.immutable(),Blocks.AIR.defaultBlockState());
+                f.set(column,Blocks.BEDROCK.defaultBlockState());
+                f.set(column.west(),Blocks.SNOW_BLOCK.defaultBlockState());
+                var side=column.above(8).east();
+                var outside=column.above(2).east(2);
+                f.set(column.above(8),Blocks.BEDROCK.defaultBlockState());
+                f.set(side,Blocks.STONE.defaultBlockState());
+                f.set(outside,Blocks.STONE.defaultBlockState());
+                wand.tick();
+                require(f.level.getBlockState(side).isAir()&&wand.displays()==22,"upper ring lifts one side block on tick ten: "
+                        +f.level.getBlockState(side)+", displays="+wand.displays());
+                require(f.level.getBlockState(column.west()).is(Blocks.SNOW_BLOCK)
+                        &&f.level.getBlockState(column).is(Blocks.BEDROCK)
+                        &&f.level.getBlockState(column.above(8)).is(Blocks.BEDROCK)
+                        &&f.level.getBlockState(outside).is(Blocks.STONE),"shared budget, protected core and narrow base");
+                f.set(column.above(8),Blocks.AIR.defaultBlockState());
                 wand.forget(owner);
-                require(wand.displays()==1&&wand.debrisCount()==1,"detached debris survives cancellation");
+                require(wand.displays()==2&&wand.debrisCount()==2,"ground and funnel debris survive cancellation");
                 wand.stop();
 
                 // A failed attempt must neither promote the item nor leave falling helpers.
@@ -128,8 +150,15 @@ public final class SnowferzChecks {
                 boolean previous=rules.get(GameRules.BLOCK_DROPS);
                 try{
                     rules.set(GameRules.BLOCK_DROPS,true,game.server());
+                    mana.set(owner,cost-1);
+                    require(!items.wands().use(owner,hand)&&!wand.meditating(owner)&&mana.get(owner)==cost-1
+                            &&f.level.getBlockState(roof).is(Blocks.OAK_PLANKS)&&f.level.getBlockState(origin.below()).isAir(),
+                            "insufficient mana preserves arena and balance");
+                    mana.set(owner,2*cost);
                     f.client().packets().clear();
-                    require(items.wands().use(owner,hand)&&wand.meditating(owner),"begin blizzard");
+                    require(items.wands().use(owner,hand)&&wand.meditating(owner)&&mana.get(owner)==cost,
+                            "begin blizzard for one cast");
+                    require(!items.wands().use(owner,hand)&&mana.get(owner)==cost,"active trial cannot charge twice");
                     var breaks=SmokeVolumeChecks.flatten(f.client().packets()).stream()
                             .filter(p->p instanceof ClientboundLevelEventPacket e&&e.getType()==LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK)
                             .map(p->((ClientboundLevelEventPacket)p).getPos()).toList();
@@ -148,14 +177,25 @@ public final class SnowferzChecks {
                     wand.tick();
                     require(wand.displays()==10,"next wave on third tick");
                     owner.setItemInHand(hand,ItemStack.EMPTY);wand.tick();
-                    require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw),"unequipping the wand cancels and clears flakes");
+                    require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw)&&mana.get(owner)==cost,
+                            "unequipping cancels and clears flakes without refund");
                     owner.setItemInHand(hand,raw);
                     rules.set(GameRules.BLOCK_DROPS,false,game.server());
                     f.set(roof,Blocks.OAK_PLANKS.defaultBlockState());
                     f.set(top,Blocks.GLASS.defaultBlockState());
-                    f.client().packets().clear();
-                    require(items.wands().use(owner,hand)&&wand.meditating(owner)&&f.level.getBlockState(roof).isAir()
-                            &&f.level.getBlockState(top).isAir(),"resume without drops and clear up to spawn height");
+                    var slots=java.util.List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET);
+                    var pieces=java.util.List.of("helmet","chestplate","leggings","boots");
+                    try{
+                        for(int i=0;i<slots.size();i++)owner.setItemSlot(slots.get(i),f.leaf("overload_"+pieces.get(i)));
+                        mana.inventoryChanged(owner);mana.set(owner,0);
+                        f.client().packets().clear();
+                        require(mana.overloadArmor(owner)==15&&items.wands().use(owner,hand)&&wand.meditating(owner)
+                                &&mana.get(owner)==-cost&&f.level.getBlockState(roof).isAir()
+                                &&f.level.getBlockState(top).isAir(),"Overload pays one cast into debt, no drops, clear to spawn height");
+                    }finally{
+                        for(var slot:slots)owner.setItemSlot(slot,ItemStack.EMPTY);
+                        mana.inventoryChanged(owner);mana.set(owner,cost*7);
+                    }
                     require(SmokeVolumeChecks.flatten(f.client().packets()).stream().noneMatch(p->p instanceof ClientboundLevelEventPacket e
                             &&e.getType()==LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK),"disabled drops clear silently");
                 }finally{
@@ -167,6 +207,28 @@ public final class SnowferzChecks {
                         &&f.level.getBlockState(origin.offset(6,4,0)).is(Blocks.SNOW_BLOCK),"cross, floor and fifth wall layer");
                 f.move(owner,at.add(7,0,0));wand.tick();
                 require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw),"left zone");
+                for(int edge:new int[]{f.level.getMinY(),f.level.getMaxY()-1}){
+                    int floor=Math.clamp(edge,f.level.getMinY()+1,f.level.getMaxY()-21);
+                    var center=origin.atY(floor);
+                    for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++){
+                        boolean wall=Math.abs(x)==6||Math.abs(z)==6;
+                        for(int y=wall?0:-1;y<=(wall?4:20);y++){
+                            var cell=center.offset(x,y,z);
+                            if(wall||y==-1||!f.level.getBlockState(cell).isAir())f.set(cell,Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                    f.set(center,Blocks.BEDROCK.defaultBlockState());
+                    f.move(owner,Vec3.atBottomCenterOf(origin.atY(edge)));
+                    owner.setShiftKeyDown(true);mana.set(owner,2*cost);
+                    require(items.wands().use(owner,hand)&&wand.meditating(owner)&&mana.get(owner)==cost,"world edge admission and debit");
+                    f.client().acknowledge();
+                    wand.tick();
+                    require(owner.blockPosition().getY()==floor&&!owner.blockPosition().equals(center)
+                            &&f.level.getBlockState(center).is(Blocks.BEDROCK)&&wand.displays()==5
+                            &&f.level.getBlockState(owner.blockPosition().below()).is(Blocks.SNOW_BLOCK),"safe full-height edge trial");
+                    owner.setItemInHand(hand,ItemStack.EMPTY);wand.tick();owner.setItemInHand(hand,raw);
+                    require(!wand.meditating(owner)&&wand.displays()==0,"boundary trial cleaned up");
+                }
                 f.move(owner,at.add(0,8,0));owner.setShiftKeyDown(false);
                 // Exercise the actual promotion and scroll routes separately from survival.
                 items.academy().ready(owner,hand,raw);
@@ -181,7 +243,9 @@ public final class SnowferzChecks {
                         "promoted and default Academy Snowferz tier A");
                 f.discard(teacher);
                 owner.setShiftKeyDown(true);
-                require(LbcModeScroll.withSteps(1,()->items.wands().use(owner,hand)),"mode two");
+                mana.set(owner,0);
+                require(LbcModeScroll.withSteps(1,()->items.wands().use(owner,hand))&&mana.get(owner)==0,"free mode two at zero mana");
+                mana.set(owner,cost*7);
                 owner.setShiftKeyDown(false);
                 var wall=BlockPos.containing(owner.getEyePosition().add(0,0,4));
                 for(int z=-4;z<=1;z++)for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++)f.set(wall.offset(x,y,z),Blocks.AIR.defaultBlockState());
