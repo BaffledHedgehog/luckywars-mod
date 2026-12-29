@@ -11202,7 +11202,12 @@ public final class GameChecks {
                                         && net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(other,level,hand,attackProbe,null)==net.minecraft.world.InteractionResult.FAIL
                                         && net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.invoker().interact(other,level,hand,other.blockPosition(),net.minecraft.core.Direction.UP)==net.minecraft.world.InteractionResult.FAIL,
                                         "Stun blocks native block and entity interactions");
-                        other.knockback(.6,-1,0,other.damageSources().playerAttack(owner),1); double knockbackX=other.getDeltaMovement().x;
+                        // Melee knockback follows the attacker's look. Aim east for the X displacement probe.
+                        float previousYaw=owner.getYRot(),previousPitch=owner.getXRot();
+                        owner.setYRot(-90); owner.setXRot(0);
+                        try { other.knockback(.6,-1,0,other.damageSources().playerAttack(owner),1); }
+                        finally { owner.setYRot(previousYaw); owner.setXRot(previousPitch); }
+                        double knockbackX=other.getDeltaMovement().x;
                         require(knockbackX>0,"External native knockback establishes real motion while stunned");
                         other.connection.tick();
                         require(other.getX()>lockedPosition.x+.05 && other.getYRot()==lockedYaw && other.getXRot()==lockedPitch,

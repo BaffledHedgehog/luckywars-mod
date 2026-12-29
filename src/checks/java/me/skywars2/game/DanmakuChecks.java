@@ -550,7 +550,8 @@ public final class DanmakuChecks {
             require(bomb.age==40&&bomb.pulseTicks==0&&bomb.radius()==2,"normal bomb emits its first scheduled radius-two pulse");
             displayPacket(bomb.display,"lbc:hakurei_sphere",2.4f,false);
             near(victim.getHealth(),victimHealth-.5,"normal bomb removes its balance-adjusted half HP on tick ten");
-            near(armored.getHealth(),armoredHealth-.1,"40 armor mitigates the direct debit by the native .8 armor fraction");
+            double debit=.1/(1+.1*Math.log(40.0/30));
+            near(armored.getHealth(),armoredHealth-debit,"40 armor applies the tapered excess once after native mitigation");
             near(outside.getHealth(),outsideHealth,"cube corner outside the real sphere takes no damage");
             require(victim.getLastHurtByMob()==owner,"direct bomb damage retains actual caster credit");
             require(victim.hurtTime==7&&victim.getInvulnerableTime()==18&&victim.getDeltaMovement().equals(motion),
