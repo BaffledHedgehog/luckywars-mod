@@ -3085,6 +3085,7 @@ public final class LbcItems {
     void beginCelebration(){
         genie.cancelAll();
         trollBox.stopMusic();
+        exoperso.rituals.stopSound();
         timeStop.stop();
         polymorph.finishPlayers();
         // Service graphs stay alive during fireworks, but their paused clocks must not

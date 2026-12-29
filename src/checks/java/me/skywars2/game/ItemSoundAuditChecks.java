@@ -203,6 +203,8 @@ public final class ItemSoundAuditChecks {
         var token=new ItemEntity(level,origin.x,origin.y-20,origin.z-50,new ItemStack(LbcHelicopterTriggerItem.TOKEN));
         token.setNoGravity(true);token.setYRot(0);token.setXRot(0);token.setPickUpDelay(1000);
         try{
+            // The token sits 50 blocks away, beyond the fixture server's three-chunk view.
+            level.getChunkAt(token.blockPosition());
             require(level.hasChunkAt(BlockPos.containing(token.position()))&&level.addFreshEntity(token),"resident native encounter token");
             require(service.spawn(token)&&service.activeCount()==1,"actual encounter spawn creates owned test pair");
             Object pair=((Collection<?>)read(service,"pairs")).iterator().next();
@@ -279,6 +281,35 @@ public final class ItemSoundAuditChecks {
             }finally{service.end(owner.level());service.forget(owner);owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);}
         }
     }
+    private static void exoperso(GameController game,ServerPlayer owner,ServerPlayer viewer,Vec3 at,Recording own,Recording other){
+        var spell=game.items().exoperso();
+        require(spell.count()==0,"exclusive Exoperso scene");
+        String id="minecraft:lbcsounds.exoperso";
+        move(owner,at);move(viewer,at.add(2,0,0));
+        try{
+            for(boolean celebration:new boolean[]{true,false}){
+                clear(own,other);
+                require(spell.scriptRitual(owner,at,false)&&spell.scriptRitual(owner,at,true),"both ritual grades");
+                for(var listener:List.of(own,other))require(listener.sounds(id).size()==2,"both clips heard");
+                if(celebration){
+                    for(var state:spell.rituals.snapshot())spell.unloaded(state.anchor);
+                    require(spell.count()==0,"no active anchors at victory");
+                    game.items().beginCelebration();
+                }else spell.stop();
+                for(var listener:List.of(own,other)){
+                    require(listener.packets.stream().filter(p->p instanceof ClientboundStopSoundPacket stop
+                            &&stop.getSource()==SoundSource.MASTER&&id.equals(String.valueOf(stop.getName()))).count()==1,
+                            "one targeted Exoperso stop for each listener");
+                    require(listener.packets.stream().noneMatch(p->p instanceof ClientboundStopSoundPacket stop
+                            &&stop.getName()==null),"no blanket audio stop");
+                }
+                clear(own,other);
+                spell.stop();
+                for(var listener:List.of(own,other))require(listener.packets.stream().noneMatch(
+                        p->p instanceof ClientboundStopSoundPacket),"no second stop on lobby cleanup");
+            }
+        }finally{spell.stop();}
+    }
     public static void run(GameController game){
         var owner=game.server().getPlayerList().getPlayer(GameChecks.offlineUuid("TestAlpha"));
         var viewer=game.server().getPlayerList().getPlayer(GameChecks.offlineUuid("TestBeta"));
@@ -320,6 +351,7 @@ public final class ItemSoundAuditChecks {
                 p.getInventory().setSelectedSlot(0);p.setNoGravity(true);p.setShiftKeyDown(false);p.removeAllEffects();mana.noMagic(p,0);
                 game.items().magic().inventoryChanged(p);
             }
+            exoperso(game,owner,viewer,origin,ownSwap.recording,otherSwap.recording);
             ender(game,owner,viewer,origin,ownSwap.recording,otherSwap.recording);
             exahoming(game,owner,viewer,origin,ownSwap.recording,otherSwap.recording);
             acid(game,owner,viewer,origin,ownSwap.recording,otherSwap.recording);
@@ -327,7 +359,7 @@ public final class ItemSoundAuditChecks {
             tanner(game,owner,viewer,origin,ownSwap.recording,otherSwap.recording,blocks);
             helicopter(game,owner,viewer,origin,ownSwap.recording,otherSwap.recording);
             clocks(game,owner,viewer,origin,ownSwap.recording,otherSwap.recording);
-            SkyWars2.LOGGER.info("[check] PASS item-sounds (native Ender audience16; ordinary Exahoming shoot1/1; AcidCorrupt four private caves; paid-hand barrier activation lifecycle; native Tanner conversion MASTER; encounter phase/hurt/shot selector and minimum geometry, stop packets; native clock cue1/1 minimum.5 and sparse restore impact audience16)");
+            SkyWars2.LOGGER.info("[check] PASS item-sounds (Exoperso victory/reset two listeners, both grades; native Ender audience16; ordinary Exahoming shoot1/1; AcidCorrupt four private caves; paid-hand barrier activation lifecycle; native Tanner conversion MASTER; encounter phase/hurt/shot selector and minimum geometry, stop packets; native clock cue1/1 minimum.5 and sparse restore impact audience16)");
         }finally{
             game.items().defensiveArcanums().forget(owner);game.items().acidCorruption().clear(viewer);
             game.items().timeStop().end(level);game.items().timeStop().forget(owner);

@@ -3,7 +3,9 @@ package me.skywars2.game.items.wands;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
@@ -33,6 +35,8 @@ import me.skywars2.game.match.checkpoints.MatchActorCheckpoint;
 /** Fixed-position wand ritual. External Exoperso rockets continue using the projectile service. */
 public final class LbcExopersoRitual {
     static final String TAG="skywars2.exoperso_ritual";
+    private static final String SOUND="minecraft:lbcsounds.exoperso";
+    private boolean soundStarted;
     private final GameController game;
     private final LbcExoperso spell;
     private final Set<State> states=new LinkedHashSet<>();
@@ -103,7 +107,8 @@ public final class LbcExopersoRitual {
             finally{spawning.remove(actor);}
         }
         prepare(state);
-        LbcOverload.sound(owner,owner.position().add(0,20,0),"minecraft:lbcsounds.exoperso",15,upgraded?2:1,0);
+        LbcOverload.sound(owner,owner.position().add(0,20,0),SOUND,15,upgraded?2:1,0);
+        soundStarted=true;
         return true;
     }
     private void prepare(State state){
@@ -145,7 +150,15 @@ public final class LbcExopersoRitual {
         bodies.remove(state.anchor);bodies.remove(state.timer);state.rings.forEach(bodies::remove);
         state.anchor.discard();state.timer.discard();state.rings.forEach(Entity::discard);
     }
-    void stop(){for(var state:List.copyOf(states))remove(state);restoring=false;}
+    // A listener can leave the cast radius and the clip can outlive its anchor.
+    // Stop all simultaneous casts once, before victory audio or on a direct reset.
+    public void stopSound(){
+        if(!soundStarted)return;
+        soundStarted=false;
+        game.server().getPlayerList().broadcastAll(
+                new ClientboundStopSoundPacket(Identifier.parse(SOUND),SoundSource.MASTER));
+    }
+    void stop(){stopSound();for(var state:List.copyOf(states))remove(state);restoring=false;}
     void prepareFrozen(){restoring=true;}
     void cancelFrozen(){restoring=false;}
     private record Image(UUID owner,String epoch,ServerLevel level,Vec3 target,boolean upgraded,int age,
