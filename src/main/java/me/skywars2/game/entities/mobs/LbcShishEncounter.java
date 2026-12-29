@@ -180,7 +180,12 @@ public final class LbcShishEncounter {
         }finally{checkpointDepth--;}
     }
     private void cyborg(Skeleton entity,State state,int now){
-        var level=(ServerLevel)entity.level();if(game.items().magic().mechanismSuppressedAt(level,entity.position())){entity.discard();return;}incoming(entity);
+        var level=(ServerLevel)entity.level();if(game.items().magic().mechanismSuppressedAt(level,entity.position())){entity.discard();return;}
+        if(!entity.entityTags().contains("mk2")){
+            game.items().armorSets().techno().waterPulse(entity,now+cadenceOffset,state.authority.cause());
+            if(!entity.isAlive())return;
+        }
+        incoming(entity);
         var fly=game.server().getScoreboard().getObjective("cyborgBossFly");var info=fly==null?null:game.server().getScoreboard().getPlayerScoreInfo(entity,fly);
         if(info!=null&&info.value()==0&&level.players().stream().anyMatch(p->player(p)&&p.position().distanceToSqr(entity.position())<=9))wyvern(entity,state);
         if(info!=null&&info.value()>0)write(entity,"cyborgBossFly",info.value()-1);

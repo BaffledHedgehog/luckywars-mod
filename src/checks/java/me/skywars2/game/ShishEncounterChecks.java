@@ -254,7 +254,44 @@ public final class ShishEncounterChecks {
             require(owner.getMainHandItem().isEmpty(),"native armor-stand swap transfers the sole helmet out of the actual player hand; held reference is not shrunk: hand="+owner.getMainHandItem()+" sourceRef="+held);require(stand.isRemoved(),"actual completed Techno stand converted after native PlayerInteractTrigger: held="+held+" head="+stand.getItemBySlot(EquipmentSlot.HEAD)+" sourceFlag="+LbcFartus.data(held)+" nativeLoaded="+owner.connection.hasClientLoaded()+" position="+owner.position()+" stand="+stand.position()+" cyborgs="+game.items().shishEncounter().cyborgCount());
             var regular=game.items().shishEncounter().snapshot().stream().filter(e->!old.contains(e)&&e instanceof Skeleton).map(Skeleton.class::cast).findFirst().orElseThrow();owned.add(regular);authority(regular);require(regular.getItemBySlot(EquipmentSlot.HEAD).getCount()==1&&ItemStack.isSameItemSameComponents(regular.getItemBySlot(EquipmentSlot.HEAD),held),"exact original helmet components and one count transferred through native stand into converted boss");require(!regular.entityTags().contains("mk2")&&score(regular,"cyborgBossFly")==50&&regular.getHealth()==75,"distinct ordinary converted native boss initializes source Fly50");for(var slot:List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET))require(LbcFartus.data(regular.getItemBySlot(slot)).getIntOr("techno",0)==1,"all four actual stand armor components copied");
             require(!regular.isNoAi()&&regular.hasEffect(MobEffects.FIRE_RESISTANCE),"ordinary Exoskeleton spawns with native AI and source Fire Resistance");
+            waterShort(regular);
             convertedStand=stand;regularCyborg=regular;
+        }
+        void waterShort(Skeleton regular){
+            var service=game.items().armorSets().techno();
+            var cause=game.items().shishEncounter().cause(regular);
+            // The stand lane shares the snow-covered platform with earlier checks.
+            var home=regular.position();
+            regular.setPos(home.add(0,12,0));
+            var wet=new net.minecraft.world.entity.animal.cow.Cow(EntityTypes.COW,level);
+            wet.setPos(regular.position().add(0,0,3));wet.setNoAi(true);owned.add(wet);
+            require(level.addFreshEntity(wet),"published water short witness");
+            var feet=regular.blockPosition();var target=wet.blockPosition();
+            require(level.getBlockState(feet).isAir()&&level.getBlockState(target).isAir(),"empty water short lane");
+            var before=game.items().wands().electroSnapshot();float initial=wet.getHealth();float pitch=regular.getXRot();
+            try{
+                regular.setXRot(-90);
+                level.setBlock(target,Blocks.WATER.defaultBlockState(),2);
+                service.waterPulse(regular,10,cause);
+                require(wet.getHealth()==initial,"dry Cyborg cannot electrocute wet target");
+                level.setBlock(feet,Blocks.WATER.defaultBlockState(),2);
+                service.waterPulse(regular,9,cause);
+                require(regular.getHealth()==75&&wet.getHealth()==initial,"Cyborg respects ten-tick Techno cadence");
+                service.waterPulse(regular,10,cause);
+                require(regular.getHealth()<75&&wet.getHealth()==initial-6,"native self short and nearby six-point discharge: boss="
+                        +regular.getHealth()+" target="+initial+"->"+wet.getHealth()+" water="+level.getBlockState(feet)+"/"+level.getBlockState(target)
+                        +" alive="+regular.isAlive()+" valid="+game.items().wands().validRoleTarget(regular,false)
+                        +" damage="+regular.getLastDamageSource()+" / "+wet.getLastDamageSource());
+                var rays=game.items().wands().electroSnapshot().stream().filter(t->!before.contains(t)).toList();
+                traces.addAll(rays);
+                require(rays.size()==4&&rays.stream().allMatch(t->t.sourcePolicy!=null
+                        &&t.sourcePolicy.emitter().equals(regular.getUUID())&&t.cause.equals(cause)),
+                        "accepted electrical short fires one native Cyborg volley with the stand owner's credit");
+            }finally{
+                wet.discard();regular.setPos(home);regular.setXRot(pitch);regular.setHealth(75);regular.hurtTime=0;
+                regular.setInvulnerableTime(0);regular.damageCooldownTime=0;regular.setDeltaMovement(Vec3.ZERO);
+                level.setBlock(feet,Blocks.AIR.defaultBlockState(),2);level.setBlock(target,Blocks.AIR.defaultBlockState(),2);
+            }
         }
         void wyvernPackets(Client receiver,int from,Vec3 at){
             var sent=receiver.wire.packets.subList(from,receiver.wire.packets.size());

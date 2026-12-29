@@ -16,6 +16,7 @@ import net.minecraft.core.particles.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.tags.TagKey;
@@ -45,8 +46,8 @@ public final class LbcTechnoArmor {
     }
     public LbcTechnoFlight flight(){return flight;}
     static boolean piece(ServerPlayer p,EquipmentSlot slot,String key){return ItemData.intValue(p.getItemBySlot(slot),key,0)==1;}
-    static int count(ServerPlayer p,String key){int n=0;for(var slot:SLOTS)if(piece(p,slot,key))n++;return n;}
-    static boolean ordinarySet(ServerPlayer p){return count(p,"techno")==4&&count(p,"technomk2")!=4;}
+    static int count(LivingEntity p,String key){int n=0;for(var slot:SLOTS)if(ItemData.intValue(p.getItemBySlot(slot),key,0)==1)n++;return n;}
+    static boolean ordinarySet(LivingEntity p){return count(p,"techno")==4&&count(p,"technomk2")!=4;}
     private boolean technical(ServerPlayer p){return !game.items().magic().mechanismSuppressed(p);}
     private int read(ServerPlayer p,String key){return game.items().mana().hudValue(p,key);}
     private void write(ServerPlayer p,String key,int value){game.items().mana().score(p,key).set(value);}
@@ -78,7 +79,7 @@ public final class LbcTechnoArmor {
         if(piece(p,EquipmentSlot.HEAD,"techno"))helmet(p);
         if(phase%2==0&&piece(p,EquipmentSlot.FEET,"reactive")&&!piece(p,EquipmentSlot.FEET,"technomk2"))reactive(p);
         if(phase%5==0&&piece(p,EquipmentSlot.FEET,"techno"))p.level().sendParticles(ParticleTypes.SOUL_FIRE_FLAME,p.getX(),p.getY(),p.getZ(),2,.3,.1,.3,.01);
-        if(phase%10==0&&ordinarySet(p)&&p.level().getBlockState(p.blockPosition()).is(Blocks.WATER))water(p);
+        waterPulse(p,phase,null);
         if(phase==0){
             if(piece(p,EquipmentSlot.HEAD,"technomk2"))p.addEffect(ItemEffectLevels.create(MobEffects.NIGHT_VISION,300,0,false,false),p);
             if(piece(p,EquipmentSlot.HEAD,"techno"))directions(p);
@@ -134,20 +135,34 @@ public final class LbcTechnoArmor {
         }
     }
     static final class SelfWaterDamage extends DamageSource{
-        SelfWaterDamage(ServerPlayer p){super(p.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(LbcDamage.ELECTRIC),p,p);}
+        final LivingEntity wearer;
+        SelfWaterDamage(LivingEntity p){
+            // A short inside a summoned suit is environmental damage, not an attack by
+            // its own summoned mob. The captured cause still carries summoner credit.
+            super(p.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(LbcDamage.ELECTRIC),
+                    p instanceof ServerPlayer?p:null,p instanceof ServerPlayer?p:null);
+            wearer=p;
+        }
     }
     public static boolean selfShortCircuit(LivingEntity victim,DamageSource damage){
-        var original=LbcIndirectKills.originalDamage(damage);return original instanceof SelfWaterDamage&&original.getEntity()==victim;
+        return LbcIndirectKills.originalDamage(damage) instanceof SelfWaterDamage shock&&shock.wearer==victim;
     }
-    void water(ServerPlayer p){
-        var kills=game.items().indirectKills();var cause=kills.wildCause(p);
-        for(var target:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(10),e->
-                e.getType().builtInRegistryHolder().is(MOBS)&&e.distanceToSqr(p)<=100&&game.items().wands().validRoleTarget(e,false)
-                        &&p.level().getBlockState(e.blockPosition()).is(Blocks.WATER))){
+    /** The actual wearer takes the short and retaliates through its own accepted-hurt hook.
+     * A converted Cyborg keeps the summoner's original WILD credit even after logout. */
+    public void waterPulse(LivingEntity p,int phase,LbcIndirectKills.Owner summonedBy){
+        if(phase%10!=0 || !p.isAlive() || !(p.level() instanceof ServerLevel level)
+                || !level.getBlockState(p.blockPosition()).is(Blocks.WATER) || !ordinarySet(p))return;
+        var kills=game.items().indirectKills();
+        var cause=p instanceof ServerPlayer player?kills.wildCause(player):summonedBy;
+        var targets=level.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(10),e->
+                e!=p&&e.getType().builtInRegistryHolder().is(MOBS)&&e.distanceToSqr(p)<=100&&game.items().wands().validRoleTarget(e,false)
+                        &&level.getBlockState(e.blockPosition()).is(Blocks.WATER));
+        if(game.items().wands().validRoleTarget(p,false))targets.add(p);
+        for(var target:targets){
             var nativeDamage=target==p?new SelfWaterDamage(p):p.damageSources().source(LbcDamage.ELECTRIC,p,p);
-            target.hurtServer(p.level(),kills.captureDamage(nativeDamage,cause),6);
-            p.level().sendParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+1,target.getZ(),10,.5,1,.5,0);
-            LbcOverload.sound(p.level(),target.position(),"minecraft:entity.firework_rocket.twinkle",1,1,0,0);
+            target.hurtServer(level,kills.captureDamage(nativeDamage,cause),6);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+1,target.getZ(),10,.5,1,.5,0);
+            LbcOverload.sound(level,target.position(),"minecraft:entity.firework_rocket.twinkle",1,1,0,0);
         }
     }
     public boolean withIncomingAttempt(ServerPlayer p,BooleanSupplier action){attempts.push(new Attempt(p,admitted.test(p)));try{return action.getAsBoolean();}finally{attempts.pop();}}
