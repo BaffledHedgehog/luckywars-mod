@@ -29,6 +29,11 @@ def launch_on_second_desktop(command, *, placement_timeout=90, **kwargs):
     startup = kwargs.pop('startupinfo', None) or subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = win32con.SW_HIDE
+    # SDL may raise the game after the initial hidden Win32 startup. Suppress
+    # both requests for this child only, including during resource reloads.
+    env = dict(kwargs.get('env') or os.environ)
+    env.update(SDL_WINDOW_ACTIVATE_WHEN_SHOWN='0', SDL_WINDOW_ACTIVATE_WHEN_RAISED='0')
+    kwargs['env'] = env
     process = subprocess.Popen(command, startupinfo=startup, **kwargs)
     deadline = time.monotonic() + placement_timeout
     relocated = {}
@@ -75,6 +80,11 @@ def launch_on_second_desktop(command, *, placement_timeout=90, **kwargs):
                 flags = win32con.SWP_NOSIZE | win32con.SWP_NOZORDER | win32con.SWP_NOACTIVATE
                 win32gui.SetWindowPos(hwnd, 0, -32000, -32000, 0, 0, flags)
                 win32gui.ShowWindow(hwnd, win32con.SW_SHOWNOACTIVATE)
+                # Explorer registers the off-screen window asynchronously. Hiding
+                # it again every 20 ms can starve registration under memory pressure.
+                time.sleep(.15)
+                if not win32gui.IsWindow(hwnd) or win32process.GetWindowThreadProcessId(hwnd)[1] != process.pid:
+                    continue
                 try:
                     view = pyvda.AppView(hwnd=hwnd)
                     win32gui.ShowWindow(hwnd, win32con.SW_HIDE)
