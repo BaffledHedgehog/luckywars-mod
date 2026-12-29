@@ -76,6 +76,32 @@ public final class NewYearChecks {
             settings.eventNewYear=newYear;settings.eventHalloween=halloween;settings.eventTournament=tournament;
         }
     }
+    private static void creativeSnowSlot(WoolBucketChecks.Fixture f){
+        var owner=f.owner;
+        var mode=owner.gameMode.getGameModeForPlayer();
+        var inventory=owner.getInventory();
+        var saved=inventory.getItem(5);
+        var wand=f.loot("lbc:new_year/snowferz");
+        var cannon=f.loot("lbc:new_year/snowball_cannon");
+        try{
+            owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            inventory.setItem(5,wand);
+            owner.inventoryMenu.broadcastChanges();
+            f.client.packets().clear();
+            owner.connection.handleSetCreativeModeSlot(new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(41,cannon.copyWithCount(24)));
+            require(cannon.getMaxStackSize()==1&&inventory.getItem(5)==wand,"oversized creative prediction cannot replace the wand");
+            require(f.client.packets().stream().anyMatch(packet->packet instanceof net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket p
+                    &&p.slot()==5&&ItemStack.matches(p.contents(),wand)),"correct the client hotbar image even if the server stack did not change");
+            owner.connection.handleSetCreativeModeSlot(new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(41,cannon.copy()));
+            require(ItemStack.matches(inventory.getItem(5),cannon),"a single legal creative cannon is accepted");
+        }finally{
+            inventory.setItem(5,saved);
+            owner.setGameMode(mode);
+            owner.inventoryMenu.broadcastChanges();
+            f.client.packets().clear();
+        }
+    }
+
     private static void festiveLuckyGate(){
         // Check the actual shipped branch without counting year-round drops of the same items.
         try(var stream=NewYearChecks.class.getResourceAsStream("/data/lbc/loot_table/lucky_items.json")){
@@ -107,6 +133,7 @@ public final class NewYearChecks {
         try(var f=new WoolBucketChecks.Fixture(game,false)){
             f.prepareParticipants();var at=f.owner.blockPosition().above(8);var service=game.items().newYear();
             winRewards(game,f);
+            creativeSnowSlot(f);
             for(var item:Map.of("father_frost_staff","c","santa_contract","s","snowball_cannon","c","snowferz","b").entrySet()){
                 var stack=f.loot("lbc:new_year/"+item.getKey());
                 var tier=Identifier.parse("lbc:tier_"+item.getValue());
@@ -172,6 +199,34 @@ public final class NewYearChecks {
                 require(f.audience.packets().stream().noneMatch(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance),"pickup chat is private");
                 require(!service.redeem(f.owner),"no duplicated redemption");
                 require(f.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance).count()==1,"repeat redemption sends no duplicate feedback");
+                var otherWallet=game.players().get(f.other.getUUID());
+                int otherBefore=otherWallet.memcoins;
+                var otherItem=f.other.getInventory().getItem(0);
+                try {
+                    f.other.getInventory().setItem(0,replay.copyWithCount(64));
+                    require(!service.redeem(f.other)&&otherWallet.memcoins==otherBefore,
+                            "transferring a copied gold stack cannot pay a different wallet");
+                    require(f.audience.packets().stream().noneMatch(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance),
+                            "the second holder gets no spurious success message");
+                    try(var replacement=new RegenerationBeltChecks.ScheduledClient(game,f.owner)){
+                        replacement.packets().clear();
+                        f.owner.getInventory().setItem(slot,replay.copy());
+                        require(!service.redeem(f.owner)&&game.players().get(f.owner.getUUID()).memcoins==before+1111,
+                                "replacement player connection does not renew a spent claim");
+                        require(replacement.packets().stream().noneMatch(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance),
+                                "replaying a spent claim on a fresh connection is silent");
+                    }
+                    var independent=(ItemStack)gift.invoke(service,f.level,f.home,1110);
+                    var oldId=UUID.fromString(ItemData.stringValue(replay,"new_year_gift_receipt",""));
+                    var newId=UUID.fromString(ItemData.stringValue(independent,"new_year_gift_receipt",""));
+                    require(!oldId.equals(newId),"two issued coins of the same denomination have independent IDs");
+                    f.other.getInventory().setItem(0,independent);
+                    require(service.redeem(f.other)&&otherWallet.memcoins==otherBefore+1000,
+                            "a genuinely new gold coin still pays the second player");
+                }finally{
+                    f.other.getInventory().setItem(0,otherItem);
+                    otherWallet.memcoins=otherBefore;
+                }
                 require(service.giftCheckpoint().equals(originalGifts),"minted claims retired exactly once");
                 service.restoreGiftCheckpoint(issued);game.players().get(f.owner.getUUID()).memcoins=before;
                 f.owner.getInventory().setItem(slot,replay);

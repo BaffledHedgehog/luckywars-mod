@@ -93,6 +93,16 @@ public abstract class LobbyInventoryPacketMixin {
     @Inject(method = "handleSetCreativeModeSlot", at = @At(value = "INVOKE", target = skywars2$THREAD_CHECK, shift = At.Shift.AFTER), cancellable = true)
     private void skywars2$lockCreative(ServerboundSetCreativeModeSlotPacket packet, CallbackInfo ci) {
         skywars2$rejectMutation(ci);
+        if(ci.isCancelled()||!player.isCreative())return;
+        int index=packet.slotNum();
+        var incoming=packet.itemStack();
+        // Vanilla silently ignores oversized creative edits. The client already drew
+        // the proposed stack, and the unchanged server slot won't trigger a diff.
+        if(index<0||index>=player.inventoryMenu.slots.size()||incoming.getCount()<=incoming.getMaxStackSize())return;
+        var slot=player.inventoryMenu.getSlot(index);
+        if(slot.container!=player.getInventory())return;
+        player.connection.send(player.getInventory().createInventoryUpdatePacket(slot.getContainerSlot()));
+        ci.cancel();
     }
 
     @Inject(method = "handlePlaceRecipe", at = @At(value = "INVOKE", target = skywars2$THREAD_CHECK, shift = At.Shift.AFTER), cancellable = true)
