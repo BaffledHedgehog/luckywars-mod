@@ -48,13 +48,16 @@ public final class NewDropCanvas {
         if(!Double.isFinite(quality))return base;
         return base.withStyle(s->s.withColor(0xffe6d8+NewYearRewardIcons.tier(quality)));
     }
-    private static MutableComponent crystal(int form,int color,MutableComponent background) {
+    private static MutableComponent crystalLayer(int first,int form,int color) {
         // Keep random tints out of the nickname, glint and metal-cap control ranges.
         int tint=(color>=0xfe9600&&color<0xfeb900||color==LbcCosmetics.IGOR_MARKER||color>=0xffe6c0&&color<0xffe6dd
                 ||color>=0xfffcc0&&color<0xfffce8)?color-0x10000:color;
-        return Component.empty().append(background).append(gap(-23)).append(gap(3))
-                .append(glyph(0xE100+form).withStyle(style->style.withColor(tint)))
+        return glyph(first+form).withStyle(style->style.withColor(tint))
                 .append(padding(form));
+    }
+    private static MutableComponent crystal(int form,int color,MutableComponent background) {
+        return Component.empty().append(background).append(gap(-23)).append(gap(3))
+                .append(crystalLayer(0xE100,form,color));
     }
     private static void digits(MutableComponent icon,String value,int base,int advance) {
         // Right align inside the border and return to the same 24px cell boundary.
@@ -79,6 +82,7 @@ public final class NewDropCanvas {
             int form=FORMS.indexOf(artifact.form());
             if(form<0)throw new IllegalArgumentException("Unknown artifact form");
             icon=crystal(form,artifact.displayColor(),slot(selected,highlight?Double.NaN:artifact.quality()));
+            if(artifact.bright())icon.append(gap(-21)).append(crystalLayer(0xE104,form,artifact.brightColor()));
         } else {
             icon=seasonalCell(NewYearRewardIcons.iconIndex(drop.kind()),slot(selected,highlight?Double.NaN:drop.quality()));
             if(copies>1) {

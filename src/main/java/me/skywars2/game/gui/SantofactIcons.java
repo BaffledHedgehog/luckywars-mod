@@ -60,8 +60,9 @@ public final class SantofactIcons {
         Santofact artifact = drop.artifact();
         var stack = new ItemStack(Items.AMETHYST_SHARD);
         stack.set(DataComponents.ITEM_MODEL, Identifier.parse("lbc:santofact_"+artifact.form()));
-        stack.set(DataComponents.CUSTOM_MODEL_DATA,
-                new CustomModelData(List.of(),List.of(),List.of(),List.of(artifact.displayColor())));
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, artifact.bright()
+                ? new CustomModelData(List.of(),List.of(true),List.of(),List.of(artifact.displayColor(),artifact.brightColor()))
+                : new CustomModelData(List.of(),List.of(),List.of(),List.of(artifact.displayColor())));
         stack.set(DataComponents.CUSTOM_NAME,SantofactNames.title(artifact)
                 .withStyle(style->style.withColor(ChatFormatting.WHITE).withItalic(false)));
         var lore = new ArrayList<Component>();

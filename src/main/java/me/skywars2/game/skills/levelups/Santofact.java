@@ -126,18 +126,29 @@ public record Santofact(String id, int version, String form, int color,
         }
     }
 
-    /** Keep the persisted hue seed intact, including old inventory and pending upgrade rolls. */
+    public boolean bright() { return quality > 500; }
+
+    /** Interpolate the RGB channels without changing the saved hue seed. Q500 is the old maximum. */
     public int displayColor() {
+        return bright() ? tint((quality - 500) / 500, 255, .69, .50)
+                : tint(quality / 500, 104, .43, .69);
+    }
+
+    /** The second layer scales midtones by 255/210. Keep the white highlights on the base layer. */
+    public int brightColor() {
+        return tint(Math.max(0, quality - 500) / 500, 210, .69, .50);
+    }
+
+    private int tint(double t, int start, double fromSaturation, double toSaturation) {
         int red = color >> 16, green = color >> 8 & 255, blue = color & 255;
         int low = Math.min(red, Math.min(green, blue));
         int high = Math.max(red, Math.max(green, blue));
-        double strength = Math.log1p(quality) / Math.log1p(1000);
-        int value = 104 + (int)Math.round(151 * strength);
-        if (high == low) return value * 0x010101;
-        double scale = value * (.43 + .26 * strength) / (high - low);
-        int r = value - (int)Math.round((high - red) * scale);
-        int g = value - (int)Math.round((high - green) * scale);
-        int b = value - (int)Math.round((high - blue) * scale);
+        double value = start + (255 - start) * t;
+        if (high == low) return (int)Math.round(value) * 0x010101;
+        double scale = ((1 - t) * start * fromSaturation + t * 255 * toSaturation) / (high - low);
+        int r = (int)Math.round(value - (high - red) * scale);
+        int g = (int)Math.round(value - (high - green) * scale);
+        int b = (int)Math.round(value - (high - blue) * scale);
         return (r << 16) | (g << 8) | b;
     }
 

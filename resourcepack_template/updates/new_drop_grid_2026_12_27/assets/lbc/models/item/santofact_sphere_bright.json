@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lbc:item/santofact_sphere",
+    "layer1": "lbc:item/santofact_sphere_bright"
+  }
+}

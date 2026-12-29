@@ -15,6 +15,7 @@ import java.util.UUID;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.gui.GameMenus;
 import me.skywars2.game.gui.LbcCases;
+import me.skywars2.game.gui.NewDropCanvas;
 import me.skywars2.game.gui.NewDropUpgrader;
 import me.skywars2.game.gui.NewDropRoulette;
 import me.skywars2.game.gui.SantofactIcons;
@@ -102,6 +103,21 @@ public final class SantofactChecks {
         return NewYearDrops.Drop.artifact(new Santofact(UUID.randomUUID().toString(),1,"cube",0x36d5f3,
                 List.of(new Santofact.Effect(a,1,1),new Santofact.Effect(b,1,1),
                         new Santofact.Effect(penalty,1,-1)),1));
+    }
+    private static void crystalLayers(WoolBucketChecks.Fixture f) {
+        for(double q:new double[]{1,500,500.01,1000}) {
+            var artifact=Santofact.generate(new Random(820),q,t->SantofactIcons.supported(f.owner,t));
+            var drop=NewYearDrops.Drop.artifact(artifact);
+            var data=SantofactIcons.artifact(drop).get(DataComponents.CUSTOM_MODEL_DATA);
+            var icon=NewDropCanvas.artifact(f.owner,drop,1,false,null,false);
+            int form=Santofact.FORMS.indexOf(artifact.form());
+            require(icon.getString().indexOf(0xe100+form)>=0 && data.colors().getFirst()==artifact.displayColor(),
+                    "crystal primary layer at "+q);
+            require((icon.getString().indexOf(0xe104+form)>=0)==(q>500)
+                    && data.flags().equals(q>500?List.of(true):List.of())
+                    && data.colors().size()==(q>500?2:1)
+                    && (q<=500 || data.colors().getLast()==artifact.brightColor()),"crystal overlay at "+q);
+        }
     }
     private static void revisedTraits(WoolBucketChecks.Fixture f) {
         var game=f.game;var p=game.players().get(f.owner.getUUID());var mana=game.items().mana();
@@ -541,7 +557,7 @@ public final class SantofactChecks {
             try {
                 f.prepareParticipants();stage.set(game,GameController.Stage.LOBBY);ready.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.newYearUpgradePending="";p.newYearUpgradeReceipt="";
-                Arrays.fill(p.santofactSlots,null);storage(p);revisedTraits(f);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
+                Arrays.fill(p.santofactSlots,null);storage(p);crystalLayers(f);revisedTraits(f);perks(f);collection(f);cases(f);NewDropGuiChecks.run(f);
                 upgrader(f,true);upgrader(f,false);exhaustedNavigation(f);rewardHighlight(f);
                 stage.set(game,GameController.Stage.ENDING);spectatorBoundary(f);
             } finally {

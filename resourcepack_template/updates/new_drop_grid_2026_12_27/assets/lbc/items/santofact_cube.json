@@ -1,0 +1,34 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "lbc:item/santofact_cube_bright",
+      "tints": [
+        {
+          "type": "minecraft:custom_model_data",
+          "index": 0,
+          "default": 16777215
+        },
+        {
+          "type": "minecraft:custom_model_data",
+          "index": 1,
+          "default": 16777215
+        }
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "lbc:item/santofact_cube",
+      "tints": [
+        {
+          "type": "minecraft:custom_model_data",
+          "index": 0,
+          "default": 16777215
+        }
+      ]
+    }
+  }
+}

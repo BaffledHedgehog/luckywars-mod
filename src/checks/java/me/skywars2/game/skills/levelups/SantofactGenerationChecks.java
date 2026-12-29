@@ -3,6 +3,10 @@ package me.skywars2.game.skills.levelups;
 import java.util.Random;
 
 public final class SantofactGenerationChecks {
+    private static int peak(int rgb) {
+        return Math.max(rgb>>16,Math.max(rgb>>8&255,rgb&255));
+    }
+
     public static void main(String[] args) {
         for(double q:new double[]{0,1e-8,.1,.999,1,1.001,25,100,999.99,1000}) {
             for(int n=0;n<100;n++) {
@@ -30,14 +34,14 @@ public final class SantofactGenerationChecks {
             }
         }
         for(int seed=0;seed<100;seed++) {
-            int previous=-1;
-            for(double q:new double[]{0,1,10,100,500,1000}) {
+            for(double q:new double[]{0,1,10,100,250,499,500,500.01,501,750,999,1000}) {
                 var a=Santofact.generate(new Random(seed),q,t->true);
                 int rgb=a.displayColor();
-                int value=Math.max(rgb>>16,Math.max(rgb>>8&255,rgb&255));
-                if(value<=previous || value>255 || a.withUniqueIdentity().displayColor()!=rgb)
-                    throw new AssertionError("Non-monotone or unstable appearance at "+q);
-                previous=value;
+                var copy=a.withUniqueIdentity();
+                if(a.bright()!=(q>500) || peak(rgb)!=104+Math.round(151*Math.min(q,500)/500)
+                        || peak(a.brightColor())!=210+Math.round(45*Math.max(q-500,0)/500)
+                        || copy.displayColor()!=rgb || copy.brightColor()!=a.brightColor())
+                    throw new AssertionError("Nonlinear or unstable appearance at "+q);
             }
         }
         var pairs=new java.util.HashSet<java.util.Set<String>>();

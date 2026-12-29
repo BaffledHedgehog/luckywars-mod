@@ -1218,6 +1218,42 @@
         "\ue850\ue851\ue852\ue853\ue854\ue855\ue856\ue857\ue858\ue859\ue85a\ue85b\ue85c\ue85d\ue85e\ue85f",
         "\ue860\ue861\ue862\ue863\ue864\ue865\ue866\ue867\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "lbc:item/santofact_rhombus_bright.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        "\ue104"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "lbc:item/santofact_cube_bright.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        "\ue105"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "lbc:item/santofact_sphere_bright.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        "\ue106"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "lbc:item/santofact_rod_bright.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        "\ue107"
+      ]
     }
   ]
 }
