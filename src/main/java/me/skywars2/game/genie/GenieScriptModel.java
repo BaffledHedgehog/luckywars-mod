@@ -212,6 +212,7 @@ public final class GenieScriptModel implements AutoCloseable {
             Return a raw JSON grant with decision, item, answer, twist and program. item has string keys icon, name and description and may have components, native_abilities, carrier, count and loot_table as specified above. twist is a short label for the hidden drawback. Instructions are arrays. Use the attached contract's opcodes and exact widths, for example ["LOAD","event"], ["CONST","owner"], ["GET"], ["STORE","owner"]. GET and RETURN take no inline operands. CALL is always ["CALL","name",argument_count], after all arguments have been pushed. No Markdown, questions or explanation.
             """ + (workerVerifies ? "" : """
             For a grant, save the exact proposed program as program.json. Run the attached original verify_genie_program.py with contract.json and program.json in the execution tool, and show its stdout. Repair and rerun if the checker fails. After success add a sixth field, receipt, equal to the actual checker output. Keep the checked program unchanged.
+            Use Python json.dumps for the complete final JSON object. No additional prose, file citations or Markdown. Copy all receipt fields literally from Python output, including both 64-character hashes.
             """) + """
             Player wish (JSON string):
             """ + new JsonPrimitive(wish);
