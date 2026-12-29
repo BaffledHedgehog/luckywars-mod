@@ -17,59 +17,63 @@ vec3 spectrum(float phase) {
 }
 
 // Hand-drawn rows, one hex digit per font pixel. 0..5 index IceRamp,
-// f is empty. The top rim and the hooked tip meet the two rails at x=17.
+// f is empty. The two-pixel rails meet the sloped lip on the right.
 const uvec3 iceFunnel[20]=uvec3[20](
-    uvec3(0xfffffff2u,0x33333332u,0xffffffffu),
-    uvec3(0xffff3455u,0x44444444u,0x32ffffffu),
-    uvec3(0xff244321u,0x11111123u,0x442fffffu),
-    uvec3(0xf2531100u,0x00000001u,0x1452ffffu),
-    uvec3(0x35432100u,0x00011234u,0x542fffffu),
-    uvec3(0x13555444u,0x44555554u,0x32ffffffu),
-    uvec3(0xff123444u,0x44333221u,0x1fffffffu),
-    uvec3(0xffff1222u,0x21111223u,0x4fffffffu),
-    uvec3(0xff223333u,0x34444554u,0x2fffffffu),
-    uvec3(0xfff35544u,0x44333321u,0xffffffffu),
-    uvec3(0xffff1233u,0x32211fffu,0xffffffffu),
-    uvec3(0xffffff11u,0x223342ffu,0xffffffffu),
-    uvec3(0xfffff234u,0x44432fffu,0xffffffffu),
-    uvec3(0xffffff12u,0x3321ffffu,0xffffffffu),
-    uvec3(0xfffffff1u,0x223fffffu,0xffffffffu),
-    uvec3(0xfffffff2u,0x34ffffffu,0xffffffffu),
-    uvec3(0xffffffffu,0x234ffff4u,0x44ffffffu),
-    uvec3(0xffffffffu,0xf2344444u,0x32ffffffu),
-    uvec3(0xffffffffu,0xfff12222u,0xffffffffu),
-    uvec3(0xffffffffu,0xffffffffu,0xffffffffu)
+    uvec3(0xffffffffu,0xffffffffu,0xffffffffu),
+    uvec3(0xffffffffu,0xff2332ffu,0xffffffffu),
+    uvec3(0xffffffffu,0xf3444432u,0x222222ffu),
+    uvec3(0xffffffffu,0x35432134u,0x444444ffu),
+    uvec3(0xffffffffu,0x25410013u,0xffffffffu),
+    uvec3(0xffffff23u,0x13410001u,0x3fffffffu),
+    uvec3(0xfffff354u,0x13410000u,0x13ffffffu),
+    uvec3(0xfffff344u,0x12431000u,0x013fffffu),
+    uvec3(0xfffff354u,0x12341000u,0x013fffffu),
+    uvec3(0xffff1354u,0x12342100u,0x0013ffffu),
+    uvec3(0xfff24235u,0x12144210u,0x0013ffffu),
+    uvec3(0xfff35134u,0x42113431u,0x0013ffffu),
+    uvec3(0xfff34213u,0x44321234u,0x2113ffffu),
+    uvec3(0xfff12431u,0x23443213u,0x4432ffffu),
+    uvec3(0xffff1234u,0x21123443u,0x2332ffffu),
+    uvec3(0xfffff243u,0xff112344u,0x45532fffu),
+    uvec3(0xffff243fu,0xfffff112u,0x234444ffu),
+    uvec3(0xfff243ffu,0xffffffffu,0xf12222ffu),
+    uvec3(0xf3442fffu,0xffffffffu,0xffffffffu),
+    uvec3(0x2321ffffu,0xffffffffu,0xffffffffu)
 );
 
-vec4 windCone(vec2 p, float ticks) {
+vec4 windCone(vec2 p, float ticks, bool mirrored, float along) {
     float x=p.x, y=p.y-9.5, r=abs(y);
     float turn=mod(ticks,40.0)/40.0;
     float angle=turn*6.283185307;
     int shade=-1;
     if (x<=22.0) {
         if (x>=17.0 && (r==6.5 || r==7.5)) shade=r==7.5?2:4;
-        // Move whole rows of the funnel's waist, leaving both joints fixed.
-        float sway=clamp(min((p.y-5.0)*0.4,(17.0-p.y)*0.48),0.0,1.0);
-        int column=int(x)-int(round(sin(0.42*p.y-angle)*sway));
-        if (column>=0 && column<20) {
-            uint word=iceFunnel[clamp(int(p.y),0,19)][column>>3];
+        // The narrow end sweeps vertically in whole pixels, leaving
+        // the lip and both joins stationary. Rotate the far end 180 degrees.
+        float sway=clamp(min(x*0.28,(11.0-x)*0.43),0.0,1.0);
+        float direction=mirrored?-1.0:1.0;
+        int column=int(x);
+        int row=int(mirrored?19.0-p.y:p.y)-int(round(sin(0.4*x-direction*angle)*sway));
+        if (column<22 && row>=0 && row<20) {
+            uint word=iceFunnel[row][column>>3];
             int ink=int((word>>((7-(column&7))*4))&15u);
             if (ink<6) {
-                float glint=abs(mod(float(column)+0.66*p.y+20.0*turn,20.0)-10.0);
+                float glint=abs(mod(x-0.4*float(row)-direction*20.0*turn,20.0)-10.0);
                 shade=glint<1.6 && ink>1?min(5,ink+1):ink;
             }
         }
     }
     float alpha=shade>=0?1.0:0.0;
-    if (x>=12.0) {
+    if (x>=15.0) {
         // Keep both trajectories continuous through the depth crossover.
         // Project perpendicular to the local slope before covering the edge.
-        float u=x-12.0;
-        float phase=angle-u*0.18;
+        float u=x-15.0;
+        // One longitudinal phase carries both wakes from left to right.
+        float phase=angle-along*0.18;
         float root=max(0.0,1.0-u/15.0);
         float amplitude=7.6*(1.0-root*root);
         float s=sin(phase), z=cos(phase);
-        float slope=(15.2/15.0)*root*s-0.18*amplitude*z;
+        float slope=(15.2/15.0)*root*s+(mirrored?0.18:-0.18)*amplitude*z;
         float trail=1.0-smoothstep(24.0,44.0,x);
         vec2 d=(y+vec2(-1.0,1.0)*amplitude*s)*inversesqrt(1.0+slope*slope);
         vec2 light=smoothstep(-0.75,0.75,vec2(z,-z));
@@ -97,8 +101,8 @@ vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
     bool right = (id&1)!=0;
     if (right) p.x=width-1.0-p.x;
     if (id<6) {
-        if (AnimatedParts[0]!=7) return windCone(p,ticks);
-        vec2 point=abs(p-vec2(2.0,13.0));
+        if (AnimatedParts[0]!=7) return windCone(p,ticks,right,p.x-15.0);
+        vec2 point=abs(p-vec2(3.0,right?16.0:3.0));
         float halo=step(0.56,cos((ticks+(right?8.0:0.0))*0.31415927));
         return point.x+point.y<=halo?vec4(IceRamp[5]/255.0,1.0):vec4(0.0);
     }
@@ -183,24 +187,30 @@ vec4 vortexStrip(vec2 p, float width, float ticks) {
         bool mirrored=right<left;
         float x=min(left,right);
         if (x<44.0) {
-            vec4 gust=windCone(vec2(x,p.y),ticks+(mirrored?10.0:0.0));
+            vec4 gust=windCone(vec2(x,p.y),ticks,mirrored,left-15.0);
             if (gust.a>=0.1) {
                 if (ink.a==1.0) ink.rgb=mix(ink.rgb,gust.rgb,gust.a);
                 else ink=gust;
             }
         }
     }
-    bool top=p.y<10.0;
-    int shift=int(ticks*(top?1.0:0.75));
-    int dx=(int(p.x)+24000-shift+(top?0:13)+12)%24-12;
-    if (abs(dx)<=2) {
-        float center=p.x-float(dx);
-        float distanceFromEnd=min(center+22.0,width+22.0-center);
-        float lane=6.5-floor(3.0*(1.0-smoothstep(0.0,12.0,distanceFromEnd)));
-        vec2 a=abs(vec2(float(dx),abs(p.y-9.5)-lane));
-        float size=distanceFromEnd<12.0?0.0:(distanceFromEnd<18.0?1.0:2.0);
-        if (max(a.x,a.y)<=size && (a.x==0.0 || a.y==0.0 || (size>1.0 && a.x==a.y)))
-            ink=vec4(IceRamp[(a.x+a.y<=1.0)?5:3]/255.0,1.0);
+    // At either tip both tracks occupy the same half of the glyph.
+    for (int track=0;track<2;++track) {
+        bool top=track==0;
+        if (reach>=-6.0 && top!=(p.y<10.0)) continue;
+        int shift=int(ticks*(top?1.0:0.75));
+        int dx=(int(p.x)+24000-shift+(top?0:13)+12)%24-12;
+        if (abs(dx)<=2) {
+            float center=p.x-float(dx);
+            float distanceFromEnd=min(center+22.0,width+22.0-center);
+            float lane=0.5+round(6.0*smoothstep(1.0,17.0,distanceFromEnd));
+            float bend=round(9.0*(1.0-smoothstep(0.0,14.0,distanceFromEnd)));
+            float axis=9.5+(center<0.5*width?bend:-bend);
+            vec2 a=abs(vec2(float(dx),p.y-axis+(top?lane:-lane)));
+            float size=distanceFromEnd<12.0?0.0:(distanceFromEnd<18.0?1.0:2.0);
+            if (max(a.x,a.y)<=size && (a.x==0.0 || a.y==0.0 || (size>1.0 && a.x==a.y)))
+                ink=vec4(IceRamp[(a.x+a.y<=1.0)?5:3]/255.0,1.0);
+        }
     }
     return ink;
 }
