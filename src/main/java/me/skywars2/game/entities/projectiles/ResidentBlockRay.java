@@ -20,6 +20,15 @@ public final class ResidentBlockRay {
 
     private ResidentBlockRay() {}
 
+    /** Use the block's selection outline for spell and weapon rays. Explicit air
+     * matches are logical cell markers (e.g. the first two-air wall exit). */
+    public static VoxelShape outline(ServerLevel level,BlockPos pos,BlockState state){
+        if(state.isAir())return Shapes.block();
+        var shape=state.getShape(level,pos);
+        if(shape.isEmpty()&&!state.getFluidState().isEmpty())return state.getFluidState().getShape(level,pos);
+        return shape;
+    }
+
     public static BlockHitResult clip(ServerLevel level, Vec3 from, Vec3 to,
             BiFunction<BlockPos, BlockState, VoxelShape> shape, boolean airTransparent, boolean voidTransparent) {
         if (!(from.distanceToSqr(to) >= MIN_JUMP_DISTANCE_SQUARED) || level.isDebug()

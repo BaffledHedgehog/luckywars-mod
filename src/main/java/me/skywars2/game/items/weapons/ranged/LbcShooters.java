@@ -795,11 +795,14 @@ public final class LbcShooters {
             var wall=BlockGetter.traverseBlocks(from,to,level,(world,pos)-> {
                 if(!world.hasChunkAt(pos)) return Shapes.block().clip(from,to,pos);
                 var state=world.getBlockState(pos);
+                if(state.isAir())return null;
+                var hit=me.skywars2.game.entities.projectiles.ResidentBlockRay.outline(world,pos,state).clip(from,to,pos);
+                if(hit==null)return null;
                 if(mode!=3 && state.is(BREAKABLE_SLR)) {
                     world.destroyBlock(pos,true,owner,Block.UPDATE_LIMIT);
                     return null;
                 }
-                return state.isAir()?null:Shapes.block().clip(from,to,pos);
+                return hit;
             },world->null);
             var end=wall==null?to:wall.getLocation();
             var hits=new java.util.ArrayList<net.minecraft.world.phys.EntityHitResult>();

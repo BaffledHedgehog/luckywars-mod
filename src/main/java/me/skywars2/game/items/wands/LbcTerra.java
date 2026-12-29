@@ -561,18 +561,26 @@ public final class LbcTerra {
 
     public static BlockHitResult wallHit(ServerLevel level, Vec3 from, Vec3 to) {
         return ResidentBlockRay.clip(level, from, to,
-                (pos, state) -> state.is(AIRS) ? Shapes.empty() : Shapes.block(),
+                (pos, state) -> state.is(AIRS) ? Shapes.empty() : ResidentBlockRay.outline(level,pos,state),
                 Blocks.AIR.defaultBlockState().is(AIRS), Blocks.VOID_AIR.defaultBlockState().is(AIRS));
     }
     /** Та же DDA/граница чанка для лучей, которые ищут только выбранный тип блока. */
     public static BlockHitResult wallHit(ServerLevel level, Vec3 from, Vec3 to,
             java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> blocks) {
-        return wallHit(level,from,to,(pos,state)->blocks.test(state));
+        return shapeHit(level,from,to,(pos,state)->blocks.test(state)?ResidentBlockRay.outline(level,pos,state):Shapes.empty());
     }
     /** Position-aware rule shares the same resident DDA, e.g. two-air wall exits. */
     public static BlockHitResult wallHit(ServerLevel level,Vec3 from,Vec3 to,
             java.util.function.BiPredicate<BlockPos,net.minecraft.world.level.block.state.BlockState> blocks) {
-        return shapeHit(level,from,to,(pos,state)->blocks.test(pos,state)?Shapes.block():Shapes.empty());
+        // Position rules can record entry into a wall. A ray passing above a slab
+        // must never advance that state, even if it later crosses two air cells.
+        return BlockGetter.traverseBlocks(from,to,level,(world,pos)->{
+            if(!world.hasChunkAt(pos))return Shapes.block().clip(from,to,pos);
+            var state=world.getBlockState(pos);
+            if(state.isAir())return blocks.test(pos,state)?Shapes.block().clip(from,to,pos):null;
+            var hit=ResidentBlockRay.outline(world,pos,state).clip(from,to,pos);
+            return hit!=null&&blocks.test(pos,state)?hit:null;
+        },world->null);
     }
     /** Resident-chunk traversal also supports actual collision shapes for new callers. */
     public static BlockHitResult shapeHit(ServerLevel level,Vec3 from,Vec3 to,

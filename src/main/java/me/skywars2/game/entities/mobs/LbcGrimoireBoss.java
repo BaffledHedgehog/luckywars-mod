@@ -210,14 +210,9 @@ public final class LbcGrimoireBoss {
         if(age>=250){for(var e:List.copyOf(actors))if(childOf(e,boss)&&data(e)!=null&&integer(data(e),"kind")==4)remove(e);var next=data(boss).copy();next.putInt("age",0);save(boss,next);idle(boss);}
     }
     private Vec3 clipAir(ServerLevel level,Vec3 from,Vec3 direction,double length){
-        // Legacy continues only through air at each .3step. A full voxel clip stops exactly at the first non-air face.
         var to=from.add(direction.scale(length));
         double fraction=game.items().magic().suppressionFraction(level,from,to);if(Double.isFinite(fraction))to=from.lerp(to,fraction);
-        final var endpoint=to;
-        var hit=net.minecraft.world.level.BlockGetter.traverseBlocks(from,endpoint,level,(world,pos)->{
-            if(world.hasChunkAt(pos)&&world.getBlockState(pos).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,Identifier.parse("minecraft:airs"))))return null;
-            return net.minecraft.world.phys.shapes.Shapes.block().clip(from,endpoint,pos);
-        },world->null);
+        var hit=me.skywars2.game.items.wands.LbcTerra.wallHit(level,from,to);
         return hit==null?to:hit.getLocation();
     }
     private void warning(Entity actor,int phase,int age,Vec3 from,Vec3 to,int life){

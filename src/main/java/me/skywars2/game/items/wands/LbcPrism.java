@@ -288,7 +288,7 @@ public final class LbcPrism {
         if(bounce&&!level.getBlockState(BlockPos.containing(to)).is(AIRS)){
             // Native block face supplies an unambiguous normal at corners/negative coordinates.
             var wall=LbcTerra.wallHit(level,from,to,s->!s.is(AIRS));
-            if(wall==null){c.discard();return false;}
+            if(wall==null){c.setPos(to);return true;}
             var face=wall.getDirection();var n=new Vec3(face.getStepX(),face.getStepY(),face.getStepZ());
             c.setDeltaMovement(d.subtract(n.scale(2*d.dot(n))).normalize());c.hit.clear();c.bounces++;
             c.setPos(wall.getLocation().add(n.scale(.001)));return true;

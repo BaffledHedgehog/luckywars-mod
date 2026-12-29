@@ -403,10 +403,8 @@ public final class LbcDanmaku {
             }
             var to=from.add(c.direction.scale(.4));
             if(!residentSegment(level,from,to)){remove(c);return;}
-            var block=net.minecraft.world.level.BlockGetter.traverseBlocks(from,to,c.display,
-                    (ignored,pos)->level.getBlockState(pos).isAir()?null:net.minecraft.world.phys.shapes.Shapes.block().clip(from,to,pos),
-                    ignored->net.minecraft.world.phys.BlockHitResult.miss(to,net.minecraft.core.Direction.UP,BlockPos.containing(to)));
-            double obstacle=block.getType()==net.minecraft.world.phys.HitResult.Type.MISS?Double.POSITIVE_INFINITY:from.distanceToSqr(block.getLocation());
+            var block=me.skywars2.game.items.wands.LbcTerra.wallHit(level,from,to,state->!state.isAir());
+            double obstacle=block==null?Double.POSITIVE_INFINITY:from.distanceToSqr(block.getLocation());
             var greed=LbcGreed.firstHit(level,from,to,0);
             var hit=net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level,c.display,from,to,new AABB(from,to).inflate(1),e->e instanceof LivingEntity&&game.items().wands().projectileTarget(c.owner,e),0);
             double impact=hit==null?Double.POSITIVE_INFINITY:from.distanceToSqr(hit.getLocation());

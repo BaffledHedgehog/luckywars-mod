@@ -79,6 +79,25 @@ public final class ResidentBlockRayChecks {
             checkBoth(level, from, far);
             checkBoth(level, from.add(0, 36, 0), far);
             checkBoth(level, far, from);
+            var upper=Vec3.atLowerCornerOf(slab).add(-1.5,.75,.5);
+            var lower=upper.add(0,-.625,0);
+            var beyond=slab.east(2);
+            set(game,saved,beyond,Blocks.STONE);
+            require(LbcTerra.wallHit(level,upper,upper.add(5,0,0)).getBlockPos().equals(beyond)
+                    &&LbcTerra.wallHit(level,lower,lower.add(5,0,0)).getBlockPos().equals(slab),
+                    "ordinary rays distinguish open and occupied halves of a slab");
+            boolean[] touched={false};
+            LbcTerra.wallHit(level,upper,upper.add(5,0,0),(pos,state)->{
+                if(pos.equals(slab))touched[0]=true;
+                return !state.isAir();
+            });
+            require(!touched[0],"wall entry side effects require an actual hit");
+            level.setBlock(slab,Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS,2),2|16|32);
+            var snowHit=LbcTerra.wallHit(level,lower,lower.add(5,0,0),state->!state.isAir());
+            var overSnow=LbcTerra.wallHit(level,upper,upper.add(5,0,0),state->!state.isAir());
+            require(snowHit!=null&&snowHit.getBlockPos().equals(slab)&&overSnow!=null&&overSnow.getBlockPos().equals(beyond),
+                    "Infbolt clips two snow layers only where the outline meets the ray");
+            set(game,saved,beyond,Blocks.AIR);
             set(game, saved, slab, Blocks.AIR);
             checkBoth(level, from, far);
             compareRays(level, base);
@@ -172,7 +191,7 @@ public final class ResidentBlockRayChecks {
     }
 
     private static void checkBoth(ServerLevel level, Vec3 from, Vec3 to) {
-        equal(vanilla(level, from, to, ResidentBlockRayChecks::wall),
+        equal(vanilla(level, from, to, (pos,state)->state.is(AIRS)?Shapes.empty():state.getShape(level,pos)),
                 LbcTerra.wallHit(level, from, to), "wall " + from + " -> " + to);
         var context = CollisionContext.empty();
         equal(vanilla(level, from, to, (pos, state) -> state.getCollisionShape(level, pos, context)),

@@ -1730,7 +1730,11 @@ for(int i=0;i<=1000 && i*.1<=distance;i++) if(owner.getRandom().nextFloat()<.35f
                 Vec3 sparks=point.subtract(direction.scale(.5));
                 rods.add(sparks,5);
             } else if(!block.is(AIRS)) {
-                end=new AABB(pos).clip(from,point).orElse(from); struckBlock=pos; clear=false; break;
+                var hit=me.skywars2.game.entities.projectiles.ResidentBlockRay.outline(level,pos,block).clip(from,fullEnd,pos);
+                if(hit==null)continue;
+                var face=hit.isInside()?from:hit.getLocation();
+                if(from.distanceToSqr(face)>stopDistance*stopDistance*direction.lengthSqr())continue;
+                end=face; struckBlock=pos; clear=false; break;
             }
         }
         dust.flush();sparksVisual.flush();rods.flush();
