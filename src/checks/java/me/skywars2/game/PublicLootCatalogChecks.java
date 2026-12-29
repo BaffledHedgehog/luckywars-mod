@@ -32,8 +32,9 @@ final class PublicLootCatalogChecks {
         for(var value:catalog.getAsJsonArray("items")){
             var row=value.getAsJsonObject();String table=row.get("table").getAsString(),slot=row.get("slot").getAsString(),carrier=row.get("carrier").getAsString();
             require(seen.add(slot)&&itemTables.add(table),"one public table per logical item: "+table);
-            if(LbcAcademy.isUpgradedWand(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(carrier)))){
-                require(!expected.contains(slot),"explicit Academy commands do not grant lottery tickets");
+            if(LbcAcademy.isUpgradedWand(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(carrier)))
+                    || Set.of("lbc:items/memcoin","lbc:items/memcoin_silver","lbc:items/memcoin_epic","lbc:items/memcoin_gold").contains(table)){
+                require(!expected.contains(slot),"explicit Academy and currency commands do not grant lottery tickets");
                 commandOnly.add(slot);
             }
             require(suggested.contains(table),"every logical item is present in actual native completion: "+table);
@@ -49,7 +50,7 @@ final class PublicLootCatalogChecks {
             if(carrier.equals("skywars2:bouncing_poop"))poop=table;
             if(slot.equals("factory/tmt"))tmt=table;
         }
-        require(!commandOnly.isEmpty()&&seen.removeAll(commandOnly)&&seen.equals(expected),"public catalog covers all random items plus explicit Academy commands");
+        require(!commandOnly.isEmpty()&&seen.removeAll(commandOnly)&&seen.equals(expected),"public catalog covers all random items plus explicit Academy and currency commands");
         require("lbc:items/govno_raskid".equals(poop)&&"lbc:items/tmt".equals(tmt),"requested projectile and TMT have discoverable singleton IDs");
         for(var alias:catalog.getAsJsonObject("hidden_aliases").entrySet()){
             require(!suggested.contains(alias.getKey())&&suggested.contains(alias.getValue().getAsString()),"aliases disappear while their canonical item stays visible: "+alias.getKey());

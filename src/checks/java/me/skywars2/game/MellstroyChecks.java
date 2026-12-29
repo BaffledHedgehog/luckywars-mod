@@ -130,6 +130,12 @@ public final class MellstroyChecks {
         PlayerStore.Profile profile(){return game.players().get(owner.getUUID());}
         @SuppressWarnings("unchecked") List<net.minecraft.network.protocol.Packet<?>> packets(){return (List<net.minecraft.network.protocol.Packet<?>>)get(client.connection,"packets");}
         void casinoBoth(){
+            var oldTmt=game.items().tmt().generate(RandomSource.create(10));
+            net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,oldTmt,data->data.putInt("mellstroy_mask",1));
+            owner.setItemInHand(InteractionHand.MAIN_HAND,oldTmt);
+            int coins=profile().coins,memcoins=profile().memcoins;
+            require(LbcMellstroy.mask(oldTmt)&&!service.use(owner,InteractionHand.MAIN_HAND)
+                    &&profile().coins==coins&&profile().memcoins==memcoins,"legacy TMT mask cannot gamble either balance");
             empty();owner.setItemInHand(InteractionHand.MAIN_HAND,mask.copy());boolean won=false,lost=false;
             for(long seed=0;seed<100&&(!won||!lost);seed++){boolean win=RandomSource.create(seed).nextInt(100)<70;if(win?won:lost)continue;seed(seed);profile().coins=11;profile().memcoins=17;packets().clear();
                 require(!service.use(owner,InteractionHand.OFF_HAND)&&profile().coins==11&&profile().memcoins==17,"offhand cannot gamble");require(service.use(owner,InteractionHand.MAIN_HAND),"actual native casino accepted");require(profile().coins==(win?27:0)&&profile().memcoins==(win?42:0),"same source70/30 draw governs both signed integer5/2 balances");

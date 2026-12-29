@@ -165,7 +165,6 @@ public final class LbcTmtUseProfiles {
     }
     private static int additionalOrder(ItemStack stack){
         if(LbcCunnyItems.slab(stack)||ItemData.intValue(stack,"cunny_slab",0)==1)return 30;
-        if(ItemData.intValue(stack,"mellstroy_mask",0)==1)return 31;
         if(LbcThrownUtilities.matches(stack))return 60;
         if(LbcGodDice.matches(stack))return 61;
         if(LbcWhiteArrows.matches(stack))return 62;
@@ -182,9 +181,14 @@ public final class LbcTmtUseProfiles {
         return 1000+game.items().wands().tmtNativeUseOrder(stack);
     }
 
+    static boolean economyItem(ItemStack stack){
+        return ItemData.contains(stack,"new_year_memcoin")||ItemData.contains(stack,"new_year_gift_receipt")
+                ||ItemData.intValue(stack,"mellstroy_mask",0)==1;
+    }
+
     private static boolean add(GameController game,ItemStack stack,Predicate<ItemStack> candidate,
             Map<String,LinkedHashMap<String,LbcTmtAbilities.Ability>> collected,Set<String> rejected,Set<String> existing) {
-        if(stack.isEmpty())return false;
+        if(stack.isEmpty()||economyItem(stack))return false;
         var source=stack;var block=LbcTmtBlockUses.canonical(stack);if(block==null)block=LbcTmtNativeThrows.canonical(stack);if(block==null)block=LbcTmtNativeIdentities.canonical(stack);if(block!=null&&block!=stack.getItem())stack=stack.transmuteCopy(block);
         String nativeId=BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         if(commonWand(stack)){existing.add(nativeId);return false;}

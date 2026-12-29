@@ -8,6 +8,8 @@ import me.skywars2.game.combat.LbcIndirectKills;
 import me.skywars2.game.effects.ItemEffectLevels;
 import me.skywars2.game.entities.LbcDimensionItems;
 import me.skywars2.game.items.ItemData;
+import me.skywars2.game.items.tmt.LbcTmtAbilities;
+import me.skywars2.game.items.tmt.LbcTmtItems;
 import me.skywars2.game.items.wands.LbcExasperato;
 import me.skywars2.game.items.wands.LbcTerra;
 import me.skywars2.game.match.checkpoints.MatchPlayerCheckpoint;
@@ -173,7 +175,10 @@ public final class LbcMellstroy {
     /** Source scoreboard multiplication and division are signed 32-bit operations, in that order. */
     static int casinoBalance(int balance,boolean win){return win?Math.floorDiv(balance*5,2):0;}
     public boolean use(ServerPlayer player,InteractionHand hand){
-        if(hand!=InteractionHand.MAIN_HAND||!mask(player.getItemInHand(hand))||!admitted(player)||paused(player))return false;
+        var stack=player.getItemInHand(hand);
+        // Old TMT items can still carry a saved mask ability after a catalog change.
+        if(hand!=InteractionHand.MAIN_HAND||!mask(stack)||LbcTmtItems.matches(stack)||LbcTmtAbilities.active(stack)
+                ||LbcTmtItems.output(stack.getItem())||!admitted(player)||paused(player))return false;
         checkpointBoundary();var profile=game.players().get(player.getUUID());var before=new MatchValueSnapshot(profile);
         var rng=MatchRandomState.capture(random);int oldCoins=profile.coins,oldMemcoins=profile.memcoins;
         boolean win=random.nextInt(100)<70;

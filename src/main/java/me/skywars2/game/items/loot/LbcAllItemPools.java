@@ -189,7 +189,10 @@ public final class LbcAllItemPools {
                 if(profiles.isEmpty())throw new IllegalStateException("Uniform custom slot without source profiles");
                 var slot=new Slot(row.get("id").getAsString(),List.copyOf(profiles),null,false);
                 var carrier=Identifier.parse(row.getAsJsonObject("identity").get("carrier").getAsString());
-                if(excluded.containsKey(carrier))explicitOnly.put(slot.id,slot);
+                // Currency templates are only addressed by ID. Exclude the exact
+                // custom identity, never the ordinary vanilla gold nugget carrier.
+                var data=row.getAsJsonObject("identity").get("custom_data");
+                if(excluded.containsKey(carrier)||data!=null&&data.toString().contains("new_year_memcoin"))explicitOnly.put(slot.id,slot);
                 else customs.add(slot);
             }
             // A registered item may be a bare transport requiring a dose/mode or

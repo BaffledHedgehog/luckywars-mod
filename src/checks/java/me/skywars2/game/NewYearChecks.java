@@ -142,12 +142,25 @@ public final class NewYearChecks {
                 require(net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GREEN).equals(description.getStyle().getColor()),"lime advancement description "+key);
             }
             int before=game.players().get(f.owner.getUUID()).memcoins;
+            var originalGifts=service.giftCheckpoint();
             try{
                 int slot=0;
-                for(var name:List.of("memcoin","memcoin_silver","memcoin_epic","memcoin_gold")){
-                    var stack=game.lbc().rollTable(f.level,f.home,f.owner,"lbc:new_year/"+name).getFirst().copyWithCount(1);
-                    f.owner.getInventory().setItem(slot++,stack);
+                for(var path:List.of("new_year","items"))for(var name:List.of("memcoin","memcoin_silver","memcoin_epic","memcoin_gold")){
+                    var stack=f.loot("lbc:"+path+"/"+name);
+                    require(!stack.isEmpty()&&!ItemData.contains(stack,"new_year_gift_receipt"),"unissued template "+path+"/"+name);
+                    f.owner.getInventory().setItem(slot++,stack.copyWithCount(64));
                 }
+                require(!service.redeem(f.owner)&&game.players().get(f.owner.getUUID()).memcoins==before,
+                        "no direct or public alias loot template can pay");
+                var gift=LbcNewYearEvent.class.getDeclaredMethod("giftCoin",net.minecraft.server.level.ServerLevel.class,net.minecraft.world.phys.Vec3.class,int.class);
+                gift.setAccessible(true);
+                for(int roll:new int[]{0,1000,1100,1110}){
+                    var stack=(ItemStack)gift.invoke(service,f.level,f.home,roll);
+                    f.owner.getInventory().setItem(slot++,stack.copyWithCount(64));
+                    f.owner.getInventory().setItem(slot++,stack.copy());
+                }
+                var issued=service.giftCheckpoint();
+                var replay=f.owner.getInventory().getItem(slot-1).copy();
                 f.client.packets().clear();f.audience.packets().clear();
                 require(service.redeem(f.owner)&&game.players().get(f.owner.getUUID()).memcoins==before+1111,"all denominations redeem exacttotal");
                 var messages=f.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance).map(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::cast).toList();
@@ -159,7 +172,13 @@ public final class NewYearChecks {
                 require(f.audience.packets().stream().noneMatch(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance),"pickup chat is private");
                 require(!service.redeem(f.owner),"no duplicated redemption");
                 require(f.client.packets().stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance).count()==1,"repeat redemption sends no duplicate feedback");
-            }finally{game.players().get(f.owner.getUUID()).memcoins=before;}
+                require(service.giftCheckpoint().equals(originalGifts),"minted claims retired exactly once");
+                service.restoreGiftCheckpoint(issued);game.players().get(f.owner.getUUID()).memcoins=before;
+                f.owner.getInventory().setItem(slot,replay);
+                require(service.redeem(f.owner)&&game.players().get(f.owner.getUUID()).memcoins==before+1111,
+                        "rewound currency and wallets replay consistently");
+            }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+            finally{service.restoreGiftCheckpoint(originalGifts);game.players().get(f.owner.getUUID()).memcoins=before;}
         }
         SkyWars2.LOGGER.info("[check] PASS new-year (native tree/gifts/loot, uneven ground, void, exact currency weights and once-only redemption)");
     }
@@ -190,7 +209,8 @@ public final class NewYearChecks {
         int currency=0,other=0,cannons=0,snow=0;boolean themed=false;
         for(int i=0;i<box.getContainerSize();i++){
             var stack=box.getItem(i);if(stack.isEmpty())continue;
-            if(ItemData.intValue(stack,"new_year_memcoin",0)>0){currency++;require(stack.getCount()==1,"separate currency slots");}
+            if(ItemData.intValue(stack,"new_year_memcoin",0)>0){currency++;require(!chest&&stack.getCount()==1
+                    &&ItemData.contains(stack,"new_year_gift_receipt"),"one issued coin per dedicated shulker slot only");}
             else other++;
             if(LbcShooters.isSnowballCannon(stack))cannons++;
             if(stack.is(Items.SNOW_BLOCK)&&stack.getCount()==64)snow++;

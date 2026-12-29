@@ -24,6 +24,7 @@ public final class MatchCoreCheckpoint {
     private final MatchValueSnapshot config;
     private final MapManager.SpawnState mapSpawns;
     private final Map<UUID, MatchValueSnapshot> profiles;
+    private final Map<String,Integer> unclaimedGifts;
     private final MatchScoreboardCheckpoint scoreboard;
     private final LbcTeamColors.Checkpoint teams;
     private final MatchEvents.Timeline events;
@@ -36,6 +37,7 @@ public final class MatchCoreCheckpoint {
     public MatchCoreCheckpoint(GameController game) {
         this.game=game;core=game.checkpointCore();config=new MatchValueSnapshot(game.config());mapSpawns=game.maps().spawnState();
         profiles=game.players().checkpointProfiles();scoreboard=new MatchScoreboardCheckpoint(game.server());
+        unclaimedGifts=game.items().newYear().giftCheckpoint();
         teams=game.teamColors().checkpoint();events=game.events().checkpointTimeline();
         lucky=game.luckyModifiers().checkpoint();zone=game.zoneBarrier().checkpoint();
         authorities=game.items().witchClaims().ownership();spectators=game.spectators().checkpointMembers();
@@ -57,6 +59,7 @@ public final class MatchCoreCheckpoint {
     private void restoreFrozen(Set<UUID> roster,Set<UUID> observers) {
         game.validateCheckpoint(core);
         config.restore();game.players().restoreProfiles(profiles);scoreboard.restore(game.server());
+        game.items().newYear().restoreGiftCheckpoint(unclaimedGifts);
         game.restoreCore(core);game.maps().restoreSpawnState(mapSpawns);game.teamColors().restore(teams);game.events().restoreTimeline(events);
         game.luckyModifiers().restore(lucky);game.items().witchClaims().restoreOwnership(authorities);
         game.spectators().restoreMembers(observers,roster);

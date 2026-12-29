@@ -241,6 +241,9 @@ public final class LbcTmtCatalog {
                                 Map<String,Finding> findings){
         if(stack.isEmpty())return;
         var nativeId=BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if(LbcTmtUseProfiles.economyItem(stack)){
+            finding(findings,nativeId.toString(),source,Disposition.EXCLUDED_SERVICE,"Currency and wallet operations cannot be borrowed by TMT.");return;
+        }
         if(stack.is(LbcClockFragments.ITEM)){
             finding(findings,nativeId.toString(),source,Disposition.EXCLUDED_SERVICE,"Time-acceleration fragments were explicitly cancelled by the author; archived loot IDs are inert.");return;
         }

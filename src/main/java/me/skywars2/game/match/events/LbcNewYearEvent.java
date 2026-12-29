@@ -5,6 +5,7 @@ import me.skywars2.game.GameController;
 import me.skywars2.game.gui.loadouts.LbcLoadouts;
 import me.skywars2.game.gui.loadouts.VanillaKitSelections;
 import me.skywars2.game.items.ItemData;
+import me.skywars2.game.items.tmt.LbcTmtItems;
 import me.skywars2.game.items.weapons.ranged.LbcShooters;
 import me.skywars2.game.effects.magic.LbcOverload;
 import me.skywars2.game.world.maps.MapManager;
@@ -12,6 +13,7 @@ import me.skywars2.game.world.maps.NativeChunkLoad;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -19,6 +21,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -32,6 +35,12 @@ public final class LbcNewYearEvent {
     public LbcNewYearSnowfall snowfall(){return snowfall;}
     private final List<BlockPos> trees=new ArrayList<>();
     private final List<BlockPos> gifts=new ArrayList<>();
+    private static final String RECEIPT="new_year_gift_receipt";
+    // Only the map pass issues currency. All copies of a gift, including copies
+    // of an entire shulker, share one claim regardless of the resulting count.
+    private final Map<String,Integer> unclaimed=new HashMap<>();
+    public Map<String,Integer> giftCheckpoint(){return Map.copyOf(unclaimed);}
+    public void restoreGiftCheckpoint(Map<String,Integer> saved){unclaimed.clear();unclaimed.putAll(saved);}
     private int remaining;
     private boolean started,prepared;
     private List<net.minecraft.world.level.levelgen.structure.BoundingBox> areas=List.of();
@@ -45,6 +54,7 @@ public final class LbcNewYearEvent {
     private boolean scanInitialized;
     private void releaseFallback(){if(fallbackTickets!=null){fallbackTickets.close();fallbackTickets=null;}fallbackPoint=null;}
     public void beginGeneration(){
+        unclaimed.clear();
         snowfall.stop();releaseFallback();remaining=0;started=false;prepared=false;scanInitialized=false;trees.clear();gifts.clear();areas=List.of();
         areaIndex=columnIndex=0;scanArea=-1;fallbackSpawn=fallbackDirection=fallbackGrid=0;fallbackRadius=16;
     }
@@ -229,8 +239,7 @@ public final class LbcNewYearEvent {
         var at=Vec3.atCenterOf(pos);int count=1+random.nextInt(10);
         int cannons=0;
         for(int n=0;n<count;n++){
-            String table=chest?"lbc:uniform/custom":"lbc:new_year/"+coinName(random.nextInt(1111));
-            var stack=one(level,at,table);
+            var stack=chest?one(level,at,"lbc:uniform/custom"):giftCoin(level,at,random.nextInt(1111));
             if(LbcShooters.isSnowballCannon(stack))cannons++;
             box.setItem(slots.get(n),stack);
         }
@@ -284,6 +293,16 @@ public final class LbcNewYearEvent {
         if(roll<0||roll>=1111)throw new IllegalArgumentException("Coin roll 0..1110");
         return roll<1000?"memcoin":roll<1100?"memcoin_silver":roll<1110?"memcoin_epic":"memcoin_gold";
     }
+    private ItemStack giftCoin(ServerLevel level,Vec3 at,int roll){
+        var stack=one(level,at,"lbc:new_year/"+coinName(roll));
+        int value=ItemData.intValue(stack,"new_year_memcoin",0);
+        if(!stack.is(Items.GOLD_NUGGET)||stack.getCount()!=1||value!=(roll<1000?1:roll<1100?10:roll<1110?100:1000))
+            throw new IllegalStateException("Invalid Christmas coin template");
+        String receipt=UUID.randomUUID().toString();
+        CustomData.update(DataComponents.CUSTOM_DATA,stack,tag->tag.putString(RECEIPT,receipt));
+        unclaimed.put(receipt,value);
+        return stack;
+    }
     private ItemStack one(ServerLevel level,Vec3 at,String table){
         return chooseStack(level,game.lbc().rollTable(level,at,null,table),table);
     }
@@ -304,6 +323,7 @@ public final class LbcNewYearEvent {
         for(int n=values.size()-1;n>0;n--){int other=random.nextInt(n+1);Collections.swap(values,n,other);}
     }
     public boolean redeem(ServerPlayer player){
+        if(unclaimed.isEmpty()||!game.config().eventNewYear)return false;
         long amount=0;
         for(int slot=0;slot<player.getInventory().getContainerSize();slot++)amount+=consume(player.getInventory().getItem(slot));
         for(var slot:EquipmentSlot.values())amount+=consume(player.getItemBySlot(slot));
@@ -315,9 +335,12 @@ public final class LbcNewYearEvent {
         if(player.containerMenu!=player.inventoryMenu)player.containerMenu.broadcastChanges();
         return true;
     }
-    private static long consume(ItemStack stack){
+    private int consume(ItemStack stack){
+        if(!stack.is(Items.GOLD_NUGGET)||LbcTmtItems.matches(stack))return 0;
+        String receipt=ItemData.stringValue(stack,RECEIPT,"");
+        if(receipt.isEmpty())return 0;
         int value=ItemData.intValue(stack,"new_year_memcoin",0);
-        if(value!=1&&value!=10&&value!=100&&value!=1000)return 0;
-        long amount=(long)value*stack.getCount();stack.setCount(0);return amount;
+        if(!unclaimed.remove(receipt,value))return 0;
+        stack.setCount(0);return value;
     }
 }

@@ -53,6 +53,8 @@ public final class TmtCatalogChecks {
         var pills=new HashSet<Integer>();var mystical=new HashSet<String>();var fragments=new HashSet<String>();
         for(var family:catalog.families())for(var variant:family.variants()){
             var data=(ItemData.IntReader)(Object)variant.data();
+            require(!data.skywars2$contains("new_year_memcoin")&&!data.skywars2$contains("new_year_gift_receipt")
+                    &&!data.skywars2$contains("mellstroy_mask"),"no currency or gambling abilities: "+family.id());
             if(family.id().equals("native/pill"))pills.add(data.skywars2$readInt("pill",-1));
             for(var key:new String[]{"mystical","mystical_old"}){
                 int group=data.skywars2$readInt(key,0);if(group!=0)mystical.add(key+"/"+group+"/"+data.skywars2$readInt("type",0));

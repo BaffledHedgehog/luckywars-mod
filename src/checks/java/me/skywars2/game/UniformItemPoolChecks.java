@@ -46,12 +46,14 @@ public final class UniformItemPoolChecks {
             require(input!=null,"packaged structural membership oracle");manifest=JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonObject();
         }catch(Exception error){throw new IllegalStateException("Uniform pool oracle",error);}
         var expectedCustom=new HashSet<String>();
-        var upgradeSlots=new HashSet<String>();
+        var upgradeSlots=new HashSet<String>();var coinSlots=new HashSet<String>();
         for(var value:manifest.getAsJsonArray("custom")){
             var row=value.getAsJsonObject();String id=row.get("id").getAsString();
             var carrier=Identifier.parse(row.getAsJsonObject("identity").get("carrier").getAsString());
             boolean upgrade=LbcAcademy.baseWandItem(BuiltInRegistries.ITEM.getValue(carrier))!=BuiltInRegistries.ITEM.getValue(carrier);
-            require(expectedCustom.add(id)&&custom.contains(id)!=upgrade,"only non-Academy identities enter the lottery: "+id);
+            boolean coin=row.getAsJsonArray("sources").asList().stream().anyMatch(source->source.getAsString().startsWith("lbc:new_year/memcoin"));
+            if(coin)coinSlots.add(id);
+            require(expectedCustom.add(id)&&custom.contains(id)!=(upgrade||coin),"no Academy or currency identities in lottery: "+id);
             if(upgrade){
                 upgradeSlots.add(id);
                 require(!union.contains(id)&&service.excludedNativeItems().containsKey(carrier),"no Academy upgrade in mixed lottery: "+id);
@@ -60,8 +62,10 @@ public final class UniformItemPoolChecks {
             for(var profile:row.getAsJsonArray("profiles"))require(manifest.getAsJsonObject("entryNodes").has(profile.getAsJsonObject().get("entry").getAsString()),"all source profile roots resolve into the interned native graph");
         }
         require(!upgradeSlots.isEmpty(),"Academy-only slots exercised");
+        require(coinSlots.size()==4&&Collections.disjoint(union,coinSlots),"all four coin templates excluded from mixed lottery");
         for(var type:service.types())for(var domain:List.of(LbcAllItemPools.Domain.CUSTOM,LbcAllItemPools.Domain.UNION))
-            require(Collections.disjoint(service.slots(domain,List.of(type)),upgradeSlots),"no Academy upgrades in "+domain+"/"+type);
+            require(Collections.disjoint(service.slots(domain,List.of(type)),upgradeSlots)
+                    &&Collections.disjoint(service.slots(domain,List.of(type)),coinSlots),"no Academy or currency templates in "+domain+"/"+type);
         require(custom.stream().filter(id->id.startsWith("custom/")).allMatch(expectedCustom::contains),"no invented authored identity or silent authored omission");
         for(var value:manifest.getAsJsonArray("accounting")){
             var row=value.getAsJsonArray();String disposition=row.get(2).getAsString();
@@ -122,6 +126,7 @@ public final class UniformItemPoolChecks {
             require(output.size()==1&&output.getFirst().getCount()>=0,"every raw custom index emits exactly one source stack callback: "+custom.get(i));
             var stack=output.getFirst();
             require(!LbcAcademy.isUpgradedWand(stack.getItem()),"normal draw cannot bypass Academy");
+            require(!ItemData.contains(stack,"new_year_memcoin"),"random draw cannot issue currency: "+custom.get(i));
             if(stack.is(Items.REPEATING_COMMAND_BLOCK)&&ItemData.intValue(stack,"imba",0)==1&&ItemData.intValue(stack,"drop",0)==1){
                 require(stack.has(DataComponents.CUSTOM_NAME)&&stack.has(DataComponents.LORE)
                         &&stack.get(DataComponents.ITEM_MODEL)!=null&&stack.get(DataComponents.ITEM_MODEL).getNamespace().equals("lbc"),
