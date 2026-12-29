@@ -228,7 +228,8 @@ public final class LbcNameplates {
             var parameters=presentation(projectParameters(source,team,viewerTeam,person.uuid.equals(viewerId),LbcCosmetics.suffix(person.suffix)),snapshot.legacy);
             if(!snapshot.legacy&&person.frame>0)parameters=new ClientboundSetPlayerTeamPacket.Parameters(parameters.displayName(),
                     parameters.playerPrefix().copy().append(NameFrames.prefix(person.frame,person.name,false)),
-                    NameFrames.suffix(person.frame,person.name,false).append(parameters.playerSuffix()),parameters.nameTagVisibility(),parameters.collisionRule(),parameters.color(),parameters.options());
+                    TabContrast.overheadSuffix(person.name,person.frame,parameters.color()).append(parameters.playerSuffix()),
+                    parameters.nameTagVisibility(),parameters.collisionRule(),parameters.color(),parameters.options());
             if(!view.ids.containsKey(person.name)){result.add(packet(id,0,parameters,List.of(person.name)));view.ids.put(person.name,id);}
             else if(!parameters.equals(view.parameters.get(id)))result.add(packet(id,2,parameters,List.of()));
             view.parameters.put(id,parameters);view.members.put(id,Set.of(person.name));

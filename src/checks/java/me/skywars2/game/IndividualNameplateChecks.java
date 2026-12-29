@@ -4,6 +4,8 @@ import java.util.*;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.gui.LbcCosmetics;
 import me.skywars2.game.gui.hud.LbcNameplates;
+import me.skywars2.game.gui.hud.NameFrames;
+import me.skywars2.game.players.NewYearDrops;
 import me.skywars2.game.gui.loadouts.LbcSourceUnlocks;
 import me.skywars2.game.match.checkpoints.MatchCoreCheckpoint;
 import me.skywars2.game.match.checkpoints.MatchPlayerCheckpoint;
@@ -77,7 +79,34 @@ public final class IndividualNameplateChecks {
             shared=board.addPlayerTeam("sw2_np_shared");shared.setDisplayName(Component.literal("Nameplate fixture"));shared.setPlayerPrefix(Component.literal("prefix:"));shared.setPlayerSuffix(Component.literal(":native"));shared.setColor(Optional.of(TeamColor.RED));shared.setAllowFriendlyFire(false);shared.setSeeFriendlyInvisibles(true);shared.setNameTagVisibility(Team.Visibility.ALWAYS);shared.setDeathMessageVisibility(Team.Visibility.HIDE_FOR_OTHER_TEAMS);shared.setCollisionRule(Team.CollisionRule.ALWAYS);
             board.addPlayerToTeam(owner.getScoreboardName(),shared);board.addPlayerToTeam(other.getScoreboardName(),shared);board.addPlayerToTeam("np_actor",shared);select(17,29);
             if(rewind){pause();require(game.vanity().requestCapture(owner,false),"whole coordinator accepts shared actual team and distinct profile suffixes");state=10;return;}
-            nativePackets();launchFpv();state=0;when=game.server().getTickCount();
+            framedPurple();nativePackets();launchFpv();state=0;when=game.server().getTickCount();
+        }
+        void framedPurple(){
+            var profile=game.players().get(owner.getUUID());
+            var previous=profile.newYearDrops;int frame=profile.nameFrame;
+            var drop=NewYearDrops.Drop.fixed(NewYearDrops.frameKind(30));
+            try{
+                NewYearDrops.grant(profile,drop);profile.nameFrame=30;
+                String name=owner.getScoreboardName();
+                for(var color:List.of(TeamColor.DARK_PURPLE,TeamColor.LIGHT_PURPLE)){
+                    shared.setColor(Optional.of(color));refresh();
+                    var team=audience.team(owner);
+                    var suffix=team.getPlayerSuffix();
+                    int ink=color==TeamColor.DARK_PURPLE?0xe9a4ff:0xffbeff;
+                    var tab=LbcNameplates.tabName(Component.literal(name).withColor(color.rgb()),name,30);
+                    require(tab.getString().equals(name)&&tab.getSiblings().getFirst().getStyle().getColor().getValue()==ink,
+                            "one stable TAB colour for the whole chain");
+                    var overlay=NewDropGuiChecks.components(suffix).filter(c->c.getSiblings().isEmpty()
+                            &&c.getStyle().getColor()!=null&&c.getStyle().getColor().getValue()==ink).findFirst().orElseThrow();
+                    require(team.getColor().equals(Optional.of(color))&&!suffix.getString().contains(name)
+                            &&Arrays.equals(overlay.getString().chars().map(c->c-0xe000).toArray(),name.chars().toArray())
+                            &&suffix.getString().charAt(0)==0xf400+NameFrames.width(name,false),
+                            "same ink above head, preserve original team colour and postfix position");
+                    projected(audience,other,29);
+                }
+            }finally{
+                profile.newYearDrops=previous;profile.nameFrame=frame;shared.setColor(Optional.of(TeamColor.RED));refresh();
+            }
         }
         void projected(Client view,ServerPlayer target,int suffix){
             var actual=target.getTeam();var team=view.team(target);var expected=(actual==null?Component.empty():actual.getPlayerSuffix().copy()).append(LbcCosmetics.suffix(suffix));

@@ -42,9 +42,15 @@ bool isIconShadowColor(ivec3 color) {
 }
 
 layout(location = 4) out vec3 frameSurface;
+#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)
+layout(location = 5) noperspective out vec2 plateOrigin;
+#endif
 
 void main() {
     frameSurface = vec3(0.0);
+#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)
+    plateOrigin = vec2(0.0);
+#endif
     // Private shader-off warning: clip only the reserved marker.
     if (all(equal(ivec4(round(Color * 255.0)), ivec4(254, 1, 251, 181)))) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -79,7 +85,11 @@ void main() {
     // backgrounds. Reuse the otherwise idle colour channels for UV corners.
     if (all(equal(Color.rgb, vec3(0.0)))) {
         frameSurface = (ModelViewMat * vec4(Position, 1.0)).xyz;
-        vertexColor.rgb = vec3(step(vec2(0.5), fract(UV0 * 256.0)), -1.0);
+        vec2 corner = step(vec2(0.5), fract(UV0 * 256.0));
+        vertexColor.rgb = vec3(corner, -1.0);
+        // Every corner of the rotated white sprite must identify the same
+        // integer atlas origin. Subtract before rasterization, even at high zoom.
+        plateOrigin = round(UV0 * 256.0) - corner * vec2(5.0, 8.0);
         return;
     }
 #endif
@@ -252,6 +262,7 @@ void main() {
 #else
         vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
 #endif
+        if (checkColor.g == 179) vertexColor.rgb *= 0.70; // Prisoner chain highlights behind the name.
         return;
     }
 #ifdef IS_GUI

@@ -31,6 +31,21 @@ public final class TabSpacerChecks {
                 var inherited=child.getStyle().applyTo(name.getStyle());
                 require(name.getString().equals(nick)&&inherited.getShadowColor()==0,"no displaced TAB shadow");
                 require(inherited.getColor().equals(raw.getStyle().getColor()),"preserve inherited team RGB");
+                boolean stable=(id==28||id==30||id==35)&&switch(color){
+                    case BLACK,DARK_BLUE,DARK_GREEN,DARK_AQUA,DARK_RED,DARK_PURPLE,GRAY,DARK_GRAY,BLUE,RED,LIGHT_PURPLE -> true;
+                    default -> false;
+                };
+                if(stable){
+                    var run=child.getSiblings().getFirst();
+                    var style=run.getStyle().applyTo(inherited);
+                    require(child.getSiblings().size()==1&&run.getString().equals(nick)&&style.getShadowColor()==0,
+                            "dark frame uses one continuous run without a shadow");
+                    int old=inherited.getColor().getValue(), ink=style.getColor().getValue();
+                    for(int shift:new int[]{0,8,16})require((ink>>shift&255)>=(old>>shift&255),"ink never darkens on chain");
+                    require(old!=ink,"lifted palette on dark frame");
+                    samples++;
+                    continue;
+                }
                 require(child.getSiblings().size()==(id<17?0:nick.length()),"common and unframed names need no shader marker");
                 int x=0;
                 for(var glyph:child.getSiblings()){

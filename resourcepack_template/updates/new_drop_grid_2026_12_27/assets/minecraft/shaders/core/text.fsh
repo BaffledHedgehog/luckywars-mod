@@ -26,6 +26,9 @@ layout(location = 1) in float cylindricalVertexDistance;
 layout(location = 2) in vec4 vertexColor;
 layout(location = 3) in vec2 texCoord0;
 layout(location = 4) in vec3 frameSurface;
+#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)
+layout(location = 5) noperspective in vec2 plateOrigin;
+#endif
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
@@ -82,14 +85,11 @@ void main() {
         // axis spans the plate's height. Recover the actual height in world
         // units from the UV basis, independent of resolution, FOV and range.
         vec2 dx = dFdx(vertexColor.rg), dy = dFdy(vertexColor.rg);
-        vec2 du = dFdx(texCoord0) * 256.0;
-        vec2 dv = dFdy(texCoord0) * 256.0;
+        vec2 change = abs(dFdx(plateOrigin)) + abs(dFdy(plateOrigin));
         float area = abs(dx.x * dy.y - dy.x * dx.y);
         float extent = length(dFdx(frameSurface) * dy.y - dFdy(frameSurface) * dx.y);
-        vec2 sprite = vec2(4.98, 7.98);
-        bool plate = area > 0.0 && abs(extent - 0.25 * area) < 0.0015 * area
-            && length(du - dx * sprite) < 0.06 * length(dx)
-            && length(dv - dy * sprite) < 0.06 * length(dy);
+        bool plate = all(equal(change, vec2(0.0))) && area > 0.0
+            && abs(extent - 0.25 * area) < 0.004 * area;
         if (plate) discard;
         // Restore ordinary black text, its effects and unrelated backgrounds.
         vec4 result = vec4(0.0, 0.0, 0.0, texColor.a * vertexColor.a) * ColorModulator;

@@ -222,6 +222,7 @@ STRETCH = """    // The middle is drawn once, behind both caps. Only move the tw
 #else
         vertexColor = vec4(1.0, 1.0, 1.0, Color.a);
 #endif
+        if (checkColor.g == 179) vertexColor.rgb *= 0.70; // Prisoner chain highlights behind the name.
         return;
     }
 """
@@ -503,6 +504,22 @@ def merge_tab_contrast(source, vertex):
     anchor = "    ivec3 checkColor = ivec3(round(Color.rgb * 255.0));" if vertex else "#ifdef IS_GUI\n" + marker
     boundary = template.index(anchor)
     world = template[template.rindex("#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)", 0, boundary):boundary]
+    guard = "#if !defined(IS_GUI) && !defined(IS_GRAYSCALE)"
+    for line in (["layout(location = 4) out vec3 frameSurface;", "    frameSurface = vec3(0.0);"]
+                 if vertex else ["layout(location = 4) in vec3 frameSurface;"]):
+        begin = template.index(line + "\n" + guard)
+        updated = template[begin:template.index("#endif", begin) + len("#endif")]
+        if updated not in source:
+            if source.count(line) != 1 or line + "\n" + guard in source:
+                raise ValueError("Merge custom nameplate varyings manually")
+            source = source.replace(line, updated)
+    if world not in source and source.count(anchor) == 1:
+        # Only migrate the known derivative-based plate classifier.
+        prior = source[source.rfind(guard, 0, source.index(anchor)):source.index(anchor)]
+        signature = ("8b3c64a4e3bff502f8578e39b314c21de0aa00dbaae2cd4fe759c99bd9a302ae" if vertex
+                     else "b126dd8b8f73a9bc187da615d538204a1e3ea8060b6fedb15f68eec6bcf34cc0")
+        if hashlib.sha256(prior.encode()).hexdigest() == signature:
+            source = source.replace(prior, world)
     if world not in source:
         # A previous pack may already have the exact nameplate code but not
         # the ordinary glyph fast path appended after it.
@@ -522,10 +539,14 @@ def install(pack):
     changes = {}
     shader = "minecraft/shaders/core/text.vsh"
     text = (assets / shader).read_text(encoding="utf-8")
+    previous_stretch = STRETCH.replace('        if (checkColor.g == 179) vertexColor.rgb *= 0.70; // Prisoner chain highlights behind the name.\n', "")
+    text = text.replace(previous_stretch, STRETCH)
     for block in (LEGEND, GRADIENT_VERTEX, STRETCH):
         previous = block.replace("g < 185", "g < 184").replace("b < 232", "b < 230")
         previous = previous.replace("            int tag = index == 3 ? 4 + ReelCount : index + 1;\n", "")
         previous = previous.replace("float(tag*256 + checkColor.b)", "float((index+1)*256 + checkColor.b)")
+        if block == STRETCH:
+            text = text.replace(previous_stretch.replace("g < 185", "g < 184"), block)
         text = text.replace(previous, block)
     if "#include <minecraft:globals.glsl>" not in text:
         text = text.replace("#include <minecraft:projection.glsl>",
@@ -579,6 +600,8 @@ def install(pack):
         raise ValueError("Run sync_name_frame_parts.py first to sample the active TAB artwork")
     contour = "skywars2/shaders/include/tab_contrast.glsl"
     changes[contour] = (OUT / contour).read_text(encoding="utf-8")
+    ink = "skywars2/font/frame_ink.json"
+    changes[ink] = (OUT / ink).read_text(encoding="utf-8")
     changes[fragment] = merge_tab_contrast(merge_epic_repeat(merge_slot_shader(frag, False), False), False)
     changes[shader] = merge_tab_contrast(merge_epic_repeat(merge_slot_shader(text, True), True), True)
 
