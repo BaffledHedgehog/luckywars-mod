@@ -51,6 +51,11 @@ public final class LbcChaosTraps {
     public List<ItemEntity> spawnSanta(ServerLevel level,ServerPlayer retainedAuthor,Vec3 pos,SantaTrap trap){
         if(retainedAuthor==null||!game.playing()||game.stage()==GameController.Stage.ENDING
                 ||level!=game.maps().level()||game.items().timeStop().stopped(level))return List.of();
+        // Resolve this outcome at impact. A dropped forest token would start the long-running trap.
+        if(trap==SantaTrap.FOREST){
+            game.items().chaosTrapActors().santaSpruce(level,retainedAuthor,pos);
+            return List.of();
+        }
         return spawnAt(level,retainedAuthor,pos,false,trap);
     }
     private List<ItemEntity> spawn(ServerPlayer owner,Vec3 pos,boolean magical,boolean helmet){

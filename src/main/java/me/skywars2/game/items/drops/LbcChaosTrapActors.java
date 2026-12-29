@@ -13,6 +13,7 @@ import me.skywars2.game.items.wands.LbcFartus;
 import me.skywars2.game.items.wands.LbcWands;
 import me.skywars2.game.match.events.LbcApocalypseEvents;
 import me.skywars2.game.match.events.LbcApocalypseEvents.Authority;
+import me.skywars2.game.match.events.LbcNewYearEvent;
 import me.skywars2.game.skills.clone.LbcCloneSkills;
 import me.skywars2.game.skills.clone.LbcCloneSkills.ActorImage;
 import me.skywars2.game.skills.witch.LbcGreed;
@@ -101,6 +102,24 @@ public final class LbcChaosTrapActors {
         if(flag.equals("aimbob"))spawn(level,EntityTypes.SKELETON,AIMBOB,token.position(),author);
         if(flag.equals("bob"))spawn(level,EntityTypes.ZOMBIE,BOB,token.position(),author);
         return true;
+    }
+    void santaSpruce(ServerLevel level,ServerPlayer author,Vec3 at){
+        var impact=BlockPos.containing(at);
+        if(!resident(level,impact,4)||game.items().magic().suppressedAt(level,at))return;
+        // A slab or a partial snow layer can contain the hit point. Never replace the support.
+        var root=level.getBlockState(impact).canBeReplaced()?impact:impact.above();
+        int height=6;
+        if(root.getY()<level.getMinY()||root.getY()+height+2>level.getMaxY())return;
+        for(int y=0;y<=height;y++)if(!level.getBlockState(root.above(y)).canBeReplaced())return;
+        game.items().indirectKills().trapChanges(level,author,true,()->LbcNewYearEvent.plantSpruce(level,root,height));
+        // Release the original reactive baby beside the trunk, never embedded in the log.
+        var feet=root.above(height+1);
+        for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL){
+            var adjacent=root.relative(direction);
+            if(level.getBlockState(adjacent).isAir()&&level.getBlockState(adjacent.above()).isAir()
+                    &&!level.getBlockState(adjacent.below()).isAir()){feet=adjacent;break;}
+        }
+        spawn(level,EntityTypes.ZOMBIE,SHISH,Vec3.atBottomCenterOf(feet),author);
     }
     public boolean spawnForest(LbcApocalypseEvents.Authority authority,ServerLevel level,Vec3 at){
         if(authority==null||!game.items().currentEpoch(authority.epoch())||!game.playing()||game.stage()==GameController.Stage.ENDING

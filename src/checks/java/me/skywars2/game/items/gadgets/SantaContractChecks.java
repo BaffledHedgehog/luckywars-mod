@@ -7,6 +7,7 @@ import me.skywars2.game.ElementalGrimoireChecks;
 import me.skywars2.game.combat.LbcSpellSource;
 import me.skywars2.game.entities.mobs.summons.LbcSpecialEggs.Kind;
 import me.skywars2.game.items.ItemData;
+import me.skywars2.game.items.drops.LbcChaosTraps.SantaTrap;
 import me.skywars2.game.items.drops.LbcSpecialDrops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -97,12 +98,14 @@ public final class SantaContractChecks {
                 var flight=new LbcSantaContract.Flight(p,game.items().epoch(),p.position(),new Vec3(1,0,0));
                 giftPools(game,service,flight);
                 for(int selected=0;selected<4;selected++){
-                    var existing=entities(game);service.outcome(flight,p,p.position().add(3,0,0),selected);
+                    var existing=entities(game);service.outcome(flight,p,p.position().add(3,-2,0),selected);
                     var produced=entities(game);produced.removeAll(existing);require(!produced.isEmpty(),"native gift branch "+selected+" publishes payload");
                     if(selected==0)require(produced.stream().anyMatch(e->e instanceof PrimedTnt t&&t.getFuse()==40&&LbcSpellSource.unownedHazard(t)),"native 40-tick ownerless TNT");
                     if(selected==1)require(produced.stream().anyMatch(e->e instanceof Mob mob&&mob.getMaxHealth()<=100
                             &&LbcSpellSource.unownedHazard(e)),"wild non-boss lucky mob");
-                    if(selected>=2)require(produced.stream().anyMatch(ItemEntity.class::isInstance),"existing trap/public mod item native dropped stack");
+                    if(selected>=2)require(produced.stream().anyMatch(ItemEntity.class::isInstance)
+                            ||selected==2&&produced.size()==1&&reactiveShish(produced.iterator().next()),
+                            "native trap token, single reactive Shish or public item");
                     produced.forEach(Entity::discard);
                 }
                 require(service.use(p,InteractionHand.MAIN_HAND)&&stack.isEmpty(),"second accepted use consumes remaining token");
@@ -117,13 +120,50 @@ public final class SantaContractChecks {
                 finally{game.items().magic().unloaded(blocker);blocker.discard();}
             }finally{
                 service.stop();level.setBlock(floor,old,3);
+                clearSpruce(game,floor.above());
+                clearSpruce(game,floor.offset(3,3,0));
                 var fresh=entities(game);fresh.removeAll(before);fresh.forEach(Entity::discard);
                 for(var entry:criteria.entrySet())if(entry.getValue())p.getAdvancements().award(advancement,entry.getKey());else p.getAdvancements().revoke(advancement,entry.getKey());
                 p.getStats().setValue(p,net.minecraft.stats.Stats.ITEM_USED.get(LbcSantaContract.TOKEN),oldStat);
                 random.restore(level.getRandom());
             }
         }
-        SkyWars2.LOGGER.info("[check] PASS santa-contract (native block input, spell reforge, contract volume 1000 within and beyond 100 blocks, sevenfold mean gift rate with four-block disk scatter, actual 300-step flight/freeze/finale, late presents, four native payloads, author-independent lifetime/reset cleanup)");
+        SkyWars2.LOGGER.info("[check] PASS santa-contract (native block input, spell reforge, contract volume 1000 within and beyond 100 blocks, sevenfold mean gift rate with four-block disk scatter, actual 300-step flight/freeze/finale, late presents, four native payloads, one reactive Shish spruce without a forest marker, author-independent lifetime/reset cleanup)");
+    }
+    private static boolean reactiveShish(Entity entity){
+        return entity instanceof Mob mob&&mob.getType()==EntityTypes.ZOMBIE&&mob.isBaby()
+                &&mob.getLootTable().filter(key->key.identifier().toString().equals("lbc:reactive_shish")).isPresent()
+                &&LbcSpellSource.unownedHazard(mob);
+    }
+    private static void clearSpruce(GameController game,BlockPos root){
+        var level=game.maps().level();
+        // The fixture reserves air here. A real falling gift can also reach the single target block.
+        for(var pos:BlockPos.betweenClosed(root.offset(-3,0,-3),root.offset(3,6,3))){
+            var state=level.getBlockState(pos);
+            if(state.is(Blocks.SPRUCE_LOG)||state.is(Blocks.SPRUCE_LEAVES))level.setBlock(pos,Blocks.AIR.defaultBlockState(),2|16);
+        }
+    }
+    private static void singleSpruce(GameController game,LbcSantaContract.Flight flight,Vec3 at){
+        var root=BlockPos.containing(at);
+        var before=entities(game);
+        var tokens=game.items().chaosTraps().spawnSanta(flight.level,flight.author,at,SantaTrap.FOREST);
+        var added=entities(game);added.removeAll(before);
+        require(tokens.isEmpty()&&added.size()==1&&reactiveShish(added.iterator().next()),
+                "one original reactive Shish, no forest marker or token");
+        var shish=added.iterator().next();
+        require(game.items().currentEpoch(shish)&&shish.blockPosition().distManhattan(root)<=7,
+                "reactive Shish at gift tree");
+        int logs=0,leaves=0;
+        for(var pos:BlockPos.betweenClosed(root.offset(-3,0,-3),root.offset(3,6,3))){
+            var state=flight.level.getBlockState(pos);
+            if(state.is(Blocks.SPRUCE_LOG)){
+                require(pos.getX()==root.getX()&&pos.getZ()==root.getZ(),"single trunk centered at gift");
+                logs++;
+            }else if(state.is(Blocks.SPRUCE_LEAVES))leaves++;
+        }
+        require(logs==6&&leaves>0&&flight.level.getBlockState(root).is(Blocks.SPRUCE_LOG),"one spruce at impact");
+        shish.discard();
+        clearSpruce(game,root);
     }
     private static void giftPools(GameController game,LbcSantaContract service,LbcSantaContract.Flight flight){
         var at=flight.author.position().add(3,0,0);
@@ -148,6 +188,11 @@ public final class SantaContractChecks {
         var expected=new HashSet<>(List.of("explode","korrosion","creepers","bob","skeleton","vex","badspawner",
                 "bullets","slab","evilluckyblock","zombietnt","aimbob","forest","ultraponos"));
         for(var trap:LbcSantaContract.Gifts.TRAPS){
+            if(trap==SantaTrap.FOREST){
+                require(expected.remove(trap.flag),"single gift spruce outcome");
+                singleSpruce(game,flight,at.add(0,-2,0));
+                continue;
+            }
             var result=game.items().chaosTraps().spawnSanta(flight.level,flight.author,at,trap);
             require(result.size()==1,"one Santa token for "+trap);
             var token=result.getFirst();var stack=token.getItem();
@@ -158,7 +203,7 @@ public final class SantaContractChecks {
             token.discard();
         }
         require(expected.isEmpty(),"all local trap entries represented");
-        for(var key:List.of("clone","hole","obsidian","screamer","sauvojen_tuntija","hohol","potion")){
+        for(var key:List.of("shish","clone","hole","obsidian","screamer","sauvojen_tuntija","hohol","potion")){
             var forbidden=game.lbc().rollTable(flight.level,at,flight.author,"lbc:items/trap_"+key);
             require(!forbidden.isEmpty()&&forbidden.stream().noneMatch(LbcSantaContract::ordinaryGift),
                     "blocked public pool bypass "+key);

@@ -158,12 +158,8 @@ public final class LbcNewYearEvent {
             }
         }return true;
     }
-    public void plant(ServerLevel level,BlockPos at){
-        if(!inRange(level,at))throw new IllegalArgumentException("Christmas tree outside arena/build limits");
-        var random=level.getRandom();int height=8+random.nextInt(3);
-        // Explicit ownership survives replacing the OLD recovery envelope at map completion.
-        game.maps().recordGeneratedBounds(new BoundingBox(at.getX()-3,at.getY(),at.getZ()-3,
-                at.getX()+3,at.getY()+height,at.getZ()+3));
+    /** Caller reserves the trunk and loaded footprint. Only the seasonal map pass decorates the tree. */
+    public static List<BlockPos> plantSpruce(ServerLevel level,BlockPos at,int height){
         var leaves=Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
         var rim=new ArrayList<BlockPos>();
         // Journaling remains enabled: all placed cells belong to ordinary map cleanup/Pride.
@@ -177,6 +173,15 @@ public final class LbcNewYearEvent {
                 if(radius>0&&(Math.abs(x)==radius||Math.abs(z)==radius))rim.add(pos);
             }
         }
+        return rim;
+    }
+    public void plant(ServerLevel level,BlockPos at){
+        if(!inRange(level,at))throw new IllegalArgumentException("Christmas tree outside arena/build limits");
+        var random=level.getRandom();int height=8+random.nextInt(3);
+        // Explicit ownership survives replacing the OLD recovery envelope at map completion.
+        game.maps().recordGeneratedBounds(new BoundingBox(at.getX()-3,at.getY(),at.getZ()-3,
+                at.getX()+3,at.getY()+height,at.getZ()+3));
+        var rim=plantSpruce(level,at,height);
         shuffle(rim,random);int ornaments=Math.min(rim.size(),10+random.nextInt(11));
         for(int n=0;n<ornaments;n++)level.setBlock(rim.get(n),decoration(level).defaultBlockState(),2|16);
         var slots=new ArrayList<BlockPos>();
