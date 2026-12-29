@@ -153,6 +153,13 @@ float casinoStar(vec2 d, float r) {
 
 // The lever pivots out of the cabinet. Reuse the four-pixel red knob from
 // the inventory sprite, moving it independently of the fixed axle.
+// Muted bronze shared by the cabinet, moving handle and outside of both rails.
+const vec3 CASINO_OUTLINE = vec3(93.0, 57.0, 54.0) / 255.0;
+vec4 casinoInk(vec4 c) {
+    if (c.a > 0.5 && c.r < 0.20 && c.g < 0.12 && c.b < 0.20) c.rgb = CASINO_OUTLINE;
+    return c;
+}
+
 vec4 casinoLever(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
     float phase=mod(t*1.5,20.0);
     float stroke=smoothstep(3.0,10.0,phase)-smoothstep(11.0,19.0,phase);
@@ -160,12 +167,12 @@ vec4 casinoLever(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
     vec2 ax=vec2(2.0,12.0);
     vec4 c=vec4(0.0);
     if (xy.y>=min(knob.y,ax.y) && xy.y<=max(knob.y,ax.y)) {
-        c=vec4(0.125,0.067,0.145,1.0);
+        c=vec4(CASINO_OUTLINE,1.0);
         if (xy.x>=1.0 && xy.x<3.0)
             c.rgb=xy.x<2.0 ? vec3(1.0,0.85,0.24) : vec3(0.73,0.31,0.07);
     }
     if (xy.y>=11.0 && xy.y<14.0 && xy.x>=1.0) {
-        c=vec4(0.125,0.067,0.145,1.0);
+        c=vec4(CASINO_OUTLINE,1.0);
         if (floor(xy.y)==12.0 && xy.x>=2.0) c.rgb=vec3(0.96,0.62,0.11);
     }
     ivec2 d=ivec2(floor(xy-knob+2.0));
@@ -174,7 +181,7 @@ vec4 casinoLever(vec2 xy, float t, sampler2D atlas, ivec2 origin) {
         if (cap.a>0.5) {
             if (cap.r>0.5) cap.rgb+=vec3(0.18,0.12,0.04)*stroke;
             if (d==ivec2(1,1)) cap.rgb=vec3(1.0,0.60,0.57);
-            return cap;
+            return casinoInk(cap);
         }
     }
     return c;
@@ -238,6 +245,7 @@ vec4 casinoCap(vec4 ink, vec2 local, bool payout, float t, sampler2D atlas, vec2
     ivec2 origin=ivec2(round(uv*256.0-xy));
     if (payout) return casinoBlock(xy,t,atlas,origin);
     if (xy.x<4.0 && xy.y<18.5) return casinoLever(xy,t,atlas,origin);
+    ink=casinoInk(ink);
     vec2 p=floor(xy);
     float sweep=mod(p.x+0.48*p.y-1.6*t+20.0,40.0)-20.0;
     float shine=1.0-smoothstep(0.0,3.8,abs(sweep));
@@ -283,8 +291,8 @@ vec4 slotReel(sampler2D atlas, vec2 uv, vec2 local, float width, float t, int co
     if (edge<3.0) {
         float lane=step(10.0,p.y);
         float pos=floor(x)+270.0+lane*4.0;
-        vec3 gold=edge==0.0 ? vec3(0.60,0.23,0.06) :
-                  edge==1.0 ? vec3(1.0,0.82,0.22) : vec3(0.91,0.48,0.05);
+        if (edge==0.0) return vec4(CASINO_OUTLINE,1.0);
+        vec3 gold=edge==1.0 ? vec3(1.0,0.82,0.22) : vec3(0.91,0.48,0.05);
         gold+=shine*vec3(0.34,0.46,0.8);
         float bulb=mod(pos,9.0);
         if (bulb<3.0 && (edge==1.0 || bulb==1.0)) {
