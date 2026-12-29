@@ -11,7 +11,8 @@
     ]
   },
   "mixins": [
-    "skywars2-media-client.mixins.json"
+    "skywars2-media-client.mixins.json",
+    "skywars2-media-server-packs.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.19.5",

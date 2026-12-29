@@ -4,45 +4,48 @@ group = 'me.skywars2'
 base { archivesName = 'skywars2-media-client' }
 repositories { mavenCentral() }
 
-def nativeOs = System.getProperty('os.name').toLowerCase().startsWith('windows') ? 'windows' :
-        System.getProperty('os.name').toLowerCase().contains('mac') ? 'macosx' : 'linux'
-def nativeArch = System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'arm64' : 'x86_64'
-def mediaPlatform = providers.gradleProperty('mediaPlatform').getOrElse("${nativeOs}-${nativeArch}")
-def mediaToolsVersion = '8.1.2-1.5.14'
-def nativeArchive = providers.gradleProperty('mediaNativeArchive')
-configurations { mediaNative { transitive = false } }
+def mediaPlatform = 'windows-x86_64'
+def decoderBundle = providers.gradleProperty('decoderBundle').orElse('build/decoder-bundle')
 dependencies {
-    if (nativeArchive.isPresent()) mediaNative files(nativeArchive.get())
-    else mediaNative "org.bytedeco:ffmpeg:${mediaToolsVersion}:${mediaPlatform}"
     minecraft 'com.mojang:minecraft:26.3'
     implementation 'net.fabricmc:fabric-loader:0.19.5'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.161.0+26.3'
 }
-// Package executables/shared libraries as data. No JavaCPP runtime or reflective loader is used.
+// A decoder-only FFmpeg build and our JNI bridge. No CLI, JavaCPP, encoder or network stack.
 def bundledTools = layout.buildDirectory.dir('generated/media-tools')
 tasks.register('bundleMediaTools', Sync) {
-    inputs.property('platform', mediaPlatform)
-    inputs.property('version', mediaToolsVersion)
-    from({ zipTree(configurations.mediaNative.singleFile) }) {
-        include "org/bytedeco/ffmpeg/${mediaPlatform}/*"
-        exclude '**/jni*'
-        eachFile { path = "skywars2/media/native/${mediaPlatform}/${name}" }
-        includeEmptyDirs = false
+    inputs.property('version', project.version)
+    from({ file(decoderBundle.get()) }) {
+        include '*.dll'
+        into "skywars2/media/native/${mediaPlatform}"
     }
-    from({ zipTree(configurations.mediaNative.singleFile) }) {
-        include 'META-INF/LICENSE*', 'META-INF/NOTICE*'
-        eachFile { path = "META-INF/licenses/ffmpeg/${name}" }
-        includeEmptyDirs = false
+    from({ file(decoderBundle.get()) }) {
+        include 'COPYING*', 'NOTICE*', 'BUILD*'
+        into 'META-INF/licenses/ffmpeg'
+    }
+    from({ file(decoderBundle.get()) }) {
+        include 'dav1d-*.txt'
+        into 'META-INF/licenses/dav1d'
+    }
+    from('native') {
+        include '*.sh', '*.c', '*.md'
+        into 'META-INF/skywars2/decoder-source'
     }
     into bundledTools
     doLast {
         def folder = bundledTools.get().dir("skywars2/media/native/${mediaPlatform}").asFile
-        def suffix = mediaPlatform.startsWith('windows-') ? '.exe' : ''
-        ['ffmpeg', 'ffprobe'].each { tool ->
-            if (!new File(folder, tool + suffix).isFile()) throw new GradleException("Missing bundled ${tool}")
+        def libs = folder.listFiles()?.findAll { it.name.endsWith('.dll') } ?: []
+        def expected = ['avcodec-skywars2-62.dll','avformat-skywars2-62.dll','avutil-skywars2-60.dll',
+                        'swresample-skywars2-6.dll','swscale-skywars2-9.dll','skywars2_media.dll']
+        if (libs*.name.sort() != expected.sort()) throw new GradleException('Rebuild native decoder bundle')
+        for (def license : ['COPYING','PATENTS']) {
+            if (!new File(bundledTools.get().asFile,"META-INF/licenses/dav1d/dav1d-${license}.txt").isFile())
+                throw new GradleException('Missing dav1d notices')
         }
-        def manifest = ["version=${mediaToolsVersion}"]
-        folder.listFiles().findAll { it.isFile() && it.name != 'manifest.properties' }.sort { it.name }.each { file ->
+        if (!new File(bundledTools.get().asFile,'META-INF/licenses/ffmpeg/COPYING.LGPLv2.1').isFile())
+            throw new GradleException('Missing FFmpeg license')
+        def manifest = ["version=${project.version}"]
+        libs.sort { it.name }.each { file ->
             def hash = java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex()
             manifest.add("${file.name}=${hash}")
         }

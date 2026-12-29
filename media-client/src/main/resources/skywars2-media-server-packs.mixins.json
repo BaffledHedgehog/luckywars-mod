@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "me.skywars2.media.client.serverpacks",
+  "plugin": "me.skywars2.media.client.ServerPackMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "DownloadedPackSourceMixin",
+    "PackRepositoryMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -13,10 +13,10 @@ public final class NativeMp4Checks {
     private NativeMp4Checks() {}
 
     public static void main(String[] args) throws Exception {
-        var tools = BundledMediaTools.find().orElseThrow(()->new AssertionError("FFmpeg/ffprobe must be inside the standalone JAR"));
-        require(tools.equals(Mp4Decoder.findTools().orElseThrow()),"bundled decoder takes priority over system PATH");
+        var tools = BundledMediaTools.find().orElseThrow(()->new AssertionError("bundled JNI decoder must load without external tools"));
+        require(tools.equals(Mp4Decoder.findTools().orElseThrow()),"stable decoder identity");
         Path temporary = Files.createTempDirectory(Path.of("build"), "native-mp4-");
-        Path stereo = temporary.resolve("stereo.mp4");
+        Path stereo = temporary.resolve("стерео тест.mp4");
         Path silent = temporary.resolve("silent.mp4");
         Path invalid = temporary.resolve("invalid.mp4");
         try {
@@ -97,7 +97,7 @@ public final class NativeMp4Checks {
                     var image = frame.image();
                     var pcm = frame.pcm();
                     require(frame.serial() == frames && image.getWidth() == 720 && image.getHeight() == 1280,
-                            "consecutive 20 FPS frames have phone render dimensions");
+                            "consecutive source frames have phone render dimensions");
                     int pixel = image.getPixel(360, 640);
                     require((pixel >>> 24) == 255 && (pixel >>> 16 & 255) > 190
                                     && (pixel >>> 8 & 255) < 70 && (pixel & 255) < 70,

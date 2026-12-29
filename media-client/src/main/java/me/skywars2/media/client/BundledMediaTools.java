@@ -10,7 +10,14 @@ import java.util.*;
 final class BundledMediaTools {
     private BundledMediaTools() {}
 
+    private static Optional<Mp4Decoder.Tools> loaded;
+
     static synchronized Optional<Mp4Decoder.Tools> find() {
+        if (loaded == null) loaded = load();
+        return loaded;
+    }
+
+    private static Optional<Mp4Decoder.Tools> load() {
         String os=System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         String platform=(os.startsWith("windows")?"windows":os.contains("mac")?"macosx":"linux")+"-"
                 +(Set.of("aarch64","arm64").contains(System.getProperty("os.arch"))?"arm64":"x86_64");
@@ -23,9 +30,10 @@ final class BundledMediaTools {
             Path cache=Path.of(System.getProperty("skywars2.media.toolCache","skywars2-media-tools"))
                     .toAbsolutePath().normalize().resolve(version).resolve(platform);
             Files.createDirectories(cache);
+            var files = new ArrayList<Path>();
             for(String name:new TreeSet<>(manifest.stringPropertyNames())) {
                 if(name.equals("version"))continue;
-                if(!name.matches("[A-Za-z0-9_.+\\-]+"))throw new IOException("Invalid bundled tool entry");
+                if(!name.matches("[A-Za-z0-9_.+\\-]+") || !name.endsWith(".dll"))throw new IOException("Invalid bundled tool entry");
                 String hash=manifest.getProperty(name);
                 Path file=cache.resolve(name);
                 if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!hash.equals(digest(file))) {
@@ -39,14 +47,25 @@ final class BundledMediaTools {
                         Files.move(temporary,file,StandardCopyOption.REPLACE_EXISTING);
                     } finally { Files.deleteIfExists(temporary); }
                 }
-                if(!platform.startsWith("windows-"))file.toFile().setExecutable(true,true);
+                files.add(file);
             }
-            String suffix=platform.startsWith("windows-")?".exe":"";
-            return Optional.of(new Mp4Decoder.Tools(cache.resolve("ffmpeg"+suffix),cache.resolve("ffprobe"+suffix)));
-        } catch(IOException|RuntimeException error) {
+            // Load verified dependencies by absolute path in dependency order. Do not rely on PATH.
+            var order = List.of("dav1d", "avutil", "swresample", "swscale", "avcodec", "avformat", "skywars2_media");
+            files.sort(Comparator.comparingInt(path -> priority(path, order)));
+            if(files.isEmpty() || !files.getLast().endsWith("skywars2_media.dll"))
+                throw new IOException("Missing media bridge");
+            for (var file : files) System.load(file.toString());
+            return Optional.of(Mp4Decoder.Tools.BUNDLED);
+        } catch(IOException|RuntimeException|LinkageError error) {
             org.slf4j.LoggerFactory.getLogger("skywars2-media").warn("Bundled phone decoder unavailable ({})",error.getClass().getSimpleName());
             return Optional.empty();
         }
+    }
+
+    private static int priority(Path file, List<String> order) {
+        String name = file.getFileName().toString();
+        for (int i=0; i<order.size(); i++) if (name.contains(order.get(i))) return i;
+        throw new IllegalArgumentException("Unrecognized decoder library");
     }
 
     private static String digest(Path path)throws IOException {
