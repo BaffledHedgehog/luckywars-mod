@@ -45,6 +45,11 @@ public final class UniformItemPoolChecks {
         try(var input=UniformItemPoolChecks.class.getResourceAsStream("/skywars2/all_item_pools.json")){
             require(input!=null,"packaged structural membership oracle");manifest=JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonObject();
         }catch(Exception error){throw new IllegalStateException("Uniform pool oracle",error);}
+        var chefSword=Identifier.parse("skywars2:oguzok_sword");
+        require(service.excludedNativeItems().containsKey(chefSword)&&!service.representedNativeItems().contains(chefSword)
+                &&!union.contains("native/"+chefSword),"Chef weapon is never a random reward");
+        require(UniformItemPoolChecks.class.getResource("/data/lbc/loot_table/items/oguzok_sword.json")==null,
+                "Chef weapon has no generated singleton loot table");
         var expectedCustom=new HashSet<String>();
         var upgradeSlots=new HashSet<String>();var coinSlots=new HashSet<String>();
         for(var value:manifest.getAsJsonArray("custom")){
@@ -64,8 +69,9 @@ public final class UniformItemPoolChecks {
         require(!upgradeSlots.isEmpty(),"Academy-only slots exercised");
         require(coinSlots.size()==4&&Collections.disjoint(union,coinSlots),"all four coin templates excluded from mixed lottery");
         for(var type:service.types())for(var domain:List.of(LbcAllItemPools.Domain.CUSTOM,LbcAllItemPools.Domain.UNION))
-            require(Collections.disjoint(service.slots(domain,List.of(type)),upgradeSlots)
-                    &&Collections.disjoint(service.slots(domain,List.of(type)),coinSlots),"no Academy or currency templates in "+domain+"/"+type);
+            require(!service.slots(domain,List.of(type)).contains("native/"+chefSword)
+                    &&Collections.disjoint(service.slots(domain,List.of(type)),upgradeSlots)
+                    &&Collections.disjoint(service.slots(domain,List.of(type)),coinSlots),"no Chef, Academy or currency templates in "+domain+"/"+type);
         require(custom.stream().filter(id->id.startsWith("custom/")).allMatch(expectedCustom::contains),"no invented authored identity or silent authored omission");
         for(var value:manifest.getAsJsonArray("accounting")){
             var row=value.getAsJsonArray();String disposition=row.get(2).getAsString();

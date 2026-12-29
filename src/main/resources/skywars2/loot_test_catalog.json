@@ -574,7 +574,6 @@
     "lbc:items/not_so_heavy_slab_imba",
     "lbc:items/nuke__03c95bf6e9",
     "lbc:items/nuke__c4e9e38171",
-    "lbc:items/oguzok_sword",
     "lbc:items/old_exoskeleton",
     "lbc:items/omega_bone",
     "lbc:items/omega_flag__0e899482ff",
@@ -13943,12 +13942,6 @@
       "slot": "native/skywars2:consumed_block",
       "carrier": "skywars2:consumed_block",
       "generated": true
-    },
-    {
-      "table": "lbc:items/oguzok_sword",
-      "slot": "native/skywars2:oguzok_sword",
-      "carrier": "skywars2:oguzok_sword",
-      "generated": true
     }
   ],
   "hidden_aliases": {
@@ -15155,7 +15148,6 @@
     "lbc:items/not_so_heavy_slab_imba",
     "lbc:items/nuke__03c95bf6e9",
     "lbc:items/nuke__c4e9e38171",
-    "lbc:items/oguzok_sword",
     "lbc:items/old_exoskeleton",
     "lbc:items/omega_bone",
     "lbc:items/omega_flag__0e899482ff",
@@ -16773,5 +16765,5 @@
     "lbc:white_arrow",
     "lbc:wtf_item"
   ],
-  "all_item_manifest_sha256": "ece64ed11cc6422b57222351209e837567c85070b477fbe143eb95dae8ba3808"
+  "all_item_manifest_sha256": "730a496f2f14e7b8dfd3725fe540c2ee0ae003361dde5a68d22631d5da01f00f"
 }

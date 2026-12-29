@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / 'src/main/resources/data/lbc/loot_table'
 OUTPUT = ROOT / 'src/main/resources/skywars2/all_item_pools.json'
 EXCLUDED_NATIVE = {'skywars2:dev_tools': 'Developer UI',
+                   'skywars2:oguzok_sword': 'Chef-only weapon visual',
                    'skywars2:legacy_swapper': 'True Legacy-only replacement of the ordinary swapper, not an ordinary lucky-block outcome',
                    'skywars2:clock_fragment': 'Time-acceleration fragments cancelled by the author; archived source only'}
 TMT_NATIVE = {'skywars2:tmt_token', 'skywars2:tmt_carrot_on_a_stick', 'skywars2:tmt_bow',
@@ -28,10 +29,7 @@ ACADEMY_EXTRAS = {'skywars2:blaze_wand': ('skywars2:academy_blaze_wand', 'a'),
                   'skywars2:fireblaze_wand': ('skywars2:academy_fireblaze_wand', 's'),
                   'skywars2:psychowand': ('skywars2:academy_psychowand', 'b'),
                   'skywars2:psychoblind_wand': ('skywars2:academy_psychoblind_wand', 'ss')}
-DEFAULT_NATIVE = {'skywars2:oguzok_sword': {
-    'owner': 'LbcWtf.SWORD/registerSword/sword',
-    'reason': 'Complete native wooden sword/model prototype intentionally constructed by sword(); no deferred dose, mode or payload is required.'},
-    'skywars2:consumed_block': {
+DEFAULT_NATIVE = {'skywars2:consumed_block': {
     'owner': 'LbcConsumedBlock.ITEM/LbcBlockModels.CubeItem',
     'reason': 'Real native playable block item with complete registered block/model prototype; generated-terrain use is not a service exclusion from all items.'},
     'skywars2:steampunk_rocket': {
@@ -292,13 +290,6 @@ def build(table_root=TABLES):
     qualified_source = subprocess.run(['git', 'show', QUALIFIED_ACADEMY], cwd=ROOT,
                                      check=True, capture_output=True).stdout.decode('utf-8')
     default_native = deepcopy(DEFAULT_NATIVE)
-    sword_owner = '4aa9601b:src/main/java/me/skywars2/game/LbcWtf.java'
-    sword_source = subprocess.run(['git', 'show', sword_owner], cwd=ROOT,
-                                  check=True, capture_output=True).stdout.decode('utf-8')
-    if 'static ItemStack sword(){return new ItemStack(SWORD);}' not in sword_source:
-        raise ValueError('Complete Oguzok prototype policy no longer matches qualified native factory')
-    default_native['skywars2:oguzok_sword'].update(qualifiedOwner=sword_owner,
-                                                 ownerSha256=hashlib.sha256(sword_source.encode()).hexdigest())
     consumed_owner = '4aa9601b:src/main/java/me/skywars2/game/LbcConsumedBlock.java'
     models_owner = '4aa9601b:src/main/java/me/skywars2/game/LbcBlockModels.java'
     consumed_source = subprocess.run(['git', 'show', consumed_owner], cwd=ROOT,
@@ -503,7 +494,6 @@ def build(table_root=TABLES):
             for slot in slots.values():
                 if category in slot['semanticTypes'] and slot['id'] not in members:
                     for profile in slot['profiles'].values(): members[slot['id']][packed(profile['entry'])] = profile['entry']
-            if category == 'sword': members['native/skywars2:oguzok_sword'] = {}
         if tmt: members['factory/tmt'] = {}
         typed_views[name] = {'sources': list(source_tables), 'policy': 'exact authored closure' if not name.endswith('_all') else 'original broader closure profiles take precedence; new semantic category members use their full global profiles',
                              'members': members, 'sourceMembers': sorted(source_ids), 'tmtFactory': tmt}
