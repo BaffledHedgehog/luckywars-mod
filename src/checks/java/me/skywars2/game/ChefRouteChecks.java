@@ -18,6 +18,7 @@ final class ChefRouteChecks {
     private static void require(boolean value,String why){if(!value)throw new IllegalStateException("Native Chef route: "+why);}
     private static final class Fixture implements AutoCloseable {
         final GameController game;final WoolBucketChecks.Fixture base;final BotRouteChecks.Kind kind;
+        final BotRouteChecks.SnowGuard snow=new BotRouteChecks.SnowGuard();
         final Vec3 origin=new Vec3(-160.5,120,-160.5);final Set<Long> forced=new HashSet<>();
         Map<BlockPos,BlockState> terrain;List<Vec3> points;Cow victim;LbcWtf.Chef chef;
         Vec3 previous;float yaw,head,body;int at,waypoint,fastTicks,airTicks;double distance;
@@ -30,6 +31,7 @@ final class ChefRouteChecks {
                 long key=ChunkPos.pack(x,z);if(!base.level.getForceLoadedChunks().contains(key)){forced.add(key);base.level.setChunkForced(x,z,true);}
                 base.level.getChunk(x,z);
             }
+            snow.begin(base);
             terrain=BotRouteChecks.surface(base,origin,kind);points=BotRouteChecks.points(origin,kind);
             victim=EntityTypes.COW.create(base.level,EntitySpawnReason.COMMAND);require(victim!=null,"native fixed victim");
             victim.setNoAi(true);victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);victim.setHealth(1000);
@@ -58,7 +60,7 @@ final class ChefRouteChecks {
                 if(waypoint+1<points.size()){victim.setPos(points.get(++waypoint));}
                 else if(victim.getHealth()<1000){
                     require(victim.getKillCredit()==base.owner,"accepted physical Chef hit keeps summon credit");
-                    for(var entry:terrain.entrySet())require(base.level.getBlockState(entry.getKey()).equals(entry.getValue()),"walkable native route needs no terrain edits");
+                    BotRouteChecks.verifyTerrain(base,terrain,kind,"Chef");
                     if(kind==BotRouteChecks.Kind.FLAT)require(distance>=145&&fastTicks>=200&&airTicks>=120,"long native sprint-jump throughput");
                     SkyWars2.LOGGER.info("[check] Native Chef route completed {} ticks={} distance={} fastTicks={} airTicks={}",kind,elapsed,distance,fastTicks,airTicks);return true;
                 }
@@ -68,7 +70,13 @@ final class ChefRouteChecks {
         static float turn(float before,float after){return Math.abs(net.minecraft.util.Mth.wrapDegrees(after-before));}
         @Override public void close(){
             try{game.items().wtf().forget(base.owner);}
-            finally{try{base.close();}finally{for(long key:forced)base.level.setChunkForced(ChunkPos.getX(key),ChunkPos.getZ(key),false);}}
+            finally{
+                try{base.close();}
+                finally{
+                    try{snow.restore(base);}
+                    finally{for(long key:forced)base.level.setChunkForced(ChunkPos.getX(key),ChunkPos.getZ(key),false);}
+                }
+            }
         }
     }
     static void run(GameController game,String name){
