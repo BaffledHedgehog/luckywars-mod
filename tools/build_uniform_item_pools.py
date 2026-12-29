@@ -62,6 +62,12 @@ def logical_identity(entry):
     parts = identity(entry)
     if ':' not in parts['carrier']:
         parts['carrier'] = 'minecraft:' + parts['carrier']
+    # IMBA traps now inherit the regular drop's presentation. Their full
+    # marker already identifies each public /loot slot independently of art.
+    if parts['carrier'] == 'minecraft:repeating_command_block':
+        flags = root_fields(parts.get('custom_data'))
+        if flags.get('drop') == flags.get('imba') == '1':
+            return {'carrier': parts['carrier'], 'custom_data': parts['custom_data']}
     # These dedicated native helpers are implementation primitives. Minecraft's
     # text codec decodes [component] and component identically; retain both raw
     # profiles but never add a second ticket for that serialization difference.

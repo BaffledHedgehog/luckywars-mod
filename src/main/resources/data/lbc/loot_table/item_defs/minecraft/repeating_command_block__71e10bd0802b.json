@@ -4,17 +4,9 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "minecraft:repeating_command_block",
+          "type": "minecraft:loot_table",
+          "value": "lbc:item_defs/lbc/drop_trap__f8e5c681cba8",
           "modifier": [
-            {
-              "count": 1,
-              "type": "minecraft:set_count"
-            },
-            {
-              "components": {},
-              "type": "minecraft:set_components"
-            },
             {
               "tag": "{skrimmer:1,drop:1,imba:1}",
               "type": "minecraft:set_custom_data"

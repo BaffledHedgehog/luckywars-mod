@@ -47,6 +47,7 @@ public final class ContentGalleryChecks {
         var identities = new HashSet<ContentGallery.Identity>();
         Set<Item> represented = Collections.newSetFromMap(new IdentityHashMap<>());
         for (var stack : contents) {
+            require(me.skywars2.game.academy.LbcAcademy.baseWandItem(stack.getItem())==stack.getItem(),"gallery cannot reroll an Academy upgrade");
             require(stack.getCount() == 1 && identities.add(new ContentGallery.Identity(stack)), "one copy per complete native identity");
             represented.add(stack.getItem());
             require(!BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft")

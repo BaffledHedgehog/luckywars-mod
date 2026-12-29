@@ -4,17 +4,9 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "minecraft:repeating_command_block",
+          "type": "minecraft:loot_table",
+          "value": "lbc:item_defs/lbc/drop_boss__4eb23ed02f0e",
           "modifier": [
-            {
-              "count": 1,
-              "type": "minecraft:set_count"
-            },
-            {
-              "components": {},
-              "type": "minecraft:set_components"
-            },
             {
               "tag": "{creepers:1,drop:1,imba:1}",
               "type": "minecraft:set_custom_data"

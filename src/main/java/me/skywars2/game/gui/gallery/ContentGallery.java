@@ -248,11 +248,13 @@ public final class ContentGallery {
         if (allowed(player) && !obsolete(entity) && player.level() == entity.level()
                 && player.distanceToSqr(entity) <= 64) {
             var displayed = ((ItemFrame)entity).getItem();
+            // Existing galleries can still contain frames from before the lottery changed.
+            if(!LootTestCatalog.publicNativeStack(displayed))return true;
             var table = rolls.get(new Identity(displayed));
             var params = new LootParams.Builder(player.level()).withParameter(LootContextParams.ORIGIN,player.position())
                     .withOptionalParameter(LootContextParams.THIS_ENTITY,player).create(LootContextParamSets.CHEST);
             var results = table==null ? List.of(displayed.copyWithCount(1)) : table.getRandomItems(params);
-            for(var copy:results)if(!player.getInventory().add(copy))player.sendSystemMessage(Component.literal("Make room in your inventory."));
+            for(var copy:results)if(LootTestCatalog.publicNativeStack(copy)&&!player.getInventory().add(copy))player.sendSystemMessage(Component.literal("Make room in your inventory."));
             player.inventoryMenu.broadcastChanges();
         }
         return true;
@@ -528,6 +530,7 @@ public final class ContentGallery {
                 var one = new JsonObject();one.addProperty("type","minecraft:set_count");one.addProperty("count",1);
                 functions.add(one);entry.add("modifier",functions);
                 for (var item : LootTable.DIRECT_CODEC.parse(ops, table).getOrThrow().getRandomItems(params, 268361115L)) {
+                    if(!LootTestCatalog.publicNativeStack(item))continue;
                     var id = BuiltInRegistries.ITEM.getKey(item.getItem());
                     if (!id.getNamespace().equals("minecraft") || !ItemStack.isSameItemSameComponents(item, new ItemStack(item.getItem()))) {
                         add(item);rolls.putIfAbsent(new Identity(item),roll);

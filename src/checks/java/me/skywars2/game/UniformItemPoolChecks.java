@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import me.skywars2.SkyWars2;
+import me.skywars2.game.academy.LbcAcademy;
 import me.skywars2.game.items.ItemData;
 import me.skywars2.game.items.loot.LbcAllItemPools;
 import me.skywars2.game.items.tmt.LbcTmtAbilities;
@@ -45,12 +46,22 @@ public final class UniformItemPoolChecks {
             require(input!=null,"packaged structural membership oracle");manifest=JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonObject();
         }catch(Exception error){throw new IllegalStateException("Uniform pool oracle",error);}
         var expectedCustom=new HashSet<String>();
+        var upgradeSlots=new HashSet<String>();
         for(var value:manifest.getAsJsonArray("custom")){
             var row=value.getAsJsonObject();String id=row.get("id").getAsString();
-            require(expectedCustom.add(id)&&custom.contains(id),"every authored logical identity has exactly one runtime slot: "+id);
+            var carrier=Identifier.parse(row.getAsJsonObject("identity").get("carrier").getAsString());
+            boolean upgrade=LbcAcademy.baseWandItem(BuiltInRegistries.ITEM.getValue(carrier))!=BuiltInRegistries.ITEM.getValue(carrier);
+            require(expectedCustom.add(id)&&custom.contains(id)!=upgrade,"only non-Academy identities enter the lottery: "+id);
+            if(upgrade){
+                upgradeSlots.add(id);
+                require(!union.contains(id)&&service.excludedNativeItems().containsKey(carrier),"no Academy upgrade in mixed lottery: "+id);
+            }
             require(!row.getAsJsonArray("profiles").isEmpty(),"authored slot keeps its contextual source profiles");
             for(var profile:row.getAsJsonArray("profiles"))require(manifest.getAsJsonObject("entryNodes").has(profile.getAsJsonObject().get("entry").getAsString()),"all source profile roots resolve into the interned native graph");
         }
+        require(!upgradeSlots.isEmpty(),"Academy-only slots exercised");
+        for(var type:service.types())for(var domain:List.of(LbcAllItemPools.Domain.CUSTOM,LbcAllItemPools.Domain.UNION))
+            require(Collections.disjoint(service.slots(domain,List.of(type)),upgradeSlots),"no Academy upgrades in "+domain+"/"+type);
         require(custom.stream().filter(id->id.startsWith("custom/")).allMatch(expectedCustom::contains),"no invented authored identity or silent authored omission");
         for(var value:manifest.getAsJsonArray("accounting")){
             var row=value.getAsJsonArray();String disposition=row.get(2).getAsString();
@@ -75,7 +86,15 @@ public final class UniformItemPoolChecks {
                     .map(JsonElement::getAsJsonObject).filter(row->row.getAsJsonObject("identity").get("carrier").getAsString().equals(nativeId)).toList();
             require(!authored.isEmpty(),"audited native extra has full authored profiles: "+nativeId);
             for(var row:authored){
-                var output=new ArrayList<ItemStack>();service.drawSlot(LbcAllItemPools.Domain.CUSTOM,custom.indexOf(row.get("id").getAsString()),context,output::add);
+                var output=new ArrayList<ItemStack>();
+                String id=row.get("id").getAsString();
+                if(upgradeSlots.contains(id)){
+                    var command=new JsonObject();command.addProperty("type","skywars2:uniform_item");
+                    command.addProperty("domain","custom");command.addProperty("slot",id);
+                    var ops=game.server().reloadableRegistries().lookup().createSerializationContext(JsonOps.INSTANCE);
+                    var entry=LootPoolEntries.CODEC.parse(ops,command).getOrThrow();
+                    entry.expand(context,choice->choice.createItemStack(output::add,context));
+                }else service.drawSlot(LbcAllItemPools.Domain.CUSTOM,custom.indexOf(id),context,output::add);
                 require(output.size()==1&&BuiltInRegistries.ITEM.getKey(output.getFirst().getItem()).toString().equals(nativeId),"audited native extra uses its exact native transport");
                 var stack=output.getFirst();require(stack.has(DataComponents.CUSTOM_NAME)&&stack.has(DataComponents.LORE)&&stack.has(DataComponents.ITEM_MODEL),"full native source presentation, no bare transport: "+nativeId);
                 if(nativeId.startsWith("skywars2:academy_"))require(ItemData.intValue(stack,"upgraded",0)==1&&ItemData.intValue(stack,"mode",0)==1&&ItemData.intValue(stack,"upgrade_available",0)==1&&ItemData.intValue(stack,"upgradable",1)==0,"qualified Academy final native flags retained");
@@ -97,11 +116,21 @@ public final class UniformItemPoolChecks {
         // Raw authored quantities include zero and overstack outcomes. Validate their
         // unchanged components, then the actual native public materialization boundary.
         // Positive count/max-stack wrappers are independently checked below.
+        int restoredDrops=0;
         for(int i=0;i<custom.size();i++){
             var output=new ArrayList<ItemStack>();service.drawSlot(LbcAllItemPools.Domain.CUSTOM,i,context,output::add);
             require(output.size()==1&&output.getFirst().getCount()>=0,"every raw custom index emits exactly one source stack callback: "+custom.get(i));
-            rawBoundary(output.getFirst(),player.level(),custom.get(i));
+            var stack=output.getFirst();
+            require(!LbcAcademy.isUpgradedWand(stack.getItem()),"normal draw cannot bypass Academy");
+            if(stack.is(Items.REPEATING_COMMAND_BLOCK)&&ItemData.intValue(stack,"imba",0)==1&&ItemData.intValue(stack,"drop",0)==1){
+                require(stack.has(DataComponents.CUSTOM_NAME)&&stack.has(DataComponents.LORE)
+                        &&stack.get(DataComponents.ITEM_MODEL)!=null&&stack.get(DataComponents.ITEM_MODEL).getNamespace().equals("lbc"),
+                        "IMBA payload inherits the authored model, translated name and lore: "+custom.get(i));
+                restoredDrops++;
+            }
+            rawBoundary(stack,player.level(),custom.get(i));
         }
+        require(restoredDrops==41,"all 41 IMBA drops retain flags and authored presentation");
         allCustomWrappers(game,params,custom);
         // The index seam covers every vanilla ticket with real native output.
         for(int i=0;i<vanilla.size();i++){

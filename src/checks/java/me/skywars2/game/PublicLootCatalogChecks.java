@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import me.skywars2.SkyWars2;
+import me.skywars2.game.academy.LbcAcademy;
 import me.skywars2.game.items.loot.LbcAllItemPools;
 import me.skywars2.game.items.tmt.LbcTmtAbilities;
 import me.skywars2.game.items.tmt.LbcTmtItems;
@@ -25,11 +26,16 @@ final class PublicLootCatalogChecks {
         }catch(java.io.IOException error){throw new IllegalStateException(error);}
         var suggested=new HashSet<String>();for(var completion:completions)require(suggested.add(completion.getText()),"no duplicate native suggestion ID");
         var expected=new HashSet<>(game.items().allItemPools().slots(LbcAllItemPools.Domain.CUSTOM));
+        var commandOnly=new HashSet<String>();
         var seen=new HashSet<String>();var itemTables=new HashSet<String>();String poop=null,tmt=null;
         int outputs=0;
         for(var value:catalog.getAsJsonArray("items")){
             var row=value.getAsJsonObject();String table=row.get("table").getAsString(),slot=row.get("slot").getAsString(),carrier=row.get("carrier").getAsString();
             require(seen.add(slot)&&itemTables.add(table),"one public table per logical item: "+table);
+            if(LbcAcademy.isUpgradedWand(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(carrier)))){
+                require(!expected.contains(slot),"explicit Academy commands do not grant lottery tickets");
+                commandOnly.add(slot);
+            }
             require(suggested.contains(table),"every logical item is present in actual native completion: "+table);
             var stacks=game.lbc().rollTable(owner.level(),owner.position(),owner,table);
             require(!stacks.isEmpty(),"every public item table produces real native output: "+table+" slot="+slot);
@@ -43,7 +49,7 @@ final class PublicLootCatalogChecks {
             if(carrier.equals("skywars2:bouncing_poop"))poop=table;
             if(slot.equals("factory/tmt"))tmt=table;
         }
-        require(seen.equals(expected),"public catalog covers the entire existing custom domain, native defaults and one TMT factory");
+        require(!commandOnly.isEmpty()&&seen.removeAll(commandOnly)&&seen.equals(expected),"public catalog covers all random items plus explicit Academy commands");
         require("lbc:items/govno_raskid".equals(poop)&&"lbc:items/tmt".equals(tmt),"requested projectile and TMT have discoverable singleton IDs");
         for(var alias:catalog.getAsJsonObject("hidden_aliases").entrySet()){
             require(!suggested.contains(alias.getKey())&&suggested.contains(alias.getValue().getAsString()),"aliases disappear while their canonical item stays visible: "+alias.getKey());

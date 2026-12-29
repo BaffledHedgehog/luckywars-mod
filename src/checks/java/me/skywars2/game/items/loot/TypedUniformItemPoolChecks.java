@@ -49,8 +49,15 @@ public final class TypedUniformItemPoolChecks {
         }
         int checked=0;
         for(var view:views.entrySet()){
-            String name=view.getKey();var expected=view.getValue().getAsJsonObject().getAsJsonObject("members").keySet();
+            String name=view.getKey();var expected=new HashSet<>(view.getValue().getAsJsonObject().getAsJsonObject("members").keySet());
+            var upgrades=new HashSet<String>();
+            for(var value:manifest.getAsJsonArray("custom")){
+                var row=value.getAsJsonObject();var id=row.getAsJsonObject("identity").get("carrier").getAsString();
+                if(id.startsWith("skywars2:academy_")&&!id.equals("skywars2:academy_token"))upgrades.add(row.get("id").getAsString());
+            }
+            expected.removeAll(upgrades);
             var slots=service.slots(LbcAllItemPools.Domain.CUSTOM,List.of(name));var actual=new HashSet<>(slots);
+            require(java.util.Collections.disjoint(actual,upgrades),"all native upgraded wands stay out of "+name);
             require(actual.size()==slots.size()&&actual.containsAll(expected),"one ticket per source identity in "+name);
             if(!name.endsWith("_all"))require(actual.equals(expected),"base/subtype exact source closure, no inferred transport category: "+name);
             require(actual.contains("factory/tmt")==view.getValue().getAsJsonObject().get("tmtFactory").getAsBoolean(),"typed TMT eligibility derives only from selected source closure: "+name);

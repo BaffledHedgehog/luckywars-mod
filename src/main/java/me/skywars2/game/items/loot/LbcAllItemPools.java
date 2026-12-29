@@ -7,6 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import me.skywars2.game.GameController;
+import me.skywars2.game.academy.LbcAcademy;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -164,6 +165,8 @@ public final class LbcAllItemPools {
             var problems=new ArrayList<String>();
             for(String key:List.of("blocked","unparsedSourceResources"))for(var value:manifest.getAsJsonArray(key))problems.add(value.toString());
             var excluded=new LinkedHashMap<Identifier,String>();manifest.getAsJsonObject("excludedNative").entrySet().forEach(e->excluded.put(Identifier.parse(e.getKey()),e.getValue().getAsString()));
+            for(var item:LbcAcademy.wandItems())if(LbcAcademy.isUpgradedWand(item))
+                excluded.put(BuiltInRegistries.ITEM.getKey(item),"Academy upgrade only");
             excludedNative=Map.copyOf(excluded);
             var tmtIds=new HashSet<Identifier>();manifest.getAsJsonArray("tmtNative").forEach(e->tmtIds.add(Identifier.parse(e.getAsString())));
             var represented=new HashSet<Identifier>();var nodes=manifest.getAsJsonObject("entryNodes");
@@ -172,16 +175,22 @@ public final class LbcAllItemPools {
                 if(node.get("type").getAsString().equals("minecraft:item")){
                     var id=Identifier.parse(node.get("name").getAsString());
                     if(!BuiltInRegistries.ITEM.containsKey(id))throw new IllegalStateException("Uniform pool missing native item "+id);
-                    if(id.getNamespace().equals("skywars2"))represented.add(id);
+                    if(id.getNamespace().equals("skywars2")&&!excluded.containsKey(id))represented.add(id);
                 }
             }
             var binding=new Binding(nodes);
             var customs=new ArrayList<Slot>();
+            // Explicit /loot commands keep their existing IDs and full upgraded prototypes.
+            // Only eligible profiles enter the prepared lottery, so no rerolls or empty prizes.
+            var explicitOnly=new HashMap<String,Slot>();
             for(var value:manifest.getAsJsonArray("custom")){
                 var row=value.getAsJsonObject();var profiles=new ArrayList<Node>();
                 for(var profile:row.getAsJsonArray("profiles"))profiles.add(binding.node(profile.getAsJsonObject().get("entry").getAsString()));
                 if(profiles.isEmpty())throw new IllegalStateException("Uniform custom slot without source profiles");
-                customs.add(new Slot(row.get("id").getAsString(),List.copyOf(profiles),null,false));
+                var slot=new Slot(row.get("id").getAsString(),List.copyOf(profiles),null,false);
+                var carrier=Identifier.parse(row.getAsJsonObject("identity").get("carrier").getAsString());
+                if(excluded.containsKey(carrier))explicitOnly.put(slot.id,slot);
+                else customs.add(slot);
             }
             // A registered item may be a bare transport requiring a dose/mode or
             // payload from its authored leaf. Only an explicitly audited complete
@@ -209,12 +218,13 @@ public final class LbcAllItemPools {
                 var profiles=new ArrayList<Node>();for(var profile:member.getValue().getAsJsonArray())profiles.add(binding.node(profile.getAsString()));
                 sourceVanilla.put(member.getKey(),new Slot(member.getKey(),List.copyOf(profiles),null,false));
             }
-            var byId=new HashMap<String,Slot>();union.forEach(slot->byId.put(slot.id,slot));logical=Map.copyOf(byId);
+            var byId=new HashMap<String,Slot>(explicitOnly);union.forEach(slot->byId.put(slot.id,slot));logical=Map.copyOf(byId);
             var categories=new TreeMap<String,List<Slot>>();
             var typesByItem = new IdentityHashMap<Item, Set<String>>();
             for(var value:manifest.getAsJsonObject("typedViews").entrySet()){
                 var row=value.getValue().getAsJsonObject();var members=new ArrayList<Slot>();var original=new HashSet<String>();row.getAsJsonArray("sourceMembers").forEach(id->original.add(id.getAsString()));
                 for(var member:row.getAsJsonObject("members").entrySet()){
+                    if(explicitOnly.containsKey(member.getKey()))continue;
                     var base=byId.get(member.getKey());if(base==null)throw new IllegalStateException("Typed view refers to missing logical slot "+member.getKey());
                     var profiles=new ArrayList<Node>();for(var profile:member.getValue().getAsJsonArray())profiles.add(binding.node(profile.getAsString()));
                     var companions=new ArrayList<Node>();
@@ -232,7 +242,7 @@ public final class LbcAllItemPools {
                         var authored=source.getAsJsonObject();String id=authored.get("id").getAsString();var item=BuiltInRegistries.ITEM.getValue(Identifier.parse(authored.getAsJsonObject("identity").get("carrier").getAsString()));
                         // Spawn eggs are distinct drops, not the legacy summoner-item pool.
                         // Preserve authored source members and vanilla-domain classification.
-                        if(!present.contains(id)&&!(category.equals("summons")&&item instanceof SpawnEggItem)
+                        if(!explicitOnly.containsKey(id)&&!present.contains(id)&&!(category.equals("summons")&&item instanceof SpawnEggItem)
                                 &&typesByItem.computeIfAbsent(item,LbcAllItemPools::nativeTypes).contains(category)){members.add(byId.get(id));present.add(id);}
                     }
                 }

@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.Identifier;
+import me.skywars2.game.academy.LbcAcademy;
+import me.skywars2.game.items.ItemData;
 import me.skywars2.game.items.tmt.LbcTmtAbilities;
 import me.skywars2.game.items.tmt.LbcTmtItems;
 
@@ -36,11 +38,12 @@ public final class LootTestCatalog {
 
     private LootTestCatalog() { }
 
-    /** Bare generated-item transports are not ready gameplay prototypes. */
+    /** Gallery fallback may add native defaults but must not bypass Academy progression. */
     public static boolean publicNativeItem(net.minecraft.world.item.Item item) {
-        return !LbcTmtItems.output(item);
+        return !LbcTmtItems.output(item)&&!LbcAcademy.isUpgradedWand(item);
     }
     public static boolean publicNativeStack(net.minecraft.world.item.ItemStack stack){
+        if(LbcAcademy.wandItems().contains(stack.getItem())&&ItemData.intValue(stack,"upgraded",0)==1)return false;
         return publicNativeItem(stack.getItem())||LbcTmtItems.output(stack.getItem())&&!LbcTmtAbilities.read(stack).isEmpty();
     }
 

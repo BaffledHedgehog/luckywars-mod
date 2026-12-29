@@ -138,6 +138,10 @@ public final class LbcAcademy {
                 .flatMap(wand->java.util.stream.Stream.of(wand.base,wand.upgraded)).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
     public static java.util.Set<Item> wandItems(){return WandItems.VALUES;}
+    /** Test the actual registered upgrade pairs. Tokens and Academy-themed loot stay eligible. */
+    public static boolean isUpgradedWand(Item item){
+        return wandItems().contains(item) && baseWandItem(item)!=item;
+    }
     private static Item registerToken() {
         var key = ResourceKey.create(Registries.ITEM, Identifier.parse("skywars2:academy_token"));
         var data = new CompoundTag(); data.putInt("academy_token", 1);
