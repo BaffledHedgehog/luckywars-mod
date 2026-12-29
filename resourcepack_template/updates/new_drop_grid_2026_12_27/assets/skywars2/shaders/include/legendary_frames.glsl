@@ -16,54 +16,67 @@ vec3 spectrum(float phase) {
     return mix(Spectrum[i], Spectrum[(i+1)%6], smoothstep(0.0,1.0,fract(hue))) / 255.0;
 }
 
-// The mouth stays anchored to the rails. Its tip sways and the silhouette
-// rises with each ice ridge as it travels along the horizontal cone.
-vec4 windCone(vec2 p, vec2 sub, float ticks) {
+// Hand-drawn rows, one hex digit per font pixel. 0..5 index IceRamp,
+// f is empty. The top rim and the hooked tip meet the two rails at x=17.
+const uvec3 iceFunnel[20]=uvec3[20](
+    uvec3(0xfffffff2u,0x33333332u,0xffffffffu),
+    uvec3(0xffff3455u,0x44444444u,0x32ffffffu),
+    uvec3(0xff244321u,0x11111123u,0x442fffffu),
+    uvec3(0xf2531100u,0x00000001u,0x1452ffffu),
+    uvec3(0x35432100u,0x00011234u,0x542fffffu),
+    uvec3(0x13555444u,0x44555554u,0x32ffffffu),
+    uvec3(0xff123444u,0x44333221u,0x1fffffffu),
+    uvec3(0xffff1222u,0x21111223u,0x4fffffffu),
+    uvec3(0xff223333u,0x34444554u,0x2fffffffu),
+    uvec3(0xfff35544u,0x44333321u,0xffffffffu),
+    uvec3(0xffff1233u,0x32211fffu,0xffffffffu),
+    uvec3(0xffffff11u,0x223342ffu,0xffffffffu),
+    uvec3(0xfffff234u,0x44432fffu,0xffffffffu),
+    uvec3(0xffffff12u,0x3321ffffu,0xffffffffu),
+    uvec3(0xfffffff1u,0x223fffffu,0xffffffffu),
+    uvec3(0xfffffff2u,0x34ffffffu,0xffffffffu),
+    uvec3(0xffffffffu,0x234ffff4u,0x44ffffffu),
+    uvec3(0xffffffffu,0xf2344444u,0x32ffffffu),
+    uvec3(0xffffffffu,0xfff12222u,0xffffffffu),
+    uvec3(0xffffffffu,0xffffffffu,0xffffffffu)
+);
+
+vec4 windCone(vec2 p, float ticks) {
     float x=p.x, y=p.y-9.5, r=abs(y);
     float turn=mod(ticks,40.0)/40.0;
     float angle=turn*6.283185307;
     int shade=-1;
     if (x<=22.0) {
-        float blend=smoothstep(13.0,22.0,x);
-        float crest=sin(angle+0.85*x-sign(y)*1.25);
-        float sway=1.04*(1.0-smoothstep(0.0,10.0,x))*sin(angle+0.24*x);
-        float radius=0.55+7.05*smoothstep(-3.0,14.0,x)
-                    +0.8*crest*smoothstep(1.0,6.0,x)*(1.0-smoothstep(9.0,13.0,x));
-        float distanceToAxis=abs(y-sway);
-        float v=clamp((y-sway)/radius,-1.0,1.0);
-        float depth=sqrt(max(0.0,1.0-v*v));
-        float lip=13.0+2.6*depth;
-        if (x<=lip && distanceToAxis<radius+0.5) {
-            float spiral=fract((x+2.2*depth-1.7*v)/4.7+turn);
-            shade=spiral<0.22?1:(spiral<0.4?2:(spiral<0.73?4:3));
-            if (spiral>0.42 && spiral<0.66 && v<0.4) shade=5;
-            if (v>0.3) shade=max(1,shade-1);
-            if (x>13.0-2.6*depth) shade=x>lip-1.15?3:(y<0.0?0:1);
-            if (abs(x-13.0+2.6*depth)<1.05) shade=y<0.0?5:3;
-            if (x<12.0 && distanceToAxis>radius-0.8)
-                shade=v>0.0?1:(crest>0.87?5:(crest>0.45?4:2));
+        if (x>=17.0 && (r==6.5 || r==7.5)) shade=r==7.5?2:4;
+        // Move whole rows of the funnel's waist, leaving both joints fixed.
+        float sway=clamp(min((p.y-5.0)*0.4,(17.0-p.y)*0.48),0.0,1.0);
+        int column=int(x)-int(round(sin(0.42*p.y-angle)*sway));
+        if (column>=0 && column<20) {
+            uint word=iceFunnel[clamp(int(p.y),0,19)][column>>3];
+            int ink=int((word>>((7-(column&7))*4))&15u);
+            if (ink<6) {
+                float glint=abs(mod(float(column)+0.66*p.y+20.0*turn,20.0)-10.0);
+                shade=glint<1.6 && ink>1?min(5,ink+1):ink;
+            }
         }
-        float rail=r-mix(7.6,7.0,blend);
-        if (x>=12.0 && abs(rail)<mix(1.38,1.0,blend))
-            shade=rail>0.0?2:4;
     }
     float alpha=shade>=0?1.0:0.0;
-    if (x>=13.0) {
+    if (x>=12.0) {
         // Keep both trajectories continuous through the depth crossover.
         // Project perpendicular to the local slope before covering the edge.
-        float u=x-12.5+sub.x;
+        float u=x-12.0;
         float phase=angle-u*0.18;
         float root=max(0.0,1.0-u/15.0);
         float amplitude=7.6*(1.0-root*root);
         float s=sin(phase), z=cos(phase);
         float slope=(15.2/15.0)*root*s-0.18*amplitude*z;
-        float trail=1.0-smoothstep(24.0,44.0,x+sub.x);
-        vec2 d=(y+sub.y+vec2(-1.0,1.0)*amplitude*s)*inversesqrt(1.0+slope*slope);
+        float trail=1.0-smoothstep(24.0,44.0,x);
+        vec2 d=(y+vec2(-1.0,1.0)*amplitude*s)*inversesqrt(1.0+slope*slope);
         vec2 light=smoothstep(-0.75,0.75,vec2(z,-z));
-        vec2 width=(0.8+0.36*light)*mix(0.45,1.0,trail)*mix(0.65,1.0,smoothstep(0.0,2.0,u));
-        vec2 cover=1.0-smoothstep(width-0.51,width+0.51,abs(d));
+        vec2 width=(0.86+0.31*light)*mix(0.45,1.0,trail)*mix(0.65,1.0,smoothstep(0.0,2.0,u));
+        vec2 cover=1.0-smoothstep(width-0.62,width+0.62,abs(d));
         int arm=cover.x*(1.0+light.x)>=cover.y*(1.0+light.y)?0:1;
-        float dim=smoothstep(20.0,25.0,x+sub.x)*(1.0-smoothstep(4.5,6.5,abs(y+sub.y)));
+        float dim=smoothstep(20.0,25.0,x)*(1.0-smoothstep(4.5,6.5,abs(y)));
         // Eight coverage levels leave the faintest visible edge above text's
         // 0.1 alpha discard while preserving the original six ice colours.
         float strength=round(8.0*max(cover.x,cover.y)*trail*(1.0-0.76*dim))*0.125;
@@ -84,8 +97,8 @@ vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
     bool right = (id&1)!=0;
     if (right) p.x=width-1.0-p.x;
     if (id<6) {
-        if (AnimatedParts[0]!=7) return windCone(p,vec2(0.0),ticks);
-        vec2 point=abs(p-vec2(3.0,3.0));
+        if (AnimatedParts[0]!=7) return windCone(p,ticks);
+        vec2 point=abs(p-vec2(2.0,13.0));
         float halo=step(0.56,cos((ticks+(right?8.0:0.0))*0.31415927));
         return point.x+point.y<=halo?vec4(IceRamp[5]/255.0,1.0):vec4(0.0);
     }
@@ -162,8 +175,7 @@ vec4 flurry(vec2 p, float t) {
 
 // The two ends use the very same flake positions as the middle, even
 // when the name is shorter than one snowflake interval.
-vec4 vortexStrip(vec2 pixel, float width, float ticks) {
-    vec2 p=floor(pixel);
+vec4 vortexStrip(vec2 p, float width, float ticks) {
     float reach=min(p.x,width-1.0-p.x);
     vec4 ink=reach>=0.0?flurry(p,ticks):vec4(0.0);
     if (AnimatedParts[0]==7) {
@@ -171,11 +183,7 @@ vec4 vortexStrip(vec2 pixel, float width, float ticks) {
         bool mirrored=right<left;
         float x=min(left,right);
         if (x<44.0) {
-            // Only the two wakes use thirds of a font pixel. The ice and
-            // snow keep the full-pixel silhouette at every GUI scale.
-            vec2 sub=(floor(3.0*fract(pixel))-1.0)/3.0;
-            if (mirrored) sub.x=-sub.x;
-            vec4 gust=windCone(vec2(x,p.y),sub,ticks+(mirrored?10.0:0.0));
+            vec4 gust=windCone(vec2(x,p.y),ticks+(mirrored?10.0:0.0));
             if (gust.a>=0.1) {
                 if (ink.a==1.0) ink.rgb=mix(ink.rgb,gust.rgb,gust.a);
                 else ink=gust;
@@ -190,7 +198,7 @@ vec4 vortexStrip(vec2 pixel, float width, float ticks) {
         float distanceFromEnd=min(center+22.0,width+22.0-center);
         float lane=6.5-floor(3.0*(1.0-smoothstep(0.0,12.0,distanceFromEnd)));
         vec2 a=abs(vec2(float(dx),abs(p.y-9.5)-lane));
-        float size=distanceFromEnd<15.0?1.0:2.0;
+        float size=distanceFromEnd<12.0?0.0:(distanceFromEnd<18.0?1.0:2.0);
         if (max(a.x,a.y)<=size && (a.x==0.0 || a.y==0.0 || (size>1.0 && a.x==a.y)))
             ink=vec4(IceRamp[(a.x+a.y<=1.0)?5:3]/255.0,1.0);
     }
@@ -435,7 +443,7 @@ vec4 animatedFrame(vec4 texel, vec3 surface, float ticks, sampler2D atlas, vec2 
     if (key>1024) return slotReel(atlas,uv,surface.xy,width,ticks,(key>>8)-4);
     vec2 p=floor(surface.xy*vec2(width,20.0));
     if (key<512) {
-        if (AnimatedParts[0]==7) p=surface.xy*vec2(width+45.0,20.0)-vec2(22.0,0.0);
+        if (AnimatedParts[0]==7) p.x=floor(surface.x*(width+45.0))-22.0;
         return vortexStrip(p,width,ticks);
     }
     if (key>=768) return fireTrail(p,width,ticks);
