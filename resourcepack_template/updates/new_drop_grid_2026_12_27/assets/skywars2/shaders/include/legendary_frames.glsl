@@ -105,20 +105,45 @@ vec4 legendCap(vec4 texel, vec2 uv, int id, float ticks) {
 
 vec4 flurry(vec2 p, float t) {
     float rail=abs(p.y-9.5);
-    float lane=p.y<10.0 ? 0.0 : 1.0;
-    float x=mod(p.x-floor(t*(lane==0.0?1.0:0.75))+lane*13.0+12.0,24.0)-12.0;
+    // Keep the ice clear of the letters. Only fine snow crosses the name.
+    if (rail<4.5) {
+        if ((int(p.x)+int(p.y)*7+12000-int(t*0.5))%30==0)
+            return vec4(IceRamp[4]/255.0,0.55);
+        return vec4(0.0);
+    }
+    float lane=p.y<10.0?0.0:1.0;
     float y=rail-6.5;
+    int shade=y==0.0?4:(y==1.0?2:-1);
+
+    // Every other shard grows outwards. Offset the lower row and alternate
+    // the lean on each successive pair, keeping a single bright ice facet.
+    int u=int(p.x)+int(lane)*6+2;
+    int cell=(u>>3)&3;
+    float lean=(cell==0||cell==3)?1.0:-1.0;
+    float dx=float((u&7)-4);
+    float depth=(cell&1)==0?-y:y-1.0;
+    float side=dx-lean*depth;
+    if (depth>=0.0 && abs(side)<=2.0-depth)
+        shade=side==0.0?4:(side<0.0?1:2);
+
+    float x=mod(p.x-floor(t*(lane==0.0?1.0:0.75))+lane*13.0+12.0,24.0)-12.0;
     vec2 a=abs(vec2(x,y));
-    if (max(a.x,a.y)<=2.0 && (a.x==0.0 || a.y==0.0 || a.x==a.y)) {
-        return vec4(IceRamp[(a.x+a.y<=1.0)?5:3]/255.0,1.0);
+    if (max(a.x,a.y)<=2.0 && (a.x==0.0 || a.y==0.0 || a.x==a.y))
+        shade=(a.x+a.y<=1.0)?5:3;
+
+    // A diagonal white glint runs over the rails and blooms briefly at
+    // each facet. Keep its phase fixed across all pixels of the same star.
+    float sweep=p.x+lane*24.0-1.6*t;
+    float band=abs(mod(sweep+y+24.0,48.0)-24.0);
+    if (shade>=0 && band<3.0) shade=band<1.0?5:min(shade+1,5);
+    vec2 ray=abs(vec2(dx-lean,depth-1.0));
+    if (ray.x==0.0 || ray.y==0.0) {
+        float facet=(cell&1)==0?-1.0:2.0;
+        float pulse=abs(mod(sweep-dx+lean+facet+24.0,48.0)-24.0);
+        if (ray.x+ray.y<2.6-0.55*pulse) shade=5;
     }
-    if (rail==6.5 || rail==7.5) {
-        int c=rail==7.5?2:4;
-        return vec4(IceRamp[c]/255.0,1.0);
-    }
-    if (rail<6.5 && mod(p.x+p.y*7.0-floor(t*0.5),31.0)<1.0)
-        return vec4(IceRamp[4]/255.0,0.55);
-    return vec4(0.0);
+    if (shade<0) return vec4(0.0);
+    return vec4(IceRamp[shade]/255.0,1.0);
 }
 
 bool letterPixel(ivec2 cell, bool isV) {
