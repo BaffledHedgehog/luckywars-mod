@@ -194,7 +194,11 @@ public final class Spectators {
             proxy.setWidth(1.5f); proxy.setHeight(1.5f); proxy.setResponse(true);
             view.returnProxy = proxy;
         }
-        proxy.setPos(player.getEyePosition().add(player.getLookAngle().scale(1.5)).add(0, -.75, 0));
+        var position = player.getEyePosition().add(player.getLookAngle().scale(1.5)).add(0, -.75, 0);
+        // The private interaction has no client physics. Its last absolute position
+        // stays valid until the viewer moves, turns, or needs a new entity.
+        if (!spawn && proxy.position().equals(position)) return;
+        proxy.setPos(position);
         if (spawn) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(proxy.getId(), proxy.getUUID(),
                     proxy.getX(), proxy.getY(), proxy.getZ(), 0, 0, proxy.getType(), 0, net.minecraft.world.phys.Vec3.ZERO, 0));

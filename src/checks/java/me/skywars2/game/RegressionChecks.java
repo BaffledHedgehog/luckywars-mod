@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -630,6 +631,21 @@ public final class RegressionChecks {
                     .map(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class::cast)
                     .filter(packet -> packet.getType() == net.minecraft.world.entity.EntityTypes.INTERACTION).reduce((a,b)->b).orElseThrow();
             require(viewer.level().getEntityOrPart(spawn.getId()) == null, "return proxy is private wire state, never a world entity");
+            wire.packets().clear();
+            for (int tick = 0; tick < 20; tick++) game.spectators().tick();
+            require(wire.packets().stream().noneMatch(p -> p instanceof ClientboundEntityPositionSyncPacket sync && sync.id() == spawn.getId()),
+                    "stationary free spectator needs no proxy position packets");
+            float initialYaw = viewer.getYRot();
+            viewer.setYRot(initialYaw + 35);
+            game.spectators().tick();
+            var moves = wire.packets().stream().filter(p -> p instanceof ClientboundEntityPositionSyncPacket sync && sync.id() == spawn.getId())
+                    .map(ClientboundEntityPositionSyncPacket.class::cast).toList();
+            require(moves.size() == 1 && moves.getFirst().position().endPosition().equals(
+                    viewer.getEyePosition().add(viewer.getLookAngle().scale(1.5)).add(0, -.75, 0)), "turn updates proxy on the same tick");
+            viewer.setYRot(initialYaw);
+            game.spectators().tick();
+            var stationary = NetworkTransportChecks.encode(viewer, java.util.Collections.nCopies(20, moves.getFirst()), true, 256, false);
+            SkyWars2.LOGGER.info("[check] stationary proxy avoided {} sync frames and {} framed bytes in 20 ticks", stationary.frames(), stationary.bytes().length);
             viewer.connection.handleInteract(new ServerboundInteractPacket(spawn.getId(), InteractionHand.MAIN_HAND, Vec3.ZERO, false));
             require(!game.spectators().vanilla(viewer) && viewer.gameMode() == GameType.ADVENTURE
                     && viewer.getInventory().getItem(8).is(Items.ENDER_EYE), "native RMB on proxy restores observer controls");
