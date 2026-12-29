@@ -42,13 +42,27 @@ def require(value: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def entries(path: Path) -> dict[str, bytes]:
-    with zipfile.ZipFile(path) as archive:
-        rows = [row for row in archive.infolist() if not row.is_dir()]
-        names = [row.filename for row in rows]
-        require(len(names) == len(set(names)), f"Duplicate archive entries: {path}")
-        require(archive.testzip() is None, f"Corrupt archive entry: {path}")
-        return {row.filename: archive.read(row) for row in rows}
+def entries(archive: zipfile.ZipFile) -> set[str]:
+    names = [row.filename for row in archive.infolist() if not row.is_dir()]
+    require(len(names) == len(set(names)), f"Duplicate archive entries: {archive.filename}")
+    require(archive.testzip() is None, f"Corrupt archive entry: {archive.filename}")
+    return set(names)
+
+
+def identical(first: zipfile.ZipFile, second: zipfile.ZipFile, name: str) -> bool:
+    # Keep the byte-for-byte check without keeping both decompressed JARs resident.
+    with first.open(name) as a, second.open(name) as b:
+        while True:
+            block = a.read(65536)
+            if block != b.read(65536):
+                return False
+            if not block:
+                return True
+
+
+def digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def test_only(name: str) -> bool:
@@ -79,13 +93,18 @@ def verify_loot_tables(names: set[str]) -> dict[str, int]:
 
 def verify(production: Path, test_server: Path) -> dict[str, object]:
     require(production.resolve() != test_server.resolve(), "Two distinct artifacts are required")
-    normal = entries(production)
+    with zipfile.ZipFile(production) as main, zipfile.ZipFile(test_server) as test:
+        return verify_contents(production, test_server, main, test)
+
+
+def verify_contents(production: Path, test_server: Path, main: zipfile.ZipFile, test: zipfile.ZipFile) -> dict[str, object]:
+    normal = entries(main)
     loot = verify_loot_tables(set(normal))
-    catalog = json.loads(normal["skywars2/loot_test_catalog.json"])
+    catalog = json.loads(main.read("skywars2/loot_test_catalog.json"))
     declared = set(catalog["packaged_tables"]) | set(catalog["tables"]) | set(catalog["hidden_aliases"])
     absent = sorted(key for key in declared if "data/" + key.replace(":", "/loot_table/") + ".json" not in normal)
     require(not absent, f"Loot catalog entries missing from production JAR: {absent}")
-    testing = entries(test_server)
+    testing = entries(test)
     forbidden = sorted(name for name in normal if test_only(name))
     require(not forbidden, f"Production contains test-only entries: {forbidden}")
     authoring = {name for name in testing if AUTHORING.fullmatch(name)}
@@ -95,10 +114,10 @@ def verify(production: Path, test_server: Path) -> dict[str, object]:
     extras = set(testing) - set(normal)
     unexpected = sorted(name for name in extras if not test_only(name))
     require(not unexpected, f"Unexpected test-only entries: {unexpected}")
-    changed = [name for name, value in normal.items() if name != "fabric.mod.json" and testing[name] != value]
+    changed = [name for name in main.namelist() if name in normal and name != "fabric.mod.json" and not identical(main, test, name)]
     require(not changed, f"Shared production entries changed bytes: {sorted(changed)}")
     require("fabric.mod.json" in normal and "META-INF/MANIFEST.MF" in normal, "Missing Fabric metadata/manifest")
-    metadata = json.loads(normal["fabric.mod.json"])
+    metadata = json.loads(main.read("fabric.mod.json"))
     entrypoints = metadata.setdefault("entrypoints", {})
     require(not set(TEST_ENTRYPOINTS) & entrypoints.keys(), "Production exposes test entrypoints")
     mixins = metadata.setdefault("mixins", [])
@@ -110,9 +129,9 @@ def verify(production: Path, test_server: Path) -> dict[str, object]:
         require(name.endswith(".jar"), f"Unexpected bundled dependency path: {name}")
     entrypoints.update(TEST_ENTRYPOINTS)
     mixins.append(VALIDATION_CONFIG)
-    require(json.loads(testing["fabric.mod.json"]) == metadata,
+    require(json.loads(test.read("fabric.mod.json")) == metadata,
             "Test Fabric metadata must add only the check entrypoints and validation mixins")
-    validation = json.loads(testing[VALIDATION_CONFIG])
+    validation = json.loads(test.read(VALIDATION_CONFIG))
     prefix = validation["package"].replace(".", "/") + "/"
     for environment in ("mixins", "server", "client"):
         for mixin in validation.get(environment, []):
@@ -121,9 +140,9 @@ def verify(production: Path, test_server: Path) -> dict[str, object]:
     return {
         "production": str(production.resolve()),
         "lootTables": loot,
-        "productionSha256": hashlib.sha256(production.read_bytes()).hexdigest(),
+        "productionSha256": digest(production),
         "testServer": str(test_server.resolve()),
-        "testServerSha256": hashlib.sha256(test_server.read_bytes()).hexdigest(),
+        "testServerSha256": digest(test_server),
         "sharedEntriesByteIdentical": len(normal) - 1,
         "testOnlyAuthoringClasses": sorted(authoring),
         "testOnlyEntries": len(extras),
