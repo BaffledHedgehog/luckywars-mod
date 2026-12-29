@@ -159,15 +159,9 @@ async function main() {
             }
             if (new URL(ownedPage.url()).pathname !== '/') {
                 stage = 'new chat';
-                // SPA navigation keeps the already initialized profile; a new chat still
-                // has its own conversation ID and no messages from the preceding wish.
-                try {
-                    await ownedPage.getByRole('button', { name: 'New chat', exact: true }).first()
-                        .evaluate(button => button.click(), null, { timeout: 5000 });
-                    await ownedPage.waitForURL(url => url.origin === 'https://chatgpt.com' && url.pathname === '/', { timeout: 10_000 });
-                } catch {
-                    await ownedPage.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: 30_000 });
-                }
+                // SPA navigation can keep the previous upload's disabled model picker.
+                // Load a fresh document in the same service-owned authenticated tab.
+                await ownedPage.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: 30_000 });
             }
             await ownedPage.bringToFront();
             stage = 'composer';
@@ -277,12 +271,16 @@ async function main() {
             const filePayloads = files.map((name, i) => ({ name, mimeType: name.endsWith('.py') ? 'text/x-python' : 'application/json', buffer: buffers[i] }));
             signal.throwIfAborted();
             onStep('prepare');
-            return withPage(signal, async ready => {
+            const result = await withPage(signal, async ready => {
                 const observeConversation = conversationReader(await context(), ownedPage, input.prompt, targetModel);
                 try {
                     return await runHostedWish(ready, { adapter, files, filePayloads, onStep, observeConversation, prompt: input.prompt, targetModel }, signal);
                 } finally { observeConversation.close(); }
             });
+            // Return the accepted result immediately. Preparation is shared with any
+            // incoming job and contains no upload, user prompt or submission.
+            void prepare().catch(() => {});
+            return result;
         }
     });
     const server = createServer({ key: await readFile(join(base, 'tls.key')),
