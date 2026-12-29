@@ -58,9 +58,33 @@ def test_only(name: str) -> bool:
             or CHECKS.fullmatch(name) is not None)
 
 
+def verify_loot_tables(names: set[str]) -> dict[str, int]:
+    # processResources selects individual files. A valid new table can be left
+    # out of BOTH jars, so comparing only the two archives cannot catch this.
+    tools = Path(__file__).resolve().parent
+    root = tools.parent / "src/main/resources"
+    sources = {p.relative_to(root).as_posix() for p in (root / "data").glob("*/loot_table/**/*.json")}
+    require(bool(sources), f"No source loot tables under {root}")
+    excluded = set()
+    for line in (tools / "loot_table_exclusions.txt").read_text("utf-8").splitlines():
+        key = line.split("#", 1)[0].strip()
+        if key:
+            require(bool(re.fullmatch(r"[a-z0-9_.-]+:[a-z0-9_./-]+", key)), f"Invalid loot table ID: {key}")
+            excluded.add("data/" + key.replace(":", "/loot_table/") + ".json")
+    missing = sources - names
+    require(missing <= excluded, f"Source loot tables missing from production JAR: {sorted(missing - excluded)}")
+    require(excluded <= missing, f"Remove stale loot table exclusions: {sorted(excluded - missing)}")
+    return {"source": len(sources), "packaged": len(sources) - len(missing), "excluded": len(excluded)}
+
+
 def verify(production: Path, test_server: Path) -> dict[str, object]:
     require(production.resolve() != test_server.resolve(), "Two distinct artifacts are required")
     normal = entries(production)
+    loot = verify_loot_tables(set(normal))
+    catalog = json.loads(normal["skywars2/loot_test_catalog.json"])
+    declared = set(catalog["packaged_tables"]) | set(catalog["tables"]) | set(catalog["hidden_aliases"])
+    absent = sorted(key for key in declared if "data/" + key.replace(":", "/loot_table/") + ".json" not in normal)
+    require(not absent, f"Loot catalog entries missing from production JAR: {absent}")
     testing = entries(test_server)
     forbidden = sorted(name for name in normal if test_only(name))
     require(not forbidden, f"Production contains test-only entries: {forbidden}")
@@ -96,6 +120,7 @@ def verify(production: Path, test_server: Path) -> dict[str, object]:
                     f"Missing validation mixin class: {mixin}")
     return {
         "production": str(production.resolve()),
+        "lootTables": loot,
         "productionSha256": hashlib.sha256(production.read_bytes()).hexdigest(),
         "testServer": str(test_server.resolve()),
         "testServerSha256": hashlib.sha256(test_server.read_bytes()).hexdigest(),

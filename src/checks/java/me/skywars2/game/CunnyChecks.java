@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import me.skywars2.SkyWars2;
 import me.skywars2.game.effects.magic.LbcMagic;
 import me.skywars2.game.effects.time.TimeStopView;
+import me.skywars2.game.items.loot.LbcLuckyBlocks;
 import me.skywars2.game.items.wands.LbcFartus;
 import me.skywars2.game.items.wands.LbcStonekivi;
 import me.skywars2.game.match.checkpoints.MatchPlayerCheckpoint;
@@ -169,6 +170,10 @@ public final class CunnyChecks {
             empty();var candidates=new ArrayList<Entity>();for(var e:level.getAllEntities())if((Boolean)call(service,"killCandidate",owner,e))candidates.add(e);
             long chosen=-1;for(long s=0;s<10000&&chosen<0;s++){var random=RandomSource.create(s);Entity target=null;int seen=0;for(var e:candidates)if(random.nextInt(++seen)==0)target=e;if(target==witness)chosen=s;}
             require(chosen>=0,"deterministic native random selection seed");seed(chosen);use(10,InteractionHand.MAIN_HAND);require(!witness.isAlive()||witness.isRemoved(),"actual random entity kill kernel");
+            for(var kind:LbcLuckyBlocks.Kind.values()){
+                var block=LbcLuckyBlocks.item(kind);
+                require(owner.getInventory().countItem(block)==64,"Slab X grants a full stack of "+kind);
+            }
             var protectedActor=new Marker(EntityTypes.MARKER,level);protectedActor.setPos(origin);protectedActor.entityTags().add("strict_map_object");require(level.addFreshEntity(protectedActor),"native protected service actor");require(!service.randomKill(owner,protectedActor)&&!protectedActor.isRemoved(),"protected service actor exclusion");protectedActor.discard();
             var target=new Cow(EntityTypes.COW,level);target.setPos(origin.add(2,0,2));target.setNoAi(true);require(level.addFreshEntity(target),"Chef target body");var chef=game.items().wtf().spawn(owner,target);require(chef!=null,"actual native Chef publication");require(service.randomKill(owner,chef)&&chef.isRemoved()&&!game.items().wtf().snapshot().contains(chef),"Cunny permanently erases Chef authority and body");target.discard();
             count=service.state().summons();use(21,InteractionHand.OFF_HAND);require(service.state().summons()>count&&service.state().summons()<=count+64,"bounded actual21 reservoir summon");

@@ -225,6 +225,9 @@ def build():
     for table in aggregates:
         if table in aliases:
             raise ValueError('Aggregate and singleton alias conflict: ' + table)
+    # Stale generated singleton files are removed below. Retire only those
+    # generated IDs from the packaging list too, preserving manual entries.
+    retired = {row['table'] for row in old.get('items', []) if row['generated']} - generated.keys()
     catalog = {'managed_namespaces': old['managed_namespaces'], 'id_prefixes': [],
                'tables': sorted(used), 'generated_roots': [], 'preferred_tables': sorted(preferred),
                'aggregate_tables': sorted(aggregates), 'items': records, 'hidden_aliases': dict(sorted(aliases.items())),
@@ -234,7 +237,7 @@ def build():
                # definitions. Keep explicit packaged sources and add public API
                # tables/aliases. A feature must explicitly include its private
                # helper tables when it adds them to this authored allowlist.
-               'packaged_tables': sorted(set(old.get('packaged_tables', ())) | used | set(aliases)),
+               'packaged_tables': sorted((set(old.get('packaged_tables', ())) - retired) | used | set(aliases)),
                'all_item_manifest_sha256': hashlib.sha256(MANIFEST.read_bytes()).hexdigest()}
     return old, catalog, generated
 

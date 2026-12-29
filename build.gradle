@@ -371,6 +371,7 @@ processResources {
     include 'skywars2/cunny_items.json'
     include 'data/lbc/cunny/*.json'
     include 'data/lbc/loot_table/imba/cunny_slabs.json', 'data/lbc/loot_table/imba/nahida_dakimakura.json'
+    include 'data/lbc/loot_table/luckyblock_all_stacks.json'
     include 'data/lbc/loot_table/anal_whip_named.json'
     include 'data/lbc/loot_table/item_defs/minecraft/jungle_slab__1da05219a901.json'
     include 'data/lbc/loot_table/ported/cunny.json', 'data/lbc/loot_table/ported/cunny_nahida.json', 'data/lbc/loot_table/ported/cunny_jungle.json'

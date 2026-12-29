@@ -1,0 +1,67 @@
+# Exact legacy resource IDs outside the active loot registry. Never use wildcards.
+# Remove a line when the table ships. Include it in processResources as well.
+
+# Older aliases, unused entries and development tables
+lbc:advanced_random
+lbc:down_armor_chest
+lbc:down_armor_feet
+lbc:down_armor_head
+lbc:down_armor_legs
+lbc:fartus_nadristailo
+lbc:imba/spawneggtest
+lbc:kit/academy_token
+lbc:kit/pill
+lbc:kniggi
+lbc:luck_checker
+lbc:luckyblock_64
+lbc:player_name_head
+lbc:sethomer
+lbc:tmp
+lbc:trinket/blood_anal_boom
+lbc:trinket/mana_gem
+swrg:test
+
+# Unshipped reroll data, including the empty material_block file
+lbc:reroll_9999/end_stone
+lbc:reroll_9999/glass
+lbc:reroll_9999/glass_pane
+lbc:reroll_9999/material_block
+lbc:reroll_9999/nether_stone
+lbc:reroll_9999/sands
+lbc:reroll_9999/sea
+lbc:reroll_9999/stone
+lbc:reroll_9999/wood
+lbc:reroll_9999/wool
+
+# Copper variants outside the Nexus uncrafting manifest
+lbc:uncrafted/copper_block_3
+lbc:uncrafted/copper_ingot_2_honeycomb
+lbc:uncrafted/exposed_copper_2
+lbc:uncrafted/exposed_copper_3
+lbc:uncrafted/honeycomb_copper_door
+lbc:uncrafted/oxidized_copper_2
+lbc:uncrafted/oxidized_copper_3
+lbc:uncrafted/waxed_copper_block
+lbc:uncrafted/waxed_copper_block_2
+lbc:uncrafted/waxed_copper_block_3
+lbc:uncrafted/waxed_exposed_copper_3
+lbc:uncrafted/waxed_exposed_copper_block_2
+lbc:uncrafted/waxed_oxidized_copper_2
+lbc:uncrafted/waxed_oxidized_copper_3
+lbc:uncrafted/waxed_weathered_copper_2
+lbc:uncrafted/waxed_weathered_copper_3
+lbc:uncrafted/weathered_copper_2
+lbc:uncrafted/weathered_copper_3
+
+# Legacy wisp tables
+lbc:wisp/air
+lbc:wisp/fire
+lbc:wisp/light
+lbc:wisp/nature
+lbc:wisp/shadow
+lbc:wisp/water
+
+# Do not override vanilla tables
+minecraft:blocks/ender_chest
+minecraft:blocks/yellow_shulker_box
+minecraft:empty
