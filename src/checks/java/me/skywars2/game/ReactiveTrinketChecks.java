@@ -246,10 +246,10 @@ public final class ReactiveTrinketChecks {
                     var horse=game.items().reactiveTrinkets().defense().snapshot().stream().filter(LbcReactiveDefense.BodyView::horse).findFirst().orElseThrow();
                     double moved=horse.body().position().distanceTo(lastFlight);flightDistance+=moved;lastFlight=horse.body().position();
                     require(((Horse)horse.body()).getControllingPassenger()==null,"client never owns flight movement");
-                    if(elapsed>=3)require(moved>.8&&moved<1.1,"legacy one-unit/two-tick Motion with native intervening drag: "+moved);
+                    if(elapsed>=3)require(moved>.8*.85&&moved<1.1*.85,"0.85 impulse every two ticks with native intervening drag: "+moved);
                     if(elapsed==8){owner.setYRot(0);owner.setXRot(-20);}
                     if(elapsed<16)return false;
-                    require(flightDistance>13&&flightDistance<18&&horse.body().getZ()>flightStart.z+2,"source-speed flight turns toward rider gaze without teleporting");
+                    require(flightDistance>13*.85&&flightDistance<18*.85&&horse.body().getZ()>flightStart.z+2,"reduced flight turns toward rider gaze without teleporting");
                     require(horse.remaining()<100&&horse.remaining()>=90,"fixed active two-tick horse clock");
                     owner.stopRiding();horse.body().setDeltaMovement(Vec3.ZERO);phase=4;when=game.server().getTickCount();
                 }

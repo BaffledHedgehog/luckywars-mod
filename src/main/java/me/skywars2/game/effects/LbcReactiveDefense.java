@@ -213,7 +213,7 @@ public final class LbcReactiveDefense {
         // Legacy rewrites Motion once every two ticks; velocity still moves the horse
         // on the intervening tick. Preserve that cadence and vanilla gravity/drag.
         if(clocks.getOrDefault((ServerLevel)a.body.level(),0L)>=a.due){
-            a.body.setDeltaMovement(new Vec3(quantized(direction.x),quantized(direction.y),quantized(direction.z)));
+            a.body.setDeltaMovement(new Vec3(quantized(direction.x),quantized(direction.y),quantized(direction.z)).scale(.85));
             a.body.needsSync=true;
         }
     }
