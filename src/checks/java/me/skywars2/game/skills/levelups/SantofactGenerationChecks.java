@@ -22,13 +22,14 @@ public final class SantofactGenerationChecks {
                     if(!Double.isFinite(bases)||Math.signum(effect.basis())!=Math.signum(effect.trait().base()))
                         throw new AssertionError("Incorrect live effect");
                     if(effect.polarity()>0) {
-                        total+=bases*Santofact.cost(effect.trait());
+                        double ceiling=3-Math.max(0,effect.trait().utility()-.2)*1.25;
+                        total+=bases/ceiling*1.5;
                         raw+=bases;
                     } else if(Math.abs(bases+effect.coefficient()*2*2.5)>1e-9)
                         throw new AssertionError("Incorrect live penalty");
                 }
                 if(total>Santofact.bonusLimit(q)+1e-9 || total<.9*Santofact.bonusLimit(q)-1e-9
-                        || raw>2+1e-9 || (q==1000 && Math.abs(total-1.5)>1e-9))
+                        || raw>3+1e-9 || (q==1000 && Math.abs(total-1.5)>1e-9))
                     throw new AssertionError("Joint budget at "+q+": "+total);
                 if(q==1000 && a.amount(a.effects().get(2))!=0)throw new AssertionError("Maximum penalty");
             }
@@ -60,6 +61,18 @@ public final class SantofactGenerationChecks {
         var attack=Santofact.traits().stream().filter(t->t.key().equals("attack_damage")).findFirst().orElseThrow();
         var regen=Santofact.traits().stream().filter(t->t.key().equals("mana_regeneration")).findFirst().orElseThrow();
         var armor=Santofact.traits().stream().filter(t->t.key().equals("armor")).findFirst().orElseThrow();
+        var scale=Santofact.traits().stream().filter(t->t.key().equals("scale")).findFirst().orElseThrow();
+        var oxygen=Santofact.traits().stream().filter(t->t.key().equals("oxygen_bonus")).findFirst().orElseThrow();
+        for(double share:new double[]{0,.25,.5,.75,1}) {
+            for(boolean weak:new boolean[]{false,true}) {
+                var a=new Santofact.Effect(weak?scale:attack,1.5*share,1);
+                var b=new Santofact.Effect(weak?oxygen:regen,1.5*(1-share),1);
+                var stored=new Santofact(maximum.id(),3,"cube",0,java.util.List.of(a,b,new Santofact.Effect(armor,0,-1)),1000);
+                double cap=weak?3:2;
+                if(stored.bases(a)!=cap*share || stored.bases(b)!=cap*(1-share))
+                    throw new AssertionError("V3 allocation, including one-stat extremes");
+            }
+        }
         var oldEffects=java.util.List.of(new Santofact.Effect(attack,2,1),new Santofact.Effect(regen,2,1),
                 new Santofact.Effect(armor,1,-1));
         var old=new Santofact(maximum.id(),1,maximum.form(),maximum.color(),oldEffects,10);
@@ -74,8 +87,8 @@ public final class SantofactGenerationChecks {
                 new Santofact.Effect(reach,1.31/7.5,-1));
         double price=SantofactMath.quality(2,1.98,1.31/7.5,.725);
         var item=new Santofact(maximum.id(),2,"cube",0,saved,price);
-        if(Math.abs(item.quality()-108.1)>.1 || Math.abs(item.amount(saved.get(0))-.4038213733)>1e-9
-                || Math.abs(item.amount(saved.get(1))-.1448489709)>1e-9 || Math.abs(item.amount(saved.get(2))+2.62)>1e-9)
+        if(Math.abs(item.quality()-108.1)>.1 || Math.abs(item.amount(saved.get(0))-.5384284977)>1e-9
+                || Math.abs(item.amount(saved.get(1))-.2238369253)>1e-9 || Math.abs(item.amount(saved.get(2))+2.62)>1e-9)
             throw new AssertionError("Stored price and rebalanced amounts");
         var flatMining=new Santofact.Trait("block_break_speed","minecraft:block_break_speed","","add_value",1,.45);
         for(int slot=0;slot<3;slot++) {

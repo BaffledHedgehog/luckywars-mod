@@ -59,12 +59,15 @@ public record Santofact(String id, int version, String form, int color,
         }
     }
 
-    // Living balance only. The original validator remains authoritative for
-    // old snapshots, including accepted case and upgrader payouts.
-    static double cost(Trait trait) {
-        return .75 + .25 * trait.utility();
+    // The persisted budget is denominated in shares of 1.5. Scale each share
+    // independently so even a 100/0 split keeps its original allocation.
+    // Scale and oxygen (utility <= .20) are the two least useful traits.
+    private static double liveBases(Trait trait, double share) {
+        double max = 2 + Math.min(1, (1 - trait.utility()) / .8);
+        return (share / 1.5) * max;
     }
 
+    // Frozen roll and validation curve, including pending rewards.
     static double bonusLimit(double quality) {
         if (quality <= 1) return .75 * Math.sqrt(quality);
         if (quality <= 100) return .75 + .25 * (quality - 1) / 99;
@@ -86,13 +89,13 @@ public record Santofact(String id, int version, String form, int color,
     double bases(Effect effect) {
         // Stored 0..2 becomes 0..4, and only then receives the live multiplier.
         if (effect.polarity() < 0) return -(effect.coefficient() * 2) * 2.5;
-        if (version == 3) return effect.coefficient() / cost(effect.trait());
+        if (version == 3) return liveBases(effect.trait(), effect.coefficient());
         var a = effects.get(0);
         var b = effects.get(1);
         double total = a.coefficient() + b.coefficient();
         if (total == 0) return 0;
         double available = Math.min(total * .375, bonusLimit(quality));
-        return available * (effect.coefficient() / total) / cost(effect.trait());
+        return liveBases(effect.trait(), available * (effect.coefficient() / total));
     }
 
     public double amount(Effect effect) {
