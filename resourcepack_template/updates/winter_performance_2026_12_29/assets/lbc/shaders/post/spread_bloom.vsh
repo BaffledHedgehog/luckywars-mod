@@ -1,7 +1,6 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 #include <lbc:weapon_spread_data.glsl>
-#include <lbc:reticle_native.glsl>
 uniform sampler2D OutlineSampler;
 layout(location = 0) out vec2 texCoord;
 layout(location = 1) flat out ivec3 reticleGrid;
@@ -87,7 +86,14 @@ void main() {
     vec4 extents = vec4(-x.x, x.y, -y.x, y.y) * scale.xxyy;
     vec4 viewport = vec4(size.x, size.x, size.y, size.y);
     vec4 bounds = clamp(extents, vec4(0), viewport);
-    int guiScale = lbc_reticle_gui_scale(size);
-    reticleGrid = ivec3(lbc_reticle_cell_origin(size, guiScale), guiScale);
-    reticleReach = ivec4(floor(bounds / float(guiScale) + 0.5));
+    // This pass precedes the GUI. Bound all legal vanilla scales, including
+    // Unicode rounding, solely to leave the center clear. Never resize the HUD.
+    int largest = max(1, min(size.x / 320, size.y / 240));
+    largest += largest & 1;
+    reticleGrid = ivec3(size, largest + 1);
+    // Keep the true projected limits in physical pixels, even under FOV zoom.
+    // Pixel centers straddle the axis on even sizes and sit on it on odd sizes.
+    ivec4 reach = ivec4(floor(bounds + 0.5));
+    reticleReach = ivec4(size.x / 2 - reach.x, (size.x - 1) / 2 + reach.y,
+                         size.y / 2 - reach.z, (size.y - 1) / 2 + reach.w);
 }

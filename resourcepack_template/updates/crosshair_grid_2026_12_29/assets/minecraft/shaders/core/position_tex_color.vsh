@@ -59,17 +59,9 @@ void main() {
             all(greaterThanEqual(corner, vec2(0))) && all(lessThanEqual(corner, vec2(1)))) {
             ivec2 spriteOrigin = ivec2(round(UV0 * vec2(textureSize(Sampler0, 0)) - corner * 15.0));
             if (vanillaCrosshair(spriteOrigin) && all(greaterThan(ScreenSize, vec2(0)))) {
-                // Post runs before the GUI and only knows framebuffer dimensions.
-                // Match reticle_native.glsl's Auto grid here, on this sprite alone.
-                // Startup shaders cannot import includes. Keep integer HUD rounding
-                // at odd sizes and keep world FOV (including zoom) out of the anchor.
-                ivec2 size = ivec2(round(ScreenSize));
-                int scale = max(1, min(size.x / 320, size.y / 240));
-                ivec2 gui = (size + scale - 1) / scale;
-                ivec2 pixel = ((gui - 15) / 2 + ivec2(round(corner)) * 15) * scale;
-                vec2 ndc = 2.0 * vec2(pixel) / ScreenSize - 1.0;
-                gl_Position.xy = ndc * sign(vec2(ProjMat[0][0], ProjMat[1][1])) * gl_Position.w;
-                centeredCrosshairScale = vec2(float(scale));
+                // Preserve the actual GUI projection, including manual and Unicode
+                // scales. The weapon pass draws separate marks outside this sprite.
+                centeredCrosshairScale = ScreenSize / viewport;
             }
         }
     }

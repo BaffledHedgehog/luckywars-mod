@@ -17,39 +17,21 @@ layout(location = 1) flat in ivec3 reticleGrid;
 layout(location = 2) flat in ivec4 reticleReach;
 layout(location = 0) out vec4 fragColor;
 
-bool arm(int distance, int tip, int length) {
-    return distance >= tip - length && distance < tip;
-}
-
 bool invertReticle(ivec2 pixel) {
-    int scale = reticleGrid.z;
-    if (scale <= 0) return false;
-    ivec2 rel = pixel - reticleGrid.xy;
-    bvec2 axial = bvec2(rel.x >= 0 && rel.x < scale, rel.y >= 0 && rel.y < scale);
-    int centerWidth = max(2, scale);
-    bool desired = all(greaterThanEqual(rel, ivec2(0))) && all(lessThan(rel, ivec2(centerWidth)));
-    if (!desired && !axial.x && !axial.y) return false;
-    // Keep the projected tips. Trim all four strokes by the same amount
-    // when any tip is too close to the center to fit four GUI cells.
-    // At scale 1 the extra pixel of the 2x2 dot occupies the positive sides.
-    int extra = centerWidth - scale;
-    ivec4 tip = reticleReach * scale - ivec4(0, extra, 0, extra);
-    int length = clamp(min(min(tip.x, tip.y), min(tip.z, tip.w)), 0, 4 * scale);
-    bool nativeStroke = false;
-    if (axial.y) {
-        nativeStroke = rel.x >= -4 * scale && rel.x < 5 * scale;
-        desired = desired || arm(-1 - rel.x, tip.x, length)
-                          || arm(rel.x - centerWidth, tip.y, length);
-    }
-    if (axial.x) {
-        nativeStroke = nativeStroke || (rel.y >= -4 * scale && rel.y < 5 * scale);
-        desired = desired || arm(-1 - rel.y, tip.z, length)
-                          || arm(rel.y - centerWidth, tip.w, length);
-    }
-
-    // Minecraft draws the native INVERT sprite after this pass.
-    // Invert the symmetric difference so the two masks compose exactly.
-    return nativeStroke != desired;
+    // Four one-pixel ticks at the projected boundaries. A native arm extends
+    // four GUI cells past the central one. Split close ticks around that arm
+    // instead of trying to cancel a guessed copy of the vanilla crosshair.
+    bool vertical = any(equal(ivec2(pixel.x), reticleReach.xy));
+    bool horizontal = any(equal(ivec2(pixel.y), reticleReach.zw));
+    if (!vertical && !horizontal) return false;
+    ivec2 dist = abs(pixel * 2 + 1 - reticleGrid.xy);
+    int gap = reticleGrid.z;
+    int halfLength = gap + 3;
+    int protectedRadius = (gap - 1) * 5 + 1;
+    if (max(dist.x, dist.y) < 2 * protectedRadius && min(dist.x, dist.y) < 2 * gap) return false;
+    // When the spread is tight, meet at the corners without crossing the tips.
+    return (vertical && dist.y < 2 * halfLength && pixel.y >= reticleReach.z && pixel.y <= reticleReach.w)
+        || (horizontal && dist.x < 2 * halfLength && pixel.x >= reticleReach.x && pixel.x <= reticleReach.y);
 }
 
 void main() {
