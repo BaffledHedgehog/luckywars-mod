@@ -1,6 +1,6 @@
 """Bake Metron3D's CC BY 4.0 Statue of Liberty scan into one 100-block item.
 Run with the GLB and the path to the pack's gingerbread_gallery.png.
-Requires numpy, scipy, fast-simplification 0.2 and Pillow.
+Requires numpy, fast-simplification 0.2 and Pillow.
 """
 import json, struct, sys, hashlib
 from pathlib import Path
@@ -52,8 +52,37 @@ def orient(pts):
     pts[:,[0,2]] -= ((foot.min(0)+foot.max(0))/2)[[0,2]]
     return pts
 
+def carriers(faces, smooth, directions):
+    # A carrier quad is emitted as triangles ABC and CDA. Share the vertices
+    # on AC only across a smooth edge. Creases need independent normals.
+    edges = {}
+    candidates = []
+    for i, face in enumerate(faces):
+        for j in range(3):
+            a, c = face[j], face[j-1]
+            edges[c, a] = i, j
+            if (a, c) in edges:
+                other, k = edges[a, c]
+                score = np.dot(directions[i], directions[other])
+                if score > .93 and min(np.dot(smooth[i,j], smooth[other,k-1]),
+                                       np.dot(smooth[i,j-1], smooth[other,k])) > .98:
+                    candidates.append((score, i, j, other, k))
+    used = set()
+    for _, i, j, other, k in sorted(candidates, reverse=True):
+        if i not in used and other not in used:
+            used.update((i, other))
+            yield ((i, j), (i, (j+1)%3), (i, j-1), (other, (k+1)%3))
+    for i in range(len(faces)):
+        if i not in used:
+            yield ((i, 0), (i, 1), (i, 2), (i, 2))
+
+
 def bake(pts,faces,photo,assets):
-    pts = orient(pts)
+    # Keep the original plinth centre and scale while simplifying the final
+    # upright mesh. Re-anchor the two extrema for the 100-block shader range.
+    pts,faces = fast_simplification.simplify(orient(pts), faces, target_count=3200, agg=7)
+    pts[:,1] -= pts[:,1].min()
+    pts[:,1] *= 100/pts[:,1].max()
     assert np.abs(pts[:,[0,2]]).max()<25
     a,b,c = pts[faces].transpose(1,0,2)
     norm = np.cross(b-a,c-a)
@@ -66,30 +95,33 @@ def bake(pts,faces,photo,assets):
     align = (vn[faces]*unit(norm)[:,None,:]).sum(2)
     smooth[align<.45] = np.broadcast_to(unit(norm)[:,None,:],smooth.shape)[align<.45]
     # The bottom left stores a lossless patch of the pack's photo texture.
-    atlas = np.full((1024,1024,4),255,dtype=np.uint8)
+    atlas = np.full((512,512,3),255,dtype=np.uint8)
     pixels = np.asarray(Image.open(photo).convert('RGB'))
     assert pixels.shape == (1254,1254,3)
-    atlas[640:,:384,:3] = pixels[408:792,408:792]
+    atlas[128:,:384] = pixels[408:792,408:792]
     pos = np.rint((pts+[25,0,25])*[1310.7,655.35,1310.7]).astype('u2')
     normals = np.rint(smooth*127+128).astype('u1')
     elements = []
-    # Each face is an independent triangle, with the last point repeated.
-    # The tiny carriers are never seen. Each UV lands at an exact pixel centre.
-    for i,face in enumerate(faces):
-        x,y = i%128*8,i//128*6
-        assert y+6<=640
-        for k,(dx,dy) in enumerate(((0,0),(0,3),(4,3),(4,0))):
-            j=min(k,2)
-            v=pos[face[j]]
+    # 8x4 cells above and to the right of the photograph, with a 16px
+    # gutter. Keep the existing item shader's virtual photo centre (192,832).
+    slots = [(x,y) for y in range(0,512,4) for x in range(0,512,8)
+             if y < 112 or x >= 400]
+    quads = list(carriers(faces, smooth, unit(norm)))
+    assert len(quads) <= len(slots), 'Liberty carriers overflow atlas'
+    assert sum(1 + (q[2] != q[3]) for q in quads) == len(faces)
+    for i,quad in enumerate(quads):
+        x,y = slots[i]
+        for (tri,j),(dx,dy) in zip(quad,((0,0),(0,2),(4,2),(4,0))):
+            v=pos[faces[tri,j]]
             u,t=x+dx,y+dy
-            atlas[t,u,:3]=[35,59,211]
-            atlas[t,u+1,:3]=[u&255,t&255,(u>>8)*4+(t>>8)]
-            atlas[t,u+2,:3]=v>>8
-            atlas[t,u+3,:3]=v&255
-            atlas[t+1,u,:3]=normals[i,j]
+            atlas[t,u]=[35,59,211]
+            atlas[t,u+1]=[u&255,t&255,(u>>8)*4+((t+512)>>8)]
+            atlas[t,u+2]=v>>8
+            atlas[t,u+3]=v&255
+            atlas[t+1,u]=normals[tri,j]
         if i%6==0:
             elements.append({'from':[7.9999]*3,'to':[8.0001]*3,'shade':False,'faces':{}})
-        uv=[(x+.5)/64,(y+.5)/64,(x+4.5)/64,(y+3.5)/64]
+        uv=[(x+.5)/32,(y+.5)/32,(x+4.5)/32,(y+2.5)/32]
         elements[-1]['faces'][('up','east','south','west','down','north')[i%6]]={'texture':'#data','uv':uv,'tintindex':0}
     key='gingerbread_liberty'
     sprite='skywars2:item/'+key
@@ -99,10 +131,10 @@ def bake(pts,faces,photo,assets):
         return p
     def write(folder,obj):
         output(folder,'.json').write_text(json.dumps(obj,separators=(',',':'))+'\n','utf8')
-    Image.fromarray(atlas).save(output('textures/item','.png'))
+    Image.fromarray(atlas).save(output('textures/item','.png'), optimize=True)
     write('models/item',dict(ambientocclusion=False,textures={'data':sprite,'particle':sprite},elements=elements))
     write('items',{'model':{'type':'minecraft:model','model':sprite,'tints':[{'type':'minecraft:constant','value':0xfa2d91}]}})
-    print(len(elements),len(faces),pts.min(0),pts.max(0))
+    print(len(elements),len(quads),len(faces),pts.min(0),pts.max(0))
 
 if __name__=='__main__':
     bake(*scan(Path(sys.argv[1])),Path(sys.argv[2]),Path(__file__).parent/'assets')
