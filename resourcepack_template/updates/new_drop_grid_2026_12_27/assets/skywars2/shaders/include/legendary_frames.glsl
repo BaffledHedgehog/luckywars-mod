@@ -16,82 +16,74 @@ vec3 spectrum(float phase) {
     return mix(Spectrum[i], Spectrum[(i+1)%6], smoothstep(0.0,1.0,fract(hue))) / 255.0;
 }
 
-// Hand-drawn rows, one hex digit per font pixel. 0..5 index IceRamp,
-// f is empty. The two-pixel rails meet the sloped lip on the right.
-const uvec3 iceFunnel[20]=uvec3[20](
-    uvec3(0xffffffffu,0xffffffffu,0xffffffffu),
-    uvec3(0xffffffffu,0xff2332ffu,0xffffffffu),
-    uvec3(0xffffffffu,0xf3444432u,0x222222ffu),
-    uvec3(0xffffffffu,0x35432134u,0x444444ffu),
-    uvec3(0xffffffffu,0x25410013u,0xffffffffu),
-    uvec3(0xffffff23u,0x13410001u,0x3fffffffu),
-    uvec3(0xfffff354u,0x13410000u,0x13ffffffu),
-    uvec3(0xfffff344u,0x12431000u,0x013fffffu),
-    uvec3(0xfffff354u,0x12341000u,0x013fffffu),
-    uvec3(0xffff1354u,0x12342100u,0x0013ffffu),
-    uvec3(0xfff24235u,0x12144210u,0x0013ffffu),
-    uvec3(0xfff35134u,0x42113431u,0x0013ffffu),
-    uvec3(0xfff34213u,0x44321234u,0x2113ffffu),
-    uvec3(0xfff12431u,0x23443213u,0x4432ffffu),
-    uvec3(0xffff1234u,0x21123443u,0x2332ffffu),
-    uvec3(0xfffff243u,0xff112344u,0x45532fffu),
-    uvec3(0xffff243fu,0xfffff112u,0x234444ffu),
-    uvec3(0xfff243ffu,0xffffffffu,0xf12222ffu),
-    uvec3(0xf3442fffu,0xffffffffu,0xffffffffu),
-    uvec3(0x2321ffffu,0xffffffffu,0xffffffffu)
-);
+// Project a curved ice funnel onto the font grid. Each cross-section
+// is an ellipse centred on the diagonal from the tip to the throat.
+int iceTwister(vec2 p,float ticks) {
+    const float L=17.24, rx=4.5, ry=8.1;
+    float spin=mod(ticks,8.0)*0.7853981634;
+    float bend=(sin(spin-0.36*p.x)+sin(p.x*0.44))*(1.0-smoothstep(3.0,12.0,p.x));
+    vec2 d=p-vec2(0.0,17.90+bend);
+    float a=dot(d,vec2(0.871,-0.491));
+    float b=dot(d,vec2(0.491,0.871));
+    float flare=0.53+0.47*smoothstep(0.0,15.0,a);
+    float lateral=b/flare;
+    vec2 disc=vec2((a-L)/rx,lateral/ry);
+    float radius=length(disc);
+    // Rotate the rim and the recessed spiral around the same axis.
+    // The near rim catches the light, the far side recedes into blue.
+    if (radius<1.13) {
+        vec2 radial=disc/max(0.01,radius);
+        float crest=dot(radial,vec2(cos(spin),-sin(spin)));
+        float rim=radius-0.075*crest-0.05*(2.0*crest*crest-1.0);
+        if (rim<1.0) {
+            if (rim>0.76) {
+                float light=3.45+1.45*crest-1.1*radial.x-0.57*radial.y;
+                if (crest>0.91 && rim<0.92) light=5.0;
+                return clamp(int(round(light)),1,5);
+            }
+            float phase=spin+7.5-10.0*radius;
+            float curl=dot(radial,vec2(cos(phase),-sin(phase)));
+            if (radius<0.18 || curl<0.0) return 0;
+            return curl>0.88?4:(curl>0.4?2:1);
+        }
+    }
 
-// Rotate the ice around the slanted opening. Continue the same flow down
-// the visible face of successive coils with a phase lag towards the tip.
-// This independent six-tick rotation never displaces a silhouette pixel.
-int spinningIce(int ink, float x, float row, float spin) {
-    float dy=row-8.5;
-    float dx=x-14.2-0.44*dy;
-    vec2 normal=vec2(dx/3.5,dy/7.0);
-    float radius=length(normal);
-    if (dx>=-4.9 && radius<1.38 && x<20.0) {
-        normal/=max(0.15,radius);
-    } else if (dx<0.0) {
-        float v=clamp((row-18.5+0.91*x)/max(1.0,0.68*x),-1.0,1.0);
-        normal=vec2(-sqrt(max(0.0,1.0-v*v)),v);
-        spin+=0.72*(11.0-x);
-    } else return ink;
-    float light=dot(normal,vec2(cos(spin),-sin(spin)));
-    int shift=light>0.955?2:(light>0.65?1:(light< -0.65?-1:0));
-    return clamp(ink+shift,0,5);
+    // Solve (a-L*t)^2/rx^2 + lateral^2/ry^2 = t^2. The larger
+    // root is the near surface. Wind two unequal ridges around it.
+    const float k=L*L-rx*rx;
+    float edge=ry*max(0.0,a)*flare/sqrt(k);
+    if (abs(b)>edge+1.26) return -1;
+    float t=(L*a+rx*sqrt(max(0.0,a*a-k*lateral*lateral/(ry*ry))))/k;
+    if (t>1.02) return -1;
+    float z=clamp(lateral/(ry*max(0.09,t)),-1.0,1.0);
+    float front=sqrt(max(0.0,1.0-z*z));
+    float phase=9.425*t+spin;
+    float sweep=dot(vec2(front,z),vec2(cos(phase),sin(phase)));
+    float band=2.0*sweep*sweep-1.0;
+    float ridge=edge+0.15+0.82*band+0.28*sweep;
+    if (abs(b)>max(0.96,ridge)) return -1;
+    if (p.x<2.0) return b<0.0?4:2;
+    float light=1.15+1.34*band+1.11*front-0.66*z+0.50*sweep;
+    if (band>0.76 && z<0.42) light+=0.95;
+    if (front<0.08 && band<0.0) light=1.0;
+    if (abs(b)>0.92 && band< -0.55 && front<0.67) return -1;
+    return clamp(int(round(light)),0,5);
 }
 
 vec4 windCone(vec2 p, float ticks, bool mirrored, float along) {
     float x=p.x, y=p.y-9.5, r=abs(y);
-    float turn=mod(ticks,8.0)/8.0;
-    float angle=turn*6.283185307;
     int shade=-1;
     if (x<=22.0) {
-        if (x>=17.0 && (r==6.5 || r==7.5)) shade=r==7.5?2:4;
-        // The narrow end sweeps vertically in whole pixels, leaving
-        // the lip and both joins stationary. Rotate the far end 180 degrees.
-        // The last two columns travel together to keep the pointed tip
-        // connected. Lift it inwards to make room for a two-pixel swing.
-        float distanceFromTip=max(0.0,x-1.0);
-        float sway=max(0.0,min(1.0+0.14*distanceFromTip,(11.0-x)*0.43));
-        float lift=max(0.0,1.0-distanceFromTip*0.25);
-        float direction=mirrored?-1.0:1.0;
-        int column=int(x);
-        int row=int(mirrored?19.0-p.y:p.y)-int(round(sin(0.3*distanceFromTip-direction*angle)*sway-lift));
-        if (column<22 && row>=0 && row<20) {
-            uint word=iceFunnel[row][column>>3];
-            int ink=int((word>>((7-(column&7))*4))&15u);
-            if (ink<6) {
-                float spin=direction*mod(ticks,6.0)*(6.283185307/6.0);
-                shade=spinningIce(ink,x,float(row),spin);
-            }
-        }
+        vec2 local=vec2(x,mirrored?19.0-p.y:p.y);
+        shade=iceTwister(local,ticks+(mirrored?2.0:0.0));
+        if (shade<0 && x>=(local.y<10.0?11.0:15.0) && (r==6.5 || r==7.5))
+            shade=r==7.5?2:4;
     }
     float alpha=shade>=0?1.0:0.0;
-    if (x>=15.0) {
+    if (x>=16.0) {
         // Keep both trajectories continuous through the depth crossover.
         // Project perpendicular to the local slope before covering the edge.
-        float u=x-15.0;
+        float u=x-16.0;
         // One longitudinal phase carries both wakes from left to right.
         float phase=mod(ticks,24.0)*(6.283185307/24.0)-along*0.18;
         float root=max(0.0,1.0-u/15.0);
@@ -108,7 +100,10 @@ vec4 windCone(vec2 p, float ticks, bool mirrored, float along) {
         // Eight coverage levels leave the faintest visible edge above text's
         // 0.1 alpha discard while preserving the original six ice colours.
         float strength=round(8.0*max(cover.x,cover.y)*trail*(1.0-0.76*dim))*0.125;
-        if (strength>0.0) {
+        // Tuck the far wake behind the lip. Fade it back in across the edge.
+        float depth=arm==0?z:-z;
+        if (depth<0.0 && x<21.0) strength*=1.0-smoothstep(0.0,0.5,-depth)*(1.0-smoothstep(17.0,21.0,x));
+        if (strength>=0.1) {
             int color=int(round(1.0+3.0*light[arm]));
             if (d[arm]<0.35*width[arm]) color++;
             if (shade<0 || strength>=0.5) shade=color;
