@@ -71,7 +71,8 @@ public final class TabletHandChecks {
             require(game.items().magic().suppressed(p),"actual artifact inventory positive control");
             require(!input(InteractionHand.MAIN_HAND)&&!stack.isEmpty(),"artifact denies");p.getInventory().setItem(9,ItemStack.EMPTY);game.items().magic().inventoryChanged(p);game.items().magic().flushCleansing();
             var tech=field("stopper");require(game.items().magic().mechanismSuppressed(p),"TECH positive control");
-            require(input(InteractionHand.MAIN_HAND)&&stack.isEmpty()&&p.getEffect(MobEffects.GLOWING).getDuration()==150,"TECH permits tablet");remove(tech);
+            stack.setCount(3);
+            require(input(InteractionHand.MAIN_HAND)&&stack.getCount()==2&&p.getEffect(MobEffects.GLOWING).getDuration()==150,"TECH permits one tablet from stack");remove(tech);
             p.setItemInHand(InteractionHand.MAIN_HAND,loot(false));game.items().timeStop().begin(p.level(),20);
             try{require(!input(InteractionHand.MAIN_HAND)&&!p.getMainHandItem().isEmpty(),"Time Stop denies without debit");}finally{game.items().timeStop().end(p.level());}
             boolean frozen=game.server().tickRateManager().isFrozen();game.server().tickRateManager().setFrozen(true);

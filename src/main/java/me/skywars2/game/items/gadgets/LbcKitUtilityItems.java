@@ -35,7 +35,8 @@ public final class LbcKitUtilityItems {
     private static Item.Properties properties(String model){return new Item.Properties(){@Override public Identifier effectiveModel(){return Identifier.parse(model);}};}
     private static Item tablet(int number){
         var data=new CompoundTag();data.putInt("multiply",number);if(number==5)data.putInt("magicwand",1);
-        var model="lbc:x"+number;var properties=properties(model);if(number==5)properties.durability(25);
+        // The x5 carrier is only a client proxy. Each use consumes one tablet, never durability.
+        var model="lbc:x"+number;var properties=properties(model).stacksTo(64);
         return item("multiply_"+number,number==5?Items.CARROT_ON_A_STICK:Items.REPEATING_COMMAND_BLOCK,properties,data,
                 model,"multiply_by_"+number,List.of(Component.translatable("multiply_by_"+number+".lore").withStyle(s->s.withItalic(false)),
                         Component.translatable(number==5?"multiply1.lore":"multiply.lore").withStyle(s->s.withItalic(false))));

@@ -88,6 +88,7 @@ public final class KitUtilityChecks {
             int number=i+2;Item item=nativeItems.get(i);var leaf=game.lbc().rollTable(p.level(),p.position(),p,"lbc:ported/multiply_"+number);
             require(leaf.size()==1&&leaf.getFirst().is(item)&&leaf.getFirst().getCount()==1,"native canonical singleton "+number);
             var s=leaf.getFirst();require(tablets.stream().filter(v->v.is(item)&&ItemStack.matches(v,s)).count()==1,"real source kit reaches exact native leaf "+number);
+            require(s.isStackable()&&s.getMaxStackSize()==64&&!s.isDamageableItem(),"stackable tablet "+number);
             require(LbcMultiplierTablets.kind(s)==number&&s.get(DataComponents.ITEM_MODEL).toString().equals("lbc:x"+number),"source flag/model "+number);
             require(s.get(DataComponents.CUSTOM_NAME).getContents() instanceof TranslatableContents t&&t.getKey().equals("multiply_by_"+number),"existing author name key "+number);
             require(s.get(DataComponents.LORE).lines().size()==2&&!s.get(DataComponents.CUSTOM_NAME).getStyle().isItalic(),"original lore/format "+number);
