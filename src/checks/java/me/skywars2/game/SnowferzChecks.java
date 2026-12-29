@@ -114,9 +114,9 @@ public final class SnowferzChecks {
                 var roof=origin.above(5);
                 var top=origin.offset(5,20,5);
                 f.set(roof,Blocks.OAK_PLANKS.defaultBlockState());
-                f.set(top,Blocks.BEDROCK.defaultBlockState());
-                require(!items.wands().use(owner,hand)&&!wand.meditating(owner)&&f.level.getBlockState(roof).is(Blocks.OAK_PLANKS),
-                        "protected roof rejects trial before terrain changes");
+                // Leave room for the first two waves even when a diagonal reaches this corner.
+                var protectedRoof=top.below(3);
+                f.set(protectedRoof,Blocks.BEDROCK.defaultBlockState());
                 f.set(top,Blocks.GLASS.defaultBlockState());
                 f.set(top.above(),Blocks.GLASS.defaultBlockState());
                 int height=6;
@@ -137,17 +137,25 @@ public final class SnowferzChecks {
                     var drops=f.level.getEntitiesOfClass(ItemEntity.class,region);
                     require(drops.size()==1&&drops.getFirst().getItem().is(Items.OAK_PLANKS)&&drops.getFirst().getItem().getCount()==1,
                             "one plank block dropped exactly once");
-                    for(var pos:BlockPos.betweenClosed(origin.offset(-5,0,-5),top))require(f.level.getBlockState(pos).isAir(),"open snow path "+pos);
+                    for(var pos:BlockPos.betweenClosed(origin.offset(-5,0,-5),top))
+                        require(pos.equals(protectedRoof)?f.level.getBlockState(pos).is(Blocks.BEDROCK):f.level.getBlockState(pos).isAir(),
+                                "clear snow paths around unbreakable roof "+pos);
                     require(f.level.getBlockState(top.above()).is(Blocks.GLASS),"ceiling above snow spawn untouched");
                     wand.tick();
                     require(wand.displays()==5,"first trial running");
+                    wand.tick();
+                    require(wand.displays()==5,"no new wave on second tick");
+                    wand.tick();
+                    require(wand.displays()==10,"next wave on third tick");
                     owner.setItemInHand(hand,ItemStack.EMPTY);wand.tick();
                     require(!wand.meditating(owner)&&wand.displays()==0&&LbcAcademy.trial(raw),"unequipping the wand cancels and clears flakes");
                     owner.setItemInHand(hand,raw);
                     rules.set(GameRules.BLOCK_DROPS,false,game.server());
                     f.set(roof,Blocks.OAK_PLANKS.defaultBlockState());
+                    f.set(top,Blocks.GLASS.defaultBlockState());
                     f.client().packets().clear();
-                    require(items.wands().use(owner,hand)&&wand.meditating(owner)&&f.level.getBlockState(roof).isAir(),"resume without drops");
+                    require(items.wands().use(owner,hand)&&wand.meditating(owner)&&f.level.getBlockState(roof).isAir()
+                            &&f.level.getBlockState(top).isAir(),"resume without drops and clear up to spawn height");
                     require(SmokeVolumeChecks.flatten(f.client().packets()).stream().noneMatch(p->p instanceof ClientboundLevelEventPacket e
                             &&e.getType()==LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK),"disabled drops clear silently");
                 }finally{
@@ -167,6 +175,10 @@ public final class SnowferzChecks {
                 require(f.level.addFreshEntity(teacher),"teacher");f.own(teacher);
                 require(items.academy().interact(owner,hand,teacher)&&owner.getMainHandItem().is(LbcWands.ACADEMY_SNOWFERZ)
                         &&LbcModeScroll.supports(game,owner.getMainHandItem()),"promotion and wheel admission");
+                var expectedTier=Identifier.parse("lbc:tier_a");
+                require(expectedTier.equals(owner.getMainHandItem().get(DataComponents.TOOLTIP_STYLE))
+                        &&expectedTier.equals(LbcWands.ACADEMY_SNOWFERZ.getDefaultInstance().get(DataComponents.TOOLTIP_STYLE)),
+                        "promoted and default Academy Snowferz tier A");
                 f.discard(teacher);
                 owner.setShiftKeyDown(true);
                 require(LbcModeScroll.withSteps(1,()->items.wands().use(owner,hand)),"mode two");

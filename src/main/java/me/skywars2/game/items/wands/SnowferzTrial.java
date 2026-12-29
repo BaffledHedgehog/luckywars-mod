@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 /** Trial progress belongs to the exact hand stack the Academy marked. */
 final class SnowferzTrial {
     private static final int SPAWN_Y=20;
+    private static final int TICKS_PER_STEP=2, LAST_WAVE_STEP=280;
     private static final int REPLACE=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS;
     private static final int SILENT=REPLACE|Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
     final LbcSnowferz host;
@@ -47,11 +48,6 @@ final class SnowferzTrial {
     boolean begin(){
         for(int x:new int[]{-6,6})for(int z:new int[]{-6,6})
             if(!LbcSnowferz.resident(level,origin.offset(x,-1,z))||!LbcSnowferz.resident(level,origin.offset(x,SPAWN_Y,z)))return false;
-        // Do not partially build the arena or allow shelter below a protected roof.
-        for(var p:BlockPos.betweenClosed(origin.offset(-5,0,-5),origin.offset(5,SPAWN_Y,5))){
-            var state=level.getBlockState(p);
-            if(!state.isAir()&&state.getDestroySpeed(level,p)<0)return fail("new_year.snowferz.failed");
-        }
         boolean drops=level.getGameRules().get(GameRules.BLOCK_DROPS);
         for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++){
             boolean wall=Math.abs(x)==6||Math.abs(z)==6;
@@ -85,40 +81,38 @@ final class SnowferzTrial {
         level.setBlock(p,target,SILENT);
     }
     private void snow(int x,int z){
+        var pos=origin.offset(x,SPAWN_Y,z);
+        if(!level.getBlockState(pos).isAir())return;
         var display=new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY,level);
         display.setBlockState(Blocks.POWDER_SNOW.defaultBlockState());
-        var pos=origin.offset(x,SPAWN_Y,z);
         if(host.spawn(display,new Vec3(pos.getX(),pos.getY(),pos.getZ())))falling.add(new Flake(display));
     }
-    private void pattern(){
+    private void pattern(int step,Vec3 now,Vec3 current){
         var random=owner.getRandom();
-        var now=owner.position();
-        var current=now.subtract(prev);
-        if(age<20){
+        if(step<20){
             int x=random.nextInt(9)-4,z=random.nextInt(9)-4;
             snow(x,z);
             for(int d=-1;d<=1;d+=2){
-                if(age%2==0){snow(x+d,z);snow(x,z+d);}
+                if(step%2==0){snow(x+d,z);snow(x,z+d);}
                 else{snow(x+d,z+d);snow(x+d,z-d);}
             }
-        }else if(age<80){
-            if(age%5==0){
+        }else if(step<80){
+            if(step%5==0){
                 int offset=random.nextInt(3);boolean horizontal=random.nextBoolean();
                 for(int stripe=-5+offset;stripe<=5;stripe+=3)for(int j=-5;j<=5;j++)
                     snow(horizontal?stripe:j,horizontal?j:stripe);
             }
-        }else if(age<120){
+        }else if(step<120){
             // Infer motion from successive server positions (player deltaMovement is usually zero).
             // Project the whole fall; damp the acceleration to avoid extrapolating one input jerk.
             var prediction=now.add(current.scale(35)).add(current.subtract(velocity).scale(12));
             var pos=BlockPos.containing(prediction).subtract(origin);
             snow(Math.clamp(pos.getX(),-5,5),Math.clamp(pos.getZ(),-5,5));
-        }else if(age<320&&age%40==0){
+        }else if(step<=LAST_WAVE_STEP&&step%40==0){
             int gapX=random.nextInt(10)-5,gapZ=random.nextInt(10)-5;
             for(int x=-5;x<=5;x++)for(int z=-5;z<=5;z++)
                 if(x<gapX||x>gapX+1||z<gapZ||z>gapZ+1)snow(x,z);
         }
-        prev=now;velocity=current;
     }
 
     boolean tick(){
@@ -128,7 +122,11 @@ final class SnowferzTrial {
         var delta=owner.blockPosition().subtract(origin);
         if(Math.abs(delta.getX())>5||Math.abs(delta.getZ())>5||delta.getY()<0||delta.getY()>=5)
             return fail("new_year.snowferz.left");
-        pattern();age++;
+        // Only launches slow down. Prediction and falling physics still use real ticks.
+        var now=owner.position();
+        var current=now.subtract(prev);
+        if(age%TICKS_PER_STEP==0)pattern(age/TICKS_PER_STEP,now,current);
+        prev=now;velocity=current;age++;
         for(int i=falling.size()-1;i>=0;i--){
             var flake=falling.get(i);
             if(flake.actor.isRemoved())return fail("new_year.snowferz.failed");
@@ -142,7 +140,7 @@ final class SnowferzTrial {
                 }
             }
         }
-        if(age>280&&falling.isEmpty()){
+        if(age>LAST_WAVE_STEP*TICKS_PER_STEP&&falling.isEmpty()){
             host.game.items().academy().ready(owner,hand,stack);
             return false;
         }
