@@ -24,6 +24,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.Score;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import me.skywars2.game.GameController;
 
@@ -83,8 +84,19 @@ public final class PlayerLatency {
             if(realClient(player)&&(sample.lastSent==0||now-sample.lastSent>=INTERVAL))request(listener);
             int value=millis(listener),health=tabHealth(player);var previous=board.getPlayerScoreInfo(player,objective);
             if(sample.published!=value||sample.publishedHealth!=health||previous==null||previous.value()!=value){
-                var score=board.getOrCreatePlayerScore(player,objective);if(previous==null||previous.value()!=value)score.set(value);
-                score.numberFormatOverride(health<0?format(value):new FixedFormat(TabPresentation.score(health,value)));sample.publishedHealth=health;
+                var score=board.getOrCreatePlayerScore(player,objective);
+                var display=health<0?format(value):new FixedFormat(TabPresentation.score(health,value));
+                var stored=previous!=null?previous:board.getPlayerScoreInfo(player,objective);
+                if(stored instanceof Score entry && entry.value()!=value){
+                    // This private dummy objective uses a single vanilla notification:
+                    // set(value) publishes the updated score and its final format together.
+                    entry.numberFormat(display);
+                    score.set(value);
+                }else{
+                    if(stored==null||stored.value()!=value)score.set(value);
+                    score.numberFormatOverride(display);
+                }
+                sample.publishedHealth=health;
             }
             if(sample.published!=value){sample.published=value;changed.add(player);}
         }
