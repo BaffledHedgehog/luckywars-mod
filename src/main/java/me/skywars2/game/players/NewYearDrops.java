@@ -161,7 +161,11 @@ public final class NewYearDrops {
             throw new IllegalStateException("Seasonal reward identity already owned");
         values.add(reward); write(profile, values);
     }
-    public static long count(PlayerStore.Profile profile,String kind){return read(profile).stream().filter(d->kind.equals(d.kind())).count();}
+    public static long count(PlayerStore.Profile profile,String kind) {
+        long copies = read(profile).stream().filter(d -> kind.equals(d.kind())).count();
+        // Shop licences permit selection but never become inventory IDs for the upgrader.
+        return copies == 0 && profile.purchased(kind) ? 1 : copies;
+    }
     public static void receive(PlayerStore.Profile profile,Drop reward){
         if(REQUEST.equals(reward.kind()))me.skywars2.game.items.loot.LbcDropRequests.grant(profile,reward.requestId());
         else grant(profile,reward);
@@ -232,6 +236,7 @@ public final class NewYearDrops {
         }
         // Only the last copy of a cosmetic retires its selections. Identity-bound
         // Santofacts are always retired, even if an equivalent one is still owned.
+        retired.removeIf(profile::purchased);
         var selections=new HashMap<String,Set<Integer>>();
         if(retired.contains(GIFT_CAGE))selections.put("cage",Set.of(GIFT_CAGE_ID));
         if(retired.contains(LEDALITY))selections.put("killEffect",Set.of(LEDALITY_ID));

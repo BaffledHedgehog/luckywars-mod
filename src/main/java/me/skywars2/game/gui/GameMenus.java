@@ -735,6 +735,11 @@ public final class GameMenus {
             original(gui, player, slot, OriginalGuiDesign.button(player, "swrg", 7000, slot, p, config),
                     null, List.of(), () -> open(player, target));
         }
+        if (me.skywars2.game.shop.CosmeticShop.visible())
+            original(gui, player, 24, new ItemStack(Items.EMERALD),
+                    Component.translatable("skywars2.shop.title")
+                            .withStyle(s -> s.withColor(ChatFormatting.GREEN).withItalic(false)),
+                    List.of(), () -> me.skywars2.game.shop.CosmeticShop.open(player));
         original(gui, player, 22, new ItemStack(Items.COMPARATOR),
                 Component.translatable("menu.personal_settings")
                         .withStyle(style -> style.withColor(ChatFormatting.YELLOW).withItalic(false)),

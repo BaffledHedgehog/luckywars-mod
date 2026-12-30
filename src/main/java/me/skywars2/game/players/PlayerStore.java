@@ -94,7 +94,9 @@ public final class PlayerStore {
     }
 
     public Profile get(UUID uuid) {
-        return profiles.computeIfAbsent(uuid, ignored -> new Profile());
+        var profile = profiles.computeIfAbsent(uuid, ignored -> new Profile());
+        profile.shopOwner = uuid;
+        return profile;
     }
 
     /** Enumerate already known players without creating profiles for command input. */
@@ -277,6 +279,11 @@ public final class PlayerStore {
         public boolean modeScroll = true;
         public boolean modifiedCrosshair = true;
         public boolean autoJoinFirstLobby = true;
+        // Paid ownership is external to profile JSON, case payouts and match rewinds.
+        private transient UUID shopOwner;
+        public boolean purchased(String kind) {
+            return me.skywars2.game.shop.CosmeticShop.owns(shopOwner, kind);
+        }
         // Exact SWRG tags/advancements, separate from LBC achievement unlocks.
         public Set<String> legacyUnlocks = new HashSet<>();
         // Prevent stale offline tags/impossible-advancement projections from undoing a manual revoke.

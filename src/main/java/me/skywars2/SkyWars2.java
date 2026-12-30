@@ -171,6 +171,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
                 rootGame.menus(new GameMenus(server, rootGame, config, players, maps));
             }
             RoomHost.forEach(rootGame, SkyWars2::initializeGame);
+            me.skywars2.game.shop.CosmeticShop.start(server);
         });
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             if (success) RoomHost.reload();
@@ -249,6 +250,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             if (game() != null && level == game().maps().level()) game().items().magic().chunkUnloaded(chunk);
         }));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            me.skywars2.game.shop.CosmeticShop.stop();
             me.skywars2.game.effects.SignedEnvironmentalEffects.clear();
             me.skywars2.game.effects.SignedEffectVisuals.stop(server);
             if (rootGame != null) { RoomHost.shutdown(rootGame); rootGame = null; }

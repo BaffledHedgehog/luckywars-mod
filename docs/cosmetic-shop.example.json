@@ -1,0 +1,28 @@
+{
+  "enabled": false,
+  "mode": "PREVIEW",
+  "returnUrl": "https://example.invalid/payments/return",
+  "methods": ["SBP", "SBER", "T_BANK", "ALFA"],
+  "packs": [
+    {
+      "rubles": 50,
+      "credits": 50
+    },
+    {
+      "rubles": 100,
+      "credits": 100
+    },
+    {
+      "rubles": 250,
+      "credits": 250
+    }
+  ],
+  "prices": {
+    "suffix_31": 50,
+    "suffix_32": 50,
+    "suffix_33": 50,
+    "name_frame_17": 75,
+    "name_frame_22": 75,
+    "name_frame_32": 150
+  }
+}
