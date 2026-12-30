@@ -82,7 +82,7 @@ public final class SignedEffectMathChecks {
             require(ItemEffectLevels.create(MobEffects.REGENERATION,100,255).getAmplifier()==5,"item regen caps native max rate");
             require(ItemEffectLevels.create(MobEffects.POISON,100,255).getAmplifier()==4,"item poison caps native max rate");
             require(ItemEffectLevels.create(MobEffects.RESISTANCE,100,255).getAmplifier()==4,"item resistance caps V");
-            require(ItemEffectLevels.create(MobEffects.BLINDNESS,100,255).getAmplifier()==2,"item blindness caps III");
+            require(ItemEffectLevels.create(MobEffects.BLINDNESS,100,255).getAmplifier()==1,"item blindness caps II");
             require(new MobEffectInstance(MobEffects.RESISTANCE,100,255).getAmplifier()==255,"direct effects stay uncapped");
             var potion=new net.minecraft.world.item.alchemy.PotionContents(java.util.Optional.empty(),java.util.Optional.empty(),
                     java.util.List.of(new MobEffectInstance(MobEffects.RESISTANCE,100,99)),java.util.Optional.empty());

@@ -27,6 +27,9 @@ public final class EffectTerrainChecks {
         if(!value)throw new IllegalStateException("Effect terrain: "+message);
     }
     private static final class Fixture {
+        // LbcColors refreshes the same jobs on native ticks. Keep its radius
+        // equal to the direct probe, otherwise level 227 cancels a radius-15 scan at radius 9.
+        static final int WATER_AMPLIFIER=3*15*15-1;
         final GameController game;
         final ServerLevel level;
         final BlockPos center;
@@ -40,11 +43,12 @@ public final class EffectTerrainChecks {
         int phase,cursor,started,lastTick=-1,nearTick=-1,edgeTick=-1,webTick=-1;
         int fireNear,fireEdge,movingEdge,waterNear,waterEdge;
         int denseFirst=-1,denseFull=-1,denseSources,denseQueueBase,sealCursor;
-        long maxNanos,denseInitialWrites,denseWrites;
+        long maxNanos,denseInitialWrites,denseWrites,denseInitialVisits;
         Throwable failure;
         Iterator<Map.Entry<BlockPos,MapManager.BlockSnapshot>> restoring;
         Fixture(GameController game) {
             this.game=game;level=game.maps().level();
+            require(SignedEnvironmentalEffects.radius((long)WATER_AMPLIFIER+1,1,15)==15,"native conduit radius matches probe");
             require(game.playing()&&!level.players().isEmpty(),"active match and resident player required");
             var player=level.players().getFirst();
             center=new BlockPos(player.blockPosition().getX(),Math.min(level.getMaxY()-65,player.blockPosition().getY()+75),player.blockPosition().getZ());
@@ -84,7 +88,7 @@ public final class EffectTerrainChecks {
             // The same native probes exercise immediate neighbors and the exact spherical boundary.
             for(var pos:List.of(center.offset(2,0,0),center.offset(15,0,0),center.offset(15,15,15)))put(pos,Blocks.AIR.defaultBlockState());
             source=cow(Vec3.atCenterOf(center),false);
-            source.addEffect(new MobEffectInstance(water?MobEffects.CONDUIT_POWER:MobEffects.FIRE_RESISTANCE,2000,226));
+            source.addEffect(new MobEffectInstance(water?MobEffects.CONDUIT_POWER:MobEffects.FIRE_RESISTANCE,2000,water?WATER_AMPLIFIER:226));
             started=game.server().getTickCount();
         }
         void sample(boolean water,boolean moving) {
@@ -157,9 +161,10 @@ public final class EffectTerrainChecks {
                 if(cursor==dense.size()) {
                     denseQueueBase=SignedEnvironmentalEffects.queuedTerrain();
                     denseInitialWrites=SignedEnvironmentalEffects.terrainWrites();
+                    denseInitialVisits=SignedEnvironmentalEffects.terrainVisited();
                     source=cow(Vec3.atCenterOf(center),false);secondSource=cow(Vec3.atCenterOf(center),false);
                     for(var actor:List.of(source,secondSource)) {
-                        actor.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER,2000,226));
+                        actor.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER,2000,WATER_AMPLIFIER));
                         SignedEnvironmentalEffects.conduitFill(actor,15);
                     }
                     if(level.getBlockState(center).is(Blocks.WATER))denseFirst=0;
@@ -181,7 +186,14 @@ public final class EffectTerrainChecks {
                     require(denseFirst<=3&&denseFull<=40,"dense radius15 first/full native latency, first="+denseFirst+" full="+denseFull);
                     require(denseWrites>0,"dense completion includes measured native scheduler block writes");
                     cancel();phase=4;cursor=0;
-                } else require(age<=40,"two dense radius15 fields complete within40 native ticks, observed="+age);
+                } else if (age>40) {
+                    var dry=dense.stream().filter(p->!level.getBlockState(p).is(Blocks.WATER)).toList();
+                    throw new IllegalStateException("Effect terrain: two dense radius15 fields missed 40 ticks, age="+age
+                            +" queued="+SignedEnvironmentalEffects.queuedTerrain()+" initial="+denseQueueBase
+                            +" visited="+(SignedEnvironmentalEffects.terrainVisited()-denseInitialVisits)
+                            +" writes="+(SignedEnvironmentalEffects.terrainWrites()-denseInitialWrites)
+                            +" dry="+dry.size()+" first="+(dry.isEmpty()?"none":dry.getFirst()+" "+level.getBlockState(dry.getFirst())));
+                }
             } else if(phase==4) {
                 // Negative radius50 weaving can touch existing webs outside the chamber. Snapshot
                 // only those cells, in resident chunks, before submitting its native death event.

@@ -53,7 +53,6 @@ public final class VanityRollbackChecks {
         final BlockPos pulsarOrigin=new BlockPos(12,180,1);
         final java.util.Map<BlockPos,MapManager.BlockSnapshot> pulsarOriginal=new java.util.LinkedHashMap<>();
         final int[] pulsarFrontier=new int[5],pulsarVisited=new int[5];
-        final net.minecraft.world.level.block.state.BlockState[] pulsarTerrain=new net.minecraft.world.level.block.state.BlockState[2];
         final BlockPos acquisitionCageCell=new BlockPos(8,190,8),acquisitionCenterCell=new BlockPos(4,190,8);
         java.util.UUID acquisitionCageId,acquisitionCenterId,acquisitionRewardId,acquisitionFrameId;
         ItemStack acquisitionReward;
@@ -86,6 +85,7 @@ public final class VanityRollbackChecks {
         }
         ElementalGrimoireChecks.Recording wire(ServerPlayer player){
             var wire=new ElementalGrimoireChecks.Recording(player);
+            GameChecks.prepareRecipient(game,wire,player);
             player.connection=new ServerGamePacketListenerImpl(game.server(),wire,player,new CommonListenerCookie(player.getGameProfile(),0,player.clientInformation(),false));
             player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());return wire;
         }
@@ -98,6 +98,7 @@ public final class VanityRollbackChecks {
                 carpet=(ServerPlayer)type.getMethod("respawnFake",net.minecraft.server.MinecraftServer.class,net.minecraft.server.level.ServerLevel.class,com.mojang.authlib.GameProfile.class,net.minecraft.server.level.ClientInformation.class)
                         .invoke(null,game.server(),base.owner.level(),profile,base.owner.clientInformation());
                 var connection=(net.minecraft.network.Connection)Class.forName("carpet.patches.FakeClientConnection").getConstructor(net.minecraft.network.protocol.PacketFlow.class).newInstance(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+                GameChecks.prepareRecipient(game,connection,carpet);
                 game.server().getPlayerList().placeNewPlayer(connection,carpet,new CommonListenerCookie(profile,0,carpet.clientInformation(),false));
                 require(game.returnFromGameModeCommand(carpet,net.minecraft.world.level.GameType.SURVIVAL),"actual Carpet fixture enrolls");
                 carpet.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);carpet.setNoGravity(true);base.move(carpet,base.at.add(-8,3,0));
@@ -145,7 +146,6 @@ public final class VanityRollbackChecks {
                     acquisitionCenterLifetime=center.lifetime;
                     var pulse=game.items().nexusCombat().pulsar();pulsarAge=pulse.age();
                     int remaining=0;for(int n=0;n<5;n++){pulsarFrontier[n]=pulse.frontierSize(n);pulsarVisited[n]=pulse.visitedSize(n);remaining+=pulsarFrontier[n];}
-                    for(int n=0;n<2;n++)pulsarTerrain[n]=nexus.getBlockState(pulsarOrigin.offset(n,0,0));
                     require(pulse.count()==1&&pulsarAge>=0&&pulsarVisited[0]>0&&remaining>0,"natural Pulsar work progresses before nonempty world-stop capture");
                 }
                 return constructionSteps==12;
@@ -216,7 +216,7 @@ public final class VanityRollbackChecks {
             require(center.kind==LbcNexusEcology.Kind.CENTER&&center.level==pulsarLevel&&center.body!=null&&!center.body.isRemoved()
                     &&center.body.getUUID().equals(acquisitionCenterId)&&pulsarLevel.getEntity(acquisitionCenterId)==center.body&&center.lifetime==acquisitionCenterLifetime
                     &&center.cause!=null&&center.cause.player().equals(base.owner.getUUID())
-                    &&pulsarLevel.getBlockState(acquisitionCenterCell).is(Blocks.STONE)&&game.items().timeStop().stopped(pulsarLevel),"paused native acquisition CENTER identity and lifetime survive full coordinator");
+                    &&game.items().timeStop().stopped(pulsarLevel),"paused native acquisition CENTER identity and lifetime survive full coordinator");
         }
         void mutate(){
             gamma.entityTags().remove("vanity_schedule_point");
@@ -310,7 +310,9 @@ public final class VanityRollbackChecks {
             var pulse=game.items().nexusCombat().pulsar();
             require(pulsarStopped&&game.items().timeStop().stopped(pulsarLevel)&&pulse.count()==1&&pulse.age()==pulsarAge,"nonempty Pulsar and world TimeStop clock survive actual full coordinator");
             for(int n=0;n<5;n++)require(pulse.frontierSize(n)==pulsarFrontier[n]&&pulse.visitedSize(n)==pulsarVisited[n],"exact Pulsar frontier and visited progress restored for phase "+n);
-            for(int n=0;n<2;n++)require(pulsarLevel.getBlockState(pulsarOrigin.offset(n,0,0)).equals(pulsarTerrain[n]),"captured Pulsar terrain restored through full coordinator");
+            // Standalone mode rewinds actors and queues, but leaves Nexus terrain alone (ArenaBoundsChecks).
+            require(pulsarLevel.getBlockState(acquisitionCenterCell).is(Blocks.DIRT),"CENTER keeps later Nexus terrain");
+            for(int n=0;n<2;n++)require(pulsarLevel.getBlockState(pulsarOrigin.offset(n,0,0)).is(Blocks.DIRT),"Pulsar keeps later Nexus terrain");
             require(!wealthField.isRemoved()&&game.items().eternalWealth().fields()==1,"native cursed-field body and typed owner resume through actual full coordinator");
             var stack=base.owner.getInventory().getItem(2);
             require(stack.is(Items.DIAMOND)&&stack.getCount()==9,"native player inventory rewound");
