@@ -33,18 +33,19 @@ public final class MatchWorldRandomCheckpoint {
     private final boolean worldSeed,id;
     public MatchWorldRandomCheckpoint(GameController game){
         this.game=game;if(!game.server().isSameThread()||!game.playing()||game.maps().busy())throw new IllegalStateException("Capture RNGs on the stable native match thread");epoch=game.items().epoch();
-        var all=new java.util.ArrayList<World>();for(var world:game.levels())all.add(new World(world));worlds=List.copyOf(all);
+        var all=new java.util.ArrayList<World>();for(var world:MatchRewindScope.worlds(game))all.add(new World(world));worlds=List.copyOf(all);
         owner=game.server().getRandomSequences();var a=(RandomCheckpointAccess.Sequences)owner;nativeMap=a.skywars2$sequences();
-        nativeMap.forEach((key,value)->sequences.put(key,new Sequence(value)));salt=a.skywars2$salt();worldSeed=a.skywars2$worldSeed();id=a.skywars2$id();
+        if(!me.skywars2.game.match.rooms.RoomHost.enabled())nativeMap.forEach((key,value)->sequences.put(key,new Sequence(value)));salt=a.skywars2$salt();worldSeed=a.skywars2$worldSeed();id=a.skywars2$id();
     }
     public void restoreFrozen(){
         if(!game.server().isSameThread()||!game.server().tickRateManager().isFrozen()||!game.playing()||game.maps().busy()||!game.items().currentEpoch(epoch))throw new IllegalStateException("Restore RNGs in the same frozen native match");
         if(game.server().getRandomSequences()!=owner||((RandomCheckpointAccess.Sequences)owner).skywars2$sequences()!=nativeMap)throw new IllegalStateException("Native named RNG service identity changed");
-        int count=0;for(var world:game.levels())count++;
+        int count=0;for(var world:MatchRewindScope.worlds(game))count++;
         if(count!=worlds.size())throw new IllegalStateException("Reconcile native dimensions before RNG replay");
         for(var world:worlds){if(game.server().getLevel(world.level.dimension())!=world.level)throw new IllegalStateException("Native dimension instance changed");world.validate();}
         for(var image:sequences.values())if(image.original.random()!=image.random)throw new IllegalStateException("Saved native named RNG identity changed");
         for(var world:worlds)world.restore();
+        if(me.skywars2.game.match.rooms.RoomHost.enabled())return;
         owner.setSeedDefaults(salt,worldSeed,id);nativeMap.clear();
         for(var entry:sequences.entrySet()){var image=entry.getValue();image.state.restore(image.random);nativeMap.put(entry.getKey(),image.original);}
         owner.setDirty();

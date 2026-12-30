@@ -36,13 +36,13 @@ public abstract class RoomScopeMixin {
     @WrapMethod(method = "tickNonPassenger")
     private void skywars2$tickActor(Entity actor, Operation<Void> original) {
         if (!RoomHost.enabled()) original.call(actor);
-        else RoomHost.actor(actor, () -> original.call(actor));
+        else RoomHost.tickActor(actor, () -> original.call(actor));
     }
 
     @WrapMethod(method = "tickPassenger")
     private void skywars2$tickRider(Entity mount, Entity rider, Operation<Void> original) {
         if (!RoomHost.enabled()) original.call(mount, rider);
-        else RoomHost.actor(rider, () -> original.call(mount, rider));
+        else RoomHost.tickActor(rider, () -> original.call(mount, rider));
     }
 
     @Inject(method = "getGameRules", at = @At("HEAD"), cancellable = true)

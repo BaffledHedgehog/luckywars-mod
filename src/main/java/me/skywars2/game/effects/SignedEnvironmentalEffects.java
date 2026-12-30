@@ -23,20 +23,29 @@ import me.skywars2.game.world.terrain.EffectTerrain;
 /** Signed environmental mechanics. All work bounds bound work per tick, never stored levels. */
 public final class SignedEnvironmentalEffects {
     private SignedEnvironmentalEffects() {}
+    public static final class State {
+        private final Map<LivingEntity,Map<Holder<MobEffect>,Author>> authors=new WeakHashMap<>();
+        private final Map<Entity,ServerPlayer> offspringOwners=new WeakHashMap<>();
+        private final ArrayDeque<SpawnJob> spawns=new ArrayDeque<>();
+        public final EffectTerrain.State terrain=new EffectTerrain.State();
+    }
+    private static final State fallback=new State();
+    public static State state(){
+        var game=SkyWars2.game();
+        return game==null?fallback:game.environment();
+    }
     private record Author(MobEffectInstance effect,ServerPlayer player) {}
-    private static final Map<LivingEntity,Map<Holder<MobEffect>,Author>> authors=new WeakHashMap<>();
-    private static final Map<Entity,ServerPlayer> offspringOwners=new WeakHashMap<>();
     public static void effectChanged(LivingEntity target,MobEffectInstance effect,Entity source) {
         if(!(effect.is(MobEffects.FIRE_RESISTANCE)||effect.is(MobEffects.WIND_CHARGED)||effect.is(MobEffects.WEAVING)||effect.is(MobEffects.OOZING)||effect.is(MobEffects.INFESTED)))return;
         var player=LbcIndirectKills.playerSource(source);
-        var map=authors.computeIfAbsent(target,k->new HashMap<>());
+        var map=state().authors.computeIfAbsent(target,k->new HashMap<>());
         if(player==null)map.remove(effect.getEffect());else map.put(effect.getEffect(),new Author(effect,player));
     }
     private static ServerPlayer author(LivingEntity source,Holder<MobEffect> effect) {
-        var map=authors.get(source);var author=map==null?null:map.get(effect);
+        var map=state().authors.get(source);var author=map==null?null:map.get(effect);
         return author!=null&&author.effect==source.getEffect(effect)?author.player:source instanceof ServerPlayer p?p:null;
     }
-    public static ServerPlayer spawnedOwner(Entity entity) { return offspringOwners.get(entity); }
+    public static ServerPlayer spawnedOwner(Entity entity) { return state().offspringOwners.get(entity); }
     public static long level(int amplifier) { return (long)amplifier+1; }
     public static long level(LivingEntity entity, Holder<MobEffect> effect) {
         var current=entity.getEffect(effect);return current==null?0:level(current.getAmplifier());
@@ -127,34 +136,33 @@ public final class SignedEnvironmentalEffects {
         long magnitude=Math.abs(level(amplifier));
         return magnitude/10+(random<(magnitude%10)/10.0?fractionalCount:0);
     }
-    private static final ArrayDeque<SpawnJob> spawns=new ArrayDeque<>();
     private record SpawnJob(ServerLevel level,Vec3 at,boolean negative,long remaining,LivingEntity source,ServerPlayer author) {}
     public static void infested(ServerLevel level,LivingEntity mob,int amplifier) {
         if(protectedTarget(mob))return;
         long count=infestationCount(amplifier,mob.getRandom().nextFloat(),1+mob.getRandom().nextInt(2));
-        if(count>0)spawns.add(new SpawnJob(level,mob.position().add(0,mob.getBbHeight()/2,0),level(amplifier)<0,count,mob,author(mob,MobEffects.INFESTED)));
+        if(count>0)state().spawns.add(new SpawnJob(level,mob.position().add(0,mob.getBbHeight()/2,0),level(amplifier)<0,count,mob,author(mob,MobEffects.INFESTED)));
     }
     /** Call once each server tick; keeps the exact remaining count using long arithmetic. */
     public static void tick() {
         EffectTerrain.tick();
         int budget=32;
-        for(int jobs=spawns.size();jobs>0&&budget>0;jobs--) {
-            var job=spawns.removeFirst();var game=SkyWars2.game();
+        for(int jobs=state().spawns.size();jobs>0&&budget>0;jobs--) {
+            var job=state().spawns.removeFirst();var game=SkyWars2.game();
             if(game!=null&&(!game.playing()||job.level!=game.maps().level()))continue;
-            if(paused(job.source)){spawns.addLast(job);continue;}
+            if(paused(job.source)){state().spawns.addLast(job);continue;}
             if(!job.negative&&game!=null&&game.items().godHedgehog().blocksSilverfish(job.level))continue;
             long remaining=job.remaining;
             while(remaining>0&&budget-->0) {
                 var actor=(job.negative?EntityTypes.ENDERMITE:EntityTypes.SILVERFISH).create(job.level,EntitySpawnReason.TRIGGERED);
-                if(actor!=null){actor.snapTo(job.at.x,job.at.y,job.at.z,job.level.getRandom().nextFloat()*360,0);actor.setDeltaMovement(job.source.getLookAngle().scale(.3));if(job.author!=null)offspringOwners.put(actor,job.author);job.level.addFreshEntity(actor);}
+                if(actor!=null){actor.snapTo(job.at.x,job.at.y,job.at.z,job.level.getRandom().nextFloat()*360,0);actor.setDeltaMovement(job.source.getLookAngle().scale(.3));if(job.author!=null)state().offspringOwners.put(actor,job.author);job.level.addFreshEntity(actor);}
                 remaining--;
             }
-            if(remaining>0)spawns.addLast(new SpawnJob(job.level,job.at,job.negative,remaining,job.source,job.author));
+            if(remaining>0)state().spawns.addLast(new SpawnJob(job.level,job.at,job.negative,remaining,job.source,job.author));
         }
     }
-    public static void discardQueuedForRollback(){spawns.clear();EffectTerrain.clear();}
-    public static void clear() { spawns.clear();EffectTerrain.clear();authors.clear();offspringOwners.clear(); }
-    public static long queuedSpawns() { long n=0;for(var job:spawns)n+=job.remaining;return n; }
+    public static void discardQueuedForRollback(){state().spawns.clear();EffectTerrain.clear();}
+    public static void clear() { state().spawns.clear();EffectTerrain.clear();state().authors.clear();state().offspringOwners.clear(); }
+    public static long queuedSpawns() { long n=0;for(var job:state().spawns)n+=job.remaining;return n; }
     public static void removed(ServerLevel level,LivingEntity mob,int amplifier,Entity.RemovalReason reason,MobEffect effect) {
         if(reason!=Entity.RemovalReason.KILLED||protectedTarget(mob))return;
         long l=level(amplifier);if(l==0)return;
@@ -179,7 +187,7 @@ public final class SignedEnvironmentalEffects {
     private static void ooze(ServerLevel level,LivingEntity mob,long l) {
         for(int i=0;i<2;i++) {
             AbstractCubeMob slime=(l<0?EntityTypes.MAGMA_CUBE:EntityTypes.SLIME).create(level,EntitySpawnReason.TRIGGERED);
-            if(slime!=null){slime.setSize(oozeSize(l),true);slime.snapTo(mob.getX(),mob.getY()+.5,mob.getZ(),level.getRandom().nextFloat()*360,0);var owner=author(mob,MobEffects.OOZING);if(owner!=null)offspringOwners.put(slime,owner);level.addFreshEntity(slime);}
+            if(slime!=null){slime.setSize(oozeSize(l),true);slime.snapTo(mob.getX(),mob.getY()+.5,mob.getZ(),level.getRandom().nextFloat()*360,0);var owner=author(mob,MobEffects.OOZING);if(owner!=null)state().offspringOwners.put(slime,owner);level.addFreshEntity(slime);}
         }
     }
     public static int oozeSize(long l) { return 2+63-Long.numberOfLeadingZeros(Math.abs(l)); }
@@ -192,15 +200,15 @@ public final class SignedEnvironmentalEffects {
     }
     public static LbcCloneSkills.ActorImage cloneImage(Entity source){
         var active=new HashMap<Holder<MobEffect>,ServerPlayer>();
-        if(source instanceof LivingEntity living){var map=authors.get(living);if(map!=null)map.forEach((type,a)->{if(living.getEffect(type)==a.effect)active.put(type,a.player);});}
-        var offspring=offspringOwners.get(source);if(active.isEmpty()&&offspring==null)return null;
+        if(source instanceof LivingEntity living){var map=state().authors.get(living);if(map!=null)map.forEach((type,a)->{if(living.getEffect(type)==a.effect)active.put(type,a.player);});}
+        var offspring=state().offspringOwners.get(source);if(active.isEmpty()&&offspring==null)return null;
         return new LbcCloneSkills.ActorImage(){
             public void install(Entity original,Entity clone,Map<Entity,Entity> family){
-                if(offspring!=null)offspringOwners.put(clone,offspring);
+                if(offspring!=null)state().offspringOwners.put(clone,offspring);
                 if(!active.isEmpty()){var target=(LivingEntity)clone;var map=new HashMap<Holder<MobEffect>,Author>();
-                    active.forEach((type,player)->{var effect=target.getEffect(type);if(effect!=null)map.put(type,new Author(effect,player));});authors.put(target,map);}
+                    active.forEach((type,player)->{var effect=target.getEffect(type);if(effect!=null)map.put(type,new Author(effect,player));});state().authors.put(target,map);}
             }
-            public void rollback(Entity clone){authors.remove(clone);offspringOwners.remove(clone);}
+            public void rollback(Entity clone){state().authors.remove(clone);state().offspringOwners.remove(clone);}
         };
     }
 

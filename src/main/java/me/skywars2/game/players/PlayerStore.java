@@ -103,14 +103,30 @@ public final class PlayerStore {
     }
 
     public Map<UUID, MatchValueSnapshot> checkpointProfiles() {
+        return checkpointProfiles(profiles.keySet());
+    }
+
+    /** A room may snapshot its members, never the other games sharing this store. */
+    public Map<UUID, MatchValueSnapshot> checkpointProfiles(Set<UUID> members) {
         var result = new LinkedHashMap<UUID, MatchValueSnapshot>();
-        profiles.forEach((id, profile) -> result.put(id, new MatchValueSnapshot(profile)));
+        for (var id : members) {
+            var profile = profiles.get(id);
+            if (profile != null) result.put(id, new MatchValueSnapshot(profile));
+        }
         return java.util.Collections.unmodifiableMap(result);
     }
 
     public void restoreProfiles(Map<UUID, MatchValueSnapshot> image) {
         profiles.clear();
         image.forEach((id, saved) -> profiles.put(id, (Profile) saved.restore()));
+    }
+
+    public void restoreProfiles(Map<UUID, MatchValueSnapshot> image, Set<UUID> members) {
+        for (var id : members) {
+            var saved = image.get(id);
+            if (saved != null) profiles.put(id, (Profile) saved.restore());
+            else profiles.remove(id);
+        }
     }
 
     public Profile get(UUID uuid, String username) {

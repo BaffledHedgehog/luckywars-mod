@@ -39,8 +39,24 @@ public final class LbcNewYearEvent {
     // Only the map pass issues currency. All copies of a gift, including copies
     // of an entire shulker, share one claim regardless of the resulting count.
     private final Map<String,Integer> unclaimed=new HashMap<>();
+    private final Map<String,UUID> paidTo=new HashMap<>();
     public Map<String,Integer> giftCheckpoint(){return Map.copyOf(unclaimed);}
-    public void restoreGiftCheckpoint(Map<String,Integer> saved){unclaimed.clear();unclaimed.putAll(saved);}
+    public void restoreGiftCheckpoint(Map<String,Integer> saved){
+        unclaimed.clear();unclaimed.putAll(saved);
+        paidTo.keySet().removeAll(saved.keySet());
+    }
+    /** A player who has moved on to the hub keeps their balance. The corresponding
+     * receipt must remain spent even when a chest or another copy is rewound. */
+    public void restoreGiftCheckpoint(Map<String,Integer> saved,Set<UUID> restoredProfiles){
+        unclaimed.clear();
+        saved.forEach((receipt,value)->{
+            var recipient=paidTo.get(receipt);
+            if(recipient==null||restoredProfiles.contains(recipient)){
+                paidTo.remove(receipt);
+                unclaimed.put(receipt,value);
+            }
+        });
+    }
     private int remaining;
     private boolean started,prepared;
     private List<net.minecraft.world.level.levelgen.structure.BoundingBox> areas=List.of();
@@ -54,7 +70,7 @@ public final class LbcNewYearEvent {
     private boolean scanInitialized;
     private void releaseFallback(){if(fallbackTickets!=null){fallbackTickets.close();fallbackTickets=null;}fallbackPoint=null;}
     public void beginGeneration(){
-        unclaimed.clear();
+        unclaimed.clear();paidTo.clear();
         snowfall.stop();releaseFallback();remaining=0;started=false;prepared=false;scanInitialized=false;trees.clear();gifts.clear();areas=List.of();
         areaIndex=columnIndex=0;scanArea=-1;fallbackSpawn=fallbackDirection=fallbackGrid=0;fallbackRadius=16;
     }
@@ -325,9 +341,10 @@ public final class LbcNewYearEvent {
     public boolean redeem(ServerPlayer player){
         if(unclaimed.isEmpty()||!game.config().eventNewYear)return false;
         long amount=0;
-        for(int slot=0;slot<player.getInventory().getContainerSize();slot++)amount+=consume(player.getInventory().getItem(slot));
-        for(var slot:EquipmentSlot.values())amount+=consume(player.getItemBySlot(slot));
-        amount+=consume(player.containerMenu.getCarried());
+        var recipient=player.getUUID();
+        for(int slot=0;slot<player.getInventory().getContainerSize();slot++)amount+=consume(player.getInventory().getItem(slot),recipient);
+        for(var slot:EquipmentSlot.values())amount+=consume(player.getItemBySlot(slot),recipient);
+        amount+=consume(player.containerMenu.getCarried(),recipient);
         if(amount==0)return false;
         var profile=game.players().get(player.getUUID());profile.memcoins=(int)Math.min(Integer.MAX_VALUE,(long)profile.memcoins+amount);
         LbcSeasonalEvents.notifyMemcoins(player,amount);
@@ -335,12 +352,13 @@ public final class LbcNewYearEvent {
         if(player.containerMenu!=player.inventoryMenu)player.containerMenu.broadcastChanges();
         return true;
     }
-    private int consume(ItemStack stack){
+    private int consume(ItemStack stack,UUID recipient){
         if(!stack.is(Items.GOLD_NUGGET)||LbcTmtItems.matches(stack))return 0;
         String receipt=ItemData.stringValue(stack,RECEIPT,"");
         if(receipt.isEmpty())return 0;
         int value=ItemData.intValue(stack,"new_year_memcoin",0);
         if(!unclaimed.remove(receipt,value))return 0;
+        if(me.skywars2.game.match.rooms.RoomHost.enabled())paidTo.put(receipt,recipient);
         stack.setCount(0);return value;
     }
 }

@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import me.skywars2.game.GameController;
+import static me.skywars2.game.match.checkpoints.MatchRewindScope.ownsBody;
 import me.skywars2.game.combat.MatchDamageSources;
 import me.skywars2.game.entities.mob_ai.MatchFishSchools;
 import me.skywars2.game.entities.mob_ai.MatchLlamaCaravans;
@@ -85,8 +86,8 @@ public final class MatchActorCheckpoint {
         result.playerLinks=new MatchPlayerLinks(game,id->{var image=result.images.get(id);return image==null?null:image.actor;});
         for(var player:game.roster()){
             result.capturedPlayers.add(player.getUUID());var pearls=new LinkedHashSet<UUID>();
-            for(var pearl:player.getEnderPearls())pearls.add(pearl.getUUID());
-            result.playerLedgers.put(player.getUUID(),new PlayerLedger(Set.copyOf(pearls),player.fishing==null?null:player.fishing.getUUID()));
+            for(var pearl:player.getEnderPearls())if(ownsBody(game,pearl))pearls.add(pearl.getUUID());
+            result.playerLedgers.put(player.getUUID(),new PlayerLedger(Set.copyOf(pearls),player.fishing==null||!ownsBody(game,player.fishing)?null:player.fishing.getUUID()));
         }
         var actors=result.images.values().stream().map(Image::actor).toList();
         result.combat=new MatchCombatCheckpoint(game,actors,result.damageSources);
@@ -116,7 +117,7 @@ public final class MatchActorCheckpoint {
     }
     /** Canonical checkpoint identities; offworld bodies are never exposed as gameplay selectors. */
     private List<Entity> registered() {
-        var actors=new ArrayList<Entity>();for(var level:game.levels()) {
+        var actors=new ArrayList<Entity>();for(var level:MatchRewindScope.worlds(game)) {
             var manager=((ActorCheckpointAccess.LevelEntities)level).skywars2$manager();
             var storage=((ActorCheckpointAccess.Sections)manager).skywars2$sections();
             for(long chunk:storage.getAllChunksWithExistingSections().toLongArray())
@@ -124,7 +125,7 @@ public final class MatchActorCheckpoint {
                     if(!(entity instanceof ServerPlayer)&&!entity.isRemoved())actors.add(entity);
                 }));
         }
-        actors.addAll(game.items().polymorph().detachedBodies());
+        for(var body:game.items().polymorph().detachedBodies())if(ownsBody(game, body))actors.add(body);
         return actors;
     }
     private void validate(){validate(omitted);}

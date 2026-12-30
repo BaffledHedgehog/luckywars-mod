@@ -208,6 +208,8 @@
     "vanity.VanityRollbackDamageMixin",
     "vanity.VanityRollbackDamageMixin$Players",
     "vanity.VanityCarpetTickMixin",
+    "vanity.MatchFreezeMixin",
+    "vanity.SharedTerrainChunkMixin",
     "vanity.VanityRollbackPacketMixin",
     "vanity.VanityRollbackPacketMixin$Simulation",
     "academy.AcademyBlastCheckpointAccess",

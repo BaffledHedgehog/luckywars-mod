@@ -186,11 +186,13 @@ public final class LbcItemQueue {
     public record Checkpoint(Map<ServerLevel,Image> worlds){}
     public Checkpoint checkpoint(){
         var images=new IdentityHashMap<ServerLevel,Image>();
-        worlds.forEach((level,w)->images.put(level,new Image(w.store.next,List.copyOf(w.store.sleeping.values()))));
+        worlds.forEach((level,w)->{
+            if(me.skywars2.game.match.rooms.RoomHost.privateLevel(game,level))images.put(level,new Image(w.store.next,List.copyOf(w.store.sleeping.values())));
+        });
         return new Checkpoint(Map.copyOf(images));
     }
     public void restore(Checkpoint image){
-        for(var level:game.levels()){
+        for(var level:me.skywars2.game.match.checkpoints.MatchRewindScope.worlds(game)){
             var w=world(level);w.live.clear();w.order.clear();w.store.sleeping.clear();w.scanBefore=Long.MAX_VALUE;
             var saved=image.worlds.get(level);if(saved!=null){w.store.next=saved.next;for(var e:saved.sleeping)w.store.sleeping.put(e.order,e);}
             w.store.setDirty();

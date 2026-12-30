@@ -59,7 +59,7 @@ public final class MatchItemStackLinks {
             add(player.inventoryMenu.getCarried(),l->((ServerPlayer)l.get(key)).inventoryMenu.getCarried());
             if(player.containerMenu!=player.inventoryMenu)add(player.containerMenu.getCarried(),l->((ServerPlayer)l.get(key)).containerMenu.getCarried());
         }
-        for(var level:game.levels()){
+        for(var level:MatchRewindScope.worlds(game)){
             var manager=((ActorCheckpointAccess.LevelEntities)level).skywars2$manager();
             var storage=((ActorCheckpointAccess.Sections)manager).skywars2$sections();
             for(long chunk:storage.getAllChunksWithExistingSections().toLongArray())

@@ -204,8 +204,8 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
                 active.tick();
                 if (nativeChecks != null && active == rootGame) nativeChecks.tick(active);
                 active.items().psycho().audioMaintenance();
+                if (!active.vanity().busy()) me.skywars2.game.effects.SignedEnvironmentalEffects.tick();
             });
-            me.skywars2.game.effects.SignedEnvironmentalEffects.tick();
             me.skywars2.game.effects.SignedEffectVisuals.tick(server);
             me.skywars2.game.presentation.projectiles.WeaponSpreadVisuals.tick(server);
             me.skywars2.game.presentation.ShaderRequirementGuard.tick(server);

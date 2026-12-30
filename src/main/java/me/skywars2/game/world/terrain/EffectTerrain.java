@@ -30,59 +30,63 @@ public final class EffectTerrain {
     private static final int MAX_VISITS=1_048_576,QUANTUM=1024,REFRESH_TICKS=5;
     private static final TagKey<Block> AIRS=TagKey.create(Registries.BLOCK,Identifier.parse("minecraft:airs"));
     private static final int[][] SPHERES=new int[16][];
-    private static final Map<LivingEntity,Field> fires=new WeakHashMap<>(),waters=new WeakHashMap<>();
-    private static final ArrayDeque<Job> pending=new ArrayDeque<>();
-    private static long ticks,visited,writes,tickNanos,tickStarted;
+    public static final class State {
+        private final Map<LivingEntity,Field> fires=new WeakHashMap<>(),waters=new WeakHashMap<>();
+        private final ArrayDeque<Job> pending=new ArrayDeque<>();
+        private long ticks;
+    }
+    private static State state(){return SignedEnvironmentalEffects.state().terrain;}
+    private static long visited,writes,tickNanos,tickStarted;
 
     private EffectTerrain() { }
     public static long visited() { return visited; }
     public static long writes() { return writes; }
     public static long tickNanos() { return tickNanos; }
-    public static int queued() { return pending.size(); }
+    public static int queued() { return state().pending.size(); }
     public static void beginTick() { tickStarted=System.nanoTime(); }
     public static long deadlineNanos() { return (tickStarted==0?System.nanoTime():tickStarted)+TICK_TARGET_NANOS-TAIL_RESERVE_NANOS; }
 
     public static void fire(LivingEntity source,int radius) { field(source,radius,false); }
     public static void water(LivingEntity source,int radius) { field(source,radius,true); }
     public static void removeFire(LivingEntity source) {
-        var old=fires.remove(source);if(old!=null)pending.remove(old);
+        var old=state().fires.remove(source);if(old!=null)state().pending.remove(old);
     }
     public static void cancel(LivingEntity source) {
-        fires.remove(source);waters.remove(source);pending.removeIf(job->job.source()==source);
+        state().fires.remove(source);state().waters.remove(source);state().pending.removeIf(job->job.source()==source);
     }
     public static void clear() {
-        fires.clear();waters.clear();pending.clear();ticks=visited=writes=tickNanos=0;
+        state().fires.clear();state().waters.clear();state().pending.clear();state().ticks=visited=writes=tickNanos=0;
     }
     private static void field(LivingEntity source,int radius,boolean water) {
-        var fields=water?waters:fires;
+        var fields=water?state().waters:state().fires;
         var job=fields.get(source);
         if(job==null||job.level!=source.level()||job.radius!=radius) {
-            if(job!=null)pending.remove(job);
+            if(job!=null)state().pending.remove(job);
             job=new Field(source,radius,water);fields.put(source,job);
         }
-        if(!job.queued&&(!job.center.equals(source.blockPosition())||ticks-job.finished>=REFRESH_TICKS)) {
-            job.center=source.blockPosition();job.cursor=0;job.queued=true;pending.addLast(job);
+        if(!job.queued&&(!job.center.equals(source.blockPosition())||state().ticks-job.finished>=REFRESH_TICKS)) {
+            job.center=source.blockPosition();job.cursor=0;job.queued=true;state().pending.addLast(job);
         }
     }
     public static void weave(ServerLevel level,LivingEntity source,long amount) {
-        pending.addLast(new Web(level,source,amount));
+        state().pending.addLast(new Web(level,source,amount));
     }
     public static void tick() {
-        long started=System.nanoTime();ticks++;
+        long started=System.nanoTime();state().ticks++;
         long deadline=deadlineNanos();
         var budget=new Budget(deadline);
         int paused=0;
-        while(!pending.isEmpty()&&budget.available()) {
-            var job=pending.removeFirst();var source=job.source();
+        while(!state().pending.isEmpty()&&budget.available()) {
+            var job=state().pending.removeFirst();var source=job.source();
             if(source==null||!job.valid(source)) { job.retire(source);continue; }
             if(job.blocked(source)) {
-                pending.addLast(job);
-                if(++paused>=pending.size())break;
+                state().pending.addLast(job);
+                if(++paused>=state().pending.size())break;
                 continue;
             }
             paused=0;
             job.step(source,budget);
-            if(job.done())job.finished(source);else pending.addLast(job);
+            if(job.done())job.finished(source);else state().pending.addLast(job);
         }
         tickNanos=System.nanoTime()-started;
     }
@@ -119,7 +123,7 @@ public final class EffectTerrain {
         }
         public boolean blocked(LivingEntity source) { return SignedEnvironmentalEffects.protectedTarget(source); }
         public void retire(LivingEntity source) {
-            var fields=water?waters:fires;
+            var fields=water?state().waters:state().fires;
             if(source!=null&&fields.get(source)==this)fields.remove(source);
             queued=false;
         }
@@ -141,9 +145,9 @@ public final class EffectTerrain {
         }
         public boolean done() { return cursor==offsets.length; }
         public void finished(LivingEntity source) {
-            queued=false;finished=ticks;
+            queued=false;finished=state().ticks;
             if(!center.equals(source.blockPosition())) {
-                center=source.blockPosition();cursor=0;queued=true;pending.addLast(this);
+                center=source.blockPosition();cursor=0;queued=true;state().pending.addLast(this);
             }
         }
     }

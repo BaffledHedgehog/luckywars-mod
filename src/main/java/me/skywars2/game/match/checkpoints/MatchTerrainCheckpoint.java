@@ -9,6 +9,7 @@ import java.util.Map;
 import me.skywars2.game.GameController;
 import me.skywars2.game.effects.time.LbcTimeStopSchedules;
 import me.skywars2.game.match.events.MatchBlockEvents;
+import me.skywars2.game.match.rooms.RoomHost;
 import me.skywars2.game.modes.bedwars.LbcBedwarsArena;
 import me.skywars2.game.modes.bedwars.LbcBedwarsArena.Lifecycle;
 import me.skywars2.game.world.maps.MapLighting;
@@ -46,6 +47,8 @@ public final class MatchTerrainCheckpoint {
 
     private final MinecraftServer server;
     private ServerLevel arenaLevel;
+    private ServerLevel mirrorLevel;
+    private SharedTerrainJournal shared;
     private final Map<Key, ChunkImage> images = new LinkedHashMap<>();
     private final MatchBlockEvents events = new MatchBlockEvents();
     private Restore active;
@@ -66,19 +69,23 @@ public final class MatchTerrainCheckpoint {
     public static MatchTerrainCheckpoint captureLoaded(GameController game){
         var result=new MatchTerrainCheckpoint(game.server());
         result.arenaLevel=game.maps().level();
-        for(var holder:((ArenaChunkAccess)result.arenaLevel.getChunkSource().chunkMap).skywars2$visibleChunks().values())
-            if(holder.getLatestChunk() instanceof LevelChunk chunk
-                    &&result.arenaLevel.getChunkSource().getChunkNow(chunk.getPos().x(),chunk.getPos().z())==chunk)result.include(chunk);
+        if(RoomHost.enabled())result.mirrorLevel=game.maps().mirror();
+        for(var level:game.levels()){
+            if(!result.owns(level))continue;
+            for(var holder:((ArenaChunkAccess)level.getChunkSource().chunkMap).skywars2$visibleChunks().values())
+                if(holder.getLatestChunk() instanceof LevelChunk chunk
+                        &&level.getChunkSource().getChunkNow(chunk.getPos().x(),chunk.getPos().z())==chunk)result.include(chunk);
+        }
         // Pride rewinds the match world, including terrain beyond the arena cleanup bounds.
         for(var body:MatchActorCheckpoint.currentBodies(game).values()){
-            if(body.isRemoved()||body.level()!=result.arenaLevel)continue;
-            var pos=body.chunkPosition();var chunk=result.arenaLevel.getChunkSource().getChunkNow(pos.x(),pos.z());
+            if(body.isRemoved()||!(body.level() instanceof ServerLevel level)||!result.owns(level))continue;
+            var pos=body.chunkPosition();var chunk=level.getChunkSource().getChunkNow(pos.x(),pos.z());
             if(chunk==null)throw new IllegalStateException("Prepare actor destinations before terrain capture");
             result.include(chunk);
         }
         return result;
     }
-    private boolean owns(ServerLevel level){return arenaLevel==null||level==arenaLevel;}
+    private boolean owns(ServerLevel level){return arenaLevel==null||level==arenaLevel||level==mirrorLevel;}
 
     /** Explicit extension point for a future checkpoint owner's chunk-load boundary. */
     public void include(LevelChunk chunk) {
@@ -121,10 +128,17 @@ public final class MatchTerrainCheckpoint {
     /** Reuse the match loader's existing resident tickets; map teardown owns their release. */
     void retain(GameController game){
         thread();for(var key:images.keySet())game.maps().prepareChunk(key.level,key.pos);
+        // A failed attempt to capture a newer point must not discard the old journal.
+        if(mirrorLevel!=null && shared==null)shared=SharedTerrainJournal.start(game);
+    }
+
+    void release(){
+        thread();
+        if(shared!=null){shared.release();shared=null;}
     }
 
     boolean ensureResident(GameController game){
-        thread();boolean ready=true;
+        thread();boolean ready=shared==null||shared.ensureResident();
         for(var key:images.keySet()){
             game.maps().prepareChunk(key.level,key.pos);
             if(key.level.getChunkSource().getChunkNow(key.pos.x(),key.pos.z())!=null)continue;
@@ -165,6 +179,7 @@ public final class MatchTerrainCheckpoint {
         private final GameController game;
         private final List<ChunkImage> work;
         private final Map<ServerLevel, MapLighting.Update> lighting = new LinkedHashMap<>();
+        private final SharedTerrainJournal.Replay sharedReplay = shared == null ? null : shared.replay();
         private final Map<ServerLevel, List<net.minecraft.world.level.chunk.ChunkAccess>> biomeChanges = new LinkedHashMap<>();
         private int chunkIndex, sectionIndex, cellIndex,tickIndex;
         private long visited, changed;
@@ -230,6 +245,13 @@ public final class MatchTerrainCheckpoint {
                 }
             }
             if (!writesDone && chunkIndex == work.size()) {
+                if(sharedReplay!=null){
+                    while(sharedReplay.hasNext()){
+                        if(remaining--<=0 || System.nanoTime()>=deadline)return false;
+                        if(sharedReplay.next(lighting))changed++;
+                        visited++;
+                    }
+                }
                 // Remove both old future ticks and ticks emitted by restoration callbacks.
                 // Publish all saved queues only after ALL block writes have finished.
                 while(tickIndex<work.size()){

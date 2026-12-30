@@ -13,13 +13,13 @@ final class MatchPoiCheckpoint {
 
     static boolean ready(GameController game){
         if(!MatchMobGoals.enabled())return true;
-        for(var level:game.levels())if(!MatchPoiStorage.captureReady(level))return false;
+        for(var level:MatchRewindScope.worlds(game))if(!MatchPoiStorage.captureReady(level))return false;
         return true;
     }
     MatchPoiCheckpoint(GameController game){
         if(!MatchMobGoals.enabled())return;
         if(!ready(game))throw new IllegalStateException("Wait for native POI reads and previous restore leases before capture");
-        try{for(var level:game.levels())worlds.add(new MatchPoiStorage(level));}
+        try{for(var level:MatchRewindScope.worlds(game))worlds.add(new MatchPoiStorage(level));}
         catch(Throwable failure){closeAsync();throw failure;}
     }
     Restore beginRestoreFrozen(){

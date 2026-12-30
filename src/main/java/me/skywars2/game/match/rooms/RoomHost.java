@@ -5,6 +5,7 @@ import me.skywars2.game.GameController;
 import me.skywars2.game.core.config.GameConfig;
 import me.skywars2.game.gui.GameMenus;
 import me.skywars2.game.gui.hud.LbcNameplates;
+import me.skywars2.game.match.checkpoints.SharedTerrainJournal;
 import me.skywars2.game.players.PlayerStore;
 import me.skywars2.game.world.maps.MapManager;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +38,12 @@ public final class RoomHost {
     private final LbcNameplates nameplates;
     private int starting;
     private final MapManager.TemplatePool templates = new MapManager.TemplatePool();
+    private final SharedTerrainJournal.Registry journals = new SharedTerrainJournal.Registry();
+
+    public static SharedTerrainJournal.Registry terrainJournals() {
+        var host = instance;
+        return host == null ? null : host.journals;
+    }
 
     public static void reload() {
         var host = instance;
@@ -163,6 +170,11 @@ public final class RoomHost {
         return host == null || host.homes.get(level) == host.room(game);
     }
 
+    public static boolean sharedLevel(ServerLevel level) {
+        var host = instance;
+        return host != null && level.getServer() == host.server && !host.homes.containsKey(level);
+    }
+
     public static void run(GameController game, Runnable action) {
         var host = instance;
         if (host == null) action.run();
@@ -211,6 +223,11 @@ public final class RoomHost {
         var host = instance;
         var room = host == null ? null : host.homes.get(level);
         if (room == null) vanilla.run();
+        else if (room.game.vanity().busy()) {
+            // The coordinator still needs incoming chunks during a multi-tick rewind.
+            // Running native gameplay here would mutate already restored sections.
+            room.run(() -> level.getChunkSource().tick(budget, false));
+        }
         else if (!room.sleeping()) {
             room.lastWorldTick = host.server.getTickCount();
             room.run(vanilla);
@@ -260,7 +277,7 @@ public final class RoomHost {
             if (room.number > host.starting || room.idle()) continue;
             room.run(() -> {
                 room.game.vanity().tick();
-                room.game.itemQueue().endTick();
+                if (!room.game.vanity().busy()) room.game.itemQueue().endTick();
             });
         }
     }
@@ -314,6 +331,16 @@ public final class RoomHost {
         var host = instance;
         if (host == null) action.run();
         else host.actorRoom(entity).run(action);
+    }
+
+    /** A player can be in a shared world while their own match is paused.
+     * Death, disconnect and entity unload callbacks still use actor() unconditionally. */
+    public static void tickActor(Entity entity, Runnable action) {
+        var host = instance;
+        if (host == null) { action.run(); return; }
+        var room = host.actorRoom(entity);
+        if (entity instanceof ServerPlayer player && room.game.vanity().blocked(player)) return;
+        room.run(action);
     }
 
     /** A new entity may wait for its chunk to become visible. Its later

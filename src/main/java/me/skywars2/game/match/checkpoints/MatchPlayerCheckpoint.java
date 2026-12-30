@@ -9,6 +9,7 @@ import java.util.UUID;
 import me.skywars2.game.GameController;
 import me.skywars2.game.effects.FullInvisibility;
 import me.skywars2.game.effects.SignedEffectVisuals;
+import me.skywars2.game.match.rooms.RoomHost;
 import me.skywars2.game.players.MatchPlayerProgress;
 import me.skywars2.mixin.players.PlayerCheckpointAccess;
 import net.minecraft.core.BlockPos;
@@ -31,7 +32,8 @@ public final class MatchPlayerCheckpoint {
     private record Restore(GameController game,UUID id) { }
     private static final ThreadLocal<Restore> RESTORING=new ThreadLocal<>();
     public static boolean restoring(ServerPlayer player) {
-        var current=RESTORING.get();return current!=null&&current.game.server()==player.level().getServer()&&current.id.equals(player.getUUID());
+        var current=RESTORING.get();return current!=null&&current.game.server()==player.level().getServer()&&current.id.equals(player.getUUID())
+                &&(player.isRemoved()||RoomHost.owner(player,current.game)==current.game);
     }
 
     private final GameController game;
@@ -71,16 +73,35 @@ public final class MatchPlayerCheckpoint {
     boolean observer(){return observer;}
     /** Restore the private data referenced by accepted continuations, without a native player registration. */
     void restoreRetainedData(){restoreRetainedData(capturedBody);}
-    void restoreRetainedData(ServerPlayer retainedBody){
+    ServerPlayer restoreRetainedData(ServerPlayer retainedBody){
         if(game.member(id)!=null)throw new IllegalStateException("A retained logout body must stay offline");
+        if(!retainedBody.getUUID().equals(id))throw new IllegalArgumentException("Retained player identity mismatch");
+        if(!retainedBody.isRemoved()&&RoomHost.enabled()){
+            // Room transfers preserve the actual player object. Never change its level,
+            // inventory or progress when the original match rewinds behind it.
+            var live=game.server().getPlayerList().getPlayer(id);
+            if(live==null)throw new IllegalStateException("A transferred player must have a live owner");
+            try{
+                retainedBody=new ServerPlayer(game.server(),level,capturedBody.getGameProfile(),capturedBody.clientInformation());
+                retainedBody.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+            }finally{
+                // PlayerList.getPlayerAdvancements binds its cached manager to the last constructor.
+                live.getAdvancements().setPlayer(live);
+            }
+        }
+        if(!retainedBody.isRemoved())throw new IllegalStateException("Logout data body must not be registered or revived");
         var previous=RESTORING.get();RESTORING.set(new Restore(game,id));
         try{
             ((me.skywars2.mixin.entities.ActorCheckpointAccess.Body)retainedBody).skywars2$level(level);
-            if(!retainedBody.isRemoved())throw new IllegalStateException("Logout data body must not be registered or revived");
             body.load(retainedBody);
             if(!retainedBody.isRemoved())throw new IllegalStateException("Loading logout data revived a player");
-            for(int n=0;n<crafting.size();n++)retainedBody.inventoryMenu.getCraftSlots().setItem(n,crafting.get(n).copy());
+            // The retained body has no client. setItem triggers recipe updates and
+            // sends packets to a disconnected or unrelated player connection.
+            var grid=((me.skywars2.mixin.inventory.WorkstationCheckpointAccess.Grid)
+                    retainedBody.inventoryMenu.getCraftSlots()).skywars2$items();
+            for(int n=0;n<crafting.size();n++)grid.set(n,crafting.get(n).copy());
             retainedBody.inventoryMenu.setCarried(cursor.copy());
+            return retainedBody;
         }finally{if(previous==null)RESTORING.remove();else RESTORING.set(previous);}
     }
     public ServerPlayer restoreFrozen() {

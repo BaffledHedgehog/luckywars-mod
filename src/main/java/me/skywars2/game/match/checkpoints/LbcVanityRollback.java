@@ -65,12 +65,7 @@ public final class LbcVanityRollback {
         if(running&&phase==Phase.IDLE&&hasSnapshot()&&schedule.due()&&requestCapture(holder,false))scheduledCapture=true;
     }
     public boolean requestCapture(ServerPlayer holder,boolean grant){
-        // This checkpoint owns the native scoreboard, global clock, player store and shared
-        // dimensions. Replaying it could undo purchases or loot in unrelated matches.
-        if (me.skywars2.game.match.rooms.RoomHost.enabled()) {
-            if (grant) holder.sendSystemMessage(net.minecraft.network.chat.Component.translatable("skywars2.rooms.rollback"));
-            return false;
-        }
+        if(game.member(holder.getUUID())!=holder)return false;
         if(phase!=Phase.IDLE||!game.playing()||game.maps().busy())return false;
         game.chessroom().cancelAll();
         requested=holder.getUUID();claim=grant;granted=false;scheduledCapture=false;nextCaptureAttempt=0;captureFrom=image;phase=Phase.REQUESTED;
@@ -100,7 +95,14 @@ public final class LbcVanityRollback {
                 &&items.trollBox().captureReady()&&items.duplicating().captureReady()&&items.stonekivi().captureSettled()&&items.eternalWealth().captureReady()&&items.nexusWires().captureReady()&&items.supernova().captureReady();
     }
     /** Called once at END_SERVER_TICK, including ticks whose native simulation is frozen. */
+    private void setFrozen(boolean value) {
+        if (!me.skywars2.game.match.rooms.RoomHost.enabled()) game.server().tickRateManager().setFrozen(value);
+    }
     public void tick(){
+        if(busy()||!restoringLogins.isEmpty()||!awaitingRebind.isEmpty())MatchRewindScope.run(game,this::advance);
+        else advance();
+    }
+    private void advance(){
         int frame=game.server().getTickCount();if(frame==lastFrame)return;lastFrame=frame;
         if(!game.playing()||image!=null&&!game.items().currentEpoch(image.epoch)){stop();return;}
         if(phase==Phase.FAILED)return;
@@ -124,7 +126,7 @@ public final class LbcVanityRollback {
             if((phase==Phase.IDLE||phase==Phase.LOGIN)&&!restoringLogins.isEmpty())restoreLogins();
             if(phase==Phase.LOGIN||phase==Phase.IDLE&&!awaitingRebind.isEmpty())tryRebind();
             if(phase==Phase.REBINDING&&privateData(rebind::publishFrozen)){
-                rebind=null;awaitingRebind.clear();phase=Phase.IDLE;game.server().tickRateManager().setFrozen(previousFreeze);
+                rebind=null;awaitingRebind.clear();phase=Phase.IDLE;setFrozen(previousFreeze);
             }
         }catch(Throwable failure){
             if(phase==Phase.REQUESTED){
@@ -135,7 +137,7 @@ public final class LbcVanityRollback {
                 waitReason=reason;nextCaptureAttempt=frame+20;
                 return;
             }
-            phase=Phase.FAILED;waitReason=failure.toString();game.server().tickRateManager().setFrozen(true);
+            phase=Phase.FAILED;waitReason=failure.toString();setFrozen(true);
             SkyWars2.LOGGER.error("[vanity] Rewind remains frozen after a restore failure; save point retained",failure);
         }
     }
@@ -173,7 +175,7 @@ public final class LbcVanityRollback {
     }
     private void beginRestore(){
         if(!hasSnapshot())throw new IllegalStateException("Save point no longer belongs to this match");
-        game.server().tickRateManager().setFrozen(true);
+        setFrozen(true);
         if(!image.terrain.ensureResident(game))return;
         game.events().prepareAirdropRestore();
         image.world.restoreFrozen();image.prepareFrozen(game);
@@ -250,7 +252,7 @@ public final class LbcVanityRollback {
         restoreSchedule(image.vanitySchedule);
         if(poiRestore!=null&&!poiRestore.resumeFrozen()){waitReason="waiting for final native POI reads";return;}
         poiRestore=null;
-        phase=Phase.IDLE;waitReason="";game.server().tickRateManager().setFrozen(previousFreeze);
+        phase=Phase.IDLE;waitReason="";setFrozen(previousFreeze);
         SkyWars2.LOGGER.info("[vanity] Rewind finished in {} ms; {} offline player images retained",
                 (System.nanoTime()-restoreStarted)/1_000_000.0,pendingPlayers.size());
     }
@@ -260,7 +262,7 @@ public final class LbcVanityRollback {
         if(phase==Phase.REQUESTED&&!granted){
             requested=null;claim=false;captureFrom=null;waitReason="";phase=Phase.IDLE;game.items().duplicating().endCheckpointDrain();
         }
-        if(phase==Phase.IDLE){previousFreeze=game.server().tickRateManager().isFrozen();game.server().tickRateManager().setFrozen(true);phase=Phase.LOGIN;}
+        if(phase==Phase.IDLE){previousFreeze=game.server().tickRateManager().isFrozen();setFrozen(true);phase=Phase.LOGIN;}
         restoringLogins.add(player.getUUID());return true;
     }
     public void leaving(ServerPlayer player){if(hasSnapshot()&&image.players.containsKey(player.getUUID()))logoutBodies.put(player.getUUID(),player);}
@@ -268,7 +270,7 @@ public final class LbcVanityRollback {
         for(var id:absent){
             var data=image.players.get(id);pendingPlayers.putIfAbsent(id,data);
             var body=logoutBodies.getOrDefault(id,data.retainedBody());
-            if(preparedOffline.add(id))data.restoreRetainedData(body);retainedBodies.put(id,body);
+            if(preparedOffline.add(id))retainedBodies.put(id,data.restoreRetainedData(body));
         }
     }
     /** Chunks first seen after acquisition retain their unmodified loaded baseline too. */
@@ -277,13 +279,14 @@ public final class LbcVanityRollback {
     }
     private void restoreLogins(){
         var restoredCases=new ArrayList<ServerPlayer>();
-        boolean wasFrozen=game.server().tickRateManager().isFrozen();game.server().tickRateManager().setFrozen(true);
+        boolean wasFrozen=game.server().tickRateManager().isFrozen();setFrozen(true);
         try{
             for(var id:Set.copyOf(restoringLogins)){
                 var player=game.member(id);
                 if(player==null){restoringLogins.remove(id);continue;}
                 var data=pendingPlayers.get(id);
                 image.levelups.restorePlayerFrozen(id);
+                image.core.restorePlayerScores(player);
                 player=privateData(data::restoreFrozen);
                 me.skywars2.game.combat.WeaponEnchantments.transferHealingEffects(retainedBodies.get(id),player);
                 game.rejoinRollbackParticipant(player,data.observer());
@@ -302,7 +305,7 @@ public final class LbcVanityRollback {
             image.aim.finishFrozen(current::get);image.aim.publishFrozen();
             // Full publication covers its logins once; later offline bodies repair only their own view.
             for(var player:restoredCases)game.cases().restored(player);
-        }finally{game.server().tickRateManager().setFrozen(wasFrozen);}
+        }finally{setFrozen(wasFrozen);}
     }
     private void tryRebind(){
         for(var id:Set.copyOf(awaitingRebind)){
@@ -311,7 +314,7 @@ public final class LbcVanityRollback {
             if(!player.connection.hasClientLoaded()||player.isChangingDimension())return;
         }
         if(awaitingRebind.isEmpty()){
-            if(phase==Phase.LOGIN){phase=Phase.IDLE;game.server().tickRateManager().setFrozen(previousFreeze);}return;
+            if(phase==Phase.LOGIN){phase=Phase.IDLE;setFrozen(previousFreeze);}return;
         }
         var online=new LinkedHashMap<UUID,ServerPlayer>();
         for(var id:retainedBodies.keySet()){var player=game.member(id);if(player!=null)online.put(id,player);}
@@ -319,13 +322,16 @@ public final class LbcVanityRollback {
         final MatchRuntimeRebind candidate;
         candidate=privateData(()->new MatchRuntimeRebind(game));
         if(phase!=Phase.LOGIN)previousFreeze=game.server().tickRateManager().isFrozen();
-        game.server().tickRateManager().setFrozen(true);
+        setFrozen(true);
         rebind=candidate;phase=Phase.REBINDING;privateData(()->{rebind.prepareFrozen();return null;});
     }
     public void stop(){
+        MatchRewindScope.run(game,this::retire);
+    }
+    private void retire(){
         if(image!=null)image.levelups.cancelFrozen();
         if(busy()&&image!=null&&game.playing()&&!game.maps().busy()&&game.items().currentEpoch(image.epoch)){
-            game.server().tickRateManager().setFrozen(true);
+            setFrozen(true);
             // An interrupted publication must not leave private owners staged into the next match.
             for(Runnable cancel:List.<Runnable>of(image.spells::cancelFrozen,image.timeStop::cancelFrozen,image.queued::cancelFrozen,image.blasts::cancelFrozen,image.fpv::cancelFrozen,
                     image.holes::cancelFrozen,image.polymorph::cancelFrozen,image.auras::cancelFrozen,image.fields::cancelFrozen,
@@ -335,12 +341,14 @@ public final class LbcVanityRollback {
             }
         }
         if(terrain!=null){terrain.close();terrain=null;}
+        if(image!=null)image.terrain.release();
+        if(captureFrom!=null&&captureFrom!=image)captureFrom.terrain.release();
         if(image!=null)retiredPois.add(image.pois.closeAsync());
         if(captureFrom!=null&&captureFrom!=image)retiredPois.add(captureFrom.pois.closeAsync());
         poiRestore=null;
         image=null;captureFrom=null;schedule=null;scheduledCapture=false;requested=null;claim=false;granted=false;privateInstalled=false;pendingPlayers.clear();restoringLogins.clear();waitReason="";
         retainedBodies.clear();logoutBodies.clear();awaitingRebind.clear();rebind=null;preparedOffline.clear();
         game.items().duplicating().endCheckpointDrain();
-        if(busy())game.server().tickRateManager().setFrozen(previousFreeze);phase=Phase.IDLE;
+        if(busy())setFrozen(previousFreeze);phase=Phase.IDLE;
     }
 }

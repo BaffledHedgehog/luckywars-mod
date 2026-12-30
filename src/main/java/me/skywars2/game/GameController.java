@@ -225,6 +225,11 @@ public final class GameController {
     private final LbcBedwars bedwars;
     private final LbcCases cases;
     public LbcCases cases() { return cases; }
+    // A queued environmental spell is part of this match, even if its owner
+    // disconnects before the next terrain slice.
+    private final me.skywars2.game.effects.SignedEnvironmentalEffects.State environment =
+            new me.skywars2.game.effects.SignedEnvironmentalEffects.State();
+    public me.skywars2.game.effects.SignedEnvironmentalEffects.State environment(){return environment;}
     private final LbcVanityRollback vanity=new LbcVanityRollback(this);
     public LbcVanityRollback vanity(){return vanity;}
     public void reconcileRollbackParticipants(Set<UUID> absent,Set<UUID> captured){

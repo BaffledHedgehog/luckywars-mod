@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import me.skywars2.game.GameController;
+import static me.skywars2.game.match.checkpoints.MatchRewindScope.ownsBody;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -25,11 +26,13 @@ public final class MatchPlayerLinks {
         for(var player:game.roster()) {
             var pearls=new LinkedHashSet<UUID>();
             for(var pearl:player.getEnderPearls()) {
+                if (!ownsBody(game, pearl)) continue;
                 require(actors.apply(pearl.getUUID())==pearl&&!pearl.isRemoved()&&pearl.getOwner()==player,
                         "Capture requires a registered pearl belonging to its native player ledger");
                 pearls.add(pearl.getUUID());
             }
             var hook=player.fishing;
+            if (hook != null && !ownsBody(game, hook)) hook=null;
             if(hook!=null)require(actors.apply(hook.getUUID())==hook&&!hook.isRemoved()&&hook.getPlayerOwner()==player,
                     "Capture requires a registered native fishing hook");
             images.put(player.getUUID(),new Image(player,Set.copyOf(pearls),hook==null?null:hook.getUUID()));
@@ -42,7 +45,12 @@ public final class MatchPlayerLinks {
         bodies.addAll(game.roster());
         for(var player:bodies)clear(player);
     }
-    private static void clear(ServerPlayer player){player.getEnderPearls().clear();player.fishing=null;}
+    private void clear(ServerPlayer player) {
+        // A spectator can leave this arena between the snapshot and the replay.
+        if (!player.isRemoved() && game.member(player.getUUID()) != player) return;
+        player.getEnderPearls().removeIf(pearl -> ownsBody(game, pearl));
+        if (player.fishing != null && ownsBody(game, player.fishing)) player.fishing=null;
+    }
     public void restore(Function<UUID,Entity> actors,Set<UUID> pending) {
         clear();
         for(var entry:images.entrySet()) {

@@ -10,6 +10,7 @@ import net.minecraft.server.ServerScoreboard;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Score;
+import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.ScoreboardSaveData;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
@@ -33,6 +34,7 @@ public interface ScoreboardCheckpointAccess {
     @Mixin(ServerScoreboard.class)
     interface Server {
         @Invoker("store") ScoreboardSaveData.Packed skywars2$store();
+        @Invoker("onScoreChanged") void skywars2$publishScore(ScoreHolder owner, Objective objective, Score score);
         @Accessor("trackedObjectives") Set<Objective> skywars2$tracked();
     }
 }
