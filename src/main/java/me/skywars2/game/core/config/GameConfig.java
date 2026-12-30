@@ -20,7 +20,7 @@ public final class GameConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /** Boot-only dimension selection, controlled by game.json for the whole server. */
-    public boolean parallelArenas = false;
+    public boolean parallelArenas = true;
     public int lives = 1;
     public int health = 20;
     public int countdownSeconds = 5;

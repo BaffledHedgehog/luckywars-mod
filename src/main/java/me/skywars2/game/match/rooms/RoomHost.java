@@ -293,9 +293,15 @@ public final class RoomHost {
             fallback.items().mana().initializeResources(player);
             fallback.join(player);
         } else {
-            var room = host.rooms[HUB];
-            if (me.skywars2.game.entities.bots.LbcCarpetBots.simulated(player) && CURRENT.isBound())
-                room = CURRENT.get();
+            // Only initial login follows the profile. Transfers and respawns keep
+            // their explicit destination, and Carpet belongs to its spawning game.
+            Room room;
+            if (me.skywars2.game.entities.bots.LbcCarpetBots.simulated(player)) {
+                room = CURRENT.orElse(host.rooms[HUB]);
+            } else {
+                var profile = fallback.players().get(player.getUUID());
+                room = host.rooms[profile.autoJoinFirstLobby ? QUICK_DESTINATION : HUB];
+            }
             room.attach(player);
         }
     }

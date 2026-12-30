@@ -809,6 +809,18 @@ public final class GameMenus {
                     playOriginalClick(player);
                     open(player, Page.PERSONAL_SETTINGS);
                 }).build());
+        gui.setSlot(15, new GuiElementBuilder(Items.ENDER_PEARL)
+                .setName(Component.translatable("skywars2.gui.settings.auto_join_first_lobby")
+                        .withStyle(s -> s.withItalic(false).withColor(ChatFormatting.WHITE)))
+                .setLoreRaw(List.of((profile.autoJoinFirstLobby ? Component.translatable("on") : Component.translatable("off"))
+                        .withStyle(s -> s.withItalic(false).withColor(profile.autoJoinFirstLobby
+                                ? ChatFormatting.GREEN : ChatFormatting.RED))))
+                .setCallback(() -> {
+                    profile.autoJoinFirstLobby = !profile.autoJoinFirstLobby;
+                    players.save();
+                    playOriginalClick(player);
+                    open(player, Page.PERSONAL_SETTINGS);
+                }).build());
         originalTable(gui, player, 18, "swrg:gui/back", null, List.of(), () -> open(player, Page.COSMETICS));
     }
 

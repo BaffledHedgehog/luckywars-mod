@@ -135,6 +135,7 @@ public final class MatchValueSnapshot {
         target.fovEffects = source.fovEffects;
         target.modeScroll = source.modeScroll;
         target.modifiedCrosshair = source.modifiedCrosshair;
+        target.autoJoinFirstLobby = source.autoJoinFirstLobby;
         target.casePending = source.casePending;
         target.newYearDrops = source.newYearDrops;
         target.newYearUpgradeReceipt = source.newYearUpgradeReceipt;

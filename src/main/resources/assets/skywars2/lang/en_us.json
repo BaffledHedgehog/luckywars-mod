@@ -19,6 +19,7 @@
   "skywars2.gui.title.lbc_levelups": "Upgrades",
   "skywars2.gui.title.lbc_challenge": "Challenges",
   "skywars2.gui.title.cosmetics": "Cosmetics",
+  "skywars2.gui.settings.auto_join_first_lobby": "Automatically join lobby 1",
   "skywars2.gui.title.personal_settings": "Personal settings",
   "skywars2.gui.title.cosmetic_sounds": "Kill sounds",
   "skywars2.gui.title.cosmetic_cages": "Cages",

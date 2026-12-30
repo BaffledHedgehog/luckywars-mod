@@ -276,6 +276,7 @@ public final class PlayerStore {
         public int fovEffects = 5;
         public boolean modeScroll = true;
         public boolean modifiedCrosshair = true;
+        public boolean autoJoinFirstLobby = true;
         // Exact SWRG tags/advancements, separate from LBC achievement unlocks.
         public Set<String> legacyUnlocks = new HashSet<>();
         // Prevent stale offline tags/impossible-advancement projections from undoing a manual revoke.
