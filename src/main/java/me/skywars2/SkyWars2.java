@@ -245,6 +245,11 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
         });
         ServerPlayerEvents.JOIN.register(player -> { if (game != null) { game.items().mana().initializeResources(player); game.join(player); } me.skywars2.game.effects.SignedEffectVisuals.joined(player); });
         ServerPlayerEvents.LEAVE.register(player -> {
+            // Carpet disconnects through the game listener without closing a Netty channel.
+            // Retire the Fabric receiver here as well. It is an idempotent remove, not
+            // another disconnect event. A room transfer is not a native LEAVE event.
+            if (player.connection instanceof net.fabricmc.fabric.impl.networking.PacketListenerExtensions listener)
+                listener.getAddon().endSession();
             AtlasGlitchSignal.leaving(player);
             me.skywars2.game.net.PlayerLatency.forget(player);
             me.skywars2.game.presentation.projectiles.WeaponSpreadVisuals.forget(player);

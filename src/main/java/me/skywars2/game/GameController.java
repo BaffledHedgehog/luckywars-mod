@@ -796,6 +796,7 @@ public final class GameController {
         try {
             leaveSession(player);
         } finally {
+            items.mana().releaseResources(player.getUUID());
             // Complete any pending payouts first, including during a rewind.
             var profile = players.knownProfiles().get(player.getUUID());
             if (profile != null) me.skywars2.game.players.NewYearDrops.forget(profile);
@@ -807,6 +808,9 @@ public final class GameController {
         chessroom.leave(player);
         LbcModeScroll.forget(player);
         carpetBots.forget(player);
+        // A removed player may never receive a matching section unload (fake death,
+        // dismount or transfer). This removes only the original object by identity.
+        items.lifetimes().unloaded(player);
         items.cosmetics().nameplates().forget(player);
         cases.onLeave(player);
         if(menus!=null)menus.newDrop().left(player);

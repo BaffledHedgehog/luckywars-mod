@@ -487,6 +487,8 @@ public final class LbcMana {
         hud.append(Component.literal("  "+glyph+" ")).append(Component.literal(Integer.toString(value)).withStyle(color));
     }
     public void pauseRegeneration(){for(var timer:regenerationClocks.values())timer.advance(true);}
+    /** Call after teardown: clearing effects also writes scores, which reinitializes this cache. */
+    public void releaseResources(UUID id) { initializedResources.remove(id); }
     public void forget(ServerPlayer p) { regenerationClocks.remove(p.getUUID());write(p,"falltimer",0); gear.remove(p.getUUID()); dirty.remove(p.getUUID()); clearEffects(p); overload.reset(p); }
     public void stop() {
         regenerationClocks.clear();

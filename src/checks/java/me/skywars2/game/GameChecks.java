@@ -28572,19 +28572,19 @@ public final class GameChecks {
                         mana.set(player, 100);
                         mana.maximum(player, 1000);
                         mana.baseRegen(player, 10);
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 135 && mana.regeneration(player) == 35,
                                         "One eligible mana tick performs one combined gear-boosted addition; mage armor adds 4/6/7/4 and each belt adds 2 visual regen");
 
                         mana.boost(player, 2);
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 187 && mana.boost(player) == 1 && mana.regeneration(player) == 52,
                                         "Boosted tick uses source 3/2 scaling once and decrements its timer once");
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 239 && mana.boost(player) == 0,
                                         "Boost expires after its second eligible tick");
                         mana.set(player, 990);
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 1000, "Ordinary regeneration clamps to maximum mana");
 
                         player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
@@ -28598,21 +28598,21 @@ public final class GameChecks {
                         mana.baseRegen(player, 10);
                         mana.reverse(player, 2);
                         mana.set(player, 1000);
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 990 && mana.reverse(player) == 2,
                                         "Reverse mana drains visual regen and suppresses the ordinary gain");
                         mana.secondPlayer(player);
                         require(mana.reverse(player) == 1, "Reverse timer advances once per second");
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         mana.secondPlayer(player);
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 990 && mana.reverse(player) == 0,
                                         "Reverse drains on both seconds, then normal regeneration resumes");
 
                         mana.set(player, 123);
                         mana.maximum(player, 1000);
                         mana.baseRegen(player, 10);
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         mana.set(player, 123);
                         var hud = mana.hud(player);
                         var hudParts = hud.getSiblings();
@@ -28659,19 +28659,19 @@ public final class GameChecks {
 
                         mana.set(player, 400);
                         player.setGameMode(GameType.CREATIVE);
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 410, "Creative players retain mana regeneration");
                         mana.set(player, 400);
                         player.entityTags().add("time_stopped");
                         require(!mana.trySpend(player, 1), "Time-stopped players cannot spend mana");
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 400, "Time-stopped players receive no mana tick");
                         player.entityTags().remove("time_stopped");
 
                         player.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RAID_OMEN, 2, 16,
                                         false, false, false));
                         player.entityTags().add("time_stopped");
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(player.hasEffect(MobEffects.RAID_OMEN) && mana.boost(player) == 0
                                         && mana.get(player) == 400,
                                         "Native Raid Omen XVI waits for an eligible tick while time is stopped");
@@ -28681,12 +28681,12 @@ public final class GameChecks {
                         level.addFreshEntity(stopper);
                         require(game.items().magic().suppressed(player) && !mana.trySpend(player, 1),
                                         "A live magic stopper vetoes mana spending");
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 400 && !player.hasEffect(MobEffects.RAID_OMEN)
                                         && mana.boost(player) == 1,
                                         "Native Raid Omen XVI converts despite magic suppression and normalizes duration two to one");
                         stopper.discard();
-                        mana.tickPlayer(player);
+                        MageNyauwuChecks.tickManaOnce(mana, player);
                         require(mana.get(player) == 415 && mana.regeneration(player) == 15 && mana.boost(player) == 0,
                                         "Converted Raid Omen boosts the first unsuppressed mana tick once");
 
@@ -28749,7 +28749,7 @@ public final class GameChecks {
                 mana.baseRegen(player, 0);
                 player.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RAID_OMEN, 4, 17, false,
                                 false, false));
-                mana.tickPlayer(player);
+                MageNyauwuChecks.tickManaOnce(mana, player);
                 require(mana.maximum(player) == 3487 && mana.score(player, "effect_add_manamax").get() == 3,
                                 "Native max-mana potion creates a persistent stat change and a timed pulse before death");
                 mana.boost(player, 8);

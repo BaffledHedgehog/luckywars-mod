@@ -28,6 +28,17 @@ public final class MageNyauwuChecks {
     private static final String[] PARTS={"boots","leggings","chestplate","helmet"};
     private static void require(boolean value,String why){if(!value)throw new IllegalStateException("Mage/Nyauwu: "+why);}
     private static java.lang.reflect.Field field(Object value,String name){for(Class<?> c=value.getClass();c!=null;c=c.getSuperclass())try{var f=c.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}throw new IllegalStateException("Missing fixture field "+name);}
+    // Each simulated equipment tick must advance the real-time mana clock by 50 ms.
+    @SuppressWarnings("unchecked") static void tickManaOnce(me.skywars2.game.effects.magic.LbcMana mana, ServerPlayer owner){
+        var clocks=(Map<UUID,me.skywars2.game.time.RealtimeTickClock>)read(mana,"regenerationClocks");
+        var now=new java.util.concurrent.atomic.AtomicLong();
+        var previous=clocks.put(owner.getUUID(),new me.skywars2.game.time.RealtimeTickClock(now::get));
+        try{now.set(50_000_000L);mana.tickPlayer(owner);}
+        finally{
+            if(previous==null)clocks.remove(owner.getUUID());
+            else clocks.put(owner.getUUID(),previous);
+        }
+    }
     private static Object read(Object value,String name){try{return field(value,name).get(value);}catch(IllegalAccessException e){throw new IllegalStateException(e);}}
     private static void set(Object value,String name,Object next){try{field(value,name).set(value,next);}catch(IllegalAccessException e){throw new IllegalStateException(e);}}
     private static void equipmentUpdate(LivingEntity player){try{var m=LivingEntity.class.getDeclaredMethod("detectEquipmentUpdates");m.setAccessible(true);m.invoke(player);var health=LivingEntity.class.getDeclaredMethod("onAttributeUpdated",net.minecraft.core.Holder.class);health.setAccessible(true);health.invoke(player,Attributes.MAX_HEALTH);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}
@@ -123,17 +134,7 @@ public final class MageNyauwuChecks {
         void reforge(net.minecraft.world.entity.item.ItemEntity donor,LbcBolts.ReforgeFamily family,List<ItemStack> outputs){try{var method=LbcBolts.class.getDeclaredMethod("reforgeInput",net.minecraft.world.entity.item.ItemEntity.class,LbcBolts.ReforgeFamily.class,int.class,ServerPlayer.class,java.util.function.Consumer.class);method.setAccessible(true);var work=(LbcStonekivi.Work)method.invoke(game.items().bolts(),donor,family,1,owner,(java.util.function.Consumer<ItemStack>)outputs::add);require(work!=null&&work.step(),"existing native reforge Work completes");}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}
 
 
-        // Each simulated equipment tick must advance the real-time mana clock by 50 ms.
-        @SuppressWarnings("unchecked") void tickMana(){
-            var clocks=(Map<UUID,me.skywars2.game.time.RealtimeTickClock>)read(mana,"regenerationClocks");
-            var now=new java.util.concurrent.atomic.AtomicLong();
-            var previous=clocks.put(owner.getUUID(),new me.skywars2.game.time.RealtimeTickClock(now::get));
-            try{now.set(50_000_000L);mana.tickPlayer(owner);}
-            finally{
-                if(previous==null)clocks.remove(owner.getUUID());
-                else clocks.put(owner.getUUID(),previous);
-            }
-        }
+        void tickMana(){tickManaOnce(mana,owner);}
 
         void mage(){
             int[] perSlot={4,7,6,4};

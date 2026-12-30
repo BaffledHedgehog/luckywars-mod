@@ -98,7 +98,16 @@ public final class RegenerationBeltChecks {
         }
         public boolean ready(){return listener.hasClientLoaded()&&!player.isChangingDimension()&&timing().validation$awaitingPosition()==null;}
         int updates(){return timing().validation$listenerTicks();}
-        @Override public void close(){try{game.server().getConnection().getConnections().remove(connection);}finally{player.connection=previous;}}
+        @Override public void close(){
+            try {
+                game.server().getConnection().getConnections().remove(connection);
+                // Synthetic listeners never get Netty channelInactive. Disconnecting
+                // the real player would also remove the original listener.
+                if (listener instanceof net.fabricmc.fabric.impl.networking.PacketListenerExtensions addon)
+                    addon.getAddon().endSession();
+                connection.packets.clear();
+            } finally { player.connection=previous; }
+        }
     }
     static final class Snapshot {
         final ServerPlayer player;final GameChecks.WandThirdPlayerState state;final net.minecraft.nbt.CompoundTag food;
