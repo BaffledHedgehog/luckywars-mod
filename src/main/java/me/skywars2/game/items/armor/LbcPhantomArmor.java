@@ -8,7 +8,7 @@ import me.skywars2.game.GameController.Stage;
 import me.skywars2.game.combat.LbcDamage;
 import me.skywars2.game.effects.ItemEffectLevels;
 import me.skywars2.game.entities.LbcDimensionItems;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 
 import java.util.List;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -46,7 +46,7 @@ public final class LbcPhantomArmor {
     private boolean paused(ServerPlayer owner){return game.items().wands().timeStopped()
             ||game.items().timeStop().stopped(owner.level())||game.items().wands().inputTimeStopped(owner);}
     private static boolean full(ServerPlayer owner){
-        for(var slot:SLOTS)if(LbcFartus.data(owner.getItemBySlot(slot)).getIntOr("phantom",0)!=1)return false;
+        for(var slot:SLOTS)if(ItemData.intValue(owner.getItemBySlot(slot),"phantom",0)!=1)return false;
         return true;
     }
     private boolean enemy(ServerPlayer owner,ServerPlayer other){

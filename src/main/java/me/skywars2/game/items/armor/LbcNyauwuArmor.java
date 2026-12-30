@@ -5,7 +5,7 @@ import java.util.function.Predicate;
 import me.skywars2.game.GameController;
 import me.skywars2.game.combat.LbcDamage;
 import me.skywars2.game.effects.ItemEffectLevels;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -38,7 +38,7 @@ public final class LbcNyauwuArmor {
     }
     static boolean piece(ServerPlayer player,EquipmentSlot slot){
         var stack=player.getItemBySlot(slot);
-        return !stack.isEmpty()&&LbcFartus.data(stack).getIntOr("nyauwu",0)==1;
+        return !stack.isEmpty()&&ItemData.intValue(stack,"nyauwu",0)==1;
     }
     static boolean full(ServerPlayer player){for(var slot:SLOTS)if(!piece(player,slot))return false;return true;}
     private boolean suppressed(ServerPlayer player){return game.items().magic().beaconSuppressed(player.position());}

@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 
 import me.skywars2.game.GameController;
 import me.skywars2.game.effects.ItemEffectLevels;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -38,7 +38,7 @@ public final class LbcBerserkArmor {
         if(!(attempt!=null&&attempt.player()==player?attempt.admitted():admitted.test(player)))return;
         for(var slot:SLOTS){
             var stack=player.getItemBySlot(slot);
-            if(stack.isEmpty()||LbcFartus.data(stack).getIntOr("berserk",0)!=1)return;
+            if(stack.isEmpty()||ItemData.intValue(stack,"berserk",0)!=1)return;
         }
         // Author: any HP can proc; only MAG blocks new grants, never existing effects.
         if(game.items().magic().beaconSuppressed(player.position())||player.getRandom().nextFloat()>=.7f)return;

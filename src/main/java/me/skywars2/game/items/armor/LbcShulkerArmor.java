@@ -23,7 +23,7 @@ import me.skywars2.game.GameController.Stage;
 import me.skywars2.game.effects.ItemEffectLevels;
 import me.skywars2.game.effects.magic.LbcOverload;
 import me.skywars2.game.entities.LbcDimensionItems;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 import me.skywars2.game.world.terrain.LbcSurfaceTeleport;
 
 /** Worn source Shulker armor, with shared projectile, interception and surface-search owners. */
@@ -43,7 +43,7 @@ public final class LbcShulkerArmor {
                 &&game.items().wands().validRoleTarget(p,false)&&LbcDimensionItems.ordinary(p)
                 &&!game.items().wands().inputTimeStopped(p)&&!game.items().timeStop().stopped(p.level());
     }
-    private static boolean piece(ServerPlayer p,EquipmentSlot slot){return LbcFartus.data(p.getItemBySlot(slot)).getIntOr("shulkshell",0)==1;}
+    private static boolean piece(ServerPlayer p,EquipmentSlot slot){return ItemData.intValue(p.getItemBySlot(slot),"shulkshell",0)==1;}
     public static boolean full(ServerPlayer p){for(var slot:SLOTS)if(!piece(p,slot))return false;return true;}
     private boolean magic(ServerPlayer p){return !game.items().magic().beaconSuppressed(p.position());}
     public void tick(){

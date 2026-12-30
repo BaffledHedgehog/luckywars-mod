@@ -8,7 +8,7 @@ import java.util.function.Predicate;
 
 import me.skywars2.game.GameController;
 import me.skywars2.game.combat.LbcIndirectKills;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +35,7 @@ public final class LbcGlassArmor {
     }
 
     LbcGlassArmor(GameController game,Predicate<ServerPlayer> admitted){this.game=game;this.admitted=admitted;}
-    public static boolean piece(ItemStack stack){return !stack.isEmpty()&&LbcFartus.data(stack).getIntOr("glass",0)==1;}
+    public static boolean piece(ItemStack stack){return !stack.isEmpty()&&ItemData.intValue(stack,"glass",0)==1;}
 
     /** A nonsingular source data-get fails when zero or multiple armor entries match. */
     public static double armor(ItemStack stack){

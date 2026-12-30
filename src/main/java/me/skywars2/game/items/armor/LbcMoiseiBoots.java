@@ -19,7 +19,7 @@ import java.util.*;
 import me.skywars2.game.GameController;
 import me.skywars2.game.GameController.Stage;
 import me.skywars2.game.effects.ItemEffectLevels;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 import me.skywars2.game.skills.witch.LbcGreed;
 
 /** Source shared sprint clock and full Moisei equipped path, speed ladder and native TNT continuation. */
@@ -35,7 +35,7 @@ public final class LbcMoiseiBoots {
     private long spawned;
     public LbcMoiseiBoots(GameController game){this.game=game;}
     public static boolean equipped(ServerPlayer owner){var stack=owner.getItemBySlot(EquipmentSlot.FEET);
-        return !stack.isEmpty()&&LbcFartus.data(stack).getIntOr("moisei",0)==1;}
+        return !stack.isEmpty()&&ItemData.intValue(stack,"moisei",0)==1;}
     private boolean admitted(ServerPlayer owner){
         if(owner==null||!owner.isAlive()||owner.isRemoved()||owner.level()!=game.maps().level()||!game.canUseGameplayItems(owner)
                 ||game.isObserver(owner)||game.stage()==GameController.Stage.ENDING||!game.items().wands().validRoleTarget(owner,false)

@@ -1,12 +1,13 @@
 package me.skywars2.game.items.armor;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import me.skywars2.game.GameController;
 import me.skywars2.game.GameController.Stage;
 import me.skywars2.game.effects.ItemEffectLevels;
 import me.skywars2.game.effects.magic.LbcErosionSuppression;
 import me.skywars2.game.entities.LbcDimensionItems;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,7 +62,7 @@ public final class LbcArmorSets {
             &&!game.items().wands().timeStopped()&&!game.items().timeStop().stopped(player.level());}
 
     private static boolean tagged(ItemStack stack,String key){
-        return !stack.isEmpty()&&LbcFartus.data(stack).getIntOr(key,0)==1;
+        return !stack.isEmpty()&&ItemData.intValue(stack,key,0)==1;
     }
 
     private static ItemStack[] worn(ServerPlayer player){
@@ -109,15 +110,27 @@ public final class LbcArmorSets {
         player.removeEffect(MobEffects.BLINDNESS);
         // These are private decoys for opponents, not a global particle broadcast or damage targeting.
         // In particular, Greed does not suppress a viewer's ability to see someone else's visual.
+        ClientboundLevelParticlesPacket[] decoys=null;
         for(var viewer:game.server().getPlayerList().getPlayers()){
             if(viewer==player||viewer.level()!=player.level()||player.isAlliedTo(viewer)
                     ||viewer.position().distanceToSqr(player.position())<.0001
                     ||!game.canUseGameplayItems(viewer)||game.isObserver(viewer)
                     ||!game.items().wands().validRoleTarget(viewer,false))continue;
-            for(double height:new double[]{1.6,.6})for(var offset:ASSASSIN_OFFSETS)
-                player.level().sendParticles(viewer,ASSASSIN_PARTICLE,true,false,
-                        player.getX()+offset[0],player.getY()+height,player.getZ()+offset[1],3,.2,.2,.2,0);
+            // The immutable pattern is identical for all admitted viewers. The native
+            // distance test still runs separately for each viewer and point.
+            if(decoys==null)decoys=assassinDecoys(player);
+            for(var packet:decoys)
+                player.level().sendParticles(viewer,true,packet.x(),packet.y(),packet.z(),packet);
         }
+    }
+
+    private static ClientboundLevelParticlesPacket[] assassinDecoys(ServerPlayer player){
+        var packets=new ClientboundLevelParticlesPacket[2*ASSASSIN_OFFSETS.length];
+        int i=0;
+        for(double height:new double[]{1.6,.6})for(var offset:ASSASSIN_OFFSETS)
+            packets[i++]=new ClientboundLevelParticlesPacket(ASSASSIN_PARTICLE,true,false,
+                    player.getX()+offset[0],player.getY()+height,player.getZ()+offset[1],.2f,.2f,.2f,0,3);
+        return packets;
     }
 
     public void pulse20(ServerPlayer player){if(admitted(player))pulse20(player,worn(player));}

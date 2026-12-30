@@ -8,7 +8,7 @@ import me.skywars2.game.GameController;
 import me.skywars2.game.GameController.Stage;
 import me.skywars2.game.effects.ItemEffectLevels;
 import me.skywars2.game.entities.LbcDimensionItems;
-import me.skywars2.game.items.wands.LbcFartus;
+import me.skywars2.game.items.ItemData;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -39,7 +39,7 @@ public final class LbcNanobotArmor {
     }
     static boolean piece(ServerPlayer player,EquipmentSlot slot){
         var stack=player.getItemBySlot(slot);
-        return !stack.isEmpty()&&LbcFartus.data(stack).getIntOr("nanobots",0)==1;
+        return !stack.isEmpty()&&ItemData.intValue(stack,"nanobots",0)==1;
     }
     static boolean worn(ServerPlayer player){for(var slot:SLOTS)if(piece(player,slot))return true;return false;}
 

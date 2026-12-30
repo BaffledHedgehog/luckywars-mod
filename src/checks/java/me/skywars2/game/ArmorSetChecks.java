@@ -26,6 +26,26 @@ import java.util.*;
 
 /** Source loot, real equipped stacks, sourced native status and the live 5/20 tick scheduler. */
 public final class ArmorSetChecks {
+    record ReforgePick(int bound,int index){}
+    // Legacy weights still describe the source tables, but normal rerolls now
+    // sample one ticket per distinct logical item from the typed uniform pool.
+    static ReforgePick reforgePick(GameController game,String part,ItemStack expected,
+                                  net.minecraft.world.level.storage.loot.LootContext context){
+        var service=game.items().allItemPools();
+        var domain=me.skywars2.game.items.loot.LbcAllItemPools.Domain.CUSTOM;
+        var filter=java.util.List.of(part);
+        var slots=service.slots(domain,filter);
+        int selected=-1;
+        for(int i=0;i<slots.size();i++){
+            var items=new java.util.ArrayList<ItemStack>();
+            service.drawSlot(domain,filter,i,context,items::add);
+            if(items.size()!=1||!ItemStack.matches(items.getFirst(),expected))continue;
+            require(selected<0,"one uniform ticket for "+expected);
+            selected=i;
+        }
+        require(selected>=0,"missing uniform "+part+" ticket for "+expected);
+        return new ReforgePick(slots.size(),selected);
+    }
     private ArmorSetChecks(){}
     private static final EquipmentSlot[] SLOTS={EquipmentSlot.FEET,EquipmentSlot.LEGS,EquipmentSlot.CHEST,EquipmentSlot.HEAD};
     private static final String[] PARTS={"boots","leggings","chestplate","helmet"};
