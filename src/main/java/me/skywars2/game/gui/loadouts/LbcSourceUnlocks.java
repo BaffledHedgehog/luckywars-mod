@@ -23,8 +23,9 @@ public final class LbcSourceUnlocks {
         try{player.getAdvancements().award(advancement,criterion);}
         finally{if(previous==null)PROJECTING.remove();else PROJECTING.set(previous);}
     }
+    private static final Set<String> UNIVERSE=java.util.Collections.unmodifiableSet(universe());
     private static final Set<String> ADMINISTRATIVE=administrativeUniverse();
-    private static Set<String> administrativeUniverse(){var result=new LinkedHashSet<>(universe());result.removeIf(id->id.startsWith("swrg:rewards/drop_"));return java.util.Collections.unmodifiableSet(result);}
+    private static Set<String> administrativeUniverse(){var result=new LinkedHashSet<>(UNIVERSE);result.removeIf(id->id.startsWith("swrg:rewards/drop_"));return java.util.Collections.unmodifiableSet(result);}
     public static Set<String> administrativeIds(){return ADMINISTRATIVE;}
 
     /** Load only the finite impossible flags used by permanent case rewards. */
@@ -33,13 +34,7 @@ public final class LbcSourceUnlocks {
     }
 
     public static boolean valid(String key) {
-        if (key == null) return false;
-        for (String prefix : new String[]{"swrg.kit", "swrg.skill", "swrg.sound", "swrg.bars"}) {
-            int max = switch (prefix) { case "swrg.kit" -> 20; case "swrg.skill" -> 11;
-                case "swrg.sound" -> 13; default -> 20; };
-            for (int n = 1; n <= max; n++) if (key.equals(prefix + n)) return true;
-        }
-        return LbcDropRequests.requestFlag(key) || key.matches("swrg:rewards/(?:suffix_(?:[1-9]|1[0-9]|2[0-6])|turnir/(?:trophy[1-3]|killer))");
+        return key != null && UNIVERSE.contains(key);
     }
 
     public static boolean has(ServerPlayer player, PlayerStore.Profile profile, String key) {
@@ -54,7 +49,7 @@ public final class LbcSourceUnlocks {
     /** Call on join and before accepting an opening, then persist in its same transaction. */
     public static boolean importLegacy(ServerPlayer player, PlayerStore.Profile profile) {
         boolean changed = false;
-        for (String key : universe()) {
+        for (String key : UNIVERSE) {
             String requestId = LbcDropRequests.fulfilledId(key);
             if (requestId != null && profile.dropRequestOverrides.contains(requestId)) continue;
             if (has(player, profile, key)) changed |= profile.legacyUnlocks.add(key);

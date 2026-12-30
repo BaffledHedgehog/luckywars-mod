@@ -198,6 +198,7 @@ public final class SkyWars2 implements DedicatedServerModInitializer {
             if(game!=null)game.itemQueue().endTick();
             AtlasGlitchSignal.tick(server);
             me.skywars2.game.net.PlayerLatency.tick(server);
+            if (game != null) game.players().flushRequestedSave();
         }));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (MatchActorCheckpoint.restoring(entity)) return;

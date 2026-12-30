@@ -18,6 +18,7 @@ public record Santofact(String id, int version, String form, int color,
                         List<Effect> effects, double quality) {
     public static final List<String> FORMS = List.of("rhombus", "cube", "sphere", "rod");
     private record Catalog(List<Trait> traits, Map<String,Trait> alternatives) {}
+    private static final java.util.regex.Pattern TRAIT_KEY=java.util.regex.Pattern.compile("[a-z_]+");
     private static final Catalog CATALOG = loadTraits();
     private static final double BLAST_UTILITY = CATALOG.traits().stream()
             .filter(t -> t.key().equals("explosion_knockback_resistance")).findFirst().orElseThrow().utility();
@@ -25,7 +26,7 @@ public record Santofact(String id, int version, String form, int color,
     public record Trait(String key, String attribute, String resource, String operation,
                         double base, double utility) {
         public Trait {
-            if (key == null || !key.matches("[a-z_]+") || attribute == null || resource == null
+            if (key == null || !TRAIT_KEY.matcher(key).matches() || attribute == null || resource == null
                     || (attribute.isEmpty() == resource.isEmpty()) || !Double.isFinite(base) || base == 0
                     || !Double.isFinite(utility) || utility <= 0 || utility > 1
                     || !List.of("add_value", "add_multiplied_base", "add_multiplied_total").contains(operation))

@@ -70,13 +70,14 @@ public final class NewYearDrops {
     public static Entry entry(String kind){var entry=BY_KIND.get(kind);if(entry==null)throw new IllegalArgumentException("Unknown seasonal kind");return entry;}
     public static List<Entry> fixedOutputs(){return FIXED;}
     private static final Gson JSON = new Gson();
+    private static final java.util.regex.Pattern KIND=java.util.regex.Pattern.compile("[a-z][a-z0-9_]*");
     // Server-thread-only derived cache. Immutable payload strings never capture a player/profile.
     private static final Map<PlayerStore.Profile, Decoded> CACHE = new WeakHashMap<>();
     private record Decoded(String source, List<Drop> drops) {}
     public record Drop(String id, String kind, String payload) {
         public Drop {
             UUID.fromString(id);
-            if (kind == null || !kind.matches("[a-z][a-z0-9_]*") || payload == null || payload.isBlank())
+            if (kind == null || !KIND.matcher(kind).matches() || payload == null || payload.isBlank())
                 throw new IllegalArgumentException("Malformed seasonal reward");
         }
         public static Drop artifact(Santofact artifact) {
@@ -111,6 +112,10 @@ public final class NewYearDrops {
     }
     private NewYearDrops() {}
 
+    // PlayerStore retains offline profiles. Weak keys alone only handle profile replacement.
+    public static void forget(PlayerStore.Profile profile) {
+        CACHE.remove(profile);
+    }
     public static List<Drop> read(PlayerStore.Profile profile) {
         String source = profile.newYearDrops;
         var cached = CACHE.get(profile);
@@ -123,7 +128,7 @@ public final class NewYearDrops {
             if (!ids.add(drop.id())) throw new IllegalStateException("Duplicate seasonal reward identity");
             // Validate known values without deleting opaque future rewards.
             if (ARTIFACT.equals(drop.kind())) drop.artifact();
-            if(BY_KIND.containsKey(drop.kind()))drop.quality();
+            else if(BY_KIND.containsKey(drop.kind()))drop.quality();
             if(REQUEST.equals(drop.kind()))throw new IllegalStateException("Entitlements cannot accumulate in seasonal inventory");
         }
         CACHE.put(profile, new Decoded(source, result));

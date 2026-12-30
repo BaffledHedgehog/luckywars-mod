@@ -42,6 +42,7 @@ public final class PlayerStore {
     private final Executor writer;
     private final Object queueLock = new Object();
     private final Object diskLock = new Object();
+    private boolean saveRequested;
     private long revision;
     private long writtenRevision;
     private SaveSnapshot pendingSave;
@@ -124,9 +125,18 @@ public final class PlayerStore {
     public void save() {
         try {
             write(snapshot(false), false);
+            saveRequested = false;
         } catch (IOException error) {
             logWriteFailure(error);
         }
+    }
+
+    // A chain of deaths/disconnects can update many profiles in one native tick.
+    // Combine those requests before cloning the store. Explicit saves still snapshot immediately.
+    public void requestSave() { saveRequested = true; }
+
+    public void flushRequestedSave() {
+        if (saveRequested) saveDeferred();
     }
 
     /** Called on the server thread. At most one newer snapshot waits behind the active write. */
@@ -134,6 +144,7 @@ public final class PlayerStore {
         SaveSnapshot snapshot = snapshot(true);
         synchronized (queueLock) {
             pendingSave = snapshot;
+            saveRequested = false;
             scheduleWriter();
         }
     }
@@ -141,6 +152,7 @@ public final class PlayerStore {
     /** Checked durable save for transactions such as key debit and case payout. */
     public void saveAtomic() throws IOException {
         write(snapshot(false), true);
+        saveRequested = false;
     }
 
     private SaveSnapshot snapshot(boolean copy) {
@@ -223,6 +235,9 @@ public final class PlayerStore {
     private void logWriteFailure(IOException error) {
         System.err.println("Could not write " + file + ": " + error.getMessage());
     }
+
+    private static final java.util.regex.Pattern UNLOCK =
+            java.util.regex.Pattern.compile("lbc:true_advancements/[a-z0-9._-]+(?:/[a-z0-9._-]+)*");
 
     public static final class Profile implements Cloneable {
         public String username = "";
@@ -357,7 +372,7 @@ public final class PlayerStore {
             Set<String> normalizedUnlocks = new HashSet<>();
             if (lbcUnlocks != null) {
                 for (String unlock : lbcUnlocks) {
-                    if (unlock != null && unlock.matches("lbc:true_advancements/[a-z0-9._-]+(?:/[a-z0-9._-]+)*")) {
+                    if (unlock != null && UNLOCK.matcher(unlock).matches()) {
                         normalizedUnlocks.add(unlock);
                     }
                 }

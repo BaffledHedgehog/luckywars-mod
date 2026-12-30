@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import me.skywars2.game.players.LegacyProgressImport;
 import me.skywars2.game.players.PlayerStore;
+import me.skywars2.game.players.NewYearDrops;
 
 /** Isolated real-file qualification. Never opens the live store or world command storage. */
 public final class PerkStatisticsChecks {
@@ -124,6 +125,43 @@ public final class PerkStatisticsChecks {
         diskTask(tasks.removeFirst());
         require(read(file).getAsJsonObject(player.toString()).get("wins").getAsInt() == 1002,
                 "autosave worker can be scheduled again after a transaction");
+
+        for (int i = 0; i < 24; i++) {
+            store.get(new UUID(0, i)).deaths++;
+            store.requestSave();
+        }
+        require(tasks.isEmpty(), "same-tick departures must not enqueue individual saves");
+        store.flushRequestedSave();
+        require(tasks.size() == 1, "one detached snapshot at the tick boundary");
+        profile.wins++;
+        diskTask(tasks.removeFirst());
+        store.flushRequestedSave();
+        root = read(file);
+        require(tasks.isEmpty() && root.getAsJsonObject(player.toString()).get("wins").getAsInt() == 1002,
+                "no empty second flush and later edits remain isolated");
+        for (int i = 0; i < 24; i++)
+            require(root.getAsJsonObject(new UUID(0, i).toString()).get("deaths").getAsInt() == 1,
+                    "every departure survived the batch");
+        store.requestSave();
+        store.saveAtomic();
+        store.flushRequestedSave();
+        require(tasks.isEmpty() && read(file).getAsJsonObject(player.toString()).get("wins").getAsInt() == 1003,
+                "durable save supersedes a pending request");
+
+        for (var key : LbcSourceUnlocks.administrativeIds())
+            require(LbcSourceUnlocks.valid(key), "allowed ownership key " + key);
+        for (var invalid : List.of("swrg.kit0", "swrg.bars21", "swrg.sound14", "swrg.skill12",
+                "swrg:rewards/suffix_27", "swrg:rewards/turnir/trophy4", "swrg.kit01"))
+            require(!LbcSourceUnlocks.valid(invalid), "reject near-match " + invalid);
+
+        var gift = NewYearDrops.Drop.giftCage();
+        NewYearDrops.grant(profile, gift);
+        var decoded = NewYearDrops.read(profile);
+        String payload = profile.newYearDrops;
+        NewYearDrops.forget(profile);
+        var reloaded = NewYearDrops.read(profile);
+        require(decoded != reloaded && reloaded.equals(List.of(gift)) && payload == profile.newYearDrops,
+                "offline cache evicts derived data without changing inventory");
     }
 
     private static void deferredPicks(Path file) throws IOException {

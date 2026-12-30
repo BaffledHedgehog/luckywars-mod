@@ -793,6 +793,16 @@ public final class GameController {
     }
 
     public void leave(ServerPlayer player) {
+        try {
+            leaveSession(player);
+        } finally {
+            // Complete any pending payouts first, including during a rewind.
+            var profile = players.knownProfiles().get(player.getUUID());
+            if (profile != null) me.skywars2.game.players.NewYearDrops.forget(profile);
+        }
+    }
+
+    private void leaveSession(ServerPlayer player) {
         gingerbread.leave(player);
         chessroom.leave(player);
         LbcModeScroll.forget(player);
@@ -819,7 +829,7 @@ public final class GameController {
         bar.removePlayer(player);
         if (player.getUUID().equals(host)) host = server.getPlayerList().getPlayers().stream()
                 .filter(other -> !other.getUUID().equals(player.getUUID())).map(ServerPlayer::getUUID).findFirst().orElse(null);
-        players.saveDeferred();
+        players.requestSave();
     }
 
     public boolean canStart(ServerPlayer player) {
@@ -1464,7 +1474,7 @@ public final class GameController {
                     + killer.getScoreboardName() + " ~ ~ ~ 1 2");
             killer.sendSystemMessage(rewardText("swrg.reward.kill"));}
         }
-        if (!developerMode()) players.saveDeferred();
+        if (!developerMode()) players.requestSave();
     }
 
     public void respawned(ServerPlayer player) {
