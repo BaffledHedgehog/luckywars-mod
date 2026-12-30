@@ -105,6 +105,13 @@ public final class RegenerationBeltChecks {
                 // the real player would also remove the original listener.
                 if (listener instanceof net.fabricmc.fabric.impl.networking.PacketListenerExtensions addon)
                     addon.getAddon().endSession();
+                if (player.connection == listener) {
+                    for (var level : game.server().getAllLevels()) {
+                        var tracking = (me.skywars2.validation.mixin.SyntheticWatchers)level.getChunkSource().chunkMap;
+                        for (var entity : tracking.skywars2$tracked().values())
+                            ((me.skywars2.validation.mixin.SyntheticWatchers.Tracker)entity).skywars2$remove(player);
+                    }
+                }
                 connection.packets.clear();
             } finally { player.connection=previous; }
         }

@@ -157,7 +157,9 @@ public final class LbcBolts {
     private ServerLevel wateringBudgetLevel;
     private int wateringSampleTick, wateringBudgetTick, wateringLimit, wateringRemaining;
     private int workGeneration;
-    private IdentityHashMap<ServerPlayer,Integer> ownerWorkGeneration=new IdentityHashMap<>();
+    // Only casters with queued work need a generation. Identity tokens let us
+    // remove a retired owner immediately without reviving cancelled work on recast.
+    private IdentityHashMap<ServerPlayer,Object> ownerWorkGeneration=new IdentityHashMap<>();
     private int callbackDepth;
     private volatile boolean preparing;
     private boolean rewinding;
@@ -725,7 +727,7 @@ public final class LbcBolts {
     public void forget(ServerPlayer owner) {
         callbackDepth++;try{
         chainStatus.forget(owner);
-        ownerWorkGeneration.merge(owner,1,Integer::sum);
+        ownerWorkGeneration.remove(owner);
         for(var entry:List.copyOf(reforgeJobs.entrySet())) if(entry.getValue()==owner) entry.getKey().cancel();
         bolts.removeIf(state->state.owner==owner); waters.removeIf(state->state.owner==owner);
         chains.removeIf(state->state.owner==owner); clearEffects(owner);
@@ -986,9 +988,9 @@ public final class LbcBolts {
         }
     }
     private abstract class OwnedWork implements LbcStonekivi.Work {
-        final Owned state;final int generation,ownerGeneration;
-        OwnedWork(Owned state){this.state=state;generation=workGeneration;ownerGeneration=ownerWorkGeneration.getOrDefault(state.owner,0);}
-        boolean invalid(){return !valid(state)||generation!=workGeneration||ownerGeneration!=ownerWorkGeneration.getOrDefault(state.owner,0);}
+        final Owned state;final int generation;final Object ownerGeneration;
+        OwnedWork(Owned state){this.state=state;generation=workGeneration;ownerGeneration=ownerWorkGeneration.computeIfAbsent(state.owner, ignored -> new Object());}
+        boolean invalid(){return !valid(state)||generation!=workGeneration||ownerGeneration!=ownerWorkGeneration.get(state.owner);}
     }
     private final class OwnedBlockWork extends OwnedWork {
         final BlockAreaWork work;
@@ -1065,7 +1067,7 @@ public final class LbcBolts {
         private final List<Meteor> savedMeteors=List.copyOf(meteors);
         private final List<Chain> savedChains=List.copyOf(chains);
         private final List<OwnedImage> states=new ArrayList<>();
-        private final MatchSpellCheckpoint.IdentityImage<ServerPlayer,Integer> owners;
+        private final MatchSpellCheckpoint.IdentityImage<ServerPlayer,Object> owners;
         private final LbcChainLightningStatus.Checkpoint status;
         private final IdentityHashMap<LbcStonekivi.Work,ServerPlayer> jobs;
         private final IdentityHashMap<LbcStonekivi.Work,MatchDamageSources.Ref> authors=new IdentityHashMap<>();

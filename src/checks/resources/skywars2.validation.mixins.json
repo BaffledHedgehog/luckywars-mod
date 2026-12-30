@@ -2,6 +2,8 @@
   "required": true,
   "package": "me.skywars2.validation.mixin",
   "mixins": [
+    "SyntheticWatchers",
+    "SyntheticWatchers$Tracker",
     "GenieFixtureAccess$Service",
     "GenieFixtureAccess$Model",
     "GenieFixtureAccess$Gemini",
