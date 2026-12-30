@@ -15,7 +15,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 /** A fixed-format LIST component aligns heart sprites and ping without changing player names. */
 public final class TabPresentation {
     static final Identifier HEART_FONT=Identifier.parse("skywars2:tab_hearts");
-    static final Style HEART_STYLE=Style.EMPTY.withFont(new FontDescription.Resource(HEART_FONT)).withColor(ChatFormatting.WHITE).withBold(false).withItalic(false).withoutShadow();
+    static final Style HEART_STYLE=Style.EMPTY.withFont(new FontDescription.Resource(HEART_FONT)).withColor(ChatFormatting.WHITE).withoutShadow();
     private static final int[] ADVANCES=advances();
     private static final String DIGITS="0123456789.-";
     private static final int[] NUMBER_ADVANCES=numberAdvances();
@@ -44,8 +44,14 @@ public final class TabPresentation {
     }
     private static void glyph(StringBuilder text,int index){text.append((char)(0xE000+index));}
     private static void space(StringBuilder text,int pixels){while(pixels!=0){int step=Math.max(-16,Math.min(16,pixels));text.append((char)(0xE200+step+16));pixels-=step;}}
-    private static Component spacing(int width){var text=new StringBuilder();space(text,width);return Component.literal(text.toString()).setStyle(HEART_STYLE);}
-    private static Component number(String value,int color){var text=new StringBuilder();for(int i=0;i<value.length();i++){int digit=DIGITS.indexOf(value.charAt(i));if(digit<0)throw new IllegalArgumentException(value);text.append((char)(0xE100+digit));space(text,NUMBER_CELL-NUMBER_ADVANCES[digit]);}return Component.literal(text.toString()).setStyle(HEART_STYLE.withColor(color));}
+    private static void number(StringBuilder text,String value){
+        for(int i=0;i<value.length();i++){
+            int digit=DIGITS.indexOf(value.charAt(i));
+            if(digit<0)throw new IllegalArgumentException(value);
+            text.append((char)(0xE100+digit));
+            space(text,NUMBER_CELL-NUMBER_ADVANCES[digit]);
+        }
+    }
     private static int heartStep(int score){return Math.min(86/(Math.max(score,20)/2),9);}
     private static int shownHealth(int score){return score/2+score%2;}
     private static String healthNumber(int score){return Integer.toString(shownHealth(score));}
@@ -56,20 +62,32 @@ public final class TabPresentation {
     }
     private static int heartWidth(int score){if(score<=0)return 0;int slots=Math.max(score,20)/2,step=heartStep(score);return step<=3?healthNumber(score).length()*NUMBER_CELL:(Math.max((score+1)/2,slots)-1)*step+9;}
     public static Component score(int health,int ping){
-        var result=hearts(health).copy().append(spacing(90-heartWidth(health)+4));String value=ping<0?"-":Integer.toString(ping);
+        // One font run for the sprites and both gaps. Ping inherits it, overriding only colour.
+        String value=ping<0?"-":Integer.toString(ping);
         int color=ping<0?0xAAAAAA:ping<150?0x55FF55:ping<300?0xFFFF55:0xFF5555;
-        return result.append(spacing((5-value.length())*NUMBER_CELL)).append(number(value,color));
+        var text=new StringBuilder(96);
+        var style=hearts(text,health);
+        space(text,94-heartWidth(health));
+        space(text,(5-value.length())*NUMBER_CELL);
+        var result=Component.literal(text.toString()).setStyle(style);
+        text.setLength(0);
+        number(text,value);
+        return result.append(Component.literal(text.toString()).withColor(color));
     }
-    static Component hearts(int score){
-        if(score<=0)return Component.empty();int full=(score+1)/2,slots=Math.max(score,20)/2,step=heartStep(score);
-        if(step<=3)return number(healthNumber(score),0x00FF00);
-        var text=new StringBuilder();int count=Math.max(full,slots);
+    private static Style hearts(StringBuilder text,int score){
+        if(score<=0)return HEART_STYLE;
+        int full=(score+1)/2,slots=Math.max(score,20)/2,step=heartStep(score);
+        if(step<=3){
+            number(text,healthNumber(score));
+            return HEART_STYLE.withColor(0x00FF00);
+        }
+        int count=Math.max(full,slots);
         for(int i=0;i<count;i++){
             glyph(text,0);int end=ADVANCES[0];
             if(i<full){space(text,-end);int fill=i*2+1<score?(i>=10?3:1):(i>=10?4:2);glyph(text,fill);end=ADVANCES[fill];}
             space(text,(i==count-1?9:step)-end);
         }
-        return Component.literal(text.toString()).setStyle(HEART_STYLE);
+        return HEART_STYLE;
     }
     private static Component rate(int seconds,double target){
         double value=ServerTickMetrics.recentTps(seconds,target);

@@ -25,7 +25,9 @@ final class PlayerLatencyChecks {
         Scene(GameController game){this.game=game;f=new WoolBucketChecks.Fixture(game,false);start=game.server().getTickCount();}
         int latest(RegenerationBeltChecks.ScheduledClient client){return client.packets().stream().filter(ClientboundPingPacket.class::isInstance).map(ClientboundPingPacket.class::cast).filter(p->p.getId()<0).reduce((a,b)->b).orElseThrow().getId();}
         void setup(){
-            f.prepareParticipants();commands();chat=f.owner.getDisplayName().getString();
+            f.prepareParticipants();
+            if(Boolean.getBoolean("skywars2.testTabWire"))measureScores();
+            commands();chat=f.owner.getDisplayName().getString();
             require(PlayerLatency.millis(f.owner.connection)<0&&f.owner.getTabListDisplayName().getString().equals(chat),"TAB names keep original cosmetics; new connection has no fabricated0ms");
             require(game.server().getScoreboard().getDisplayObjective(net.minecraft.world.scores.DisplaySlot.LIST).getName().equals(PlayerLatency.TAB_OBJECTIVE),"native numeric column immediately before the ping icon");
             require(PlayerLatency.format(-1).format(-1).getString().equals("\u2014"),"unknown ping is a dash, not zero");
@@ -41,6 +43,31 @@ final class PlayerLatencyChecks {
                     "peak includes the last full native tick");
             f.client.packets().clear();sent=System.nanoTime();PlayerLatency.request(f.owner.connection);id=latest(f.client);at=game.server().getTickCount();
             f.owner.connection.handlePong(new ServerboundPongPacket(id-50));require(PlayerLatency.millis(f.owner.connection)<0,"unmatched Pong cannot supply a reading");
+        }
+        // Use the real score encoder. Crossing the compression threshold can reverse a raw byte saving.
+        private void measureScores(){
+            for(int health:new int[]{0,1,19,20,21,30,39,40,41,44,100,1001}){
+                var packets=new java.util.ArrayList<net.minecraft.network.protocol.Packet<?>>();
+                var glyphs=new StringBuilder();
+                for(int ping:new int[]{-1,0,1,45,149,150,299,300,800,1000,12345}){
+                    var text=me.skywars2.game.gui.hud.TabPresentation.score(health,ping);
+                    text.visit((style,chunk)->{
+                        for(int i=0;i<chunk.length();i++){
+                            int ch=chunk.charAt(i);
+                            glyphs.append(ch).append('/').append(style.getFont());
+                            if(ch<0xE200||ch>0xE220)glyphs.append(style.getColor()).append(style.isBold())
+                                    .append(style.isItalic()).append(style.getShadowColor());
+                        }
+                        return java.util.Optional.empty();
+                    },net.minecraft.network.chat.Style.EMPTY);
+                    packets.add(new ClientboundSetScorePacket("TestAlpha",PlayerLatency.TAB_OBJECTIVE,ping,java.util.Optional.empty(),
+                            java.util.Optional.of(new net.minecraft.network.chat.numbers.FixedFormat(text))));
+                }
+                var raw=NetworkTransportChecks.encode(f.owner,packets,true,-1,false);
+                var wire=NetworkTransportChecks.encode(f.owner,packets,true,256,false);
+                SkyWars2.LOGGER.info("[tab-cost] health={} glyphs={} raw={} compressed={}",health,glyphs.toString().hashCode(),
+                        raw.bytes().length,wire.bytes().length);
+            }
         }
         void commands(){
             var dispatcher=game.server().getCommands().getDispatcher();var root=dispatcher.getRoot();var skywars=root.getChild("skywars");

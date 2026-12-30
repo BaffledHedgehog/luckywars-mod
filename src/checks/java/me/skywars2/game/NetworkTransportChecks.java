@@ -91,6 +91,10 @@ public final class NetworkTransportChecks {
             connection.channelActive(channel.pipeline().context(connection));
             require(connection.isConnected() && channel.isActive(), "active native test connection");
             connection.setupOutboundProtocol(GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(player.registryAccess())));
+            // Fabric's packet encoder binds its own context, overriding the scope
+            // surrounding send(). Supply the actual viewer to Polymer hover items.
+            var encoder=(net.fabricmc.fabric.impl.networking.context.PacketContextSetter)channel.pipeline().get("encoder");
+            encoder.fabric_setPacketContext(((PacketContextProvider)player.connection).getPacketContext());
             var installed = channel.pipeline().get(ServerNetworkTransport.HANDLER);
             require(installed != null && channel.pipeline().names().indexOf(ServerNetworkTransport.HANDLER)
                 < channel.pipeline().names().indexOf("prepender"), "PLAY hook precedes native frame encoding: " + channel.pipeline().names());
