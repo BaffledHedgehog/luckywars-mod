@@ -30,8 +30,6 @@ import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.Dialog;
-import net.minecraft.server.dialog.DialogListDialog;
-import net.minecraft.server.dialog.Dialogs;
 import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.SimpleDialog;
 import net.minecraft.server.dialog.action.StaticAction;
@@ -258,32 +256,27 @@ public final class LobbyMenuCorrectionChecks {
     static void pauseMenu(GameController game) {
         var dialogs=game.server().registryAccess().lookupOrThrow(Registries.DIALOG);
         var entries=dialogs.getOrThrow(DialogTags.PAUSE_SCREEN_ADDITIONS);
-        // Vanilla uses CUSTOM_OPTIONS for multiple pause entries and labels each by its external title.
-        var options=(DialogListDialog)dialogs.getOrThrow(Dialogs.CUSTOM_OPTIONS).value();
-        require(entries.size()==2&&options.dialogs().size()==2,"two entries in vanilla pause submenu");
+        // A single tag member opens directly. A second member would add a dialog-list screen.
+        require(entries.size()==1&&entries.get(0).value()==dialogs.getValue(Identifier.parse("skywars2:downloads")),
+                "one directly accessible pause screen");
+        var menu=(MultiActionDialog)entries.get(0).value();
+        require(menu.columns()==2&&menu.actions().size()==6&&menu.exitAction().isEmpty(),
+                "downloads left, Discord, copy and Back right");
         var red=net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.RED);
-        for(int i=0;i<2;i++) {
-            var menu=entries.get(i).value();
-            require(menu==options.dialogs().get(i).value()
-                    &&menu==dialogs.getValue(Identifier.parse(i==0?"skywars2:community":"skywars2:downloads")),
-                    "community and downloads in pause order");
-            var title=menu.common().computeExternalTitle();
-            require(red.equals(title.getStyle().getColor())&&title.getContents() instanceof TranslatableContents text
-                    &&text.getKey().equals(i==0?"skywars2.menu.community.join":"skywars2.menu.community.addons"),
-                    "red pause submenu title "+i);
-        }
-        var community=(MultiActionDialog)entries.get(0).value();
-        var menu=(MultiActionDialog)entries.get(1).value();
-        require(community.actions().size()==1&&community.exitAction().isPresent()
-                &&menu.actions().size()==3&&menu.exitAction().isPresent(),"Discord and separate downloads each have Back");
-        var labels=List.of("skywars2.menu.community.open","skywars2.menu.community.media_client",
-                "skywars2.menu.community.uncensored","skywars2.menu.community.high_res");
+        require(menu.common().body().getFirst() instanceof PlainMessage header
+                &&red.equals(header.contents().getStyle().getColor()),"red mods header");
+        require(menu.actions().get(5).action().isEmpty(),"back without opening another dialog");
+        var copy=(StaticAction)menu.actions().get(3).action().orElseThrow();
+        require(copy.value() instanceof ClickEvent.CopyToClipboard invite
+                &&invite.value().equals("https://discord.gg/b-gensokyo"),"copy the same invitation");
+        var labels=List.of("skywars2.menu.community.join","skywars2.menu.community.client",
+                "skywars2.menu.community.pack_uncensored","skywars2.menu.community.pack_high_res");
         for(int i=0;i<labels.size();i++) {
-            var button=i==0?community.actions().getFirst():menu.actions().get(i-1);
+            var button=menu.actions().get(i==0?1:2*(i-1));
             var label=button.button().label();
             var text=(TranslatableContents)label.getContents();
             require(labels.get(i).equals(text.getKey())&&!label.getString().isBlank(),"translated download button "+i);
-            require(label.getStyle().getColor()==null,"normal text for links");
+            require(i==0?red.equals(label.getStyle().getColor()):label.getStyle().getColor()==null,"red Discord, normal links");
             var action=(StaticAction)button.action().orElseThrow();
             var url=((ClickEvent.OpenUrl)action.value()).uri();
             require(url.getHost()!=null&&url.getUserInfo()==null&&List.of("http","https").contains(url.getScheme()),

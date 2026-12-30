@@ -1,25 +1,38 @@
 {
   "type": "minecraft:multi_action",
   "title": {
-    "translate": "skywars2.menu.community.addons",
-    "fallback": "Дополнительные моды..."
+    "translate": "skywars2.menu.community.info",
+    "fallback": "Дополнительная информация"
   },
   "external_title": {
-    "translate": "skywars2.menu.community.addons",
-    "fallback": "Дополнительные моды...",
-    "color": "red"
+    "translate": "skywars2.menu.community.info",
+    "fallback": "Дополнительная информация"
   },
-  "columns": 1,
+  "body": {
+    "type": "minecraft:plain_message",
+    "contents": {
+      "translate": "skywars2.menu.community.mods",
+      "fallback": "Дополнительные моды",
+      "color": "red",
+      "extra": [
+        {
+          "text": "\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0"
+        }
+      ]
+    },
+    "width": 294
+  },
+  "columns": 2,
   "actions": [
     {
       "label": {
-        "translate": "skywars2.menu.community.media_client",
-        "fallback": "Скачать SkyWars Media Client %s",
+        "translate": "skywars2.menu.community.client",
+        "fallback": "SkyWars Media Client %s",
         "with": [
           "0.1.7"
         ]
       },
-      "width": 220,
+      "width": 146,
       "action": {
         "type": "minecraft:open_url",
         "url": "http://185.222.161.49:8089/skywars2-media-client-0.1.7.jar"
@@ -27,10 +40,26 @@
     },
     {
       "label": {
-        "translate": "skywars2.menu.community.uncensored",
-        "fallback": "Скачать Uncensored"
+        "translate": "skywars2.menu.community.join",
+        "fallback": "Присоединиться к нам!",
+        "color": "red"
       },
-      "width": 220,
+      "width": 146,
+      "action": {
+        "type": "minecraft:open_url",
+        "url": "https://discord.gg/b-gensokyo"
+      },
+      "tooltip": {
+        "translate": "skywars2.menu.community.description",
+        "fallback": "Новости сервера и общение в Discord."
+      }
+    },
+    {
+      "label": {
+        "translate": "skywars2.menu.community.pack_uncensored",
+        "fallback": "Uncensored"
+      },
+      "width": 146,
       "action": {
         "type": "minecraft:open_url",
         "url": "https://www.dropbox.com/scl/fi/q6sky7mhdrdvq8la9ol6k/all_in_one_1.21.8_override_uncensored.zip?rlkey=mgrdhfh6bliz3pvztmop0l0qa&st=iixka8ve&dl=1"
@@ -38,20 +67,31 @@
     },
     {
       "label": {
-        "translate": "skywars2.menu.community.high_res",
-        "fallback": "Скачать High-Res"
+        "translate": "skywars2.menu.community.copy_invite",
+        "fallback": "Скопировать приглашение"
       },
-      "width": 220,
+      "action": {
+        "type": "minecraft:copy_to_clipboard",
+        "value": "https://discord.gg/b-gensokyo"
+      },
+      "width": 146
+    },
+    {
+      "label": {
+        "translate": "skywars2.menu.community.pack_high_res",
+        "fallback": "High-Res"
+      },
+      "width": 146,
       "action": {
         "type": "minecraft:open_url",
         "url": "https://www.dropbox.com/scl/fi/6xsi305eco04zjncr75i1/all_in_one_1.21.11_override_high_res.zip?rlkey=4itcic0akea7s6qnml7ebvwsk&st=aja4j3qx&dl=1"
       }
-    }
-  ],
-  "exit_action": {
-    "label": {
-      "translate": "gui.back"
     },
-    "width": 220
-  }
+    {
+      "label": {
+        "translate": "gui.back"
+      },
+      "width": 146
+    }
+  ]
 }
