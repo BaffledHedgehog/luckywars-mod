@@ -166,6 +166,7 @@ public final class LbcChefBrain {
     private final BlockState[] states=new BlockState[CELLS];
     private final AABB[] regions=new AABB[CELLS];
     private final boolean[] vacant=new boolean[CELLS];
+    private final boolean[] actorFree=new boolean[CELLS];
     private CollisionContext context;
 
     private BlockState safeState(BlockPos p){
@@ -201,7 +202,15 @@ public final class LbcChefBrain {
         for(int z=z0;z<=z1;z++)
             for(int y=y0;y<=y1;y++)
                 for(int x=x0;x<=x1;x++)
-                    if(hazard(cell.set(x,y,z)))return false;
+                {
+                    var state=safeState(cell.set(x,y,z));
+                    if(state==null)return false;
+                    // A full cube strictly inside the body proves the exact native
+                    // collision without walking the neighbouring block cursor.
+                    if(expanding && !state.isAir() && b.maxX-x>1e-6 && x+1-b.minX>1e-6
+                            && b.maxY-y>1e-6 && y+1-b.minY>1e-6 && b.maxZ-z>1e-6 && z+1-b.minZ>1e-6
+                            && state.getCollisionShape(level,cell,context)==Shapes.block())return false;
+                }
         return true;
     }
     private AABB body(Vec3 p){return new AABB(p.x-.299,p.y+.012,p.z-.299,p.x+.299,p.y+1.79,p.z+.299);}
@@ -261,11 +270,12 @@ public final class LbcChefBrain {
                     Math.max(b.maxZ,Math.ceil(b.maxZ)-inset));
             regions[slot]=region;
             vacant[slot]=level.noBlockCollision(chef,region);
+            actorFree[slot]=vacant[slot] && level.noEntityCollision(chef,region);
         }
         // Only a *clear* superset proves anything. Slabs, stairs, etc. in the
-        // region require an exact native query. Actors and border always use b.
+        // region require an exact native query. The world border always uses b.
         if(!vacant[slot])return level.noCollision(chef,b);
-        return level.noEntityCollision(chef,b)&&level.noBorderCollision(chef,b);
+        return (actorFree[slot]||level.noEntityCollision(chef,b))&&level.noBorderCollision(chef,b);
     }
     boolean grounded(){return chef.onGround()&&floorSupported(chef.position());}
     /** A deliberate lower route surface is distinct from the bottom of an unexpected trap. */
