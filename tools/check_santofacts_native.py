@@ -36,7 +36,11 @@ def digest_tree(directory):
 def check_parallel(active, result, stress):
     """Use real inventory clicks, real server ticks and one hub plus three games."""
     def phase(name):
-        index = active.check(name)
+        try:
+            index = active.check(name)
+        except Exception:
+            result.setdefault("failed", []).append(name)
+            raise
         result["passed"].append(name)
         return index + 1
 

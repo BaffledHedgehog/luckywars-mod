@@ -25,7 +25,12 @@ public abstract class RoomScopeMixin {
     @WrapMethod(method = "tick")
     private void skywars2$tick(BooleanSupplier budget, Operation<Void> original) {
         if (!RoomHost.enabled()) original.call(budget);
-        else RoomHost.tickWorld((ServerLevel)(Object)this, () -> original.call(budget));
+        else RoomHost.tickWorld((ServerLevel)(Object)this, budget, () -> original.call(budget));
+    }
+
+    @Inject(method = "addEntity", at = @At("HEAD"))
+    private void skywars2$sourceRoom(Entity actor, CallbackInfoReturnable<Boolean> result) {
+        RoomHost.created(actor);
     }
 
     @WrapMethod(method = "tickNonPassenger")

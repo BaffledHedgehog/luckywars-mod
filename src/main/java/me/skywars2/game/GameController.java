@@ -1188,7 +1188,7 @@ public final class GameController {
             var profile = players.get(player.getUUID()); profile.games++; profile.coins += 10;
             player.sendSystemMessage(rewardText("swrg.reward.start_game"));
         }
-        players.saveDeferred(); if(!bedwars.mode()){
+        players.requestSave(); if(!bedwars.mode()){
             maps.cages(true);
             for(var player:ready){var member=participants.get(player.getUUID());items.cosmetics().cage(player,maps.level(),net.minecraft.core.BlockPos.containing(member.spawn.position()),gameMode());}
         }
@@ -1330,7 +1330,7 @@ public final class GameController {
                 int team=bedwars.winnerTeam();
                 if(developerMode()||team<0||items.timeStop().stopped(maps.level())||!acceptedNuclearSettled())lastAliveTicks=5;
                 else if(--lastAliveTicks<=0)finish();
-                if(lifetimeTicks%600==0)players.saveDeferred();
+                if(lifetimeTicks%600==0)players.requestSave();
                 return;
             }
             // A player awaiting vanilla respawn still owns remaining lives.
@@ -1347,7 +1347,7 @@ public final class GameController {
             if(finishTicks>1&&(victoryWinner==null||winner!=null))events.victoryTick(winner,finishTicks-1);
             if (--finishTicks <= 0) restoreLobby();
         }
-        if (lifetimeTicks % 600 == 0) players.saveDeferred();
+        if (lifetimeTicks % 600 == 0) players.requestSave();
     }
 
     private void startPlaying() {
@@ -1884,7 +1884,7 @@ public final class GameController {
         maps.level().getGameRules().set(GameRules.ENTITY_DROPS, false, server);
         maps.level().getGameRules().set(GameRules.MOB_DROPS, false, server);
         items.seasonal().finished(rewarded);
-        config.gamesPlayed++; config.save(); players.saveDeferred();
+        config.gamesPlayed++; config.save(); players.requestSave();
         transition(Stage.ENDING); finishTicks = Math.max(1, config.endingSeconds) * 20;
         // В исходном конце игры первая четвёрка ракет появляется сразу, затем раз в секунду.
         if(winner!=null)items.cosmetics().winner(winner,gameTicks);
@@ -2087,7 +2087,7 @@ public final class GameController {
             players.get(player.getUUID()).coins += coins;
             player.sendSystemMessage(rewardText(translationKey));
         }
-        players.saveDeferred();
+        players.requestSave();
     }
     private static Component rewardText(String translationKey) {
         return Component.translatable(translationKey)
@@ -2208,6 +2208,8 @@ public final class GameController {
         items.stop();
         spectators.clear();
         for (ServerPlayer player : online()) lbc.clear(player);
-        stopped = true; nativeEntityUnloads.clear(); events.stop(); maps.shutdown(); bar.removeAllPlayers(); players.save(); config.save();
+        stopped = true; nativeEntityUnloads.clear(); events.stop(); maps.shutdown(); bar.removeAllPlayers();
+        if (!RoomHost.enabled()) players.save();
+        config.save();
     }
 }

@@ -33,6 +33,7 @@ public final class CarpetBotChecks {
         var profile=new com.mojang.authlib.GameProfile(uuid,name);
         var p=CarpetTransport.player(game,world,profile,information);
         var connection=CarpetTransport.connection();
+        GameChecks.prepareRecipient(game,connection,p);
         game.server().getPlayerList().placeNewPlayer(connection,p,new net.minecraft.server.network.CommonListenerCookie(profile,0,p.clientInformation(),false));
         return p;
     }

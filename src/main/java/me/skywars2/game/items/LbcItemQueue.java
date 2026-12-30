@@ -24,7 +24,7 @@ public final class LbcItemQueue {
     private static final String ORDER="skywars2.item_order.";
     private static final SavedDataType<Store> TYPE=new SavedDataType<>(Identifier.parse("skywars2:dormant_items"),
             Store::new,CompoundTag.CODEC.xmap(Store::new,Store::save),null);
-    private record Dormant(long order,UUID uuid,BlockPos pos,byte[] bytes){}
+    private record Dormant(long order,UUID uuid,BlockPos pos,byte[] bytes,int room){}
     private static final class Store extends SavedData {
         long next;
         final NavigableMap<Long,Dormant> sleeping=new TreeMap<>();
@@ -36,7 +36,7 @@ public final class LbcItemQueue {
                 var uuid=entry.read("uuid",net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
                 byte[] bytes=entry.getByteArray("nbt").orElseThrow();
                 var pos=BlockPos.of(entry.getLongOr("pos",0));
-                if(order<=0||sleeping.put(order,new Dormant(order,uuid,pos,bytes))!=null)
+                if(order<=0||sleeping.put(order,new Dormant(order,uuid,pos,bytes,entry.getIntOr("room",1)))!=null)
                     throw new IllegalArgumentException("Duplicate dormant item order");
                 next=Math.max(next,order);
             }
@@ -45,6 +45,7 @@ public final class LbcItemQueue {
             var tag=new CompoundTag();tag.putLong("next",next);var list=new ListTag();
             for(var entry:sleeping.values()){
                 var row=new CompoundTag();row.putLong("order",entry.order);row.store("uuid",net.minecraft.core.UUIDUtil.CODEC,entry.uuid);
+                if(entry.room!=1)row.putInt("room",entry.room);
                 row.putLong("pos",entry.pos.asLong());row.putByteArray("nbt",entry.bytes);list.add(row);
             }
             tag.put("items",list);return tag;
@@ -97,11 +98,14 @@ public final class LbcItemQueue {
         }catch(NumberFormatException ignored){}
         unloaded(resident);resident.entityTags().removeIf(tag->tag.startsWith(ORDER));loaded(resident);
     }
-    private static Dormant sleep(long order,ItemEntity item) throws IOException {
+    private Dormant sleep(long order,ItemEntity item) throws IOException {
         var output=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,item.registryAccess());
         item.saveWithoutId(output);var tag=output.buildResult();tag.putString("id","minecraft:item");
         var bytes=new ByteArrayOutputStream();NbtIo.writeCompressed(tag,bytes);
-        return new Dormant(order,item.getUUID(),item.blockPosition().immutable(),bytes.toByteArray());
+        // Shared worlds have one persistent archive, but the live limits
+        // belong to different matches. Legacy unmarked entries belong to game 1.
+        int room=game.maps().room();
+        return new Dormant(order,item.getUUID(),item.blockPosition().immutable(),bytes.toByteArray(),room<0?1:room);
     }
     public void endTick(){
         if(closed||!game.server().tickRateManager().runsNormally()||game.maps().busy())return;
@@ -129,6 +133,7 @@ public final class LbcItemQueue {
             if(entry==null){w.scanBefore=Long.MAX_VALUE;entry=w.store.sleeping.lastEntry();}
             while(entry!=null&&w.live.size()<LIMIT&&revived<16&&inspected++<128&&System.nanoTime()<deadline){
                 var image=entry.getValue();w.scanBefore=image.order;entry=w.store.sleeping.lowerEntry(image.order);
+                if(game.maps().room()>=0&&image.room!=game.maps().room())continue;
                 if(!level.hasChunkAt(image.pos)||manager.isLoaded(image.uuid))continue;
                 try{
                     var tag=NbtIo.readCompressed(new ByteArrayInputStream(image.bytes),NbtAccounter.unlimitedHeap());

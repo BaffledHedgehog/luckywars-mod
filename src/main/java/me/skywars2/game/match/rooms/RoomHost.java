@@ -178,7 +178,11 @@ public final class RoomHost {
             if (instance != null) instance.flat.forEach(ArenaWarmup::close);
             forEach(fallback, GameController::shutdown);
         } finally {
+            // All four controllers mutate one store. Flush once after the last
+            // teardown, including a partial shutdown caused by a failed room.
+            var host=instance;
             instance = null;
+            if (host != null) host.rooms[HUB].game.players().save();
         }
     }
 
@@ -201,11 +205,19 @@ public final class RoomHost {
     }
 
     /** Do not tick idle, fully prepared private worlds. Shared worlds follow vanilla. */
-    public static void tickWorld(ServerLevel level, Runnable vanilla) {
+    public static void tickWorld(ServerLevel level, java.util.function.BooleanSupplier budget, Runnable vanilla) {
         var host = instance;
         var room = host == null ? null : host.homes.get(level);
         if (room == null) vanilla.run();
-        else if (!room.idle()) room.run(vanilla);
+        else if (!room.sleeping()) {
+            room.lastWorldTick = host.server.getTickCount();
+            room.run(vanilla);
+        } else if (host.server.getTickCount() - room.lastWorldTick < 120 && level.getChunkSource().chunkMap.hasWork()) {
+            // A completed map or a player leaving drops loading tickets at the
+            // end of a tick. Drain the delayed unloads for a short grace period.
+            // false skips gameplay, mob spawning and the player tracking pass.
+            room.run(() -> level.getChunkSource().tick(budget, false));
+        }
     }
 
     public static void tick(GameController fallback, java.util.function.Consumer<GameController> tick) {
@@ -302,6 +314,15 @@ public final class RoomHost {
         else host.actorRoom(entity).run(action);
     }
 
+    /** A new entity may wait for its chunk to become visible. Its later
+     * Fabric load event in a shared world can run outside the creator's scope. */
+    public static void created(Entity entity) {
+        var host=instance;
+        if(host==null || !CURRENT.isBound() || entity instanceof ServerPlayer) return;
+        var room=host.actorRoom(entity);
+        if(room.number!=HUB)entity.entityTags().add(room.tag);
+    }
+
     public static void loaded(Entity entity, Runnable action) {
         var host = instance;
         if (host == null) { action.run(); return; }
@@ -337,9 +358,12 @@ public final class RoomHost {
             if (!prepared && game.inLobby() && (hub() || game.selectedMapReady())) prepared = true;
             return prepared;
         }
+        private int lastWorldTick;
+        boolean sleeping() {
+            return players.isEmpty() && game.inLobby() && !game.maps().busy() && !game.vanity().busy();
+        }
         boolean idle() {
-            return players.isEmpty() && game.inLobby() && !game.maps().busy() && !game.vanity().busy()
-                    && !game.pendingUnloads();
+            return sleeping() && !game.pendingUnloads();
         }
 
         void run(Runnable task) {

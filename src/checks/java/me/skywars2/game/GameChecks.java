@@ -29149,6 +29149,15 @@ public final class GameChecks {
                 SkyWars2.LOGGER.info("[check] Created TestAlpha/TestBeta as vanilla ServerPlayer instances");
         }
 
+        // These connections skip login and configuration. Fabric normally fills
+        // the recipient context in those phases, before the first chunk is sent.
+        static void prepareRecipient(GameController game, Connection connection, ServerPlayer player) {
+                var ctx = ((net.fabricmc.fabric.api.networking.v1.context.PacketContextProvider) connection).getPacketContext();
+                ctx.set(net.fabricmc.fabric.impl.networking.context.PacketContextImpl.SERVER_INSTANCE, game.server());
+                ctx.set(net.fabricmc.fabric.impl.networking.context.PacketContextImpl.REGISTRY_ACCESS, player.registryAccess());
+                ctx.set(net.fabricmc.fabric.impl.networking.context.PacketContextImpl.GAME_PROFILE, player.getGameProfile());
+        }
+
         static ServerPlayer createBot(GameController game, String name) {
                 UUID uuid = offlineUuid(name);
                 ServerPlayer existing = game.server().getPlayerList().getPlayer(uuid);
@@ -29157,7 +29166,9 @@ public final class GameChecks {
                 GameProfile profile = new GameProfile(uuid, name);
                 ServerPlayer player = new ServerPlayer(game.server(), game.maps().level(), profile,
                                 ClientInformation.createDefault());
-                game.server().getPlayerList().placeNewPlayer(carpetConnection(), player,
+                var connection = carpetConnection();
+                prepareRecipient(game,connection,player);
+                game.server().getPlayerList().placeNewPlayer(connection, player,
                                 new CommonListenerCookie(profile, 0, player.clientInformation(), false));
                 player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
                 return game.server().getPlayerList().getPlayer(uuid);

@@ -66,6 +66,7 @@ public final class RegenerationBeltChecks {
         final ScheduledConnection connection=new ScheduledConnection();
         public ScheduledClient(GameController game,ServerPlayer player){this.game=game;this.player=player;previous=player.connection;
             try{
+                GameChecks.prepareRecipient(game,connection,player);
                 listener=new net.minecraft.server.network.ServerGamePacketListenerImpl(game.server(),connection,player,new net.minecraft.server.network.CommonListenerCookie(player.getGameProfile(),0,player.clientInformation(),false));
                 // A fresh memory connection has no protocol channel pipeline; bind only its own native dispatch field.
                 ((NativeFixtureAccess.ConnectionBinding)(Object)connection).validation$packetListener(listener);

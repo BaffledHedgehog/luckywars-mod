@@ -78,6 +78,8 @@ final class ParallelRoomChecks {
         float hp = a.getHealth();
         RoomHost.packet(b, () -> require(!a.hurtServer(nether,b.damageSources().playerAttack(b),1), "Cross-match hit prevented"));
         require(a.getHealth() == hp, "No cross-match health loss");
+        try { sharedDrops(nether); }
+        finally { nether.setChunkForced(0,0,false); }
         for (int i=0;i<visitors.size();i++) {
             var p = visitors.get(i);
             var position = origin.get(i);
@@ -85,6 +87,41 @@ final class ParallelRoomChecks {
             RoomHost.packet(p, () -> require(p.teleportTo(home,position.x,position.y,position.z,java.util.Set.of(),0,0,true),
                     "Return to home"));
         }
+    }
+
+    private static void sharedDrops(net.minecraft.server.level.ServerLevel level) {
+        require(Boolean.getBoolean("skywars2.testDisposableWorld"), "Disposable fixture only");
+        var origin = games[2].itemQueue();
+        var neighbor = games[1].itemQueue();
+        var drops = new ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        var paper = net.minecraft.world.item.Items.PAPER;
+        require(origin.active(level)==0 && neighbor.active(level)==0 && origin.dormant(level)==0,"Clean Nether");
+        RoomHost.run(games[2], () -> {
+            for(int i=0;i<=me.skywars2.game.items.LbcItemQueue.LIMIT;i++){
+                var item=new net.minecraft.world.entity.item.ItemEntity(level,.5,171,.5,new net.minecraft.world.item.ItemStack(paper));
+                item.setNoGravity(true);
+                item.setNeverPickUp();
+                require(level.addFreshEntity(item),"Native Nether drop");
+                drops.add(item);
+            }
+            require(origin.active(level)==1001,"All drops visible to the native manager, indexed="+origin.active(level));
+            origin.endTick();
+        });
+        var id=drops.getFirst().getUUID();
+        require(origin.dormant(level)==1 && drops.getFirst().isRemoved(),"Overflow stored by game 2: dormant="
+                +origin.dormant(level)+" live="+origin.active(level)+" removed="+drops.getFirst().isRemoved());
+        RoomHost.run(games[1], neighbor::endTick);
+        require(neighbor.active(level)==0 && origin.dormant(level)==1,"Neighbor cannot revive game 2 drops");
+        RoomHost.run(games[2], () -> {
+            drops.removeLast().discard();
+            origin.endTick();
+            var restored=level.getEntity(id);
+            require(restored instanceof net.minecraft.world.entity.item.ItemEntity && RoomHost.owns(games[2],restored)
+                    && origin.dormant(level)==0 && origin.active(level)==1000, "Owner alone revives one drop");
+            restored.discard();
+            for(var item:drops)if(!item.isRemoved())item.discard();
+            require(origin.active(level)==0 && neighbor.active(level)==0,"No borrowed drop indexes after discard");
+        });
     }
 
     private static void loadArenas(GameController hub) {
@@ -146,6 +183,15 @@ final class ParallelRoomChecks {
         }
     }
 
+    private static void counts(String phase) {
+        for(int i=1;i<=RoomDirectory.GAMES;i++){
+            var maps=games[i].maps();
+            SkyWars2.LOGGER.info("[idle-chunks] {} room={} home={} mirror={}",phase,i,
+                    maps.level().getChunkSource().getLoadedChunksCount(),
+                    maps.mirror().getChunkSource().getLoadedChunksCount());
+        }
+    }
+
     static void run(GameController hub, String phase) {
         require(RoomHost.isHub(hub), "parallel dimensions enabled");
         if (phase.equals("rooms-load")) loadArenas(hub);
@@ -174,6 +220,7 @@ final class ParallelRoomChecks {
             RoomHost.forEach(hub, all::add);
             all.toArray(games);
             require(all.size() == 4 && games[0] == hub, "One hub and three arenas");
+            counts(phase);
             var visitors = new ArrayList<>(hub.roster());
             require(visitors.size() == 2, "Two lobby users");
             for (int i = 2; i < 7; i++) visitors.add(GameChecks.createBot(hub, "RoomTest" + i));
@@ -189,6 +236,9 @@ final class ParallelRoomChecks {
                     require(game.maps().level() != games[j].maps().level(), "Separate home");
                 }
             }
+            // The test teleports and spawns in the same call. The native
+            // entity manager starts tracking new chunks on a later tick.
+            hub.server().getLevel(Level.NETHER).setChunkForced(0,0,true);
             move(first,hub,2);
             move(visitors.get(1),hub,-1);
             require(games[2].roster().size() == 2, "Quick play selected the fullest lobby");
@@ -249,11 +299,15 @@ final class ParallelRoomChecks {
             require(games[1].inLobby() && games[3].inLobby(), "All back in lobbies");
             for (var game : List.of(games[1],games[3])) for (var p : List.copyOf(game.roster())) move(p,game,0);
             require(hub.roster().size() == 7, "Seven original users back in hub");
+            counts(phase);
             idleClock = games[2].maps().level().getGameTime();
         } else if (phase.equals("rooms-sleep")) {
+            counts(phase);
             require(games[2].maps().level().getGameTime() == idleClock, "Empty arena stopped ticking");
+            var now=System.nanoTime();
             move(hub.roster().getFirst(),hub,-1);
             require(games[1].roster().size() == 1, "Instant wake on first join");
+            SkyWars2.LOGGER.info("[idle-chunks] quick join including menu click took {} us",(System.nanoTime()-now)/1000);
         }
     }
 }
