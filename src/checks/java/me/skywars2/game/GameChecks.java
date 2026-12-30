@@ -1564,6 +1564,11 @@ public final class GameChecks {
                                 case "cinema-rewind" -> {AbsoluteCinemaChecks.runRewind(game);return;}
                                 case "bridge-builder-rewind" -> {BridgeBuilderChecks.runRewind(game);return;}
                                 case "bridge-builder-bedwars" -> {BridgeBuilderChecks.runBedwars(game);return;}
+                                case "shop-hidden", "shop-open", "shop-qr", "shop-return", "shop-buy", "shop-check" -> {
+                                    me.skywars2.game.shop.ShopChecks.run(game, suite);
+                                    SkyWars2.LOGGER.info("[check] PASS {}", suite);
+                                    return;
+                                }
                                 case "spiral-victory" -> { SpiralVictoryChecks.run(game); return; }
                                 case "golem-victory" -> { GolemVictoryChecks.run(game); return; }
                                 case "new-year-gift" -> {NewYearGiftChecks.run(game);return;}
