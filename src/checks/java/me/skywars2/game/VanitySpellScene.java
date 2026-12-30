@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /** Native summons/commands/policy graph; active partial ray is explicitly seeded from a real queued ray. */
 final class VanitySpellScene {
     final GameController game;final ChefChecks.Fixture base;final LbcSummons summons;
-    final Mob first,second;final Cow emitter,victim;final Arrow child,authorShot;
+    final Mob first,second;final Cow emitter;final Mob victim;final Arrow child,authorShot;
     final LbcSpellSource.Source oldPolicy,newPolicy,authorPolicy;
     final List<Mob> iteration;final BlockPos untouched,erased;
     final int cadence,orderCadence,due,step=4;final Object queued,active;
@@ -42,7 +42,12 @@ final class VanitySpellScene {
         active=waiting.remove(0);queued=waiting.getFirst();set(active,"direction",new Vec3(1,0,0));set(active,"step",step);VanitySpellScene.<ArrayDeque<Object>>get(summons,"activeRays").addLast(active);
         cadence=get(summons,"ticks");orderCadence=get(summons.orders(),"ticks");due=get(queued,"due");
         var origin=VanitySpellScene.<Vec3>get(active,"origin");untouched=BlockPos.containing(origin);erased=BlockPos.containing(origin.add(step+1,0,0));write(untouched,Blocks.BEDROCK);write(erased,Blocks.BEDROCK);
-        victim=cow(origin.add(8,0,0));victim.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);victim.setHealth(1000);
+        // Cultists skip neutral wildlife. Use a valid hostile victim for the restored ray.
+        victim=new net.minecraft.world.entity.monster.zombie.Zombie(EntityTypes.ZOMBIE,base.owner.level());
+        victim.setNoAi(true);victim.setNoGravity(true);victim.entityTags().add("have_stand");
+        victim.setPos(origin.add(8,0,0));
+        require(base.owner.level().addFreshEntity(victim)&&summons.combatTarget(victim),"native hostile ray witness");
+        victim.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);victim.setHealth(1000);
         emitter=cow(base.at.add(9,3,9));var sources=game.items().spellSources();game.items().communism().subjugate(base.owner,emitter,true,true);
         oldPolicy=sources.hostile(emitter,base.owner,Set.of("strict_map_object","spectator"));sources.bind(emitter,oldPolicy);
         child=arrow(base.owner,base.at.add(10,8,8));sources.inherit(emitter,child);

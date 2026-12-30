@@ -55,7 +55,7 @@ final class VanityTerminalScene {
     void select(ServerPlayer p,int slot,ItemStack stack){p.getInventory().setSelectedSlot(slot);p.setItemInHand(InteractionHand.MAIN_HAND,stack);}
     void aim(ServerPlayer p,float pitch){p.setYRot(0);p.setXRot(pitch);}
     void cursor(Object ray,Vec3 at,double left){require(base.bounds.isInside(BlockPos.containing(at)),"bounded pending cursor");set(ray,"position",at);set(ray,"remaining",left);}
-    Object newLava(ServerPlayer author,BlockPos center){try{var type=Arrays.stream(LbcLibraryRandom.class.getDeclaredClasses()).filter(c->c.getSimpleName().equals("Lava")).findFirst().orElseThrow();var ctor=type.getDeclaredConstructor(LbcLibraryRandom.class,ServerPlayer.class,BlockPos.class);ctor.setAccessible(true);return ctor.newInstance(library,author,center);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}
+    Object newLava(ServerPlayer author,BlockPos center){try{var type=Arrays.stream(LbcLibraryRandom.class.getDeclaredClasses()).filter(c->c.getSimpleName().equals("Lava")).findFirst().orElseThrow();var ctor=type.getDeclaredConstructor(LbcLibraryRandom.class,ServerPlayer.class,BlockPos.class,me.skywars2.game.combat.LbcIndirectKills.Owner.class);ctor.setAccessible(true);return ctor.newInstance(library,author,center,game.items().indirectKills().wildCause(author));}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}
 
     VanityTerminalScene(GameController game,ChefChecks.Fixture base,ServerPlayer gamma){
         this.game=game;this.base=base;observedRays.addAll(queue());snow=game.items().advancedSnow();charged=game.items().chargedSwords();library=game.items().libraryRandom();
