@@ -62,13 +62,18 @@ public final class FleshArmorChecks {
                 owner.closeContainer();client.acknowledge();
                 for(byte button:new byte[]{0,1}){
                     wear(4);apply();require(owner.getMaxHealth()==124&&owner.getAttribute(Attributes.MAX_HEALTH).hasModifier(BONUS),"real full Flesh set before native Q/Control-Q");
+                    var equipped=owner.getItemBySlot(EquipmentSlot.HEAD).copy();
                     var menu=owner.containerMenu;var before=new HashSet<UUID>();owner.level().getAllEntities().forEach(e->before.add(e.getUUID()));
                     owner.connection.handleContainerClick(new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(menu.containerId+1,menu.getStateId(),(short)5,button,net.minecraft.world.inventory.ContainerInput.THROW,it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap(),net.minecraft.network.HashedStack.EMPTY));
                     require(!owner.getItemBySlot(EquipmentSlot.HEAD).isEmpty()&&owner.getAttribute(Attributes.MAX_HEALTH).hasModifier(BONUS),"rejected foreign-window packet leaves actual armor and bonus intact");
                     owner.connection.handleContainerClick(new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(menu.containerId,menu.getStateId(),(short)5,button,net.minecraft.world.inventory.ContainerInput.THROW,it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap(),net.minecraft.network.HashedStack.EMPTY));
                     require(owner.getItemBySlot(EquipmentSlot.HEAD).isEmpty()&&!owner.getAttribute(Attributes.MAX_HEALTH).hasModifier(BONUS)&&owner.getMaxHealth()==54,"Q/Control-Q removes the full-set and native piece bonuses before another server tick");
                     var drops=new ArrayList<net.minecraft.world.entity.item.ItemEntity>();for(var e:owner.level().getAllEntities())if(!before.contains(e.getUUID())&&e instanceof net.minecraft.world.entity.item.ItemEntity item){drops.add(item);created.add(item);}
-                    require(drops.size()==1&&ItemStack.matches(drops.getFirst().getItem(),pieces[3]),"one actual unchanged helmet drops, no item duplication or loss");
+                    require(drops.size()==1&&ItemStack.matches(drops.getFirst().getItem(),pieces[3])
+                            &&ItemStack.matches(equipped,pieces[3]),"one actual unchanged helmet drops, no item duplication or loss");
+                    // Q and Ctrl-Q are independent cases. A second identical world
+                    // drop can be absorbed into the first by CoreEntityMerging.
+                    drops.getFirst().discard();
                 }
             }finally{wear(4);apply();owner.setHealth(hp);}
         }
@@ -89,9 +94,8 @@ public final class FleshArmorChecks {
                 require(LbcBolts.reforgeTables(pieces[n],false).equals(List.of("transformables_"+PARTS[n]))&&LbcBolts.reforgeTables(pieces[n],true).equals(List.of("neko_set_flesh")),"original normal slot and Ultra family routes");
                 var params=new net.minecraft.world.level.storage.loot.LootParams.Builder(owner.level()).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,at).withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY,owner).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.COMMAND);
                 var context=new net.minecraft.world.level.storage.loot.LootContext.Builder(params).create(Optional.empty());
-                var pools=game.items().allItemPools();var types=List.of(PARTS[n]);var slots=pools.slots(LbcAllItemPools.Domain.CUSTOM,types);int selected=-1;
-                for(int i=0;i<slots.size();i++){var preview=new ArrayList<ItemStack>();pools.drawSlot(LbcAllItemPools.Domain.CUSTOM,types,i,context,preview::add);if(preview.size()==1&&ItemStack.matches(preview.getFirst(),pieces[n])){selected=i;break;}}
-                require(selected>=0,"canonical Flesh leaf is present in the actual uniform slot pool");int bound=slots.size(),pick=selected;
+                var ticket=ArmorSetChecks.reforgePick(game,PARTS[n],pieces[n],context);
+                int bound=ticket.bound(),pick=ticket.index();
                 Object random=read(owner.level(),"random");int[] calls={0};var donor=new net.minecraft.world.entity.item.ItemEntity(owner.level(),at.x,at.y,at.z,pieces[n].copy());donor.setNoGravity(true);require(owner.level().addFreshEntity(donor),"actual normal reforge donor");created.add(donor);var out=new ArrayList<ItemStack>();
                 try{set(owner.level(),"random",java.lang.reflect.Proxy.newProxyInstance(net.minecraft.util.RandomSource.class.getClassLoader(),new Class<?>[]{net.minecraft.util.RandomSource.class},(proxy,m,args)->{if(m.getName().equals("nextInt")&&args!=null&&args.length==1&&args[0].equals(bound)){calls[0]++;return pick;}try{return m.invoke(random,args);}catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}}));reforge(donor,LbcBolts.ReforgeFamily.NORMAL,out);require(calls[0]==1&&donor.isRemoved()&&out.size()==1&&ItemStack.matches(out.getFirst(),pieces[n]),"actual native normal reforge consumes source donor and retains exact slot leaf");}finally{set(owner.level(),"random",random);donor.discard();}
                 donor=new net.minecraft.world.entity.item.ItemEntity(owner.level(),at.x,at.y,at.z,pieces[n].copy());donor.setNoGravity(true);require(owner.level().addFreshEntity(donor),"actual Ultra source donor");created.add(donor);out.clear();reforge(donor,LbcBolts.ReforgeFamily.ULTRA,out);require(donor.isRemoved()&&out.size()==1&&Arrays.stream(pieces).anyMatch(p->ItemStack.matches(p,out.getFirst())),"actual native Ultra reforge follows flesh family root");
