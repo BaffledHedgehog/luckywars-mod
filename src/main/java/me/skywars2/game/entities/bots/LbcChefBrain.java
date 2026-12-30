@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import java.util.*;
 
 import me.skywars2.game.LbcItems;
@@ -158,8 +159,27 @@ public final class LbcChefBrain {
                 ||((block==Blocks.CAMPFIRE||block==Blocks.SOUL_CAMPFIRE)
                 &&s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT));
     }
-    // Keep a single probe local to this decision. Terrain can change between route steps.
+    // These are populated only inside one synchronous expansion. In particular,
+    // a same-tick block edit between planning and execution must be visible.
+    private static final int CELLS=256;
+    private final long[] coordinates=new long[CELLS];
+    private final BlockState[] states=new BlockState[CELLS];
+    private final AABB[] regions=new AABB[CELLS];
+    private final boolean[] vacant=new boolean[CELLS];
+    private CollisionContext context;
+
     private BlockState safeState(BlockPos p){
+        if(!expanding)return readSafeState(p);
+        long key=p.asLong();
+        if(BlockPos.getY(key)!=p.getY()||BlockPos.getX(key)!=p.getX()||BlockPos.getZ(key)!=p.getZ())return readSafeState(p);
+        int slot=(p.getX()*31+p.getZ()*53+p.getY()*97)&(CELLS-1);
+        if(states[slot]!=null&&coordinates[slot]==key)return states[slot];
+        var state=readSafeState(p);
+        coordinates[slot]=key;
+        states[slot]=state;
+        return state;
+    }
+    private BlockState readSafeState(BlockPos p){
         if(!loaded(p))return null;
         var state=level.getBlockState(p);
         return hazardous(state)?null:state;
@@ -215,11 +235,37 @@ public final class LbcChefBrain {
     private boolean checkCollision(Vec3 p,boolean floor){
         if(!floor){
             AABB b=body(p);
-            return hazardFree(b)&&level.noCollision(chef,b);
+            return hazardFree(b)&&unobstructed(b);
         }
-        // A tiny downward native collision probe checks real shape, including partial blocks.
-        AABB feet=new AABB(p.x-.299,p.y-.075,p.z-.299,p.x+.299,p.y+.005,p.z+.299);
-        return !hazard(BlockPos.containing(p.x,p.y-.05,p.z))&&!level.noCollision(chef,feet);
+        var cell=BlockPos.containing(p.x,p.y-.05,p.z);
+        var state=safeState(cell);
+        if(state==null)return false;
+        // The sampled point is strictly inside the foot box. A full collision
+        // cube at that point proves contact, even at the edge of a platform.
+        if(expanding&&state.getCollisionShape(level,cell,context)==Shapes.block())return true;
+        return !unobstructed(new AABB(p.x-.299,p.y-.075,p.z-.299,p.x+.299,p.y+.005,p.z+.299));
+    }
+
+    private boolean unobstructed(AABB b){
+        if(!expanding)return level.noCollision(chef,b);
+        int x=(int)Math.floor(b.minX),y=(int)Math.floor(b.minY),z=(int)Math.floor(b.minZ);
+        int slot=(x*31+y*53+z*97)&(CELLS-1);
+        AABB region=regions[slot];
+        if(region==null||b.minX<region.minX||b.minY<region.minY||b.minZ<region.minZ
+                ||b.maxX>region.maxX||b.maxY>region.maxY||b.maxZ>region.maxZ){
+            // Enclose neighbouring samples without extending the native block cursor
+            // to a new cell (and potentially another chunk) at a grid boundary.
+            double inset=1e-5;
+            region=new AABB(Math.min(b.minX,x+inset),Math.min(b.minY,y+inset),Math.min(b.minZ,z+inset),
+                    Math.max(b.maxX,Math.ceil(b.maxX)-inset),Math.max(b.maxY,Math.ceil(b.maxY)-inset),
+                    Math.max(b.maxZ,Math.ceil(b.maxZ)-inset));
+            regions[slot]=region;
+            vacant[slot]=level.noBlockCollision(chef,region);
+        }
+        // Only a *clear* superset proves anything. Slabs, stairs, etc. in the
+        // region require an exact native query. Actors and border always use b.
+        if(!vacant[slot])return level.noCollision(chef,b);
+        return level.noEntityCollision(chef,b)&&level.noBorderCollision(chef,b);
     }
     boolean grounded(){return chef.onGround()&&floorSupported(chef.position());}
     /** A deliberate lower route surface is distinct from the bottom of an unexpected trap. */
@@ -860,12 +906,20 @@ public final class LbcChefBrain {
             if(column!=null){commit(column);return;}
             search=new Search(start,destination);
         }
-        expanding=true;
+        beginSlice();
         try{expandSlice(search);}
-        finally{
-            expanding=false;
-            Arrays.fill(points,null);
-        }
+        finally{endSlice();}
+    }
+    private void beginSlice(){
+        context=CollisionContext.of(chef);
+        expanding=true;
+    }
+    private void endSlice(){
+        expanding=false;
+        context=null;
+        Arrays.fill(points,null);
+        Arrays.fill(states,null);
+        Arrays.fill(regions,null);
     }
     private void expandSlice(Search work){
         int count=0,probeStart=probes;

@@ -195,10 +195,52 @@ public final class ChefNavigationChecks {
         for(int i=0;i<180&&victim.getHealth()==20;i++)f.advance(chef,1);
         hit(f,chef,victim,"retained prefix joins newly computed target route");
     }
+    /** Identical points in one unmodified world, with and without the search-slice shortcuts. */
+    private static void collisionParity(ChefChecks.Fixture f){
+        var chef=f.spawn(f.owner,f.cow(f.at.add(0,0,3)));
+        start(chef,f.at.add(-7,0,-7));
+        var samples=new ArrayList<Vec3>();
+        var tiles=List.of(Blocks.AIR,Blocks.STONE_SLAB,Blocks.STONE_STAIRS,Blocks.SNOW,Blocks.OAK_FENCE,
+                Blocks.POWDER_SNOW,Blocks.STONE,Blocks.MAGMA_BLOCK,Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.WHITE),Blocks.AIR);
+        for(int i=0;i<tiles.size();i++){
+            int x=i-5;
+            f.block(f.center.offset(x,0,0),tiles.get(i));
+            f.block(f.center.offset(x,-1,1),Blocks.AIR);
+            for(double y:new double[]{0,.125,.5,.625,1,1.5})
+                for(double dx:new double[]{-.5,-.299,0,.299,.5})
+                    for(int z=-8;z<=12;z++)samples.add(f.at.add(x+dx,y,z*.25));
+        }
+        try{
+            var brain=chef.brain;
+            var begin=brain.getClass().getDeclaredMethod("beginSlice");
+            var end=brain.getClass().getDeclaredMethod("endSlice");
+            var check=brain.getClass().getDeclaredMethod("checkCollision",Vec3.class,boolean.class);
+            begin.setAccessible(true);end.setAccessible(true);check.setAccessible(true);
+            var expected=new boolean[samples.size()*2];
+            for(int pass=0;pass<2;pass++){
+                int n=0;
+                if(pass==1)begin.invoke(brain);
+                try{
+                    for(var at:samples)for(int mode=0;mode<2;mode++){
+                        boolean answer=(boolean)check.invoke(brain,at,mode==1);
+                        if(pass==0)expected[n]=answer;
+                        else if(answer!=expected[n])throw new IllegalStateException("mismatched collision at "+at+" floor="+(mode==1));
+                        n++;
+                    }
+                }finally{if(pass==1)end.invoke(brain);}
+            }
+            f.block(f.center.offset(4,0,0),Blocks.STONE);
+            begin.invoke(brain);
+            try{
+                require(!(boolean)check.invoke(brain,f.at.add(4,0,0),false),"new slice sees immediate body obstruction");
+            }finally{end.invoke(brain);}
+        }catch(ReflectiveOperationException error){throw new IllegalStateException(error);}
+    }
     private record Case(String name,java.util.function.Consumer<ChefChecks.Fixture> action){}
     public static void run(GameController game){
         var failures=new ArrayList<String>();
-        for(var test:List.of(new Case("downward mining",ChefNavigationChecks::downward),
+        for(var test:List.of(new Case("slice collision parity",ChefNavigationChecks::collisionParity),
+                new Case("downward mining",ChefNavigationChecks::downward),
                 new Case("native stair stepping",ChefNavigationChecks::nativeStairs),new Case("moving goal continuation",ChefNavigationChecks::movingGoal),
                 new Case("stationary route",f->stableRoute(f,false)),new Case("jittered route",f->stableRoute(f,true)),
                 new Case("extreme noisy terrain",ChefNavigationChecks::noisy),new Case("stopped lip",ChefNavigationChecks::stoppedLip),
