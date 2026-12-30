@@ -53,7 +53,7 @@ public final class MatchPlayerCheckpoint {
     private final int cooldownTick;
 
     public MatchPlayerCheckpoint(GameController game,ServerPlayer player) {
-        if(!game.server().isSameThread()||game.server().getPlayerList().getPlayer(player.getUUID())!=player||!game.playing())
+        if(!game.server().isSameThread()||game.member(player.getUUID())!=player||!game.playing())
             throw new IllegalStateException("Capture a current match player on the native server thread");
         MatchPlayerViews.validateMenu(player);
         this.game=game;capturedBody=player;observer=game.isObserver(player);id=player.getUUID();epoch=game.items().epoch();level=player.level();
@@ -72,7 +72,7 @@ public final class MatchPlayerCheckpoint {
     /** Restore the private data referenced by accepted continuations, without a native player registration. */
     void restoreRetainedData(){restoreRetainedData(capturedBody);}
     void restoreRetainedData(ServerPlayer retainedBody){
-        if(game.server().getPlayerList().getPlayer(id)!=null)throw new IllegalStateException("A retained logout body must stay offline");
+        if(game.member(id)!=null)throw new IllegalStateException("A retained logout body must stay offline");
         var previous=RESTORING.get();RESTORING.set(new Restore(game,id));
         try{
             ((me.skywars2.mixin.entities.ActorCheckpointAccess.Body)retainedBody).skywars2$level(level);
@@ -86,7 +86,7 @@ public final class MatchPlayerCheckpoint {
     public ServerPlayer restoreFrozen() {
         if(!game.server().isSameThread()||!game.server().tickRateManager().isFrozen()||!game.playing()||!game.items().currentEpoch(epoch)||game.maps().busy())
             throw new IllegalStateException("Restore the original match on a frozen native server thread");
-        var player=game.server().getPlayerList().getPlayer(id);
+        var player=game.member(id);
         if(player==null)throw new IllegalStateException("Player is offline; retain its image for the full owner's login phase");
         if(!level.hasChunkAt(BlockPos.containing(position)))throw new IllegalStateException("Saved player destination is not resident");
         var previous=RESTORING.get();RESTORING.set(new Restore(game,id));

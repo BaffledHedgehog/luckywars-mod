@@ -99,7 +99,7 @@ public final class LbcSpecialDrops {
         if (entry != null && entry.owner() != null) return entry.owner();
         for (var tag : token.entityTags()) if (tag.startsWith(OWNER)) try {
             var id = java.util.UUID.fromString(tag.substring(OWNER.length()));
-            var online = game.server().getPlayerList().getPlayer(id);
+            var online = game.member(id);
             if (online != null) return online;
             var cause = authors.get(id);
             if (cause != null) return cause;

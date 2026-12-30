@@ -46,7 +46,7 @@ public final class LbcWitchStatistics {
     }
     /** Per-match progress never inherits the previous match's dummy or native-criterion scores. */
     public static void beginMatch(GameController game){
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             for(var key:java.util.List.of("dmg_dealt","lolidefecation","food_count","sleep_time","greed_prestige","lucky_block_count","indolence_cd","lust_cd","gens_type"))
                 game.items().mana().score(player,key).set(0);
             game.items().shishEncounter().seedMovement(player);

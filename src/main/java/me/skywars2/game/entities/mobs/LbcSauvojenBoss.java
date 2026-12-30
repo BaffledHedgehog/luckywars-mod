@@ -120,7 +120,7 @@ public final class LbcSauvojenBoss {
     }
     public static boolean managed(Entity entity){return entity!=null&&entity.entityTags().contains(BOSS);}
     private ServerPlayer author(Actor state){
-        return state.author()==null?null:game.server().getPlayerList().getPlayer(state.author());
+        return state.author()==null?null:game.member(state.author());
     }
     public ServerPlayer owner(Entity entity){
         var state=actors.get(entity);if(state==null)return game.items().spellSources().owner(entity);
@@ -128,7 +128,7 @@ public final class LbcSauvojenBoss {
     }
     public boolean canAffect(Entity source,Entity target){
         var state=actors.get(source);var authority=state==null?game.items().spellSources().source(source):state.source();
-        if(authority==null)return false;var author=authority.author()==null?null:game.server().getPlayerList().getPlayer(authority.author());
+        if(authority==null)return false;var author=authority.author()==null?null:game.member(authority.author());
         try(var scope=game.items().spellSources().scope(authority)){return Boolean.TRUE.equals(game.items().spellSources().target(author,target));}
     }
     public LivingEntity nearbyThreat(ServerPlayer target,LivingEntity known){

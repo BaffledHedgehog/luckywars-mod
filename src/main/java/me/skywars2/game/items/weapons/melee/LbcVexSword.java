@@ -302,7 +302,7 @@ public final class LbcVexSword {
     public void reset(ServerPlayer owner) { clear(owner); }
     public void forget(ServerPlayer owner) { clear(owner); }
     public void stop() {
-        for(var player:game.server().getPlayerList().getPlayers()) { mana.score(player,CHARGING).set(0); mana.score(player,CHARGED).set(0); }
+        for(var player:game.roster()) { mana.score(player,CHARGING).set(0); mana.score(player,CHARGED).set(0); }
         zones.clear();
         for(var arrow:List.copyOf(arrows)) remove(arrow);
         arrows.clear();

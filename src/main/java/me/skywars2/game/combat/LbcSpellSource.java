@@ -87,8 +87,8 @@ public final class LbcSpellSource {
     }
     public ServerLevel level(ServerPlayer fallback){return currentLevel!=null?currentLevel:fallback==null?null:fallback.level();}
     /** A source without a player author is a real NPC/world source, not a borrowed executor. */
-    public ServerPlayer authorPlayer(Source source){return source==null||source.author()==null?null:game.server().getPlayerList().getPlayer(source.author());}
-    public ServerPlayer author(Entity entity){var policy=source(entity);return policy!=null?policy.author()==null?null:game.server().getPlayerList().getPlayer(policy.author())
+    public ServerPlayer authorPlayer(Source source){return source==null||source.author()==null?null:game.member(source.author());}
+    public ServerPlayer author(Entity entity){var policy=source(entity);return policy!=null?policy.author()==null?null:game.member(policy.author())
             :entity instanceof Projectile shot&&shot.getOwner() instanceof ServerPlayer player?player:entity instanceof ServerPlayer player?player:null;}
     public boolean persistent(){return current!=null&&current.persistent()&&game.items().currentEpoch(current.epoch());}
     public Source current(){return current;}
@@ -183,7 +183,7 @@ public final class LbcSpellSource {
     }
     public void reflected(Entity entity){entity.entityTags().removeAll(Set.of("skywars2.unowned_hazard",WILD_LOOT,HELMET_CREDIT,"skywars2.players_only_trap"));sources.remove(entity);unloaded.remove(entity.getUUID());}
     public boolean wild(Entity entity){return source(entity)!=null;}
-    public ServerPlayer owner(Entity entity){var source=source(entity);return source==null||source.author()==null?null:game.server().getPlayerList().getPlayer(source.author());}
+    public ServerPlayer owner(Entity entity){var source=source(entity);return source==null||source.author()==null?null:game.member(source.author());}
     /** Null means the existing engine owns policy; false remains a protected role or source exclusion. */
     public Boolean target(ServerPlayer author,Entity target){
         if(current==null||author!=null&&!author.getUUID().equals(current.author()))return null;

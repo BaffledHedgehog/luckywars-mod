@@ -25,10 +25,10 @@ public final class ManualVisualTracking {
     }
     public void clientWorldReset(ServerGamePacketListenerImpl connection) {
         // The native packet can be sent outside the simulation thread.
-        game.server().execute(()->pending.put(connection,false));
+        game.executeInMatch(()->pending.put(connection,false));
     }
     public void clientLoaded(ServerGamePacketListenerImpl connection) {
-        game.server().execute(()->{
+        game.executeInMatch(()->{
             // Only a real acknowledgement completes a reset. Ignore duplicate/unsolicited ACKs.
             if(pending.containsKey(connection))pending.put(connection,true);
         });
@@ -37,7 +37,7 @@ public final class ManualVisualTracking {
         if(pending.isEmpty())return;
         for(var iterator=pending.entrySet().iterator();iterator.hasNext();) {
             var reset=iterator.next();var connection=reset.getKey();var player=connection.player;
-            if(game.server().getPlayerList().getPlayer(player.getUUID())!=player||player.connection!=connection) {
+            if(game.member(player.getUUID())!=player||player.connection!=connection) {
                 iterator.remove();continue;
             }
             // Native hasClientLoaded also becomes true after a timeout, and remains true on

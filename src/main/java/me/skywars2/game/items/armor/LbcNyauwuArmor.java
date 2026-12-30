@@ -113,9 +113,9 @@ public final class LbcNyauwuArmor {
                 ||game.items().blaze().friendly(player,target)
                 ||metasolaOwner!=null&&(metasolaOwner==player||player.isAlliedTo(metasolaOwner));
     }
-    public void tick(){for(var player:game.server().getPlayerList().getPlayers())refreshSpeed(player);}
+    public void tick(){for(var player:game.roster())refreshSpeed(player);}
     public void inventoryChanged(ServerPlayer player){refreshSpeed(player);}
     public void loaded(Entity entity){if(entity instanceof ServerPlayer player)refreshSpeed(player);}
     public void forget(ServerPlayer player){speed(player,false);}
-    public void stop(){for(var player:game.server().getPlayerList().getPlayers())speed(player,false);}
+    public void stop(){for(var player:game.roster())speed(player,false);}
 }

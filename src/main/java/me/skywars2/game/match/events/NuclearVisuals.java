@@ -135,7 +135,7 @@ public final class NuclearVisuals {
     }
 
     private void refreshViewers() {
-        var players=game.server().getPlayerList().getPlayers();
+        var players=game.roster();
         var connected=new HashSet<>(players.stream().map(player->player.connection).toList());
         for(var iterator=viewers.entrySet().iterator();iterator.hasNext();) {
             var entry=iterator.next();
@@ -240,7 +240,7 @@ public final class NuclearVisuals {
     }
 
     private void maintainSlots() {
-        var connected=new HashSet<>(game.server().getPlayerList().getPlayers().stream().map(player->player.connection).toList());
+        var connected=new HashSet<>(game.roster().stream().map(player->player.connection).toList());
         for(var iterator=viewers.entrySet().iterator();iterator.hasNext();) {
             var entry=iterator.next();
             if(!connected.contains(entry.getKey())) {

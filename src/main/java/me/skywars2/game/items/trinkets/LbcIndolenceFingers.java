@@ -143,13 +143,13 @@ public final class LbcIndolenceFingers {
     public void forget(ServerPlayer p){rebirths.remove(p.getUUID());ready.remove(p.getUUID());p.entityTags().remove("indolence_active");p.entityTags().remove("kill_one_skeleton");}
     public void tick(){if(advancing)throw new IllegalStateException("Reentrant authority advance");advancing=true;try{
         int now=game.server().getTickCount();if(now==lastTick||!game.server().tickRateManager().runsNormally())return;lastTick=now;
-        for(var id:List.copyOf(ready)){var p=game.server().getPlayerList().getPlayer(id);if(p==null||!live()||!pending(p)){ready.remove(id);rebirths.remove(id);}
+        for(var id:List.copyOf(ready)){var p=game.member(id);if(p==null||!live()||!pending(p)){ready.remove(id);rebirths.remove(id);}
             else if(!paused(p.level())&&game.allowDamage(p))reborn(p);}
         for(var cost:List.copyOf(costs)){
             if(!live()){costs.remove(cost);continue;}if(now==cost.born||paused(cost.level))continue;
             if(--cost.left>0)continue;costs.remove(cost);consumed.add(cost.finger);
-            for(var level:game.server().getAllLevels()){var finger=level.getEntity(cost.finger);if(finger!=null){finger.discard();actors.remove(finger);break;}}
-            var p=game.server().getPlayerList().getPlayer(cost.player);if(p!=null&&costs.stream().noneMatch(c->c.player.equals(cost.player)))p.entityTags().remove("kill_one_skeleton");
+            for(var level:game.levels()){var finger=level.getEntity(cost.finger);if(finger!=null){finger.discard();actors.remove(finger);break;}}
+            var p=game.member(cost.player);if(p!=null&&costs.stream().noneMatch(c->c.player.equals(cost.player)))p.entityTags().remove("kill_one_skeleton");
         }
         for(var e:List.copyOf(actors.keySet())){
             var state=actors.get(e);if(e.isRemoved()){actors.remove(e);continue;}
@@ -164,7 +164,7 @@ public final class LbcIndolenceFingers {
     public void loaded(Entity e){if(consumed.contains(e.getUUID())){e.discard();return;}if(!e.entityTags().contains(MANAGED))return;var source=actors.get(e);if(source==null)source=unloaded.remove(e.getUUID());
         if(source==null||!live()||!game.items().currentEpoch(source.epoch())){e.discard();return;}actors.put(e,source);game.items().spellSources().bind(e,source);game.items().timeStop().prepareFrozen(e);}
     public void unloaded(Entity e){var source=actors.remove(e);if(source!=null&&e.getRemovalReason()==Entity.RemovalReason.UNLOADED_TO_CHUNK)unloaded.put(e.getUUID(),source);}
-    public void stop(){for(var p:game.server().getPlayerList().getPlayers()){p.entityTags().remove("indolence_active");p.entityTags().remove("kill_one_skeleton");}for(var e:List.copyOf(actors.keySet()))e.discard();actors.clear();unloaded.clear();rebirths.clear();ready.clear();costs.clear();consumed.clear();lastTick=Integer.MIN_VALUE;}
+    public void stop(){for(var p:game.roster()){p.entityTags().remove("indolence_active");p.entityTags().remove("kill_one_skeleton");}for(var e:List.copyOf(actors.keySet()))e.discard();actors.clear();unloaded.clear();rebirths.clear();ready.clear();costs.clear();consumed.clear();lastTick=Integer.MIN_VALUE;}
     public List<Entity> snapshot(){return List.copyOf(actors.keySet());}
     public void checkpointBoundary(){if(advancing)throw new IllegalStateException("Finish finger/rebirth callbacks first");}
     public Checkpoint checkpoint(MatchSpellCheckpoint.Links links){return new Checkpoint(links);}

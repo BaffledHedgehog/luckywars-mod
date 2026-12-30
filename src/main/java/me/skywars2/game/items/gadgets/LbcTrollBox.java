@@ -108,7 +108,7 @@ public final class LbcTrollBox {
     private boolean paused(Event event){return event==null||!game.items().currentEpoch(event.source.epoch())||game.items().timeStop().stopped(event.level);}
     private boolean role(ServerPlayer player){return player.isAlive()&&!player.isRemoved()&&!player.isSpectator()&&!game.isObserver(player)&&game.canUseGameplayItems(player)&&game.items().wands().validRoleTarget(player,false);}
     private boolean target(Event event,Entity target){return !paused(event)&&game.items().spellSources().target(event.source,target);}
-    private ServerPlayer author(Event event){return event.source.author()==null?null:game.server().getPlayerList().getPlayer(event.source.author());}
+    private ServerPlayer author(Event event){return event.source.author()==null?null:game.member(event.source.author());}
     private LbcSpellSource.Source authority(ServerPlayer owner){
         var inherited=game.items().spellSources().current();return inherited!=null?inherited:new LbcSpellSource.Source(UUID.randomUUID(),owner.getUUID(),game.items().epoch(),game.items().indirectKills().wildCause(owner),Set.of(),true);
     }
@@ -122,7 +122,7 @@ public final class LbcTrollBox {
         var event=new Event(owner.level(),service.authority(owner));var id=owner.getUUID();
         owner.awardStat(Stats.ITEM_USED.get(stack.getItem()));stack.consume(1,owner);int outcome=owner.getRandom().nextInt(6)+1;
         LbcTmtShotCompletion.afterNativeAction(()->{if(game.items().currentEpoch(event.source.epoch())){
-            var current=game.server().getPlayerList().getPlayer(id);if(current!=null)service.outcome(current,event,outcome);
+            var current=game.member(id);if(current!=null)service.outcome(current,event,outcome);
         }});return true;
     }
     private static final class Token extends SimplePolymerItem {
@@ -131,17 +131,17 @@ public final class LbcTrollBox {
     }
     private void outcome(ServerPlayer owner,Event event,int number){callbacks++;try{
         var reward=maskPrototype(number);if(!owner.getInventory().add(reward)&&!reward.isEmpty())owner.drop(reward,false,net.minecraft.util.Prediction.SERVER_ONLY);
-        if(number!=4)for(var player:game.server().getPlayerList().getPlayers()){
+        if(number!=4)for(var player:game.roster()){
             player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("beware_"+number)));
         }
         switch(number){
             case 1->hunter=event;
             case 2->{darkness=event;darknessPlayers.add(owner.getUUID());darkClock=0;enterDarkness();}
             case 3->powerfall=event;
-            case 4,5->{for(var player:game.server().getPlayerList().getPlayers())if(role(player)&&!player.level().dimension().equals(LbcHedgehogDimensions.NEXUS)&&target(event,player)){
+            case 4,5->{for(var player:game.roster())if(role(player)&&!player.level().dimension().equals(LbcHedgehogDimensions.NEXUS)&&target(event,player)){
                 var job=new Placement(new Event(player.level(),event.source),player.position(),player.getUUID(),number==4,player.getRandom().nextLong());placements.add(job);game.items().stonekivi().queuedWork(job);
             }
-                if(number==5)for(var player:game.server().getPlayerList().getPlayers()){
+                if(number==5)for(var player:game.roster()){
                     LbcOverload.personalSound(player,player.position(),"minecraft:lbcsounds.backrooms",2,1,.2f);
                 }
             }
@@ -150,7 +150,7 @@ public final class LbcTrollBox {
         }
     }finally{callbacks--;}}
     private List<ServerPlayer> darknessTargets(){var out=new ArrayList<ServerPlayer>();if(darkness==null)return out;
-        for(var player:game.server().getPlayerList().getPlayers())if(role(player)&&!player.level().dimension().equals(LbcHedgehogDimensions.NEXUS)
+        for(var player:game.roster())if(role(player)&&!player.level().dimension().equals(LbcHedgehogDimensions.NEXUS)
                 &&(game.gameMode()<3||game.gameMode()>4||darknessPlayers.contains(player.getUUID()))&&!paused(player)&&target(darkness,player))out.add(player);
         return out;
     }
@@ -162,14 +162,14 @@ public final class LbcTrollBox {
         LbcOverload.sound(player,sound,1,pitch,Double.MAX_VALUE);
     }
     private void enterDarkness(){
-        var destination=game.server().getLevel(LbcHedgehogDimensions.IMPRINTED);if(destination==null)return;
+        var destination=game.maps().mirror();if(destination==null)return;
         for(var player:darknessTargets()){
             transfer(player,destination,darkness,"minecraft:lbcsounds.imprinted_enter",0);
             var gravity=player.getAttribute(Attributes.GRAVITY);if(gravity!=null){gravity.removeModifier(GRAVITY);gravity.addTransientModifier(new AttributeModifier(GRAVITY,-1.01,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));gravityPlayers.add(player.getUUID());}
         }
         gravityLeft=100;
     }
-    private void clearGravity(boolean force){for(var it=gravityPlayers.iterator();it.hasNext();){var player=game.server().getPlayerList().getPlayer(it.next());
+    private void clearGravity(boolean force){for(var it=gravityPlayers.iterator();it.hasNext();){var player=game.member(it.next());
         if(!force&&(player==null||paused(player)))continue;
         if(player!=null){var gravity=player.getAttribute(Attributes.GRAVITY);if(gravity!=null)gravity.removeModifier(GRAVITY);}it.remove();
     }gravityLeft=gravityPlayers.isEmpty()?-1:0;}
@@ -195,7 +195,7 @@ public final class LbcTrollBox {
             }
             if(admitting&&powerfall!=null&&!paused(powerfall)&&powerClock==0)spawnPower(powerfall);
             if(admitting&&hunter!=null&&!paused(hunter)&&hunterClock==0){if(hunter.level.getRandom().nextFloat()<.05f){
-                var candidates=new ArrayList<ServerPlayer>();for(var player:game.server().getPlayerList().getPlayers())if(role(player)&&target(hunter,player))candidates.add(player);
+                var candidates=new ArrayList<ServerPlayer>();for(var player:game.roster())if(role(player)&&target(hunter,player))candidates.add(player);
                 if(!candidates.isEmpty()){var chosen=candidates.get(hunter.level.getRandom().nextInt(candidates.size()));if(!paused(chosen))spawnHunter(hunter,chosen);}
             }}
             if(admitting&&powerFrame==null&&!powers.isEmpty()){powerFrame=new PowerFrame();game.items().stonekivi().queuedWork(powerFrame);}
@@ -279,7 +279,7 @@ public final class LbcTrollBox {
                         if(event.level.getChunkSource().getChunkNow(x,z)==null){game.maps().prepareChunk(event.level,new net.minecraft.world.level.ChunkPos(x,z));return false;}
                     // The shared empty-cage variant retains the causal author/source, never a fake token.
                     if(!game.items().cageDrops().spawnEmptyAnvilCage(event.level,at,author(event),event.source.cause()))return false;
-                    var player=game.server().getPlayerList().getPlayer(victim);if(player!=null){player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("look_up")));}return finish();
+                    var player=game.member(victim);if(player!=null){player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("look_up")));}return finish();
                 }
                 var part=walls.get(slice);var origin=BlockPos.containing(at).offset(WALL_OFFSETS[offset][0],-1,WALL_OFFSETS[offset][1]);var bounds=part.bounds().moved(origin.getX(),origin.getY(),origin.getZ());
                 for(int x=bounds.minX()>>4;x<=bounds.maxX()>>4;x++)for(int z=bounds.minZ()>>4;z<=bounds.maxZ()>>4;z++)if(event.level.getChunkSource().getChunkNow(x,z)==null){game.maps().prepareChunk(event.level,new net.minecraft.world.level.ChunkPos(x,z));return false;}
@@ -304,9 +304,9 @@ public final class LbcTrollBox {
         Eye(ServerPlayer wearer,Event event){this.wearer=wearer.getUUID();this.event=event;}
         public double sampleStep(){return .5;}public boolean block(BlockPos at,BlockState state){return !state.isAir();}public boolean target(Entity entity){return false;}public void trail(Vec3 from,Vec3 to){}
         public void submitted(LbcExasperato.RayTicket ticket){this.ticket=ticket;eyes.put(wearer,this);}
-        public boolean readyAt(Vec3 point){var player=game.server().getPlayerList().getPlayer(wearer);return player==null||!role(player)||!restoring&&!paused(player)&&!paused(event);}
+        public boolean readyAt(Vec3 point){var player=game.member(wearer);return player==null||!role(player)||!restoring&&!paused(player)&&!paused(event);}
         public HitResult sampleAt(Vec3 point){callbacks++;try{
-            var at=BlockPos.containing(point);var player=game.server().getPlayerList().getPlayer(wearer);
+            var at=BlockPos.containing(point);var player=game.member(wearer);
             if(player==null||!role(player)||!game.items().currentEpoch(event.source.epoch())||!event.level.hasChunkAt(at))return BlockHitResult.miss(point,Direction.UP,at);
             event.level.sendParticles(new DustParticleOptions(0xff0000,1),true,false,point.x,point.y,point.z,1,.05,.05,.05,0);
             var positive=new AABB(point,point.add(1,1,1));var negative=new AABB(point.add(-.99,-.99,-.99),point.add(.01,.01,.01));
@@ -360,7 +360,7 @@ public final class LbcTrollBox {
     }
     public void stopMusic(){
         var stopMusic=new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(Identifier.parse("minecraft:lbcsounds.backrooms"),null);
-        for(var player:game.server().getPlayerList().getPlayers())player.connection.send(stopMusic);
+        for(var player:game.roster())player.connection.send(stopMusic);
     }
     public void stop(){
         stopMusic();

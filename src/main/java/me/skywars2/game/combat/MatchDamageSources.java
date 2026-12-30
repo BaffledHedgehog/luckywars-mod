@@ -37,7 +37,7 @@ public final class MatchDamageSources {
     public MatchDamageSources(GameController game,Collection<? extends Entity> actors,Set<UUID> omitted){
         this.omitted=Set.copyOf(omitted);
         for(var actor:actors)if(!omitted.contains(actor.getUUID()))registered.put(actor.getUUID(),actor);else omittedBodies.add(actor);
-        for(var player:game.server().getPlayerList().getPlayers())registered.put(player.getUUID(),player);
+        for(var player:game.roster())registered.put(player.getUUID(),player);
     }
     public boolean omitted(Entity entity){return entity!=null&&omitted.contains(entity.getUUID());}
     public Ref ref(Entity entity){return entity==null?null:new Ref(entity.getUUID(),((entity instanceof ServerPlayer?registered.get(entity.getUUID()) instanceof ServerPlayer:registered.get(entity.getUUID())==entity)||MatchOfflinePlayers.retained(entity))?null:entity);}

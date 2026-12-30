@@ -123,7 +123,7 @@ public final class ContentGallery {
 
     private void removeObsoleteFrames() {
         if (layout == null) return;
-        for (var world : game.server().getAllLevels()) {
+        for (var world : game.levels()) {
             // Discard mutates the native linked entity map, including its capacity.
             // Finish traversing it first; retain only matching obsolete frames.
             var retired=new ArrayList<Entity>();
@@ -188,7 +188,7 @@ public final class ContentGallery {
         // Write ahead once per bounded construction batch, preserving the first overwritten snapshot.
         if (!ready.isEmpty()) { save(); for (var placement : ready) place(level,placement); }
         if (placements.isEmpty() && requester != null) {
-            var player = game.server().getPlayerList().getPlayer(requester);
+            var player = game.member(requester);
             if (player != null) player.sendSystemMessage(Component.literal("Gallery ready: " + contents.size() + " distinct mod item identities. Right-click a frame to roll its loot again; central ender chest opens perks."
                     + (catalogErrors == 0 ? "" : " WARNING: " + catalogErrors + " definitions failed; see server log.")));
             requester = null;
@@ -299,7 +299,7 @@ public final class ContentGallery {
         if (legacyLayout && layout!=null) {
             var old=new LegacyFootprint(layout,0); legacy.add(old); expandLegacy(old,1);
             // Infer the known historical extent from actual owned frames, never a world-sized box.
-            for (var world:game.server().getAllLevels()) for (var e:world.getAllEntities())
+            for (var world:game.levels()) for (var e:world.getAllEntities())
                 if (owned(e) && world.dimension().identifier().toString().equals(layout.dimension)) {
                     int row=e.blockPosition().getZ()-layout.center.getZ()-5;
                     if (e.blockPosition().getY()==layout.center.getY()+2 && row>=0 && row%3==0

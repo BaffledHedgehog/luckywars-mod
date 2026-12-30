@@ -145,5 +145,5 @@ public final class LbcErosionSuppression {
             if(changed)changed(player);
         }finally{changing=false;}
     }
-    public void stop(){for(var player:List.copyOf(parked.keySet()))forget(player);for(var player:game.server().getPlayerList().getPlayers())forget(player);parked.clear();}
+    public void stop(){for(var player:List.copyOf(parked.keySet()))forget(player);for(var player:game.roster())forget(player);parked.clear();}
 }

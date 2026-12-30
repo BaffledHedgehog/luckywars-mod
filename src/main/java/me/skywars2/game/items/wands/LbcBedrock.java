@@ -192,7 +192,7 @@ public final class LbcBedrock {
         room.positions.clear();
         requeueDirty(reassess);
         BlockPos center = room.origin.offset(10, 5, 10);
-        ServerPlayer owner = game.server().getPlayerList().getPlayer(room.owner);
+        ServerPlayer owner = game.member(room.owner);
         if (owner != null && owner.level() == room.level) {
             LbcOverload.sound(owner, Vec3.atCenterOf(center), "minecraft:block.stone.break", 0.5f, 0.0f, 0);
             LbcOverload.sound(owner, Vec3.atCenterOf(center), "minecraft:block.stone.break", 0.5f, 1.0f, 0);
@@ -225,7 +225,7 @@ public final class LbcBedrock {
     }
 
     private ServerPlayer source(Room room) {
-        ServerPlayer current = game.server().getPlayerList().getPlayer(room.owner);
+        ServerPlayer current = game.member(room.owner);
         return current == null ? room.originalOwner : current;
     }
 
@@ -368,7 +368,7 @@ public final class LbcBedrock {
                     || !room.level.getBlockState(pos).is(Blocks.AIR)) continue;
             BlockPos relative = pos.subtract(room.origin);
             if (!inside(relative) || !isShell(relative) || !bedrockCells.contains(relative)) continue;
-            ServerPlayer owner = game.server().getPlayerList().getPlayer(room.owner);
+            ServerPlayer owner = game.member(room.owner);
             if (owner != null && owner.entityTags().contains("time_stopped")) {
                 ownerPaused.put(pos, room);
                 continue;

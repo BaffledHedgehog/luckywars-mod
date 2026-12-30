@@ -433,7 +433,7 @@ public final class LbcMana {
     }
     public void tick() {
         if(game.balanceLegacy())return;
-        for(var p:game.server().getPlayerList().getPlayers()) {
+        for(var p:game.roster()) {
             tickPlayer(p);
             if(game.server().getTickCount()%20==0) secondPlayer(p);
         }
@@ -494,7 +494,7 @@ public final class LbcMana {
         regenerationClocks.clear();
         gear.clear(); dirty.clear(); pendingPotions.clear(); reverseOwners.clear();
         for(var p:List.copyOf(statEffects)) for(String timer:POTION_TIMERS) write(p,timer,0);
-        statEffects.clear(); for(var p:game.server().getPlayerList().getPlayers()) { write(p,"falltimer",0); clearEffects(p); overload.reset(p); }
+        statEffects.clear(); for(var p:game.roster()) { write(p,"falltimer",0); clearEffects(p); overload.reset(p); }
     }
     public LbcCloneSkills.ActorImage cloneImage(Entity source){
         if(!(source instanceof LivingEntity living)||source instanceof ServerPlayer)return null;

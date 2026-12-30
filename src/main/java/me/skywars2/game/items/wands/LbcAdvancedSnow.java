@@ -116,7 +116,7 @@ public final class LbcAdvancedSnow {
             }
         }
         public void complete(HitResult hit){
-            var p=game.server().getPlayerList().getPlayer(author);if(p==null||p.level()!=level)return;
+            var p=game.member(author);if(p==null||p.level()!=level)return;
             inProgress++;try(var origin=WandCastOrigin.scope(p,borrowed)) {
             if(hit==null||!game.items().currentEpoch(epoch)||!p.isAlive()||p.isRemoved())return;
             Vec3 point=hit.getLocation();

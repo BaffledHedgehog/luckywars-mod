@@ -101,7 +101,7 @@ public final class LbcEnderWiki {
         if(!academy&&LbcAcademy.trial(stack)&&game.items().mana().score(p,"falltimer").get()>=100)game.items().academy().ready(p,hand,stack);
     }
     /** Legacy airborne counter is a raw tick score, including the existing KFC +1 bridge. */
-    public void tick(){for(var p:game.server().getPlayerList().getPlayers())if(game.items().mana().visible(p)){
+    public void tick(){for(var p:game.roster())if(game.items().mana().visible(p)){
         var counter=game.items().mana().score(p,"falltimer");if(p.onGround())counter.set(0);else counter.add(1);
     }}
 }

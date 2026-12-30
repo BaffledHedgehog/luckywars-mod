@@ -84,7 +84,7 @@ public final class LbcRewardTools {
                 for (double d = 0; d <= distance; d += step) trail.add(a.add(direction.scale(d)));
             }
         }
-        public void complete(HitResult hit){var player=game.server().getPlayerList().getPlayer(author);if(player==null)return;
+        public void complete(HitResult hit){var player=game.member(author);if(player==null)return;
             if(hit==null||!game.items().currentEpoch(epoch)||!player.isAlive()||player.level()!=level
                     ||!game.canUseGameplayItems(player)||game.items().magic().suppressed(player))return;
             if(kind.equals("krazha")){

@@ -83,7 +83,7 @@ public final class LbcPendingCombat {
     public void damaged(LivingEntity victim,DamageSource source){
         if(!(source.getEntity() instanceof ServerPlayer owner)||!LbcDamage.isMeleeAttack(source,owner)||!admitted(owner)||source.is(ARROW_ONLY)||!game.items().wands().validRoleTarget(victim,true))return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))return;
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         var weapon=owner.getMainHandItem();
         var data=LbcFartus.data(weapon);
         // Chaos deliberately has no branch-local antimagic admission: native magic actors can be purged later.

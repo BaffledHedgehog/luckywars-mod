@@ -239,7 +239,7 @@ public final class LbcKfcRewards {
         return stack;
     }
     private LivingEntity bombOwner(Bomb state) {
-        return state==null?null:state.hostileOwner!=null?state.hostileOwner:game.server().getPlayerList().getPlayer(state.owner);
+        return state==null?null:state.hostileOwner!=null?state.hostileOwner:game.member(state.owner);
     }
     private boolean payloadOwner(LivingEntity owner) {
         // A dead hostile boss remains the causal owner of payloads it already dropped.
@@ -304,7 +304,7 @@ public final class LbcKfcRewards {
         }
     }
     public ServerPlayer owner(Entity entity) {
-        var id=owned.get(entity); return id==null || !game.items().currentEpoch(entity)?null:game.server().getPlayerList().getPlayer(id);
+        var id=owned.get(entity); return id==null || !game.items().currentEpoch(entity)?null:game.member(id);
     }
     public boolean allowDamage(LivingEntity victim,DamageSource source) {
         if(LbcDamage.isNativeLightning(source)) return game.items().wands().validTarget(victim);

@@ -109,7 +109,7 @@ public final class SkyWarsAdminCommands {
             if(give){row.revokedLegacyUnlocks.remove(id);row.legacyUnlocks.add(id);}
             else{row.legacyUnlocks.remove(id);row.revokedLegacyUnlocks.add(id);clearSelection(row,id);}
             try{game.players().saveAtomic();}catch(IOException|RuntimeException error){before.restore();throw error;}
-            var online=game.server().getPlayerList().getPlayer(uuid);if(online!=null)LbcSourceUnlocks.publish(online,row);
+            var online=game.member(uuid);if(online!=null)LbcSourceUnlocks.publish(online,row);
             ctx.getSource().sendSuccess(()->Component.literal(row.username+" "+id+": "+(give?"granted":"revoked")),true);return 1;
         }catch(IOException|RuntimeException error){return fail(ctx,error);}
     }

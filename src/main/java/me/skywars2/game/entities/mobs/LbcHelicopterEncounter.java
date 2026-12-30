@@ -297,7 +297,7 @@ public final class LbcHelicopterEncounter {
         pair.display.discard();
         if(reward && game.items().currentEpoch(pair.epoch) && game.stage()!=GameController.Stage.ENDING) {
             for(String id:List.of("lbcsounds.helicopter","lbcsounds.kazahstan"))
-                for(var player:game.server().getPlayerList().getPlayers()) player.connection.send(new ClientboundStopSoundPacket(Identifier.withDefaultNamespace(id),null));
+                for(var player:game.roster()) player.connection.send(new ClientboundStopSoundPacket(Identifier.withDefaultNamespace(id),null));
             int[][] yz={{0,0},{1,0},{0,1},{-1,0},{0,-1},{1,0},{1,0},{1,1},{-1,0},{1,-1}};
             for(var offset:yz) for(int x:new int[]{0,1,-1}) tnt(pair,at.add(x,offset[0],offset[1]),1000,4,true);
             for(var stack:game.lbc().rollTable(level,at,pair.hitbox,"lbc:ported/helicopter_boss")) if(!stack.isEmpty()) {
@@ -335,7 +335,7 @@ public final class LbcHelicopterEncounter {
         pending.clear();
         for(var pair:List.copyOf(pairs)) terminal(pair,false);
         for(String id:List.of("lbcsounds.helicopter","lbcsounds.kazahstan"))
-            for(var player:game.server().getPlayerList().getPlayers()) player.connection.send(new ClientboundStopSoundPacket(Identifier.withDefaultNamespace(id),null));
+            for(var player:game.roster()) player.connection.send(new ClientboundStopSoundPacket(Identifier.withDefaultNamespace(id),null));
         var detached=List.copyOf(attacks);attacks.clear();for(var entity:detached) entity.discard();authors.clear();clocks.clear();lastDispatch.clear();lastPendingTick=Integer.MIN_VALUE;
 
         }finally{checkpointDepth--;}

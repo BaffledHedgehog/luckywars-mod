@@ -602,7 +602,7 @@ public final class LbcShooters {
     }
     public ServerPlayer owner(Entity entity) {
         var id=entity instanceof KfcChicken chicken && chicken.currentOwnerLife()?chickens.get(chicken):null;
-        return id==null?null:game.server().getPlayerList().getPlayer(id);
+        return id==null?null:game.member(id);
     }
     /** Accepted native damage, not a separate collision attack, activates the original chicken turret. */
     public void damaged(LivingEntity target,DamageSource source) {
@@ -1051,7 +1051,7 @@ public final class LbcShooters {
         kfcCooldowns.values().removeIf(ticks->ticks<=0);
         slrCooldowns.replaceAll((id,ticks)-> {
             if(ticks==1) {
-                var player=game.server().getPlayerList().getPlayer(id);
+                var player=game.member(id);
                 if(player!=null) player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
                         SoundEvents.UI_BUTTON_CLICK,SoundSource.MASTER,player.getX(),player.getY(),player.getZ(),1,2,player.getRandom().nextLong()));
             }
@@ -1060,7 +1060,7 @@ public final class LbcShooters {
         slrCooldowns.values().removeIf(ticks->ticks<=0);
         boolean stopped = game.items().wands().timeStopped();
         cannonCooldowns.replaceAll((id,ticks)->{
-            var owner=game.server().getPlayerList().getPlayer(id);
+            var owner=game.member(id);
             return owner==null?0:stopped||owner.entityTags().contains("time_stopped")?ticks:ticks-1;
         });
         cannonCooldowns.values().removeIf(ticks->ticks<=0);
@@ -1179,7 +1179,7 @@ public final class LbcShooters {
             return true;
         }
         if(entity instanceof KfcChicken chicken) {
-            var owner=game.server().getPlayerList().getPlayer(chicken.ownerId);
+            var owner=game.member(chicken.ownerId);
             if(!chicken.currentOwnerLife() || !game.items().currentEpoch(chicken) || owner==null
                     || !active(owner) || owner.level()!=chicken.level()) chicken.discard();
             else chickens.put(chicken,chicken.ownerId);

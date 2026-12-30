@@ -116,7 +116,7 @@ public final class LbcFamilyDrops {
         actors.add(actor);game.items().timeStop().prepareFrozen(actor);
     }
     private ServerPlayer nearestPlayer(ServerLevel level,Vec3 at){ServerPlayer best=null;double distance=Double.POSITIVE_INFINITY;for(var p:level.players())if(!p.isSpectator()&&!p.isRemoved()){double d=p.position().distanceToSqr(at);if(d<distance){distance=d;best=p;}}return best;}
-    private void broadcast(Component message){for(var p:game.server().getPlayerList().getPlayers())p.sendSystemMessage(message);}
+    private void broadcast(Component message){for(var p:game.roster())p.sendSystemMessage(message);}
     private static int clock(Entity e){for(var tag:e.entityTags())if(tag.startsWith(CLOCK))try{return Integer.parseInt(tag.substring(CLOCK.length()));}catch(NumberFormatException ignored){}return 0;}
     private static void clock(Entity e,int n){e.entityTags().removeIf(t->t.startsWith(CLOCK));e.entityTags().add(CLOCK+n);}
     /**
@@ -238,7 +238,7 @@ public final class LbcFamilyDrops {
         if(resident)game.items().indirectKills().capturedWorldChanges(level,source==null?null:source.cause(),()->LbcDropBlocks.setBlockPreservingInventory(level,cell,Blocks.FIRE.defaultBlockState(),false));
         int id=level.getRandom().nextInt(6);var sound=SoundEvent.createVariableRangeEvent(Identifier.parse(switch(id){case 1,3->"minecraft:entity.cow.death";case 4,5->"minecraft:entity.sheep.death";default->"minecraft:entity.pig.death";}));
         var packet=new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(sound),SoundSource.MASTER,mom.getX(),mom.getY(),mom.getZ(),1,id==2||id==3||id==5?.5f:0f,level.getRandom().nextLong());
-        for(var viewer:game.server().getPlayerList().getPlayers())viewer.connection.send(packet);
+        for(var viewer:game.roster())viewer.connection.send(packet);
     }
     private void birth(Zombie dad){
         var level=(ServerLevel)dad.level();var mom=level.getEntitiesOfClass(ArmorStand.class,new AABB(dad.position(),dad.position()).inflate(2.5),e->managed(e)&&e.entityTags().contains("mom")&&!e.isRemoved()&&e.distanceToSqr(dad)<=6.25).stream().min(java.util.Comparator.comparingDouble(e->e.distanceToSqr(dad))).orElse(null);if(mom==null)return;

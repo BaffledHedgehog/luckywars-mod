@@ -87,13 +87,13 @@ public final class LbcArmorSets {
     public void tick(){
         flesh.tick();
         nyauwu.tick();
-        for(var player:game.server().getPlayerList().getPlayers()){techno.tickPlayer(player);chaos.tickPlayer(player);}
+        for(var player:game.roster()){techno.tickPlayer(player);chaos.tickPlayer(player);}
         phantom.tick();
         if(!game.items().currentEpoch(epoch)){phase=0;epoch=game.items().epoch();}
-        for(var player:game.server().getPlayerList().getPlayers())erosionSuppression.tick(player);
+        for(var player:game.roster())erosionSuppression.tick(player);
         if(game.maps().level()==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%20;
-        for(var player:game.server().getPlayerList().getPlayers())if(admitted(player)){
+        for(var player:game.roster())if(admitted(player)){
             var stacks=worn(player);
             assassin(player,stacks);
             if(phase%5==0)erode(player,stacks);
@@ -111,7 +111,7 @@ public final class LbcArmorSets {
         // These are private decoys for opponents, not a global particle broadcast or damage targeting.
         // In particular, Greed does not suppress a viewer's ability to see someone else's visual.
         ClientboundLevelParticlesPacket[] decoys=null;
-        for(var viewer:game.server().getPlayerList().getPlayers()){
+        for(var viewer:game.roster()){
             if(viewer==player||viewer.level()!=player.level()||player.isAlliedTo(viewer)
                     ||viewer.position().distanceToSqr(player.position())<.0001
                     ||!game.canUseGameplayItems(viewer)||game.isObserver(viewer)

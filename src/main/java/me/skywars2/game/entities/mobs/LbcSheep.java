@@ -150,7 +150,7 @@ public final class LbcSheep {
         for(var h:holes)if(h.entity==entity)return player(h.owner);
         return null;
     }
-    private ServerPlayer player(UUID id){return game.server().getPlayerList().getPlayer(id);}
+    private ServerPlayer player(UUID id){return game.member(id);}
     private boolean validOwner(ServerPlayer p){return p!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING
             &&p.isAlive()&&!p.isRemoved()&&p.level()==game.maps().level()&&game.canUseGameplayItems(p)&&!game.isObserver(p);}
     private static boolean resident(ServerLevel level,Vec3 at){var pos=BlockPos.containing(at);return level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;}

@@ -157,7 +157,7 @@ public final class LbcGodHedgehog {
         for(var actor:actors)if(actor.body()==entity)return actor.encounter;
         return null;
     }
-    public ServerPlayer owner(Entity entity){var e=find(entity);return e==null?null:game.server().getPlayerList().getPlayer(e.author);}
+    public ServerPlayer owner(Entity entity){var e=find(entity);return e==null?null:game.member(e.author);}
     public LbcIndirectKills.Owner cause(Entity entity){var e=find(entity);return e==null?null:e.cause;}
     public boolean isBoss(Entity entity){return encounters.stream().anyMatch(e->valid(e)&&e.boss==entity);}
     /** (user) The living boss permanently forbids every other new silverfish. */

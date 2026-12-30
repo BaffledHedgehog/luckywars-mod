@@ -77,7 +77,7 @@ public final class LbcIncomingArtifacts {
                 ||game.stage()==GameController.Stage.ENDING||!game.items().wands().validRoleTarget(p,false)
                 ||game.items().wands().inputTimeStopped(p)||game.items().timeStop().stopped(p.level()))return false;
         var dimension=p.level().dimension().identifier();
-        return !dimension.equals(Identifier.parse("minecraft:nexus"))&&!dimension.equals(Identifier.parse("minecraft:imprinted"))
+        return !dimension.equals(Identifier.parse("minecraft:nexus"))&&!me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)
                 &&(!active||!game.items().actionsBlocked(p));
     }
     private Admission admission(ServerPlayer owner){
@@ -308,7 +308,7 @@ public final class LbcIncomingArtifacts {
             if(level.getBlockState(pos)==state)written.put(pos.immutable(),state);
         }
         void clear(){
-            var p=game.server().getPlayerList().getPlayer(author);
+            var p=game.member(author);
             game.items().indirectKills().trapChanges(level,p,false,()->{
                 // Only this source column's unchanged red sand, never the world column or a foreign replacement.
                 for(var entry:written.entrySet())if(entry.getValue().is(Blocks.RED_SAND)&&level.getBlockState(entry.getKey())==entry.getValue())
@@ -339,7 +339,7 @@ public final class LbcIncomingArtifacts {
         if(!actors.containsKey(entity))return null;
         var reflected=game.items().electro().reflectedOwner(entity);if(reflected instanceof ServerPlayer p)return p;
         if(entity instanceof PrimedTnt tnt&&tnt.getOwner() instanceof ServerPlayer p)return p;
-        var id=actors.get(entity);return id==null?null:game.server().getPlayerList().getPlayer(id);
+        var id=actors.get(entity);return id==null?null:game.member(id);
     }
     public void inheritChild(Entity source,Entity child){
         if(!managed(source)||!(child instanceof PrimedTnt)||!actors.containsKey(source))return;
@@ -393,7 +393,7 @@ public final class LbcIncomingArtifacts {
             if(--column.remaining<=0){column.clear();columns.remove(column);}
         }
         phase=(phase+1)%20;if(phase!=0)return;
-        for(var p:game.server().getPlayerList().getPlayers())if(admitted(p,false)&&inventory(p,"gaara",true)
+        for(var p:game.roster())if(admitted(p,false)&&inventory(p,"gaara",true)
                 &&!game.items().magic().beaconSuppressed(p.position())){
             effect(p,MobEffects.RESISTANCE,40,0,true);
             level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST,Blocks.SAND.defaultBlockState()),true,false,
@@ -415,7 +415,7 @@ public final class LbcIncomingArtifacts {
         @Override public boolean ready(){return !live()||!game.items().timeStop().stopped(level)&&resident(level,from,to);}
         @Override public boolean step(){
             if(!live()){cancel();return true;}
-            var p=game.server().getPlayerList().getPlayer(author);
+            var p=game.member(author);
             if(p!=null)game.items().indirectKills().trapChanges(level,p,false,action);
             cancel();return true;
         }

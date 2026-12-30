@@ -88,7 +88,7 @@ public final class LbcSoulhunter {
     public boolean use(ServerPlayer p,InteractionHand hand){
         if(!isMace(p.getItemInHand(hand))||!allowed(p))return false;
         String dimension=p.level().dimension().identifier().toString();
-        if(dimension.equals("minecraft:nexus")||dimension.equals("minecraft:imprinted"))return false;
+        if(dimension.equals("minecraft:nexus")||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return false;
         // (user) Posture selects exactly one ability, with an independent cooldown.
         String counter=p.isShiftKeyDown()?"mace_4":"mace_2";
         if(mana.hudValue(p,counter)>0)return false;
@@ -101,7 +101,7 @@ public final class LbcSoulhunter {
     }
     void splash(ServerPlayer p){
         mana.score(p,"mace_4").set(20);var at=p.position();
-        for(var viewer:game.server().getPlayerList().getPlayers())if(viewer.level()==p.level()&&viewer.position().distanceToSqr(at)>.0001)
+        for(var viewer:game.roster())if(viewer.level()==p.level()&&viewer.position().distanceToSqr(at)>.0001)
             p.level().sendParticles(viewer,ParticleTypes.GUST_EMITTER_LARGE,true,false,at.x,at.y,at.z,10,5,5,5,0);
         souls(p);LbcOverload.sound(p,at,"minecraft:entity.zombie.break_wooden_door",3,.8f,0);
         var cause=game.items().indirectKills().coldCause(p,true);
@@ -153,7 +153,7 @@ public final class LbcSoulhunter {
     public void second(ServerPlayer p){if(owner(p)&&!paused(p))for(var name:new String[]{"mace_2","mace_3","mace_4"}){
         var score=mana.score(p,name);if(score.get()>0)score.set(score.get()-1);
     }}
-    public void tick(){for(var p:game.server().getPlayerList().getPlayers())if(owner(p)&&!paused(p)){
+    public void tick(){for(var p:game.roster())if(owner(p)&&!paused(p)){
         tickPlayer(p);int value=seconds.getOrDefault(p,0)+1;
         if(value>=20){second(p);seconds.put(p,0);}else seconds.put(p,value);
     }}
@@ -174,5 +174,5 @@ public final class LbcSoulhunter {
     public void purify(ServerPlayer p){seconds.remove(p);p.entityTags().remove("unstamined");mana.score(p,"mace_1").set(60);
         for(var name:new String[]{"mace_2","mace_3","mace_4"})mana.score(p,name).set(0);}
     public void forget(ServerPlayer p){purify(p);}
-    public void stop(){for(var p:game.server().getPlayerList().getPlayers())purify(p);seconds.clear();}
+    public void stop(){for(var p:game.roster())purify(p);seconds.clear();}
 }

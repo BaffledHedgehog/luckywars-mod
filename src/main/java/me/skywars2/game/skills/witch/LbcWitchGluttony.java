@@ -153,7 +153,7 @@ public final class LbcWitchGluttony {
         if(kind==Kind.SNAKE||kind==Kind.FRAGMENT)exclusions.add("sin_gluttony");
         var source=new LbcSpellSource.Source(entity.getUUID(),author,epoch,cause,exclusions,true);
         actors.put(entity,new Actor(kind,source));game.items().spellSources().bind(entity,source);game.items().timeStop().prepareFrozen(entity);
-        var controller=game.server().getPlayerList().getPlayer(author);if(controller!=null)game.items().communism().subjugate(controller,entity,true,true);
+        var controller=game.member(author);if(controller!=null)game.items().communism().subjugate(controller,entity,true,true);
         if(kind==Kind.RABBIT)rabbitTargets(entity);
         if(level.addFreshEntity(entity))return entity;actors.remove(entity);entity.discard();return null;
     }
@@ -235,7 +235,7 @@ public final class LbcWitchGluttony {
         if(game.items().spellSources().target(state.source,target)&&!actor.isAlliedTo(target)&&!sameTeam(actor,target)&&game.items().mana().hudValue(target,"void_resistance")<=0){
             if(target instanceof LivingEntity living)game.items().indirectKills().inheritedExecution(living,state.source.cause());else target.kill((ServerLevel)target.level());}}
     private boolean sameTeam(Entity a,Entity b){return LbcTeams.allied(game,a,b);}
-    private void sculkContact(){Entity snake=null;for(var world:game.server().getAllLevels()){var found=select(world,Vec3.ZERO,"@e[type=minecraft:marker,tag=black_snake,limit=1]");if(!found.isEmpty()){snake=found.getFirst();break;}}
+    private void sculkContact(){Entity snake=null;for(var world:game.levels()){var found=select(world,Vec3.ZERO,"@e[type=minecraft:marker,tag=black_snake,limit=1]");if(!found.isEmpty()){snake=found.getFirst();break;}}
         if(snake==null)return;var state=actors.get(snake);if(state==null)return;
         for(var target:select((ServerLevel)snake.level(),snake.position(),"@e[type=#minecraft:mobs,tag=!spectator,tag=!sin_gluttony,tag=!sin_greed_active]"))if(target instanceof LivingEntity living&&LbcDimensionItems.ordinary(target.level())&&!paused((ServerLevel)target.level())&&game.items().spellSources().target(state.source,target)){
             var world=(ServerLevel)target.level();for(double y:new double[]{-.5,1})for(var offset:List.of(new Vec3(.3,y,0),new Vec3(-.3,y,0),new Vec3(0,y,.3),new Vec3(0,y,-.3))){var pos=BlockPos.containing(target.position().add(offset));if(world.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null&&world.getBlockState(pos).is(Blocks.SCULK))curse(living,state.source.cause());}

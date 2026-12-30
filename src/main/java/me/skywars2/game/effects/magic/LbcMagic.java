@@ -372,11 +372,11 @@ public final class LbcMagic {
     public void flushCleansing() {
         if (!dirtyInventories.isEmpty()) {
             var ids = List.copyOf(dirtyInventories); dirtyInventories.clear();
-            for (UUID id : ids) { var player = game.server().getPlayerList().getPlayer(id); if (player != null) refresh(player); }
+            for (UUID id : ids) { var player = game.member(id); if (player != null) refresh(player); }
         }
         if (!pendingCleansing.isEmpty()) {
             var ids = List.copyOf(pendingCleansing); pendingCleansing.clear();
-            for (UUID id : ids) { var player = game.server().getPlayerList().getPlayer(id); if (player != null) cleanse(player); }
+            for (UUID id : ids) { var player = game.member(id); if (player != null) cleanse(player); }
         }
     }
     private void refresh(ServerPlayer player) {
@@ -419,7 +419,7 @@ public final class LbcMagic {
     /** Источники-игроки используют UUID-набор, блоки — индекс чанков; старые marker пока поддерживаются для совместимости. */
     public boolean luckyEffectWarded(ServerLevel level,Vec3 at) {
         for(var id:explosionArtifacts) {
-            var player=game.server().getPlayerList().getPlayer(id);
+            var player=game.member(id);
             if(player!=null && player.level()==level && interceptorHolder(player,NO_EXPLOSIONS) && player.distanceToSqr(at)<=144) return true;
         }
         return false;
@@ -442,7 +442,7 @@ public final class LbcMagic {
     public boolean homeMarkerSuppressedAt(ServerLevel level, Vec3 position) {
         if (level == game.maps().level() && beaconSuppressed(position)) return true;
         for (var id : activeArtifacts) {
-            var holder = game.server().getPlayerList().getPlayer(id);
+            var holder = game.member(id);
             if (holder != null && holder.level() == level && holder.isAlive() && !holder.isRemoved()
                     && game.canUseGameplayItems(holder) && holder.distanceToSqr(position) <= 625) return true;
         }
@@ -452,7 +452,7 @@ public final class LbcMagic {
     public double suppressionFraction(ServerLevel level,Vec3 from,Vec3 to) {
         double nearest=Double.POSITIVE_INFINITY;
         for(var id:activeArtifacts) {
-            var player=game.server().getPlayerList().getPlayer(id);
+            var player=game.member(id);
             if(player!=null && player.level()==level && game.canUseGameplayItems(player) && artifactActive(player))
                 nearest=Math.min(nearest,sphereEntry(from,to,player.position()));
         }
@@ -739,7 +739,7 @@ public final class LbcMagic {
         try {
             if (indexed.size() > holders.size()) {
                 for (var id : List.copyOf(holders)) {
-                    var player = game.server().getPlayerList().getPlayer(id);
+                    var player = game.member(id);
                     if (player == null || !interceptorHolder(player, ability)) continue;
                     var pos = player.position();
                     level.getEntities(ENTITIES, new AABB(pos,pos).inflate(radius+1e-6),
@@ -818,7 +818,7 @@ public final class LbcMagic {
         if (stopping || game.stage() == GameController.Stage.ENDING || liquidArtifacts.isEmpty()) return;
         var level = game.maps().level();
         for (var id : List.copyOf(liquidArtifacts)) {
-            var player = game.server().getPlayerList().getPlayer(id);
+            var player = game.member(id);
             if (player == null) { liquidArtifacts.remove(id); removeLiquidAura(id); continue; }
             if (!interceptorHolder(player, NO_LIQUIDS) || beaconSuppressed(player.position())) {
                 removeLiquidAura(id); continue;
@@ -936,7 +936,7 @@ public final class LbcMagic {
         if (stopping || game.stage() == GameController.Stage.ENDING) return;
         for (var entry : List.copyOf(artifactTypes.entrySet())) {
             if ((entry.getValue() & COLORS) == 0) continue;
-            var player = game.server().getPlayerList().getPlayer(entry.getKey());
+            var player = game.member(entry.getKey());
             if (player == null) { artifactTypes.remove(entry.getKey()); continue; }
             if (!game.canUseGameplayItems(player) || !player.isAlive() || player.isRemoved()
                     || player.level() != game.maps().level()) { clear(player); continue; }
@@ -949,7 +949,7 @@ public final class LbcMagic {
         for (var entry : List.copyOf(artifactTypes.entrySet())) {
             int types = entry.getValue();
             if ((types & (METABOLISM | CLEAR_DEBUFFS | CLEAR_EFFECTS)) == 0) continue;
-            var player = game.server().getPlayerList().getPlayer(entry.getKey());
+            var player = game.member(entry.getKey());
             if (player == null) { artifactTypes.remove(entry.getKey()); activeArtifacts.remove(entry.getKey()); continue; }
             if (!game.canUseGameplayItems(player) || !player.isAlive() || player.isRemoved()
                     || player.level() != game.maps().level()) { clear(player); continue; }
@@ -1090,7 +1090,7 @@ public final class LbcMagic {
         if(level.getChunkSource().getChunkNow(top.getX()>>4,top.getZ()>>4)!=null) eraseOwnedBlock(top,owner);
     }
     private ServerPlayer beaconOwner(Beacon state) {
-        return state.data == null || state.data.placer == null ? null : game.server().getPlayerList().getPlayer(state.data.placer);
+        return state.data == null || state.data.placer == null ? null : game.member(state.data.placer);
     }
     private void erase(BlockPos pos, boolean mechanism) {
         ServerPlayer owner=null;
@@ -1130,7 +1130,7 @@ public final class LbcMagic {
             if (game.maps().level().hasChunkAt(state.pos) && (game.maps().level().getBlockState(state.pos).is(MAGIC_BEACON_BLOCK) || game.maps().level().getBlockState(state.pos).is(MECHANISM_BEACON_BLOCK)))
                 game.maps().level().setBlock(state.pos,Blocks.AIR.defaultBlockState(),STRICT_FLAGS);
         }
-        for (var player : game.server().getPlayerList().getPlayers()) player.entityTags().remove("nomagic_active");
+        for (var player : game.roster()) player.entityTags().remove("nomagic_active");
         stopping = false;
     }
 }

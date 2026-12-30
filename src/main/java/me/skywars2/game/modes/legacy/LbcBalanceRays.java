@@ -71,7 +71,7 @@ final class LbcBalanceRays {
         }
         public void trail(Vec3 from,Vec3 to){level.sendParticles(ParticleTypes.END_ROD,true,false,to.x,to.y,to.z,1,0,0,0,.01);}
         public void complete(HitResult hit){callbacks++;try{
-            if(!pending.remove(ticket)||hit==null)return;var p=game.server().getPlayerList().getPlayer(owner);
+            if(!pending.remove(ticket)||hit==null)return;var p=game.member(owner);
             if(p==null||p.level()!=level||!game.items().currentEpoch(epoch)||!admitted.test(p))return;
             var stack=p.getMainHandItem();if(stack.getItem()!=used||kind(stack)!=kind)return;
             impact(p,kind,hit.getLocation());stack.shrink(1);p.getInventory().setChanged();

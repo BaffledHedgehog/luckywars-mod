@@ -86,7 +86,7 @@ public final class LbcReactiveSkills {
     }
     /** Iterate selected live owners only; no inventory scans or world-wide projectile enumeration. */
     public void tick(){
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             if(!admitted(player,10))continue;
             projectileQueries++;
             boolean danger=!player.level().getEntities((Entity)null,

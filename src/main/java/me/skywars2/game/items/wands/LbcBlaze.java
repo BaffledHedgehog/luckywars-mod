@@ -480,7 +480,7 @@ public final class LbcBlaze {
     }
     public ServerPlayer owner(Entity entity) {
         var id=entity instanceof Blaze blaze?blazes.get(blaze):null;
-        return id==null?null:game.server().getPlayerList().getPlayer(id);
+        return id==null?null:game.member(id);
     }
     public boolean friendly(ServerPlayer player,Entity entity) {
         return entity instanceof Blaze mob && !mob.entityTags().contains(TRIAL_PROJECTILE)

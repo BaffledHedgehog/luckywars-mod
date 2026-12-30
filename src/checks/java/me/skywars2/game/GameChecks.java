@@ -1569,6 +1569,12 @@ public final class GameChecks {
                                 case "snowferz" -> {SnowferzChecks.run(game);return;}
                                 case "tab-spacers" -> {TabSpacerChecks.run(game);return;}
                                 case "new-year-drop-requests" -> {NewYearDropRequestChecks.run(game);return;}
+                                case "rooms-join", "rooms-play", "rooms-stop", "rooms-return", "rooms-sleep", "rooms-mark", "rooms-restart",
+                                        "rooms-load", "rooms-ai", "rooms-end-ai" -> {
+                                    ParallelRoomChecks.run(game, suite);
+                                    SkyWars2.LOGGER.info("[check] PASS {}", suite);
+                                    return;
+                                }
                                 case "pause-downloads" -> {
                                     LobbyMenuCorrectionChecks.pauseMenu(game);
                                     me.skywars2.SkyWars2.LOGGER.info("[check] PASS pause-downloads");

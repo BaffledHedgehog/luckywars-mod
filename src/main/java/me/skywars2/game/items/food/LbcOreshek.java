@@ -136,7 +136,7 @@ public final class LbcOreshek {
             else if(tag.startsWith(ORDER))order=Long.parseLong(tag.substring(ORDER.length()));}catch(IllegalArgumentException ignored){}
         return owner==null||order<=0?null:new LbcIndirectKills.Owner(owner,order,true,false);
     }
-    public ServerPlayer owner(Entity source){var accepted=cause(source);return accepted==null?null:game.server().getPlayerList().getPlayer(accepted.player());}
+    public ServerPlayer owner(Entity source){var accepted=cause(source);return accepted==null?null:game.member(accepted.player());}
     public boolean canAffect(Entity source,Entity target){return target!=null&&cause(source)!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING
             &&game.items().currentEpoch(source)&&game.items().wands().validRoleTarget(target,false)&&!LbcGreed.active(target);}
     public boolean canTarget(Entity source,Entity target){return canAffect(source,target);}
@@ -163,7 +163,7 @@ public final class LbcOreshek {
         p.entityTags().remove(LATCH);
         if(!pendingDeathMessage(p)||damage==null||damage.getDirectEntity()!=executingSource)return false;
         deathNoticeSent=true;
-        for(var viewer:game.server().getPlayerList().getPlayers())viewer.sendSystemMessage(Component.literal("\uE202"));
+        for(var viewer:game.roster())viewer.sendSystemMessage(Component.literal("\uE202"));
         return true;
     }
     public boolean resetBoundary(ServerPlayer p){p.entityTags().remove(LATCH);return false;}

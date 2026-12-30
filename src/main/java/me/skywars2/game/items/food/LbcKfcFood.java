@@ -301,7 +301,7 @@ public final class LbcKfcFood {
     }
     public void tick() {
         for(var entry:List.copyOf(gigaponos.entrySet())) {
-            var p=game.server().getPlayerList().getPlayer(entry.getKey());
+            var p=game.member(entry.getKey());
             if(p==null) { if(!retainedEaters.containsKey(entry.getKey()))gigaponos.remove(entry.getKey()); continue; }
             if(game.items().polymorph().masked(p))continue;
             if(!active(p) || (LbcParasite.active(p)||game.items().magic().rejectEffect(p,MobEffects.HUNGER))) { clear(p); continue; }
@@ -322,7 +322,7 @@ public final class LbcKfcFood {
     public void forget(ServerPlayer p) { clear(p); }
     public void stop() {
         for(UUID id:List.copyOf(gigaponos.keySet())) {
-            var p=game.server().getPlayerList().getPlayer(id); if(p!=null) clear(p);
+            var p=game.member(id); if(p!=null) clear(p);
         }
         gigaponos.clear();retainedEaters.clear();
     }
@@ -332,7 +332,7 @@ public final class LbcKfcFood {
     public final class ResidentCheckpoint {
         private final Map<MatchDamageSources.Ref,Integer> saved=new java.util.LinkedHashMap<>();
         ResidentCheckpoint(MatchSpellCheckpoint.Links links){gigaponos.forEach((id,ticks)->{
-            var player=game.server().getPlayerList().getPlayer(id);if(player==null)player=retainedEaters.get(id);
+            var player=game.member(id);if(player==null)player=retainedEaters.get(id);
             if(player!=null)saved.put(links.key(player),ticks);
         });}
         public Runnable prepare(MatchSpellCheckpoint.Links links){

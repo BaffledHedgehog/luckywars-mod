@@ -256,7 +256,7 @@ public final class LbcRifleZoom {
     }
     public ClientboundPlayerAbilitiesPacket projectAbilities(UUID id,ClientboundPlayerAbilitiesPacket packet) {
         if(game.server().isSameThread()) {
-            var player=game.server().getPlayerList().getPlayer(id);
+            var player=game.member(id);
             if(player!=null)return projectAbilities(player,packet);
         }
         abilityViews.put(id,packet);
@@ -337,7 +337,7 @@ public final class LbcRifleZoom {
         checkpointDepth++;try{
         if(rewinding)return;checkpointProjection=false;
         var online=new java.util.HashSet<UUID>();
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster()) {
             online.add(player.getUUID());
             abilityViews.put(player.getUUID(),new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
             var view=personalView(player);var previous=personalViews.put(player.getUUID(),view);
@@ -430,17 +430,17 @@ public final class LbcRifleZoom {
     public void prepareCheckpointFrozen(){
         checkpointBoundary();rewinding=true;checkpointProjection=true;checkpointPublication.clear();
         // No leave()/punch(): discard future overlays without an exit animation or any weapon operation.
-        for(var player:game.server().getPlayerList().getPlayers())clearEffects(player);
+        for(var player:game.roster())clearEffects(player);
         states.clear();scopedMovement.clear();modelViews.clear();movementViews.clear();abilityViews.clear();
     }
     public void publishCheckpointFrozen(){
         checkpointBoundary();int now=game.server().getTickCount();
         for(var row:checkpointPublication.values()){
             var state=states.get(row.id);
-            if(state==null||game.server().getPlayerList().getPlayer(row.id)!=state.player||state.player.getItemInHand(state.hand)!=state.gun)
+            if(state==null||game.member(row.id)!=state.player||state.player.getItemInHand(state.hand)!=state.gun)
                 throw new IllegalStateException("Restore the current scope player and native hand before publication");
         }
-        for(var player:game.server().getPlayerList().getPlayers())if(!states.containsKey(player.getUUID()))clearEffects(player);
+        for(var player:game.roster())if(!states.containsKey(player.getUUID()))clearEffects(player);
         for(var row:checkpointPublication.values()){
             var state=states.get(row.id);var player=state.player;clearEffects(player);
             state.lastPunch=now-row.punchAge;state.exitUntil=row.exitTicks==0?0:now+row.exitTicks;
@@ -453,7 +453,7 @@ public final class LbcRifleZoom {
     }
     public void cancelCheckpointFrozen(){
         checkpointBoundary();checkpointPublication.clear();states.clear();scopedMovement.clear();modelViews.clear();
-        for(var player:game.server().getPlayerList().getPlayers())clearEffects(player);rewinding=false;checkpointProjection=false;
+        for(var player:game.roster())clearEffects(player);rewinding=false;checkpointProjection=false;
     }
     public MatchAimCheckpoint checkpoint(MatchDamageSources sources){return new MatchAimCheckpoint(game,sources);}
     public java.util.List<ScopeCheckpoint> checkpointScopes(MatchDamageSources sources){
@@ -461,7 +461,7 @@ public final class LbcRifleZoom {
         var rows=new java.util.ArrayList<ScopeCheckpoint>();
         for(var state:states.values()){
             // A stale old-body/swapped-hand view would be closed by the next ordinary scope tick.
-            if(game.server().getPlayerList().getPlayer(state.player.getUUID())!=state.player||state.player.isRemoved()||!state.player.isAlive()
+            if(game.member(state.player.getUUID())!=state.player||state.player.isRemoved()||!state.player.isAlive()
                     ||state.player.level()!=state.level||state.player.getItemInHand(state.hand)!=state.gun||Scope.of(state.gun)!=state.scope)continue;
             rows.add(new ScopeCheckpoint(state,sources));
         }
@@ -477,7 +477,7 @@ public final class LbcRifleZoom {
             exitTicks=state.exitUntil==0?0:Math.max(0,state.exitUntil-now);active=state.active;movement=movementViews.get(id);
         }
         public java.util.Set<UUID> resolve(java.util.function.Function<UUID,net.minecraft.world.entity.Entity> lookup){
-            var real=game.server().getPlayerList().getPlayer(id);
+            var real=game.member(id);
             if(real==null||real.isRemoved()||lookup.apply(id)!=real)return java.util.Set.of(id);
             var absent=links.resolve(lookup);if(!absent.isEmpty())return absent;
             return links.get(player)==real?java.util.Set.of():java.util.Set.of(id);

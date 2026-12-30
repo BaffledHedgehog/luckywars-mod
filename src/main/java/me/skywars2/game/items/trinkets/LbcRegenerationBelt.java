@@ -31,7 +31,7 @@ public final class LbcRegenerationBelt {
     public LbcRegenerationBelt(GameController game){this.game=game;}
     private boolean admitted(ServerPlayer p){
         String dimension=p.level().dimension().identifier().toString();
-        return !dimension.equals("minecraft:imprinted")&&!dimension.equals("minecraft:nexus")
+        return !me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)&&!dimension.equals("minecraft:nexus")
                 &&p.isAlive()&&!p.isRemoved()&&p.level()==game.maps().level()&&game.canUseGameplayItems(p)
                 &&game.items().wands().validRoleTarget(p,false)&&game.stage()!=GameController.Stage.ENDING
                 &&!game.items().wands().inputTimeStopped(p)&&!game.items().timeStop().stopped(p.level());
@@ -95,7 +95,7 @@ public final class LbcRegenerationBelt {
     public void tick(){
         if(game.stage()==GameController.Stage.ENDING||game.maps().level()==null||game.items().wands().timeStopped())return;
         phase=(phase+1)%100;
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             // A forbidden-dimension player never returns from the whole server task.
             if(!admitted(p))continue;
             double amount=rate(p);

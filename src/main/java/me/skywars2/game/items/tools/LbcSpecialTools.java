@@ -243,7 +243,7 @@ public final class LbcSpecialTools {
             if(publish)publish();
         }
         void publish(){game.visualTracking().attach(holder,level,()->point);viewers();holder.tick();}
-        void viewers(){var players=game.server().getPlayerList().getPlayers();
+        void viewers(){var players=game.roster();
             for(var c:List.copyOf(holder.getWatchingPlayers()))if(c.player.connection!=c||!players.contains(c.player)||c.player.level()!=level||c.player.position().distanceToSqr(point)>409600)holder.stopWatching(c);
             for(var p:players)if(p.level()==level&&p.position().distanceToSqr(point)<=409600)holder.startWatching(p);
         }
@@ -273,7 +273,7 @@ public final class LbcSpecialTools {
     public void impact(Hammer hammer){
         if(hammer.impacted)return;hammer.impacted=true;
         var targets=hammer.level.players().stream().filter(p->p.position().distanceToSqr(hammer.impact)<=30.25&&game.items().wands().validRoleTarget(p,false)).toList();
-        if(!targets.isEmpty()&&game.server().getPlayerList().getPlayer(hammer.author.getUUID())==hammer.author)
+        if(!targets.isEmpty()&&game.member(hammer.author.getUUID())==hammer.author)
             game.items().mana().award(hammer.author,"lbc:true_advancements/axes/banhammer");
         for(var p:targets)if(!immuneToHammer(p))kick(p);
         var area=new AABB(hammer.impact,hammer.impact).inflate(5.5);
@@ -315,7 +315,7 @@ public final class LbcSpecialTools {
                 .append(Component.literal("/\u00a752\u00a7f]"));
     }
     public void clear(ServerPlayer p){for(var name:new String[]{CHARGING,CHARGED,"swordcharging7","swordcharged7"})game.items().mana().score(p,name).set(0);}
-    public void stop(){for(var task:List.copyOf(erasures))task.cancel();for(var hammer:List.copyOf(hammers))hammer.destroy();for(var p:game.server().getPlayerList().getPlayers())clear(p);}
+    public void stop(){for(var task:List.copyOf(erasures))task.cancel();for(var hammer:List.copyOf(hammers))hammer.destroy();for(var p:game.roster())clear(p);}
 
     public int cloneNearby(ServerPlayer holder,int skill,int budget,long deadline) {
         int made=0,count=CloneVirtualAbilityStates.count(skill),bit=CloneVirtualAbilityStates.bit(skill);

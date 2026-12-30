@@ -211,7 +211,7 @@ public final class WeaponEnchantments {
             return;
         }
         var active=USING.get();if(active==null||controller==null||!active.player().equals(controller.getUUID()))return;
-        var player=game.server().getPlayerList().getPlayer(active.player());
+        var player=game.member(active.player());
         if(player!=null&&EnchantmentRules.spellSource(snapshot(player)))
             SPELL_ACTORS.put(actor,game.items().indirectKills().coldCause(player,true));
     }
@@ -291,7 +291,7 @@ public final class WeaponEnchantments {
         private EffectCheckpoint(GameController game,me.skywars2.game.match.checkpoints.MatchSpellCheckpoint.Links links){
             var rows=new IdentityHashMap<LivingEntity,List<EffectOwner>>();
             var bodies=new ArrayList<Entity>(me.skywars2.game.match.checkpoints.MatchActorCheckpoint.currentBodies(game).values());
-            bodies.addAll(game.server().getPlayerList().getPlayers());
+            bodies.addAll(game.roster());
             for(var retained:me.skywars2.game.players.MatchOfflinePlayers.inventoryBodies())
                 if(me.skywars2.game.players.MatchOfflinePlayers.retained(retained))bodies.add(retained);
             for(var body:bodies)if(body instanceof LivingEntity living&&!links.omitted(living)){
@@ -375,12 +375,12 @@ public final class WeaponEnchantments {
     static boolean itemAction(UUID player){
         var actor=ACTOR_USING.get();if(actor!=null&&actor.player.equals(player))return !actor.item.isEmpty();
         var source=USING.get();if(source!=null&&source.player.equals(player))return true;
-        var game=SkyWars2.game();var body=game==null?null:game.server().getPlayerList().getPlayer(player);
+        var game=SkyWars2.game();var body=game==null?null:game.member(player);
         return body!=null&&!tmtSource(body).isEmpty();
     }
     static ItemStack snapshot(UUID player){
         var source=USING.get();if(source!=null&&source.player.equals(player))return source.item.copy();
-        var game=SkyWars2.game();return game==null?ItemStack.EMPTY:snapshot(game.server().getPlayerList().getPlayer(player));
+        var game=SkyWars2.game();return game==null?ItemStack.EMPTY:snapshot(game.member(player));
     }
     private static void drain(){
         for(CauseReference ref;(ref=(CauseReference)COLLECTED.poll())!=null;){

@@ -50,7 +50,7 @@ public final class LbcFoodStatuses {
     /** Called once from the shared actual server tick, without a separate food lifetime clock. */
     public void tick(){
         int now=game.server().getTickCount();if(lastTick==now)return;lastTick=now;
-        for(var p:List.copyOf(game.server().getPlayerList().getPlayers())){
+        for(var p:List.copyOf(game.roster())){
             if(LbcParasite.active(p))clearDebuffs(p);
             if(game.items().polymorph().masked(p)||!admitted(p))continue;
             if(!game.items().magic().suppressedAt(p.level(),p.position())){
@@ -110,5 +110,5 @@ public final class LbcFoodStatuses {
     public void clearDebuffs(ServerPlayer p){for(var objective:List.of("dimensional_shifting","end_damage"))if(game.items().mana().hudValue(p,objective)!=0)game.items().mana().score(p,objective).set(0);}
     public void clear(ServerPlayer p){for(var objective:COUNTERS)game.items().mana().score(p,objective).set(0);}
     public void forget(ServerPlayer p){clear(p);}
-    public void stop(){for(var p:game.server().getPlayerList().getPlayers())clear(p);lastTick=Integer.MIN_VALUE;}
+    public void stop(){for(var p:game.roster())clear(p);lastTick=Integer.MIN_VALUE;}
 }

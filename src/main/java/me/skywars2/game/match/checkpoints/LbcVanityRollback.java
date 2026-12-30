@@ -57,7 +57,7 @@ public final class LbcVanityRollback {
     private void tickSchedule(){
         if(schedule==null||phase!=Phase.IDLE&&phase!=Phase.REQUESTED)return;
         var id=game.items().witchClaims().owner(LbcWitchClaims.Mode.VANITY);
-        var holder=id==null?null:game.server().getPlayerList().getPlayer(id);
+        var holder=id==null?null:game.member(id);
         boolean running=holder!=null&&holder.isAlive()&&!game.isObserver(holder)
                 &&holder.entityTags().contains("sin_vanity")&&!game.server().tickRateManager().isFrozen()
                 &&!game.items().timeStop().stopped(holder.level());
@@ -65,6 +65,12 @@ public final class LbcVanityRollback {
         if(running&&phase==Phase.IDLE&&hasSnapshot()&&schedule.due()&&requestCapture(holder,false))scheduledCapture=true;
     }
     public boolean requestCapture(ServerPlayer holder,boolean grant){
+        // This checkpoint owns the native scoreboard, global clock, player store and shared
+        // dimensions. Replaying it could undo purchases or loot in unrelated matches.
+        if (me.skywars2.game.match.rooms.RoomHost.enabled()) {
+            if (grant) holder.sendSystemMessage(net.minecraft.network.chat.Component.translatable("skywars2.rooms.rollback"));
+            return false;
+        }
         if(phase!=Phase.IDLE||!game.playing()||game.maps().busy())return false;
         game.chessroom().cancelAll();
         requested=holder.getUUID();claim=grant;granted=false;scheduledCapture=false;nextCaptureAttempt=0;captureFrom=image;phase=Phase.REQUESTED;
@@ -134,7 +140,7 @@ public final class LbcVanityRollback {
         }
     }
     private void capture(){
-        var player=game.server().getPlayerList().getPlayer(requested);
+        var player=game.member(requested);
         if(player==null||!player.isAlive()||game.isObserver(player)){
             requested=null;phase=Phase.IDLE;game.items().duplicating().endCheckpointDrain();return;
         }
@@ -177,7 +183,7 @@ public final class LbcVanityRollback {
     }
     private Set<UUID> offline(){
         var result=new LinkedHashSet<UUID>();for(var id:image.players.keySet())
-            if(game.server().getPlayerList().getPlayer(id)==null)result.add(id);return result;
+            if(game.member(id)==null)result.add(id);return result;
     }
     private static void complete(Set<UUID> pending,String owner){
         if(!pending.isEmpty())throw new IllegalStateException(owner+" awaits saved entities "+pending);
@@ -220,7 +226,7 @@ public final class LbcVanityRollback {
     private void publish(){
         prepareOfflineData(offline());
         if(!restoringLogins.isEmpty())restoreLogins();
-        for(var p:game.server().getPlayerList().getPlayers())
+        for(var p:game.roster())
             if(image.players.containsKey(p.getUUID())&&(!p.connection.hasClientLoaded()||p.isChangingDimension())){waitReason="client "+p.getScoreboardName()+" loaded="+p.connection.hasClientLoaded()+" changingDimension="+p.isChangingDimension();return;}
         if(waiting(image.actors.finishViewsFrozen(offline()),"native views")||waiting(privateData(image.fpv::publishFrozen),"FPV views"))return;
         if(!privateInstalled){
@@ -238,7 +244,7 @@ public final class LbcVanityRollback {
         image.levelups.publishFrozen();image.random.restoreFrozen();
         // Profiles, real player ownership and RNG are now canonical; rebuild only derived case views.
         game.cases().restored();
-        for(var player:game.server().getPlayerList().getPlayers())
+        for(var player:game.roster())
             if(!game.isObserver(player)&&player.getCamera() instanceof LbcFpvDrone.Drone&&!game.items().fpvDrone().controlling(player))player.setCamera(player);
         game.items().duplicating().endCheckpointDrain();game.players().save();game.config().save();
         restoreSchedule(image.vanitySchedule);
@@ -274,7 +280,7 @@ public final class LbcVanityRollback {
         boolean wasFrozen=game.server().tickRateManager().isFrozen();game.server().tickRateManager().setFrozen(true);
         try{
             for(var id:Set.copyOf(restoringLogins)){
-                var player=game.server().getPlayerList().getPlayer(id);
+                var player=game.member(id);
                 if(player==null){restoringLogins.remove(id);continue;}
                 var data=pendingPlayers.get(id);
                 image.levelups.restorePlayerFrozen(id);
@@ -300,7 +306,7 @@ public final class LbcVanityRollback {
     }
     private void tryRebind(){
         for(var id:Set.copyOf(awaitingRebind)){
-            var player=game.server().getPlayerList().getPlayer(id);
+            var player=game.member(id);
             if(player==null){awaitingRebind.remove(id);continue;}
             if(!player.connection.hasClientLoaded()||player.isChangingDimension())return;
         }
@@ -308,7 +314,7 @@ public final class LbcVanityRollback {
             if(phase==Phase.LOGIN){phase=Phase.IDLE;game.server().tickRateManager().setFrozen(previousFreeze);}return;
         }
         var online=new LinkedHashMap<UUID,ServerPlayer>();
-        for(var id:retainedBodies.keySet()){var player=game.server().getPlayerList().getPlayer(id);if(player!=null)online.put(id,player);}
+        for(var id:retainedBodies.keySet()){var player=game.member(id);if(player!=null)online.put(id,player);}
         image.actors.damageSources().rebindPlayers(online);
         final MatchRuntimeRebind candidate;
         candidate=privateData(()->new MatchRuntimeRebind(game));

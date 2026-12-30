@@ -223,7 +223,7 @@ public final class LbcBadApple {
     public void tickVisuals(){
         var online=new HashSet<UUID>();
         boolean running=current!=null&&!current.closed&&!current.retiring;
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             var id=player.getUUID();online.add(id);var visual=visuals.get(id);
             if(!running||!game.playing()||game.stage()==GameController.Stage.ENDING||!player.isAlive()||player.isRemoved()
                     ||game.isObserver(player)||!game.canUseGameplayItems(player)){clearVisual(player);continue;}
@@ -247,16 +247,16 @@ public final class LbcBadApple {
         visuals.remove(player.getUUID());SignedEffectVisuals.movieNightVision(player,false);
         for(var effect:List.copyOf(player.getPostEffects()))if(visualEffect(effect))player.removePostEffect(effect);
     }
-    private void clearVisuals(){for(var player:game.server().getPlayerList().getPlayers())clearVisual(player);visuals.clear();}
+    private void clearVisuals(){for(var player:game.roster())clearVisual(player);visuals.clear();}
     private void sound(ServerLevel level,Vec3 at,String id,float volume,float pitch){LbcOverload.sound(level,at,id,volume,pitch,0,0);}
     private void playSound(){
         var sound=net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.parse(SOUND)));
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             var at=LbcFpvDrone.viewpoint(player);
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound,net.minecraft.sounds.SoundSource.MASTER,at.x,at.y,at.z,100000,1,0));
         }
     }
-    private void stopSound(){var packet=new ClientboundStopSoundPacket(Identifier.parse(SOUND),null);for(var player:game.server().getPlayerList().getPlayers())player.connection.send(packet);}
+    private void stopSound(){var packet=new ClientboundStopSoundPacket(Identifier.parse(SOUND),null);for(var player:game.roster())player.connection.send(packet);}
 
     private final class Playback implements LbcStonekivi.Work {
         ServerPlayer author;final ServerLevel level;final String epoch;final LbcIndirectKills.Owner cause;
@@ -404,7 +404,7 @@ public final class LbcBadApple {
         // Vanilla has no seek packet. A restored active track starts at zero once; the saved movie
         // clock/cursor stays exact. Capturing alone never stops or replays presentation.
         if(publish&&current!=null&&!current.closed&&!current.retiring&&current.soundStarted)playSound();
-        if(publish)for(var player:game.server().getPlayerList().getPlayers()){var visual=visuals.get(player.getUUID());if(visual!=null)synchronizeVisual(player,visual);}
+        if(publish)for(var player:game.roster()){var visual=visuals.get(player.getUUID());if(visual!=null)synchronizeVisual(player,visual);}
     }
     public void cancelFrozen(){checkpointBoundary();restoring=false;}
     public Checkpoint checkpoint(MatchQueuedWorkCheckpoint.Graph graph){checkpointBoundary();return new Checkpoint(graph);}

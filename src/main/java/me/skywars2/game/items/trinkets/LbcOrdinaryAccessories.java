@@ -35,7 +35,7 @@ public final class LbcOrdinaryAccessories {
                 // Passive inventory effects continue during ordinary stun and ice, but active Time Stop pauses them.
                 &&!game.items().wands().inputTimeStopped(owner)&&!game.items().timeStop().stopped(owner.level())
                 &&!owner.level().dimension().identifier().equals(Identifier.parse("minecraft:nexus"))
-                &&!owner.level().dimension().identifier().equals(Identifier.parse("minecraft:imprinted"));
+                &&!me.skywars2.game.entities.LbcDimensionItems.imprinted(owner.level().dimension().identifier());
     }
     private static boolean flag(ItemStack stack,String name){return !stack.isEmpty()&&LbcFartus.data(stack).getIntOr(name,0)==1;}
     private record Inventory(int saveSlot,boolean magnet,boolean stomach){}
@@ -53,7 +53,7 @@ public final class LbcOrdinaryAccessories {
     public void tick(){
         if(game.maps().level()==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%20;if(phase%5!=0)return;
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(!admitted(owner))continue;
             var inventory=inventory(owner);
             if(phase==0&&(inventory.saveSlot>=0||inventory.magnet)){

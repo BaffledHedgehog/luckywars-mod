@@ -64,9 +64,9 @@ public final class LbcItemQueue {
     public LbcItemQueue(GameController game){this.game=game;}
     private World world(ServerLevel level){return worlds.computeIfAbsent(level,World::new);}
     public void initialize(){
-        for(var level:game.server().getAllLevels()){
+        for(var level:game.levels()){
             world(level);
-            for(var entity:level.getAllEntities())loaded(entity);
+            for(var entity:level.getAllEntities())if(me.skywars2.game.match.rooms.RoomHost.owns(game,entity))loaded(entity);
         }
     }
     public void loaded(Entity entity){
@@ -105,7 +105,7 @@ public final class LbcItemQueue {
     }
     public void endTick(){
         if(closed||!game.server().tickRateManager().runsNormally()||game.maps().busy())return;
-        for(var level:game.server().getAllLevels()){
+        for(var level:game.levels()){
             if(game.items().timeStop().stopped(level))continue;
             var w=world(level);long deadline=System.nanoTime()+3_000_000L;int changed=0;
             while(w.live.size()>LIMIT&&changed<64&&System.nanoTime()<deadline){
@@ -163,7 +163,7 @@ public final class LbcItemQueue {
         w.store.setDirty();w.scanBefore=Long.MAX_VALUE;
     }
     /** Retire stored round loot while keeping the persistent Nexus inventory on the ground. */
-    public void roundEnded(){if(!closed)worlds.forEach((level,w)->{if(!level.dimension().equals(LbcHedgehogDimensions.NEXUS)&&!w.store.sleeping.isEmpty()){
+    public void roundEnded(){if(!closed)worlds.forEach((level,w)->{if(me.skywars2.game.match.rooms.RoomHost.privateLevel(game,level)&&!level.dimension().equals(LbcHedgehogDimensions.NEXUS)&&!w.store.sleeping.isEmpty()){
         w.store.sleeping.clear();w.store.setDirty();w.scanBefore=Long.MAX_VALUE;
     }});}
     /** Same-round map replacement must retire dormant loot in the old terrain as well as live entities. */
@@ -185,7 +185,7 @@ public final class LbcItemQueue {
         return new Checkpoint(Map.copyOf(images));
     }
     public void restore(Checkpoint image){
-        for(var level:game.server().getAllLevels()){
+        for(var level:game.levels()){
             var w=world(level);w.live.clear();w.order.clear();w.store.sleeping.clear();w.scanBefore=Long.MAX_VALUE;
             var saved=image.worlds.get(level);if(saved!=null){w.store.next=saved.next;for(var e:saved.sleeping)w.store.sleeping.put(e.order,e);}
             w.store.setDirty();

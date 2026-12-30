@@ -46,7 +46,7 @@ public final class LbcGodDice {
         player.awardStat(Stats.ITEM_USED.get(item.getItem()));item.consume(1,player);player.getInventory().setChanged();
         var announced=Component.empty().append(player.getDisplayName().copy().withStyle(ChatFormatting.WHITE))
                 .append(Component.translatable("super_dice.event."+outcome).withStyle(ChatFormatting.YELLOW));
-        game.server().getPlayerList().broadcastSystemMessage(announced,false);
+        game.broadcast(announced,false);
         player.sendSystemMessage(Component.translatable("super_dice.event.grant").append(Component.literal(" "+outcome+"!")));
         switch(outcome){
             case 1->{if(!player.entityTags().contains("sin_greed_active"))player.kill(player.level());}

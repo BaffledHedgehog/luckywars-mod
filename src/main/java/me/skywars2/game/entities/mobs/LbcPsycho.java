@@ -146,7 +146,7 @@ public final class LbcPsycho {
     /** Общая атрибуция учитывает только настоящий успешный удар, не попытку атаки Vex. */
     public ServerPlayer owner(Entity entity) {
         return entity instanceof PsychoVex vex && vexes.contains(vex) && game.items().currentEpoch(vex)
-                ? game.server().getPlayerList().getPlayer(vex.caster.getUUID()) : null;
+                ? game.member(vex.caster.getUUID()) : null;
     }
     public List<Charge> snapshot() { return List.copyOf(charges); }
     public int effectCount() { return effects.size(); }

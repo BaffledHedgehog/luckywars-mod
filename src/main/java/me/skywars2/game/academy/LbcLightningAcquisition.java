@@ -52,7 +52,7 @@ public final class LbcLightningAcquisition {
     }
     private boolean activeLevel(ServerLevel level) {
         String dimension=level.dimension().identifier().toString();
-        return !dimension.equals("minecraft:nexus") && !dimension.equals("minecraft:imprinted")
+        return !dimension.equals("minecraft:nexus") && !me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)
                 && game.stage()!=GameController.Stage.LOADING && game.stage()!=GameController.Stage.ENDING;
     }
     private boolean paused(ServerLevel level) {

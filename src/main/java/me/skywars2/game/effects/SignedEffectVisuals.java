@@ -177,14 +177,14 @@ public final class SignedEffectVisuals {
     static List<Identifier> desired(LivingEntity entity, String dimension) {
         var result = new ArrayList<Identifier>();
         if (dimension.equals("minecraft:nexus")) result.add(NEXUS);
-        if (dimension.equals("minecraft:imprinted")) result.add(IMPRINTED);
+        if (me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)) result.add(IMPRINTED);
         if(entity instanceof ServerPlayer player){
-            var owner=me.skywars2.SkyWars2.game();boolean frozen=player.isAlive()&&!player.isRemoved()&&owner!=null&&owner.items()!=null&&owner.items().timeStop().frozen(player);
+            var owner=me.skywars2.SkyWars2.game(player);boolean frozen=player.isAlive()&&!player.isRemoved()&&owner!=null&&owner.items()!=null&&owner.items().timeStop().frozen(player);
             TimeStopView.publish(player,frozen);if(frozen)result.add(TimeStopView.EFFECT);
         }
         if(!VanillaExpansionRules.enabled())return result;
         // This is the authoritative timed disorder, not a score-only or actionbar projection.
-        var game=me.skywars2.SkyWars2.game();
+        var game=entity instanceof ServerPlayer p ? me.skywars2.SkyWars2.game(p) : me.skywars2.SkyWars2.game();
         if(entity instanceof ServerPlayer player&&game!=null&&game.items()!=null
                 &&game.items().curseTicks(player)>0&&!game.items().magic().rejectCustomDebuff(player))result.add(SKILL_ISSUE);
         long blindness = level(entity, MobEffects.BLINDNESS);

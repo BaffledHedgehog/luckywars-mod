@@ -1,6 +1,7 @@
 package me.skywars2.game;
 
 import static me.skywars2.SkyWars2.text;
+import me.skywars2.game.match.rooms.RoomHost;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -209,7 +210,7 @@ public final class GameController {
         bar.removeAllPlayers();bar.setName(net.minecraft.network.chat.ComponentSerialization.CODEC.parse(ops,image.barName.copy()).getOrThrow());
         bar.setColor(image.color);bar.setOverlay(image.overlay);bar.setProgress(image.progress);bar.setVisible(image.visible);
         bar.setDarkenScreen(image.darken);bar.setPlayBossMusic(image.music);bar.setCreateWorldFog(image.fog);
-        for(var id:image.barMembers){var player=server.getPlayerList().getPlayer(id);if(player!=null)bar.addPlayer(player);}
+        for(var id:image.barMembers){var player=member(id);if(player!=null)bar.addPlayer(player);}
     }
 
     private final MinecraftServer server;
@@ -229,7 +230,7 @@ public final class GameController {
     public void reconcileRollbackParticipants(Set<UUID> absent,Set<UUID> captured){
         for(var entry:participants.entrySet())if(captured.contains(entry.getKey()))
             entry.getValue().disconnected=absent.contains(entry.getKey());
-        for(var player:server.getPlayerList().getPlayers())if(!captured.contains(player.getUUID())){
+        for(var player:roster())if(!captured.contains(player.getUUID())){
             player.getInventory().clearContent();player.removeAllEffects();spectators.enter(player);
         }
     }
@@ -303,7 +304,7 @@ public final class GameController {
         this.server = server; this.config = config; this.players = players; this.maps = maps;
         this.synchroRanked = new SynchroRanked(this);
         LbcPerkStatistics.initialize(server);
-        this.teamColors = new LbcTeamColors(server.getScoreboard());
+        this.teamColors = new LbcTeamColors(server.getScoreboard(), maps.room());
         this.zoneBarrier = new ZoneBarrier(this);
         this.events = new MatchEvents(this, maps, config, players);
         this.lbc = new LbcLoadouts(this, config, players);
@@ -321,6 +322,30 @@ public final class GameController {
 
     public void menus(GameMenus menus) { this.menus = menus; }
     public MinecraftServer server() { return server; }
+    /** Rebind callbacks from workers on the native thread. ScopedValue bindings
+     * end at the packet/tick boundary and are not inherited by queued work.
+     */
+    public void executeInMatch(Runnable action) {
+        if (maps.room() < 0) {
+            server.execute(action);
+            return;
+        }
+        server.execute(() -> {
+            if (!stopped) RoomHost.run(this, action);
+        });
+    }
+
+    public List<ServerPlayer> roster() { return RoomHost.players(this); }
+    public ServerPlayer member(UUID id) {
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
+        return player != null && RoomHost.owner(player, this) == this ? player : null;
+    }
+    public Iterable<ServerLevel> levels() { return RoomHost.levels(this); }
+    public void broadcast(Component message, boolean overlay) {
+        if (RoomHost.enabled()) {
+            for (var player : roster()) player.sendSystemMessage(message, overlay);
+        } else server.getPlayerList().broadcastSystemMessage(message, overlay);
+    }
     public ManualVisualTracking visualTracking() { return visualTracking; }
     public Stage stage() { return stage; }
     public UUID host() { return host; }
@@ -355,6 +380,7 @@ public final class GameController {
     }
     /** Item abilities can be tested by tagged developers in the lobby, but observer inventory stays powerless. */
     public boolean canUseGameplayItems(ServerPlayer player) {
+        if (RoomHost.owner(player, this) != this) return false;
         var member=participants.get(player.getUUID());
         boolean retained=supernovaNativeTick && playing() && member!=null && member.lives>0
                 && !member.disconnected && !member.awaitingRespawn;
@@ -372,7 +398,7 @@ public final class GameController {
         synchroRanked.begin();
         LbcMatchReset.all(this);
         matchAdmissionReset.clear();
-        for(var player:server.getPlayerList().getPlayers())matchAdmissionReset.add(player.getUUID());
+        for(var player:roster())matchAdmissionReset.add(player.getUUID());
         LbcWitchStatistics.beginMatch(this);
     }
     void prepareSoloTeams(List<ServerPlayer> ready) {
@@ -420,7 +446,7 @@ public final class GameController {
     }
 
     private int renewalCapacity() {
-        if(bedwars.mode())return Math.max(1,(int)activeMembersForBedwars().stream().map(server.getPlayerList()::getPlayer).filter(java.util.Objects::nonNull).map(bedwars::team).filter(t->t>0).distinct().count());
+        if(bedwars.mode())return Math.max(1,(int)activeMembersForBedwars().stream().map(this::member).filter(java.util.Objects::nonNull).map(bedwars::team).filter(t->t>0).distinct().count());
         return Math.max(1,(int)participants.values().stream().filter(p->p.lives>0&&!p.disconnected).count());
     }
     public boolean canBeginSupernova(ServerLevel level, UUID owner) {
@@ -445,7 +471,7 @@ public final class GameController {
         // A failed paste retains its safety hold and the old public checkpoint for explicit rewind.
         if (!success) { supernovaMap=supernovaMap.phase(RenewalPhase.FAILED); return; }
         balancePendingRewards.merge(supernovaMap.owner(),1,Integer::sum);
-        var recipient=server.getPlayerList().getPlayer(supernovaMap.owner());
+        var recipient=member(supernovaMap.owner());
         supernovaMap=null;
         items.duplicating().endCheckpointDrain();
         if(recipient!=null)givePendingBalanceRewards(recipient);
@@ -473,7 +499,7 @@ public final class GameController {
                 && items.trollBox().captureReady() && items.eternalWealth().captureReady() && items.nexusWires().captureReady() && items.imbaTerrainUtilities().restartSettled();
     }
     private boolean renewalPlayer(ServerPlayer player) {
-        return balanceMap!=null || !player.level().dimension().equals(LbcHedgehogDimensions.IMPRINTED);
+        return balanceMap!=null || !me.skywars2.game.entities.LbcDimensionItems.imprinted(player.level());
     }
     private void holdSupernovaPlayers() {
         for (var player:online()) {
@@ -538,7 +564,7 @@ public final class GameController {
         for (int i=0;i<retained.size();i++) {
             var entry=retained.get(i); var member=entry.getValue();
             member.spawn=bedwarsRenewal?teamSpawns.get(entry.getKey()):spawns.get(i);
-            var player=server.getPlayerList().getPlayer(entry.getKey());
+            var player=member(entry.getKey());
             if (player==null || !renewalPlayer(player)) continue;
             player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(
                     maps.level().dimension(),net.minecraft.core.BlockPos.containing(member.spawn.position()),
@@ -579,7 +605,7 @@ public final class GameController {
             var member=entry.getValue();
             if (!member.renewalRespawn) continue;
             member.renewalRespawn=false;
-            var player=server.getPlayerList().getPlayer(entry.getKey());
+            var player=member(entry.getKey());
             if (player!=null) respawned(player);
         }
     }
@@ -609,14 +635,15 @@ public final class GameController {
             balanceLegacy(false);
             for(var entry:participants.entrySet()){
                 if(entry.getValue().lives>0&&!entry.getValue().disconnected)entry.getValue().lives=1;
-                if(server.getPlayerList().getPlayer(entry.getKey())==null)balancePendingReset.add(entry.getKey());
+                if(member(entry.getKey())==null)balancePendingReset.add(entry.getKey());
             }
             for(var player:online()){
                 if(player.isAlive())resetBalancePlayer(player);else balancePendingReset.add(player.getUUID());
             }
-            for(var dimension:List.of(net.minecraft.world.level.Level.OVERWORLD,net.minecraft.world.level.Level.NETHER,
+            for(var dimension:List.of(maps.level().dimension(),net.minecraft.world.level.Level.NETHER,
                     net.minecraft.world.level.Level.END,LbcHedgehogDimensions.IMPRINTED)){
-                var level=server.getLevel(dimension);if(level==null)continue;
+                var level=dimension==LbcHedgehogDimensions.IMPRINTED?maps.mirror():server.getLevel(dimension);
+                if(level==null || !RoomHost.privateLevel(this,level))continue;
                 // These are source game rules, never a legacy-function execution bridge.
                 var rules=level.getGameRules();
                 rules.set(GameRules.WATER_SOURCE_CONVERSION,true,server);
@@ -660,7 +687,7 @@ public final class GameController {
         for(int i=0;i<retained.size();i++){
             var entry=retained.get(i);var member=entry.getValue();
             var spawn=spawns.get(i%spawns.size());
-            member.spawn=spawn;var player=server.getPlayerList().getPlayer(entry.getKey());
+            member.spawn=spawn;var player=member(entry.getKey());
             if(player==null)continue;
             player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(maps.level().dimension(),
                     net.minecraft.core.BlockPos.containing(spawn.position()),spawn.yaw(),spawn.pitch()),true),false);
@@ -693,7 +720,7 @@ public final class GameController {
         }
         bar.setColor(BossEvent.BossBarColor.GREEN);updateBar();
         for(var entry:participants.entrySet())if(entry.getValue().renewalRespawn){
-            entry.getValue().renewalRespawn=false;var player=server.getPlayerList().getPlayer(entry.getKey());
+            entry.getValue().renewalRespawn=false;var player=member(entry.getKey());
             if(player!=null)respawned(player);
         }
     }
@@ -764,7 +791,7 @@ public final class GameController {
         items.rifleZoom().joined(player);
         items.fpvDrone().forget(player);
         players.get(player.getUUID()).username = player.getScoreboardName();
-        if (host == null || server.getPlayerList().getPlayer(host) == null) host = player.getUUID();
+        if (host == null || member(host) == null) host = player.getUUID();
         // Joining during a match never silently enrolls a new participant.
         if (stage == Stage.LOBBY && lobbyReady) lobbyPlayer(player);
         else if (stage == Stage.LOADING) {
@@ -811,9 +838,11 @@ public final class GameController {
         // A removed player may never receive a matching section unload (fake death,
         // dismount or transfer). This removes only the original object by identity.
         items.lifetimes().unloaded(player);
-        items.cosmetics().nameplates().forget(player);
+        items.communism().removed(player);
+        items.armorSets().techno().unloaded(player);
+        if (!RoomHost.transferring(player)) items.cosmetics().nameplates().forget(player);
         cases.onLeave(player);
-        if(menus!=null)menus.newDrop().left(player);
+        if(menus!=null)menus.left(player);
         vanity.leaving(player);
         if(vanity.busy())return;
         CombatLogout.forfeit(this,player);
@@ -831,7 +860,7 @@ public final class GameController {
         Participant p = participants.get(player.getUUID());
         if (p != null) { p.lives = 0; p.disconnected = true; p.awaitingRespawn = false; }
         bar.removePlayer(player);
-        if (player.getUUID().equals(host)) host = server.getPlayerList().getPlayers().stream()
+        if (player.getUUID().equals(host)) host = roster().stream()
                 .filter(other -> !other.getUUID().equals(player.getUUID())).map(ServerPlayer::getUUID).findFirst().orElse(null);
         players.requestSave();
     }
@@ -844,10 +873,11 @@ public final class GameController {
 
     /** The legacy admin tag reserves shared controls only while its holder is online; OP is unrelated. */
     public boolean mayControlMatch(ServerPlayer player) {
+        if (RoomHost.isHub(this)) return false;
         if (player == null) return true; // Console and internal server actions.
         if (isObserver(player)) return false;
         if (player.entityTags().contains("admin")) return true;
-        return server.getPlayerList().getPlayers().stream().noneMatch(p -> p.entityTags().contains("admin"));
+        return roster().stream().noneMatch(p -> p.entityTags().contains("admin"));
     }
 
     /** Recheck at the actual action: tags or online players may change while a menu stays open. */
@@ -927,7 +957,7 @@ public final class GameController {
             SkyWars2.LOGGER.info("Selected map ready: {} broken={}", id, broken);
             if (startAfterSelection) {
                 startAfterSelection = false;
-                ServerPlayer starter = pendingStarter == null ? null : server.getPlayerList().getPlayer(pendingStarter);
+                ServerPlayer starter = pendingStarter == null ? null : member(pendingStarter);
                 // Loading is asynchronous: a disconnected requester or a newly online admin revokes a queued start.
                 if (pendingStarter == null || starter != null) requestStart(starter, false);
                 pendingStarter = null;
@@ -1117,7 +1147,7 @@ public final class GameController {
         }
         announce(text("game.loading", maps.info(config.mapId).displayName()));
         if (stopped) return;
-        List<ServerPlayer> ready = enrolled.stream().map(id -> server.getPlayerList().getPlayer(id)).filter(p -> p != null).toList();
+        List<ServerPlayer> ready = enrolled.stream().map(id -> member(id)).filter(p -> p != null).toList();
         if (ready.size() < (developerMode() ? 1 : 2) || !bedwars.mode() && maps.spawns().size() < ready.size()) {
             announce(text("game.cancelled_players")); restoreLobby(); return;
         }
@@ -1305,15 +1335,15 @@ public final class GameController {
             }
             // A player awaiting vanilla respawn still owns remaining lives.
             long eligible = participants.entrySet().stream().filter(e -> e.getValue().lives > 0
-                    && !e.getValue().disconnected && server.getPlayerList().getPlayer(e.getKey()) != null
-                    && !isObserver(server.getPlayerList().getPlayer(e.getKey()))).count();
+                    && !e.getValue().disconnected && member(e.getKey()) != null
+                    && !isObserver(member(e.getKey()))).count();
             boolean waiting = participants.values().stream().anyMatch(p -> p.lives > 0 && p.awaitingRespawn && !p.disconnected);
             if (developerMode() || eligible >= 2 || waiting || !acceptedNuclearSettled()) lastAliveTicks = 5;
             else if (--lastAliveTicks <= 0) finish();
         } else if (stage == Stage.ENDING) {
             items.stonekivi().tick();
             if(gingerbread.tick()){finishRolls();gingerbread.closeMenus();}
-            ServerPlayer winner= victoryWinner==null?null:server.getPlayerList().getPlayer(victoryWinner);
+            ServerPlayer winner= victoryWinner==null?null:member(victoryWinner);
             if(finishTicks>1&&(victoryWinner==null||winner!=null))events.victoryTick(winner,finishTicks-1);
             if (--finishTicks <= 0) restoreLobby();
         }
@@ -1379,7 +1409,7 @@ public final class GameController {
     }
     /** Called by the BedWars clock only after the replacement native player body actually exists. */
     public boolean bedwarsRespawnReady(UUID id){
-        var member=participants.get(id);var player=server.getPlayerList().getPlayer(id);
+        var member=participants.get(id);var player=member(id);
         if(!bedwars.mode()||!bedwars.active()||!playing()||member==null||member.disconnected||member.lives<=0
                 ||!member.awaitingRespawn||player==null||!player.isAlive()||!bedwars.hasBed(player))return false;
         int level=player.experienceLevel,total=player.totalExperience;float progress=player.experienceProgress;
@@ -1404,7 +1434,7 @@ public final class GameController {
     /** Bed loss during the pending spectator interval cancels only this registered participant. */
     public void bedwarsCancelRespawn(UUID id){
         var member=participants.get(id);if(member==null||member.disconnected)return;
-        member.awaitingRespawn=false;var player=server.getPlayerList().getPlayer(id);
+        member.awaitingRespawn=false;var player=member(id);
         if(developerMode()){
             member.lives=Math.max(1,member.lives);
             if(player!=null&&player.isAlive())respawned(player);
@@ -1419,7 +1449,7 @@ public final class GameController {
     public List<ServerPlayer> alivePlayers() {
         return participants.entrySet().stream().filter(e -> e.getValue().lives > 0 && !e.getValue().disconnected
                         && !e.getValue().awaitingRespawn)
-                .map(e -> server.getPlayerList().getPlayer(e.getKey())).filter(p -> p != null && !isObserver(p)).toList();
+                .map(e -> member(e.getKey())).filter(p -> p != null && !isObserver(p)).toList();
     }
 
     public boolean allowDamage(ServerPlayer player) {
@@ -1553,8 +1583,8 @@ public final class GameController {
                 || !isObserver(player) || !player.isAlive() || player.isRemoved() || player == bot
                 || ((MatchPlayerCheckpoint.SimulatedAcknowledgement)player.connection).skywars2$waitingForRespawn()
                 || player.level() != bot.level() || bot.level() != maps.level()
-                || server.getPlayerList().getPlayer(bot.getUUID()) != bot
-                || server.getPlayerList().getPlayer(player.getUUID()) != player
+                || member(bot.getUUID()) != bot
+                || member(player.getUUID()) != player
                 // Use the AI's Carpet identity check. Live bot names need not contain an underscore.
                 || !LbcCarpetBots.bot(bot) || !bot.isAlive() || bot.isRemoved() || bot.isSpectator()
                 || !allowDamage(bot) || items.actionsBlocked(bot) || items.timeStop().stopped(bot.level())
@@ -1770,6 +1800,7 @@ public final class GameController {
     public void hurtForSkill(ServerPlayer player) { events.onPlayerHurt(player); }
     public void entityLoaded(Entity entity) { items.entityLoaded(entity); events.entityLoaded(entity); }
     public void entityUnloaded(Entity entity) { events.entityUnloaded(entity); items.entityUnloaded(entity); }
+    public boolean pendingUnloads() { return !nativeEntityUnloads.isEmpty(); }
     public void queueEntityUnload(Entity entity) { if(!stopped) nativeEntityUnloads.add(entity); }
     public void cancelQueuedEntityUnload(Entity entity) { nativeEntityUnloads.remove(entity); }
 
@@ -1804,7 +1835,7 @@ public final class GameController {
         bar.setVisible(false);
         bar.removeAllPlayers();
         List<ServerPlayer> alive = participants.entrySet().stream().filter(e -> e.getValue().lives > 0
-                && !e.getValue().disconnected).map(e -> server.getPlayerList().getPlayer(e.getKey())).filter(p -> p != null && !isObserver(p)).toList();
+                && !e.getValue().disconnected).map(e -> member(e.getKey())).filter(p -> p != null && !isObserver(p)).toList();
         ServerPlayer winner = bedwarsResult?bedwarsLiving.stream()
                 .min(java.util.Comparator.comparingDouble(player->player.position().distanceToSqr(Vec3.ZERO))).orElse(null)
                 :alive.size() == 1 ? alive.getFirst() : null;
@@ -1821,7 +1852,7 @@ public final class GameController {
                     var choice = perkChoices.get(id);
                     if (choice != null) statistics.recordWins(choice.receipt(), choice.playerName(), choice.choices());
                     profile.keys[ThreadLocalRandom.current().nextInt(4)]++;
-                    var onlineWinner = server.getPlayerList().getPlayer(id);
+                    var onlineWinner = member(id);
                     if (onlineWinner != null) onlineWinner.sendSystemMessage(rewardText("swrg.reward.win"));
                 }
             }
@@ -1875,7 +1906,7 @@ public final class GameController {
             for (ServerPlayer player : online()) lobbyPlayer(player);
             pendingLobby.clear();
             // После матча оставляем его результат для осмотра. Следующий выбор/start подготовит новую карту.
-            if (!preserveFinishedMap) prepareSelectedMap();
+            if (!preserveFinishedMap && !RoomHost.isHub(this)) prepareSelectedMap();
         });
     }
 
@@ -2062,9 +2093,9 @@ public final class GameController {
         return Component.translatable(translationKey)
                 .withStyle(style -> style.withColor(ChatFormatting.GOLD).withItalic(false));
     }
-    private List<ServerPlayer> online() { return List.copyOf(server.getPlayerList().getPlayers()); }
+    private List<ServerPlayer> online() { return List.copyOf(roster()); }
     private void tell(ServerPlayer player, Component message) { if (player != null) player.sendSystemMessage(message); else SkyWars2.LOGGER.info("{}", message.getString()); }
-    public void announce(Component message) { server.getPlayerList().broadcastSystemMessage(message, false); SkyWars2.LOGGER.info("[game] {}", message.getString()); }
+    public void announce(Component message) { broadcast(message, false); SkyWars2.LOGGER.info("[game] {}", message.getString()); }
     private void transition(Stage next) {
         SkyWars2.LOGGER.info("[game] {} -> {}", stage, next);
         if (stage == Stage.LOBBY || next == Stage.LOBBY) maps.resetLobbyEntityCleanup();

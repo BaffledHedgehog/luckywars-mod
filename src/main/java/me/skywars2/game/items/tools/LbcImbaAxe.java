@@ -186,7 +186,7 @@ public final class LbcImbaAxe {
         Harvest(ServerPlayer author,ServerLevel level,long[] chunks,ItemStack tool,Set<Block> eligible,LbcIndirectKills.Owner cause){
             this.author=author;owner=author.getUUID();this.level=level;this.chunks=chunks;this.tool=tool;this.eligible=eligible;this.cause=cause;epoch=game.items().epoch();
         }
-        ServerPlayer currentAuthor(){var player=game.server().getPlayerList().getPlayer(owner);return player!=null&&player.isAlive()&&!player.isRemoved()&&!game.isObserver(player)?player:null;}
+        ServerPlayer currentAuthor(){var player=game.member(owner);return player!=null&&player.isAlive()&&!player.isRemoved()&&!game.isObserver(player)?player:null;}
         boolean expired(){return closed||!game.playing()||game.stage()==GameController.Stage.ENDING||!game.items().currentEpoch(epoch);}
         public boolean ready(){
             if(restoring)return false;if(expired())return true;

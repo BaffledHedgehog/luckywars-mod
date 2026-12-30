@@ -115,7 +115,7 @@ public final class LbcReactiveArtifacts {
     private void moveAfterAttack(ServerPlayer owner,Runnable action){var window=attacks.get(owner);if(window==null)action.run();else window.moves.add(action);}
     public void damaged(LivingEntity victim,DamageSource source){
         if(producing||!(source.getEntity() instanceof ServerPlayer owner)||!admitted(owner)||source.is(ARROWS)||!game.items().wands().projectileTarget(owner,victim,true))return;
-        var dimension=owner.level().dimension().identifier();if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))return;
+        var dimension=owner.level().dimension().identifier();if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         int current=0,old=0;
         for(int slot=0;slot<=40;slot++){var stack=owner.getInventory().getItem(slot);if(stack.isEmpty())continue;var data=LbcFartus.data(stack);if(data.getIntOr("tmt_item",0)==1){int masks=LbcTmtInventory.mysticalTypes(data,2);current|=masks&0x7e;old|=(masks>>>16)&0x7e;}else{int type=data.getIntOr("type",0);if(type<1||type>6)continue;if(data.getIntOr("mystical",0)==2)current|=1<<type;if(data.getIntOr("mystical_old",0)==2)old|=1<<type;}}
         apply(owner,victim,current,old);

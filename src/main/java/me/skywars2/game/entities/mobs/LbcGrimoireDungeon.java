@@ -120,7 +120,7 @@ public final class LbcGrimoireDungeon {
                 for(var actor:entities)if(!actor.isRemoved()){
                     actor.entityTags().remove(PENDING);game.items().grimoireRooms().acceptedMarker(actor);
                 }
-                for(var player:game.server().getPlayerList().getPlayers())player.sendSystemMessage(Component.translatable("shadow_citadel").withStyle(net.minecraft.ChatFormatting.DARK_RED,net.minecraft.ChatFormatting.BOLD));
+                for(var player:game.roster())player.sendSystemMessage(Component.translatable("shadow_citadel").withStyle(net.minecraft.ChatFormatting.DARK_RED,net.minecraft.ChatFormatting.BOLD));
                 for(float[] sound:new float[][]{{100,1},{10,.5f},{1,1.5f}})LbcOverload.sound(level,net.minecraft.world.phys.Vec3.atLowerCornerOf(origin),"minecraft:ambient.cave",sound[0],sound[1],0,0);
                 SkyWars2.LOGGER.info("Native grimoire dungeon placed {} pieces in {} chunks; writeMs={} maxChunkMs={}",start.getPieces().size(),chunks.size(),writeNanos/1e6,maxChunkNanos/1e6);
                 finish();return true;

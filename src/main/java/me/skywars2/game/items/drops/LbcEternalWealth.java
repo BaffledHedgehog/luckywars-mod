@@ -138,11 +138,11 @@ public final class LbcEternalWealth {
         if(restoring)return;int frame=game.server().getTickCount();if(frame==lastTick)return;lastTick=frame;
         if(!game.playing()||game.stage()==GameController.Stage.ENDING)return;
         for(var id:Set.copyOf(dirty)){
-            dirty.remove(id);var p=game.server().getPlayerList().getPlayer(id);boolean found=false;
+            dirty.remove(id);var p=game.member(id);boolean found=false;
             if(p!=null)for(int i=0;i<p.getInventory().getContainerSize();i++)if(LbcEternalWealthItems.isStone(p.getInventory().getItem(i))){found=true;break;}
             if(found)carriers.add(id);else carriers.remove(id);
         }
-        for(var id:Set.copyOf(carriers))intake(game.server().getPlayerList().getPlayer(id));
+        for(var id:Set.copyOf(carriers))intake(game.member(id));
         var damage=new HashMap<Section,List<Actor>>();
         for(var actor:List.copyOf(actors.values())){
             if(actor.body.isRemoved()){unloaded(actor.body);continue;}
@@ -163,7 +163,7 @@ public final class LbcEternalWealth {
                 damage.computeIfAbsent(section,unused->new ArrayList<>()).add(actor);}
         }
         damage(damage);
-        if(!game.items().wands().timeStopped()&&++playerPhase%20==0)for(var p:game.server().getPlayerList().getPlayers()){
+        if(!game.items().wands().timeStopped()&&++playerPhase%20==0)for(var p:game.roster()){
             if(!admitted(p)||!p.entityTags().contains("greed_cursed"))continue;
             if(LbcParasite.active(p)){p.entityTags().remove("greed_cursed");continue;}
             if(suppressed(p.level(),p.position()))continue;
@@ -275,7 +275,7 @@ public final class LbcEternalWealth {
     public void stop(){for(var actor:List.copyOf(actors.values()))actor.body.discard();actors.clear();dirty.clear();carriers.clear();restoring=false;playerPhase=0;}
     public Checkpoint checkpoint(){return new Checkpoint();}
     public void prepareFrozen(){restoring=true;actors.clear();dirty.clear();carriers.clear();}
-    public void publishFrozen(){restoring=false;lastTick=game.server().getTickCount();for(var p:game.server().getPlayerList().getPlayers())inventoryChanged(p);}
+    public void publishFrozen(){restoring=false;lastTick=game.server().getTickCount();for(var p:game.roster())inventoryChanged(p);}
     public final class Checkpoint {
         private final List<Image> images=actors.values().stream().map(a->new Image(a.body.getUUID(),a.cause,a.kind,a.age)).toList();
         private final int phase=playerPhase;

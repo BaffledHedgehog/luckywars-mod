@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "build/verification/santofacts-2026-12-25"
@@ -32,6 +33,43 @@ def digest_tree(directory):
             for f in directory.rglob("*") if f.is_file()}
 
 
+def check_parallel(active, result, stress):
+    """Use real inventory clicks, real server ticks and one hub plus three games."""
+    def phase(name):
+        index = active.check(name)
+        result["passed"].append(name)
+        return index + 1
+
+    def wait(count, pattern, cursor):
+        for _ in range(count):
+            cursor = active.expect(pattern, cursor, timeout=300) + 1
+
+    if stress:
+        phase("winter-traffic")
+    wait(3, "COUNTDOWN -> PLAYING", phase("rooms-join"))
+    time.sleep(2)
+    if stress:
+        phase("winter-traffic")
+    wait(1, "LOADING -> LOBBY", phase("rooms-play"))
+    time.sleep(2)
+    wait(2, "LOADING -> LOBBY", phase("rooms-stop"))
+    time.sleep(1)
+    phase("rooms-return")
+    if stress:
+        phase("winter-traffic")
+    else:
+        time.sleep(4)
+    phase("rooms-sleep")
+    if stress:
+        wait(3, "COUNTDOWN -> PLAYING", phase("rooms-load"))
+        time.sleep(2)
+        phase("rooms-ai")
+        phase("winter-traffic")
+        phase("rooms-end-ai")
+        time.sleep(4)
+    phase("rooms-mark")
+
+
 def main():
     global WORK, SERVER
     parser=argparse.ArgumentParser(description=__doc__)
@@ -39,14 +77,24 @@ def main():
     parser.add_argument("--suite",nargs="*",default=["santofacts-native","mana-levelups","build-manager","cases-native"])
     parser.add_argument("--lobby-suite",nargs="*",default=[],
                         help="Run lobby-only scenarios such as bulk-cases before starting the match")
+    parser.add_argument("--parallel-arenas", action="store_true",
+                        help="Use a fresh world and verify a hub, three simultaneous games and restart isolation")
+    parser.add_argument("--stress-rooms", action="store_true",
+                        help="Also measure traffic and put eight Carpet players in each of the three games")
     parser.add_argument("--production-smoke",action="store_true")
     parser.add_argument("--production-only",action="store_true")
     parser.add_argument("--work",type=Path,default=WORK)
-    parser.add_argument("--heap-mb",type=int,choices=range(384,1025),default=1024,metavar="384..1024")
+    parser.add_argument("--heap-mb",type=int,choices=range(384,2049),default=1024,metavar="384..2048")
     parser.add_argument("--lives",type=int,choices=range(1,101),metavar="1..100",
                         help="Fixture-only lives; cosmetic death/respawn scenarios require at least three")
     args=parser.parse_args();low_priority()
     WORK=args.work.resolve();SERVER=WORK/"server"
+    if args.stress_rooms and not args.parallel_arenas:
+        parser.error("--stress-rooms requires --parallel-arenas")
+    if args.parallel_arenas and (SERVER/"world").exists():
+        parser.error("Use a fresh --work directory for the disposable parallel arena checks")
+    jvm = ["-Dskywars2.testDisposableWorld=true"] if args.parallel_arenas else []
+    ready = "[rooms] All three arenas ready" if args.parallel_arenas else "Selected map ready:"
     WORK.relative_to((ROOT/"build/verification").resolve());WORK.mkdir(parents=True,exist_ok=True)
     SERVER.resolve().relative_to((ROOT/"build/verification").resolve())
     import smoke_game_cycle as cycle
@@ -86,34 +134,53 @@ def main():
     class NativeServer(cycle.Server):
         def __init__(self,name):
             self.lines=[];self.condition=threading.Condition();self.log=(WORK/(name+".log")).open("w",encoding="utf-8")
-            self.process=subprocess.Popen([str(cycle.JAVA),"-Xms64m",f"-Xmx{args.heap_mb}m","-jar","fabric-server-launch.jar","nogui"],
+            self.process=subprocess.Popen([str(cycle.JAVA),*jvm,"-Xms64m",f"-Xmx{args.heap_mb}m","-jar","fabric-server-launch.jar","nogui"],
                 cwd=SERVER,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                 encoding="utf-8",errors="replace",bufsize=1,creationflags=subprocess.CREATE_NO_WINDOW)
             threading.Thread(target=self.read,daemon=True).start()
         def check(self,name):
             cursor=self.send("sw check "+name)
-            self.expect("[check] PASS "+name,cursor,timeout=180)
+            return self.expect("[check] PASS "+name,cursor,timeout=300)
 
     result={"passed":[],"normalShutdown":False,"worldRestored":False}
     active=None
     try:
+        if args.parallel_arenas:
+            shutil.copytree(ROOT/"datapacks/parallel-arenas", world/"datapacks/parallel-arenas")
+            with (SERVER/"server.properties").open("a", encoding="utf-8") as settings_file:
+                settings_file.write("level-seed=313131\nmax-tick-time=600000\n")
         if not args.production_only:
             shutil.copyfile(args.artifacts/"test.jar",SERVER/"mods/skywars2.jar")
             active=NativeServer("native")
-            active.expect("LOADING -> LOBBY",timeout=300);active.expect("Selected map ready:",timeout=300)
-            active.check("bots");active.send("op TestAlpha","op TestBeta");active.check("loot-test-catalog")
-            for suite in args.lobby_suite:
-                active.check(suite);result["passed"].append(suite)
-            cursor=active.send("sw start");active.expect("COUNTDOWN -> PLAYING",cursor,timeout=120)
-            for suite in args.suite:
-                active.check(suite);result["passed"].append(suite)
+            active.expect("LOADING -> LOBBY",timeout=300);active.expect(ready,timeout=1200)
+            active.check("bots");active.send("op TestAlpha","op TestBeta")
+            if args.parallel_arenas:
+                check_parallel(active, result, args.stress_rooms)
+            else:
+                active.check("loot-test-catalog")
+                for suite in args.lobby_suite:
+                    active.check(suite);result["passed"].append(suite)
+                cursor=active.send("sw start");active.expect("COUNTDOWN -> PLAYING",cursor,timeout=120)
+                for suite in args.suite:
+                    active.check(suite);result["passed"].append(suite)
             active.stop();result["normalShutdown"]=active.process.returncode==0;active=None
             cycle.require_stopped(SERVER)
+            if args.parallel_arenas:
+                markers = list(world.rglob(".luckywars-disposable-v1"))
+                assert result["normalShutdown"] and len(markers)==4
+                active=NativeServer("restarted")
+                active.expect(ready,timeout=1200)
+                active.check("rooms-restart")
+                assert not any(m.exists() for m in markers)
+                assert len(list(world.rglob(".luckywars-disposable-v1")))==4
+                result["passed"].append("rooms-restart")
+                active.stop();result["normalShutdown"]=active.process.returncode==0;active=None
+                cycle.require_stopped(SERVER)
         if args.production_smoke or args.production_only:
             for carpet in (SERVER/"mods").glob("*carpet*.jar"):carpet.unlink()
             shutil.copyfile(args.artifacts/"prod.jar",SERVER/"mods/skywars2.jar")
             active=NativeServer("production")
-            active.expect("LOADING -> LOBBY",timeout=300);active.expect("Selected map ready:",timeout=300)
+            active.expect("LOADING -> LOBBY",timeout=300);active.expect(ready,timeout=1200)
             cursor=active.send("skywars check santofacts-native")
             active.expect("Incorrect argument for command",cursor,timeout=20)
             active.stop();result["productionNoCarpet"]=active.process.returncode==0

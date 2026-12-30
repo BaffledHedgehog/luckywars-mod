@@ -95,7 +95,7 @@ public final class LbcChainLightningStatus {
     }
     private void pulse(LivingEntity emitter,LbcIndirectKills.Owner cause){
         callbackDepth++;try{
-        var level=(ServerLevel)emitter.level();var owner=cause==null?null:game.server().getPlayerList().getPlayer(cause.player());
+        var level=(ServerLevel)emitter.level();var owner=cause==null?null:game.member(cause.player());
         propagate(level, emitter.position(), emitter, owner, cause,
                 target -> !LbcGreed.active(target) && !target.entityTags().contains("nomagic_active")
                         && !game.items().magic().suppressedAt(level, target.position()), null);

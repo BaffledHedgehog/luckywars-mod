@@ -66,7 +66,7 @@ public final class LbcSeasonalEvents {
         if(game.config().eventTournament){objectives();game.server().getScoreboard().setDisplayObjective(DisplaySlot.SIDEBAR,null);}
         if(!game.config().eventHalloween)return;
         var level=game.maps().level();
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             game.items().mana().award(player,"lbc:true_advancements/event/halloween");
             LbcOverload.notifySound(player,"lbcsounds.halloween",SoundSource.MASTER,.5f,1);
         }
@@ -147,7 +147,7 @@ public final class LbcSeasonalEvents {
         }
     }
     private void november(){
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             int faction=game.items().mana().score(player,"november").get();if(faction!=1&&faction!=2)continue;
             // The source changes the existing team's prefix, not its color or membership.
             var team=player.getTeam();if(team!=null)team.setPlayerPrefix(Component.literal(faction==1?"\u0414\u0436\u0435\u0434\u0430\u0439 ":"\u0421\u0438\u0442\u0445 ").withStyle(faction==1?ChatFormatting.AQUA:ChatFormatting.RED));
@@ -214,21 +214,21 @@ public final class LbcSeasonalEvents {
             var message=festiveWin(amount);
             for(var id:winners){
                 game.players().get(id).memcoins+=amount;
-                var player=game.server().getPlayerList().getPlayer(id);
+                var player=game.member(id);
                 if(player!=null)player.sendSystemMessage(message);
             }
         }else if(game.config().eventHalloween&&!winners.isEmpty()){
             int roll=1+game.maps().level().getRandom().nextInt(100),amount=roll<=70?100:roll<=99?250:1500;
-            for(var id:winners){game.players().get(id).memcoins+=amount;var player=game.server().getPlayerList().getPlayer(id);
+            for(var id:winners){game.players().get(id).memcoins+=amount;var player=game.member(id);
                 if(player!=null)player.sendSystemMessage(Component.translatable(roll<=70?"get_memcoin1":roll<=99?"get_memcoin2":"get_memcoin3").withStyle(ChatFormatting.RED));}
         }
         if(!game.config().eventTournament)return;
         objectives();var mana=game.items().mana();
         for(var id:winners){var profile=game.players().get(id);if(profile.username.equals("BaffledHedgehog"))continue;
             var holder=ScoreHolder.forNameOnly(profile.username);var wins=mana.score(holder,"tournament_wins");wins.add(1);
-            var player=game.server().getPlayerList().getPlayer(id);
+            var player=game.member(id);
             if(wins.get()>=3&&player!=null){game.announce(player.getDisplayName().copy().append(Component.translatable("win_tour").withStyle(ChatFormatting.GOLD)));reward(player,"swrg:rewards/turnir/trophy1");}}
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             if(mana.score(player,"tournament_wins").get()>=2)reward(player,"swrg:rewards/turnir/trophy2");
             reward(player,"swrg:rewards/turnir/trophy3");
         }

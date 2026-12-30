@@ -450,7 +450,7 @@ public final class LbcExasperato {
         public boolean block(BlockPos pos,net.minecraft.world.level.block.state.BlockState state){throw new IllegalStateException("Nuclear aim uses native collision geometry");}
         public boolean target(Entity entity){throw new IllegalStateException("Nuclear aim uses the canonical target policy");}
         public void trail(Vec3 from,Vec3 to){}
-        public void complete(net.minecraft.world.phys.HitResult hit){var owner=game.server().getPlayerList().getPlayer(author);if(hit!=null&&owner!=null)spawnNuke(owner,hit.getLocation(),epoch);}
+        public void complete(net.minecraft.world.phys.HitResult hit){var owner=game.member(author);if(hit!=null&&owner!=null)spawnNuke(owner,hit.getLocation(),epoch);}
     }
 
     /** Общая порционная очередь прицеливания: дальность ограничена геометрией и загруженными чанками. */
@@ -569,7 +569,7 @@ public final class LbcExasperato {
             if(game.items().timeStop().stopped(level)){searches.addLast(search);continue;}
             boolean sampled=search.replay!=null&&search.replay.sampleStep()>0;
             boolean active=search.nexus?game.items().currentEpoch(search.epoch)&&game.playing()&&owner.isAlive()&&!owner.isRemoved()
-                    &&game.canUseGameplayItems(owner)&&!level.dimension().equals(LbcHedgehogDimensions.IMPRINTED):sampled?game.items().currentEpoch(search.epoch)&&game.playing()&&owner.isAlive()&&!owner.isRemoved()
+                    &&game.canUseGameplayItems(owner)&&!me.skywars2.game.entities.LbcDimensionItems.imprinted(level):sampled?game.items().currentEpoch(search.epoch)&&game.playing()&&owner.isAlive()&&!owner.isRemoved()
                     &&game.canUseGameplayItems(owner)&&LbcDimensionItems.ordinary(level):valid(owner,search.epoch);
             if(!active || owner.level()!=level || !sampled&&!search.nexus&&searchOwnerSuppressed(search)) { complete(search,null); continue; }
             if(owner.entityTags().contains("time_stopped")) { searches.addLast(search); continue; }

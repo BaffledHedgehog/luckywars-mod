@@ -76,12 +76,12 @@ public final class LbcMusicStaff {
     }
     private void stopMusic(){
         var packet=new ClientboundStopSoundPacket(MUSIC,SoundSource.MASTER);
-        for(var listener:game.server().getPlayerList().getPlayers())listener.connection.send(packet);
+        for(var listener:game.roster())listener.connection.send(packet);
         audience.clear();playing=false;
     }
     /** Holding keeps the session alive. A frozen listener can join when sound delivery resumes. */
     public void tick(){
-        var online=game.server().getPlayerList().getPlayers();boolean any=false;
+        var online=game.roster();boolean any=false;
         var active=Collections.newSetFromMap(new IdentityHashMap<ServerPlayer,Boolean>());
         for(var player:online){
             var held=held(player);if(held.isEmpty()){students.remove(player);continue;}any=true;active.add(player);
@@ -200,6 +200,6 @@ public final class LbcMusicStaff {
     public void loaded(Entity entity){if(entity instanceof Shot shot){arrows.add(shot);if(shot.model==null)shot.model=new ProjectileModel(shot,ARROW_MODEL);}}
     public void unloaded(Entity entity){if(entity instanceof Shot shot){arrows.remove(shot);if(shot.model!=null){shot.model.close();shot.model=null;}}}
     public List<Shot> arrows(){return List.copyOf(arrows);}
-    public void forget(ServerPlayer player){students.remove(player);audience.remove(player);if(game.server().getPlayerList().getPlayers().stream().noneMatch(p->p!=player&&!held(p).isEmpty())&&playing)stopMusic();}
+    public void forget(ServerPlayer player){students.remove(player);audience.remove(player);if(game.roster().stream().noneMatch(p->p!=player&&!held(p).isEmpty())&&playing)stopMusic();}
     public void stop(){if(playing)stopMusic();students.clear();for(var shot:List.copyOf(arrows)){unloaded(shot);shot.discard();}}
 }

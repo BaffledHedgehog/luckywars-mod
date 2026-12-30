@@ -120,7 +120,7 @@ public final class LbcNexusCompass {
         if (hand != InteractionHand.MAIN_HAND || !LbcNexusToolItems.isCompass(player.getItemInHand(hand))) return false;
         inventoryChanged(player);
         if (!game.canUseGameplayItems(player) || !player.isAlive() || player.isSpectator()
-                || player.level().dimension().equals(LbcHedgehogDimensions.IMPRINTED)
+                || me.skywars2.game.entities.LbcDimensionItems.imprinted(player.level())
                 || game.items().wands().inputTimeStopped(player) || paused(player)
                 || suppressed.test(player) || cooldownSeconds(player) > 0 || destinations.isEmpty()) return false;
         var nexus = game.server().getLevel(LbcHedgehogDimensions.NEXUS);
@@ -169,7 +169,7 @@ public final class LbcNexusCompass {
         lastTick = tick;
         var mana = game.items().mana();
         for (var iterator = active.iterator(); iterator.hasNext();) {
-            var player = game.server().getPlayerList().getPlayer(iterator.next());
+            var player = game.member(iterator.next());
             if (player == null) { iterator.remove(); continue; }
             int seconds = cooldownSeconds(player);
             if (seconds <= 0) { iterator.remove(); continue; }
@@ -188,7 +188,7 @@ public final class LbcNexusCompass {
     public void publishFrozen() {
         active.clear();
         lastTick = Integer.MIN_VALUE;
-        for (var player : game.server().getPlayerList().getPlayers()) inventoryChanged(player);
+        for (var player : game.roster()) inventoryChanged(player);
     }
 
     public void forget(ServerPlayer player) { active.remove(player.getUUID()); }

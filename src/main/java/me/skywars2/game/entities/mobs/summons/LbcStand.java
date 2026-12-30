@@ -317,7 +317,7 @@ public final class LbcStand {
         return true;
     }
     private void tickRetained() {
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster()) {
             if(!active(player) || game.items().wands().timeStopped() || player.entityTags().contains("time_stopped")) continue;
             var state=retained.get(player.getUUID());
             if(state!=null) {
@@ -568,7 +568,7 @@ public final class LbcStand {
         bursts.clear();
         tickTargets.clear();
         for(var fist:List.copyOf(fists)) remove(fist);
-        for(var player:game.server().getPlayerList().getPlayers()) player.entityTags().remove("have_stand");
+        for(var player:game.roster()) player.entityTags().remove("have_stand");
     }
 
     public Set<UUID> transientCheckpointActors(){var ids=new java.util.LinkedHashSet<UUID>();for(var fist:fists)ids.add(fist.display.getUUID());return Set.copyOf(ids);}

@@ -238,7 +238,7 @@ public final class LbcPortalDrops {
                 || !(actor instanceof LivingEntity living))return;
         try {
             var id=java.util.UUID.fromString(data.getStringOr("owner",""));
-            var owner=game.server().getPlayerList().getPlayer(id);
+            var owner=game.member(id);
             if(owner==null)owner=authors.get(id);
             if(owner!=null)game.items().indirectKills().teleported(living,owner,true);
         } catch(IllegalArgumentException absentOwner) { }

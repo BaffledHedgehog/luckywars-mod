@@ -95,7 +95,7 @@ public final class LbcPsychblindSkill {
                 ||!game.server().tickRateManager().runsNormally())return;
         lastTick=tick;
         for(var id:List.copyOf(owners)){
-            var p=game.server().getPlayerList().getPlayer(id);
+            var p=game.member(id);
             if(!admitted(p))clear(id);
         }
         // A dispatcher may finish over several ticks under shared CPU pressure. Accepted jobs persist.
@@ -122,7 +122,7 @@ public final class LbcPsychblindSkill {
         }
         private ServerPlayer player(Job j){
             if(j.body!=null)return j.body.getOwner() instanceof ServerPlayer p?p:null;
-            return game.server().getPlayerList().getPlayer(j.owner);
+            return game.member(j.owner);
         }
         private boolean held(ServerPlayer p,Job j){
             return paused(p)||j.body!=null&&(game.items().timeStop().frozen(j.body)

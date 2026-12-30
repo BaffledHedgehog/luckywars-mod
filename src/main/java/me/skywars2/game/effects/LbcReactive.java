@@ -83,7 +83,7 @@ public final class LbcReactive {
         final UUID author;final ServerLevel level;final String epoch;final Vec3 direction;final int mode;final float yaw;final boolean paid;
         LbcExasperato.RayTicket ticket;
         WallAim(ServerPlayer player,Vec3 direction,int mode,boolean paid){author=player.getUUID();level=player.level();epoch=game.items().epoch();this.direction=direction;this.mode=mode;this.paid=paid;yaw=player.getYRot();}
-        ServerPlayer owner(){return game.server().getPlayerList().getPlayer(author);}
+        ServerPlayer owner(){return game.member(author);}
         public void submitted(LbcExasperato.RayTicket value){ticket=value;rays.put(value,owner());}
         public boolean block(BlockPos pos,net.minecraft.world.level.block.state.BlockState state){return true;}
         public boolean target(net.minecraft.world.entity.Entity entity){return false;}

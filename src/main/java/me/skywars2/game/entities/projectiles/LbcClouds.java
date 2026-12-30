@@ -580,7 +580,7 @@ public final class LbcClouds {
         var reflected=game.items().electro().reflectedOwner(entity);if(reflected!=null)return reflected;
         if(((AcidProjectile)entity).getOwner() instanceof LivingEntity nativeOwner)return nativeOwner;
         for(var tag:entity.entityTags())if(tag.startsWith(ACID_OWNER))try{
-            var id=java.util.UUID.fromString(tag.substring(ACID_OWNER.length()));var online=game.server().getPlayerList().getPlayer(id);
+            var id=java.util.UUID.fromString(tag.substring(ACID_OWNER.length()));var online=game.member(id);
             return online==null?acidAuthors.get(id):online;
         }catch(IllegalArgumentException ignored){}
         return null;
@@ -830,7 +830,7 @@ public final class LbcClouds {
 
     private void sound(ServerLevel level, Vec3 origin, net.minecraft.sounds.SoundEvent event, float volume, float pitch, double radius, float minimumVolume) {
         var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(event);
-        for (var player : game.server().getPlayerList().getPlayers()) {
+        for (var player : game.roster()) {
             if (player.level() != level || player.position().distanceToSqr(origin) > radius * radius) continue;
             double distance = player.position().distanceTo(origin), audible = Math.max(volume, 1) * 16;
             Vec3 at = origin;

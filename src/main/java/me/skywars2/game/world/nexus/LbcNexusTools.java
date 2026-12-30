@@ -64,7 +64,7 @@ public final class LbcNexusTools {
     public List<Actor> snapshot(){return List.copyOf(actors.values());}
     public int count(){return actors.size();}
     int loadingChunks(){return chunks.size();}
-    private boolean toolWorld(ServerLevel level){return !level.dimension().equals(LbcHedgehogDimensions.IMPRINTED);}
+    private boolean toolWorld(ServerLevel level){return !me.skywars2.game.entities.LbcDimensionItems.imprinted(level);}
     public static boolean persistentCell(Entity entity){
         return entity instanceof Marker&&entity.level().dimension().equals(LbcHedgehogDimensions.NEXUS)
                 &&entity.entityTags().contains("sim_cube")&&entity.entityTags().contains("nexus_rc");
@@ -87,7 +87,7 @@ public final class LbcNexusTools {
         UUID id=p.getUUID();String epoch=game.items().epoch();ServerLevel level=p.level();var cause=game.items().indirectKills().wildCause(p);
         game.items().exasperato().searchNexusTool(p,p.getEyePosition(),p.getLookAngle(),200,(pos,state)->!state.is(AIRS),
                 e->e!=p&&e instanceof LivingEntity&&e.isAlive()&&e.getType().builtInRegistryHolder().is(MOBS)&&game.items().wands().validRoleTarget(e,false))
-            .thenAccept(hit->{casting.remove(id);var owner=game.server().getPlayerList().getPlayer(id);
+            .thenAccept(hit->{casting.remove(id);var owner=game.member(id);
                 if(hit==null||owner==null||owner.level()!=level||!admitted(owner)||!game.items().currentEpoch(epoch))return;
                 if(cube(level,hit instanceof BlockHitResult block?Vec3.atCenterOf(block.getBlockPos()):hit.getLocation(),cause)==null)return;mana.score(owner,"nexus_corrupter_cd").set(20);cooling.add(id);game.items().wands().wandCasted(owner,true);
             });return true;
@@ -143,7 +143,7 @@ public final class LbcNexusTools {
     /** Geometric skipping samples the exact independent .002 Bernoulli cells without visiting343 empty trials. */
     public static int nextSparse(net.minecraft.util.RandomSource random){return (int)Math.floor(Math.log1p(-random.nextDouble())/LOG_FAILURE);}
     private void road(Actor a){
-        var p=game.server().getPlayerList().getPlayer(a.rider);var level=(ServerLevel)a.body.level();
+        var p=game.member(a.rider);var level=(ServerLevel)a.body.level();
         if(p==null||p.isRemoved()||!p.isAlive()||p.level()!=level||p.getVehicle()!=a.body||p.isShiftKeyDown()){if(p!=null&&p.getVehicle()==a.body)p.stopRiding();remove(a);return;}
         if(paused(p))return;var from=a.body.position();var end=from.add(a.direction.scale(36));
         var residency=residency(level,new AABB(from,end).inflate(5));
@@ -186,7 +186,7 @@ public final class LbcNexusTools {
             if(!toolWorld((ServerLevel)a.body.level())||paused(a.body)||a.born==tick){cells.addLast(a);continue;}cell(a);}
         for(var a:cells)if(actors.get(a.body)==a){var p=a.body.blockPosition();for(int x=(p.getX()-2)>>4;x<=(p.getX()+2)>>4;x++)for(int z=(p.getZ()-2)>>4;z<=(p.getZ()+2)>>4;z++)needed.add(new Chunk((ServerLevel)a.body.level(),new ChunkPos(x,z)));}
         for(var it=chunks.keySet().iterator();it.hasNext();){var key=it.next();if(!needed.contains(key)){key.level().getChunkSource().removeTicketWithRadius(TICKET,key.pos(),0);it.remove();}}
-        for(var it=cooling.iterator();it.hasNext();){var p=game.server().getPlayerList().getPlayer(it.next());if(p==null){it.remove();continue;}if(paused(p))continue;
+        for(var it=cooling.iterator();it.hasNext();){var p=game.member(it.next());if(p==null){it.remove();continue;}if(paused(p))continue;
             var mana=game.items().mana();int phase=mana.hudValue(p,"nexus_tools_phase")+1;if(phase>=20){phase=0;for(String key:List.of("nexus_roadgun_cd","nexus_corrupter_cd","pulsar_cd")){int cd=mana.hudValue(p,key);if(cd>0)mana.score(p,key).set(cd-1);}}
             mana.score(p,"nexus_tools_phase").set(phase);if(mana.hudValue(p,"nexus_roadgun_cd")<=0&&mana.hudValue(p,"nexus_corrupter_cd")<=0&&mana.hudValue(p,"pulsar_cd")<=0)it.remove();}
     }
@@ -204,7 +204,7 @@ public final class LbcNexusTools {
         }
     }
     public void prepareFrozen(){clearDerived();restoring=true;}
-    public void publishFrozen(){restoring=false;lastTick=game.server().getTickCount();for(var p:game.server().getPlayerList().getPlayers())inventoryChanged(p);}
+    public void publishFrozen(){restoring=false;lastTick=game.server().getTickCount();for(var p:game.roster())inventoryChanged(p);}
     public Checkpoint checkpoint(){return new Checkpoint();}
     public final class Checkpoint {
         final List<Image> images=actors.values().stream().map(a->new Image(a.body.getUUID(),a.cause,a.rider,a.direction,a.age)).toList();

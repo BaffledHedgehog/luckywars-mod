@@ -182,7 +182,7 @@ public final class LbcMadokaBow {
     private static net.minecraft.world.item.Item base(ItemStack stack){return LbcAcademy.baseWandItem(stack.getItem());}
     private ServerPlayer author(Entity arrow){
         for(var tag:arrow.entityTags())if(tag.startsWith(AUTHOR))try{
-            return game.server().getPlayerList().getPlayer(UUID.fromString(tag.substring(AUTHOR.length())));
+            return game.member(UUID.fromString(tag.substring(AUTHOR.length())));
         }catch(IllegalArgumentException invalid){return null;}
         return null;
     }

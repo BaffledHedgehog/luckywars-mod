@@ -58,7 +58,7 @@ public final class GameBuilds {
     public GameBuilds(GameController game, PlayerStore players) { this.game = game; this.players = players; }
 
     private boolean allowed(ServerPlayer player) {
-        return game.server().getPlayerList().getPlayer(player.getUUID()) == player
+        return game.member(player.getUUID()) == player
                 && game.canUseMenus(player) && !game.items().actionsBlocked(player);
     }
 

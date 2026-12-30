@@ -44,7 +44,7 @@ public final class LbcTraveller {
         if(level==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%600;
         boolean tenSeconds=phase%200==0,fifteenSeconds=phase%300==0;
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(!admitted(owner))continue;
             if(!owner.onGround()&&piece(owner,EquipmentSlot.CHEST)&&game.items().mana().score(owner,"falltimer").get()>=20
                     &&!game.items().magic().beaconSuppressed(owner.position()))

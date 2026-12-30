@@ -157,7 +157,7 @@ public final class LbcCases {
     /** Exactly one invocation per server tick; UI refresh never advances this owner. */
     public void tick() {
         for (UUID id : List.copyOf(active)) {
-            var player = game.server().getPlayerList().getPlayer(id);
+            var player = game.member(id);
             if (player == null) { active.remove(id); icons.remove(id); decoded.remove(id); continue; }
             if (game.items().timeStop().stopped(player.level())) continue;
             if (!hasPending(player)) { active.remove(id); icons.remove(id); decoded.remove(id); continue; }
@@ -273,7 +273,7 @@ public final class LbcCases {
 
     /** Match start and spectator return settle all online reels in a single profile write. */
     public boolean finishBeforeMatch() {
-        return finish(game.server().getPlayerList().getPlayers().stream().filter(this::hasPending).toList(), true);
+        return finish(game.roster().stream().filter(this::hasPending).toList(), true);
     }
 
     private boolean finish(List<ServerPlayer> players, boolean notify) {
@@ -370,7 +370,7 @@ public final class LbcCases {
     /** Invoke after whole coordinator restored profiles AND native tags/advancements/RNG. */
     public void restored() {
         active.clear(); icons.clear(); decoded.clear();
-        for (var player : game.server().getPlayerList().getPlayers()) restored(player);
+        for (var player : game.roster()) restored(player);
     }
 
     /** Delayed rollback login already restored canonical ownership; never import future tags. */

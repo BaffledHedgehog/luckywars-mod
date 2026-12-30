@@ -187,7 +187,7 @@ public final class LbcDanmaku {
                 "%s activated the bomb Fantasy Seal", player.getDisplayName())
             : Component.translatableWithFallback("lbc.hakurei.spellcard.activate",
                 "%s activated the spell card Spirit Sign: Fantasy Seal", player.getDisplayName());
-        game.server().getPlayerList().broadcastSystemMessage(announcement, false);
+        game.broadcast(announcement, false);
         LbcOverload.sound(player,center,"minecraft:lbcsounds.bomb",2,1,0);
     }
     public static boolean isItem(ItemStack stack){return !stack.isEmpty()&&(stack.is(ITEM)||stack.is(ACADEMY)||LbcFartus.data(stack).getIntOr("danmaku_staff",0)==1);}
@@ -290,7 +290,7 @@ public final class LbcDanmaku {
     public void redirectCursedCards(){for(var c:List.copyOf(cards))game.items().homing().redirect(c);}
     public void tick(){
         targets.clear();
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             if(!validOwner(p)){if(remaining(p)>0||external.containsKey(p.getUUID())||directed.containsKey(p.getUUID()))forget(p);continue;}
             int n=remaining(p);if(game.items().wands().inputTimeStopped(p)||game.items().magic().suppressed(p)||game.items().magic().suppressedAt(p.level(),p.getEyePosition()))continue;
             var hand=(n&1)==0?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;var stack=p.getItemInHand(hand);
@@ -572,7 +572,7 @@ public final class LbcDanmaku {
     public void loaded(Entity e){if(managed(e)&&!spawning.contains(e)&&owner(e)==null)e.discard();}
     public void unloaded(Entity e){for(var c:List.copyOf(cards))if(c.display==e)remove(c);for(var b:List.copyOf(bombs))if(b.display==e)remove(b);}
     public void forget(ServerPlayer p){for(var c:List.copyOf(cards))if(c.owner==p)remove(c);for(var b:List.copyOf(bombs))if(b.owner==p)remove(b);mana.score(p,"danmaku").set(0);mana.score(p,"danmaku_score").set(0);external.remove(p.getUUID());directed.remove(p.getUUID());}
-    public void stop(){for(var c:List.copyOf(cards))remove(c);for(var b:List.copyOf(bombs))remove(b);for(var p:game.server().getPlayerList().getPlayers())forget(p);external.clear();directed.clear();targets.clear();}
+    public void stop(){for(var c:List.copyOf(cards))remove(c);for(var b:List.copyOf(bombs))remove(b);for(var p:game.roster())forget(p);external.clear();directed.clear();targets.clear();}
     public MutableComponent hud(ServerPlayer p){
         var text=Component.empty();int ticks=mana.hudValue(p,"danmaku"),score=mana.hudValue(p,"danmaku_score");
         if(mana.visible(p)){var hands=external.get(p.getUUID());if(hands!=null)for(var extra:hands.values())ticks=Math.max(ticks,extra.ticks);}

@@ -284,7 +284,7 @@ public final class LbcChaosArmor {
         @Override public void cancel(){cancelled=true;terrain.remove(this);}
     }
     public void inventoryChanged(ServerPlayer p){if(!eligible.test(p))forget(p);}
-    public void pausedMaintenance(){for(var p:game.server().getPlayerList().getPlayers())inventoryChanged(p);}
+    public void pausedMaintenance(){for(var p:game.roster())inventoryChanged(p);}
     public void loaded(Entity e){}
     public void unloaded(Entity e){if(e instanceof ServerPlayer p)forget(p);}
     public void forget(ServerPlayer p){phases.remove(p);for(var work:List.copyOf(terrain))if(work.author.equals(p.getUUID()))work.cancel();}

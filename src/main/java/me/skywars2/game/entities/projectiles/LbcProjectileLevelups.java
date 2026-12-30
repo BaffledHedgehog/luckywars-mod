@@ -134,7 +134,7 @@ public final class LbcProjectileLevelups {
     private final class Dispatcher implements LbcStonekivi.Work {
         final ArrayDeque<UUID> jobs=new ArrayDeque<>(owners);
         boolean cancelled,stepping;
-        private ServerPlayer player(UUID id){return game.server().getPlayerList().getPlayer(id);}
+        private ServerPlayer player(UUID id){return game.member(id);}
         public boolean ready(){
             if(restoring)return false;
             if(cancelled||jobs.isEmpty())return true;

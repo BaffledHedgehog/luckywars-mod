@@ -159,7 +159,7 @@ public final class LbcSpecialFireballs {
     /** Exact source branches 0..18; native bodies retain all fuse and flight clocks. */
     public Entity spawnDelta(LbcSpellSource.Source source,ServerLevel level,Vec3 at,int branch){
         if(source==null||!game.items().currentEpoch(source.epoch())||!resident(level,at)||!horizontal(BlockPos.containing(at)))return null;
-        var p=game.server().getPlayerList().getPlayer(source.author());Entity actor;
+        var p=game.member(source.author());Entity actor;
         if(branch==2){var bolt=new LightningBolt(EntityTypes.LIGHTNING_BOLT,level);bolt.setCause(p);actor=bolt;}
         else if(branch>=3&&branch<=7)actor=new LargeFireball(level,p,Vec3.ZERO,new int[]{1,5,10,15,20}[branch-3]);
         else {
@@ -225,7 +225,7 @@ public final class LbcSpecialFireballs {
         if(e instanceof EvokerFangs fang&&fang.getOwner()!=null)return fang.getOwner();
         if(e instanceof LightningBolt bolt&&bolt.getCause()!=null)return bolt.getCause();
         if(e instanceof AreaEffectCloud cloud&&cloud.getOwner()!=null)return cloud.getOwner();
-        for(var tag:e.entityTags())if(tag.startsWith(OWNER))try{return game.server().getPlayerList().getPlayer(UUID.fromString(tag.substring(OWNER.length())));}catch(IllegalArgumentException ignored){}
+        for(var tag:e.entityTags())if(tag.startsWith(OWNER))try{return game.member(UUID.fromString(tag.substring(OWNER.length())));}catch(IllegalArgumentException ignored){}
         return null;
     }
     public boolean canAffect(Entity source,Entity target){

@@ -88,7 +88,7 @@ public final class LbcDefensiveArcanums {
     public void tick(){
         if(!game.server().tickRateManager().runsNormally())return;
         var present=new HashSet<UUID>();
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             present.add(player.getUUID());tickPlayer(player);
         }
         hands.keySet().removeIf(id->!present.contains(id));

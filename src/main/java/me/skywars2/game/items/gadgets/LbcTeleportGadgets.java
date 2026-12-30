@@ -259,7 +259,7 @@ public final class LbcTeleportGadgets {
     public void moved(ServerPlayer player){var charge=charges.get(player);if(charge!=null&&player.position().distanceToSqr(charge.origin)>1e-4)cancel(player,true);}
     /** Existing ten-tick swap charges retain the authorized short-operation cancellation at rewind. */
     public void cancelChargesForRewind(){for(var player:new ArrayList<>(charges.keySet()))cancel(player,false);}
-    public void stop(){cancelChargesForRewind();for(var id:List.copyOf(imbaDelays.keySet())){var player=game.server().getPlayerList().getPlayer(id);if(player!=null)player.entityTags().remove("syn_shlyhi");}
+    public void stop(){cancelChargesForRewind();for(var id:List.copyOf(imbaDelays.keySet())){var player=game.member(id);if(player!=null)player.entityTags().remove("syn_shlyhi");}
         imbaDelays.clear();for(var pad:List.copyOf(pads))pad.cancel();pads.clear();}
 
     private boolean imba(ServerPlayer player,ItemStack stack){
@@ -276,7 +276,7 @@ public final class LbcTeleportGadgets {
         }finally{callbacks--;}
     }
     private void tickImba(){advancing=true;try{for(var delay:List.copyOf(imbaDelays.values())){
-        var player=game.server().getPlayerList().getPlayer(delay.owner);
+        var player=game.member(delay.owner);
         if(player==null||!eligible(player)||player.level()!=delay.level||!game.items().currentEpoch(delay.epoch)){
             imbaDelays.remove(delay.owner);if(player!=null)player.entityTags().remove("syn_shlyhi");continue;}
         if(paused(player)||game.server().getTickCount()==delay.createdTick)continue;
@@ -315,6 +315,6 @@ public final class LbcTeleportGadgets {
         return links->()->{restoreFrozen(saved);pads.clear();pads.addAll(accepted);};}
     public void prepareFrozen(){checkpointBoundary();restoring=true;cancelChargesForRewind();imbaDelays.clear();pads.clear();}
     public void cancelFrozen(){checkpointBoundary();restoring=false;}
-    public void publishFrozen(){checkpointBoundary();restoring=false;for(var id:imbaDelays.keySet()){var player=game.server().getPlayerList().getPlayer(id);if(player!=null)player.entityTags().add("syn_shlyhi");}}
+    public void publishFrozen(){checkpointBoundary();restoring=false;for(var id:imbaDelays.keySet()){var player=game.member(id);if(player!=null)player.entityTags().add("syn_shlyhi");}}
     public int chargingCount(){return charges.size();}
 }

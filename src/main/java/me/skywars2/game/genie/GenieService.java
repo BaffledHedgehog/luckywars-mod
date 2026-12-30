@@ -62,7 +62,7 @@ public final class GenieService implements AutoCloseable {
     }
     public GenieRuntime runtime(){return runtime;}
     private boolean livingOwner(ServerPlayer p){return game.playing()&&!game.balanceLegacy()&&!game.isObserver(p)&&p.isAlive()&&!p.isRemoved()
-            &&game.server().getPlayerList().getPlayer(p.getUUID())==p;}
+            &&game.member(p.getUUID())==p;}
     private boolean allowed(ServerPlayer p){return livingOwner(p)&&runtime.admitted(p);}
     private static net.minecraft.network.chat.MutableComponent text(String key){return Component.translatable(key);}
     private static void tell(ServerPlayer p,String key,ChatFormatting color){p.sendSystemMessage(text(key).withStyle(color));}
@@ -106,11 +106,11 @@ public final class GenieService implements AutoCloseable {
                         game.server().reloadableRegistries().lookup(), GeniePlayerParameters.wishContext(game, p),
                         game.items().tmt().genieAbilities().index());
                 pending.cancelRequest = request::close;
-                request.future().whenComplete((reply,error) -> game.server().execute(() -> finishScript(pending,reply,error)));
+                request.future().whenComplete((reply,error) -> game.executeInMatch(() -> finishScript(pending,reply,error)));
             } else {
                 var request = model.request(wish, List.copyOf(recent));
                 pending.cancelRequest = request::close;
-                request.future().whenComplete((reply,error) -> game.server().execute(() -> finish(pending,reply,error)));
+                request.future().whenComplete((reply,error) -> game.executeInMatch(() -> finish(pending,reply,error)));
             }
         } catch (RuntimeException failed) {
             finishReward(pending, ItemStack.EMPTY, null, false);
@@ -184,7 +184,7 @@ public final class GenieService implements AutoCloseable {
         if (reply instanceof GenieScriptReply.Rejected) { finishReward(wish, ItemStack.EMPTY, null, true); return; }
         var grant = (GenieScriptReply.Grant) reply;
         wish.prepared = runtime.scripts().prepare(grant.program());
-        wish.prepared.whenComplete((code,error) -> game.server().execute(() -> {
+        wish.prepared.whenComplete((code,error) -> game.executeInMatch(() -> {
             if (currentLamp(wish) == null) return;
             if (error != null) { finishReward(wish, ItemStack.EMPTY, null, false); return; }
             ItemStack reward;
@@ -317,7 +317,7 @@ public final class GenieService implements AutoCloseable {
         for(var wish:List.copyOf(wishes.values()))if(!livingOwner(wish.owner)||!game.items().currentEpoch(wish.epoch))cancel(wish.owner);
         // Old pending copies from disk/rollback are ordinary lamps, never a permanent inventory lock.
         if(Math.floorMod(game.server().getTickCount(),20)!=0)return;
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             for(int i=0;i<p.getInventory().getContainerSize();i++){var stack=p.getInventory().getItem(i);if(GenieItems.lamp(stack)&&ItemData.contains(stack,TOKEN)&&!locked(p,stack))mark(stack,"");}
             var cursor=p.containerMenu.getCarried();if(GenieItems.lamp(cursor)&&ItemData.contains(cursor,TOKEN)&&!locked(p,cursor))mark(cursor,"");
         }

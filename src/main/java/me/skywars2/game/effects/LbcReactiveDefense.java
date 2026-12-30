@@ -97,7 +97,7 @@ public final class LbcReactiveDefense {
         int visits=Math.min(64-outputSpent,pending.size());draining=true;
         try{while(visits-->0&&!pending.isEmpty()){outputSpent++;var proc=pending.removeFirst();
             if(!game.items().currentEpoch(proc.epoch))continue;
-            var p=game.server().getPlayerList().getPlayer(proc.owner);
+            var p=game.member(proc.owner);
             if(p==null||p.isRemoved()||p.level()!=proc.level)continue;
             if(paused(proc.level)||game.items().timeStop().frozen(p)||game.items().wands().inputTimeStopped(p)){pending.addLast(proc);continue;}
             if(!eligible(p))continue;
@@ -220,7 +220,7 @@ public final class LbcReactiveDefense {
     private static double quantized(double value){return Math.floor(value*10000)*.0001;}
     private boolean target(Actor a,LivingEntity e){
         if(e.getUUID().equals(a.owner)||!e.getType().builtInRegistryHolder().is(MOBS)||!game.items().wands().validRoleTarget(e,false))return false;
-        var p=game.server().getPlayerList().getPlayer(a.owner);if(p!=null&&(p.isAlliedTo(e)||game.items().summons().friendly(p,e)))return false;
+        var p=game.member(a.owner);if(p!=null&&(p.isAlliedTo(e)||game.items().summons().friendly(p,e)))return false;
         return a.team==null||e.getTeam()==null||!a.team.equals(e.getTeam().getName());
     }
     private void spike(Actor a){
@@ -228,7 +228,7 @@ public final class LbcReactiveDefense {
         var targets=level.getEntitiesOfClass(LivingEntity.class,new AABB(at,at).inflate(.4),e->target(a,e)&&e.position().distanceToSqr(at)<=.16);
         var nearest=targets.stream().min(Comparator.comparingDouble(e->e.position().distanceToSqr(at))).orElse(null);
         if(nearest!=null){
-            var p=game.server().getPlayerList().getPlayer(a.owner);var type=level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.ARROW);
+            var p=game.member(a.owner);var type=level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.ARROW);
             try{nearest.hurtServer(level,game.items().indirectKills().captureDamage(new DamageSource(type,body,p==null?body:p),a.cause),4);}
             finally{level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,Blocks.DRIPSTONE_BLOCK.defaultBlockState()),at.x,at.y+.5,at.z,10,.1,.3,.1,0);LbcOverload.sound(level,at,"minecraft:entity.zombie.break_wooden_door",SoundSource.BLOCKS,1,1,0,0);retire(a);}
             return;
@@ -239,7 +239,7 @@ public final class LbcReactiveDefense {
         else{body.setPos(at.add(0,falling,0));body.setDeltaMovement(0,falling,0);}
     }
     private void retire(Actor a){releaseSeat(a);actors.remove(a.body);work.remove(a);if(!a.body.isRemoved())a.body.discard();}
-    public ServerPlayer owner(Entity body){var a=actors.get(body);return a==null?null:game.server().getPlayerList().getPlayer(a.owner);}
+    public ServerPlayer owner(Entity body){var a=actors.get(body);return a==null?null:game.member(a.owner);}
     public static boolean managed(Entity body){return body!=null&&(body.entityTags().contains(HORSE)||body.entityTags().contains(SPIKE));}
     public List<BodyView> snapshot(){return work.stream().filter(a->actors.get(a.body)==a).map(a->new BodyView(a.body,a.owner,a.kind==Kind.HORSE,a.remaining,a.due)).toList();}
     public int pendingCount(){return pending.size();}

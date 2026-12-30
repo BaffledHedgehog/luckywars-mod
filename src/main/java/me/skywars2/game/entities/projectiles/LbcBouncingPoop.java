@@ -156,7 +156,7 @@ public final class LbcBouncingPoop {
             if(replacement!=null)LbcDropBlocks.setBlock(level,pos,replacement.defaultBlockState(),true);
         }});}
     private void mega(Display.ItemDisplay actor,CompoundTag d,Vec3 at){
-        var level=(ServerLevel)actor.level();var owner=game.server().getPlayerList().getPlayer(author(d));
+        var level=(ServerLevel)actor.level();var owner=game.member(author(d));
         for(var player:level.players())if(!game.isObserver(player)&&player.position().distanceToSqr(at)<=4)player.addEffect(ItemEffectLevels.create(MobEffects.RESISTANCE,20,3,false,false),actor);
         for(int i=0;i<10;i++)game.items().govnomet().spawnDirt(level,at,source(actor));
         var damage=new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.PLAYER_EXPLOSION),actor,owner);

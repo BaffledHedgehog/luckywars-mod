@@ -45,7 +45,7 @@ public final class VanillaExpansionRules {
         // Tracking can resume with the same body and cached attributes in a hidden section.
         // Snapshot native residents before effect callbacks can mutate those sections.
         var living = new ArrayList<LivingEntity>();
-        for (var level : game.server().getAllLevels()) {
+        for (var level : game.levels()) {
             var manager = ((ActorCheckpointAccess.LevelEntities) level).skywars2$manager();
             var sections = ((ActorCheckpointAccess.Sections) manager).skywars2$sections();
             var chunks = sections.getAllChunksWithExistingSections().iterator();

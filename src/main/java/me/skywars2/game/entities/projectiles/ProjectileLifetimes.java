@@ -133,7 +133,7 @@ public final class ProjectileLifetimes {
         this.game = game;
         var level = game.maps().level();
         // Startup may already have loaded bodies. Later changes are indexed by native lifecycle events.
-        for (var world : game.server().getAllLevels()) {
+        for (var world : game.levels()) {
             boolean arena = world == level;
             boolean radarWorld = !arena && LbcDimensionItems.ordinary(world);
             for (var entity : world.getAllEntities()) {
@@ -181,12 +181,22 @@ public final class ProjectileLifetimes {
         if(entity instanceof Projectile projectile)projectileLocation(projectile,null);
     }
 
+    private void forgetStaleSnapshot() {
+        if (snapshotRevision != targetRevision) {
+            targetSnapshot = List.of();
+            targetRanks = null;
+        }
+    }
+
     private void removeTarget(LivingEntity entity) {
         // Entity.equals compares the network ID, which the retired and replacement bodies still share.
         int id = entity.getId();
         if (targets.get(id) == entity) {
             targets.remove(id);
             targetRevision++;
+            // An empty projectile queue need not request the next snapshot for
+            // minutes. Do not retain retired bodies for that entire time.
+            if (!reviewing) forgetStaleSnapshot();
         }
         radarLocation(entity, null);
     }
@@ -346,7 +356,10 @@ public final class ProjectileLifetimes {
                 queue.addLast(review); // Исчерпание бюджета не означает отсутствие цели.
             }
         }
-        } finally { reviewing=false; }
+        } finally {
+            reviewing=false;
+            forgetStaleSnapshot();
+        }
     }
 
     /** 1: впереди столкновение, -1: доступная траектория закончилась, 0: продолжить в следующем тике. */

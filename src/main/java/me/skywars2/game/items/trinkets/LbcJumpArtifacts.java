@@ -38,7 +38,7 @@ public final class LbcJumpArtifacts {
     public void jump(ServerPlayer owner){
         if(!admitted(owner))return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))return;
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         LbcTmtPassiveQueries.reactiveOldJump(owner);
         int current=0,old=0;
         // Native26 inventory also exposes body/saddle slots41/42; source inventory scope ends at offhand40.

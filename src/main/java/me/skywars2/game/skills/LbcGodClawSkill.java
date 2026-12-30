@@ -102,10 +102,10 @@ public final class LbcGodClawSkill {
         lastTick=tick;
         neededLoading.clear();
         for(var id:List.copyOf(owners.keySet())){
-            var p=game.server().getPlayerList().getPlayer(id);var state=owners.get(id);
+            var p=game.member(id);var state=owners.get(id);
             if(p!=null&&(!admitted(p)||p.level()!=state.level))clear(id);
         }
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             if(!admitted(p)||paused(p))continue;
             var s=owners.computeIfAbsent(p.getUUID(),id->new State(p));
             if(!policy.owner(p)){end(s);continue;}
@@ -137,7 +137,7 @@ public final class LbcGodClawSkill {
         long deadline=EffectTerrain.deadlineNanos();int budget=1024,rounds=0;
         while(!active.isEmpty()&&budget>0&&System.nanoTime()<deadline){
             var s=active.get(Math.floorMod(turn++,active.size()));
-            var p=game.server().getPlayerList().getPlayer(s.owner);
+            var p=game.member(s.owner);
             if(!s.active||s.current.isEmpty()||p==null||paused(p)){
                 if(++rounds>=active.size())break;continue;
             }

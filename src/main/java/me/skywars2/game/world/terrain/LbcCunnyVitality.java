@@ -38,7 +38,7 @@ public final class LbcCunnyVitality {
     public LbcCunnyVitality(GameController game){this(game,System::nanoTime);}
     public LbcCunnyVitality(GameController game,LongSupplier nanos){this.game=game;this.nanos=nanos;}
     public boolean drain(ServerPlayer owner){
-        for(var player:game.server().getPlayerList().getPlayers())if(player!=owner){
+        for(var player:game.roster())if(player!=owner){
             game.items().mana().set(player,0);
             player.getFoodData().setFoodLevel(0);player.getFoodData().setSaturation(0);
         }
@@ -77,7 +77,7 @@ public final class LbcCunnyVitality {
     public void tickRealTime(){
         long now=nanos.getAsLong();
         for(var entry:Map.copyOf(buffs).entrySet())if(now>=entry.getValue().until){
-            var player=game.server().getPlayerList().getPlayer(entry.getKey());
+            var player=game.member(entry.getKey());
             if(player!=null)restoreSaturation(player,entry.getValue());
             // Retain the expired lease until round cleanup: time-stop/checkpoint snapshots can
             // re-publish its old native effect. A subsequent tick must retire that copy too.
@@ -95,7 +95,7 @@ public final class LbcCunnyVitality {
     }
     public void tickDamage(){
         for(var entry:Map.copyOf(debts).entrySet()){
-            var player=game.server().getPlayerList().getPlayer(entry.getKey());
+            var player=game.member(entry.getKey());
             if(player==null||!player.isAlive()||game.isObserver(player)||!LbcDimensionItems.ordinary(player)
                     ||game.items().actionsBlocked(player)||!game.allowDamage(player))continue;
             var debt=entry.getValue();float paid=debt.budget.take(game.server().getTickCount());
@@ -114,7 +114,7 @@ public final class LbcCunnyVitality {
         var buff=buffs.remove(player.getUUID());if(buff!=null)restoreSaturation(player,buff);
         var debt=debts.get(player.getUUID());if(debt!=null){debt.budget=new CunnyDamageBudget();debt.source=null;}
     }
-    public void stop(){for(var player:game.server().getPlayerList().getPlayers())forget(player);buffs.clear();debts.clear();}
+    public void stop(){for(var player:game.roster())forget(player);buffs.clear();debts.clear();}
     public State state(){
         long now=nanos.getAsLong(),tick=game.server().getTickCount();var savedBuffs=new HashMap<UUID,BuffImage>();var savedDebts=new HashMap<UUID,DebtImage>();
         buffs.forEach((id,b)->savedBuffs.put(id,new BuffImage(Math.max(0,b.until-now),b.mana,b.saturation,b.previous,b.previousUntil==Long.MAX_VALUE?Long.MAX_VALUE:Math.max(0,b.previousUntil-tick))));

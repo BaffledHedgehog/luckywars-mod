@@ -126,7 +126,7 @@ public final class LbcApocalypseActors {
         return converted;
     }
     public static boolean managed(Entity entity){return entity!=null&&entity.entityTags().contains(MANAGED);}
-    public ServerPlayer owner(Entity entity){var state=actors.get(entity);return state==null?game.items().spellSources().owner(entity):game.server().getPlayerList().getPlayer(state.authority.author());}
+    public ServerPlayer owner(Entity entity){var state=actors.get(entity);return state==null?game.items().spellSources().owner(entity):game.member(state.authority.author());}
     public boolean canAffect(Entity actor,Entity target){return game.items().spellSources().canAffect(actor,target);}
     public void targetChanged(Mob actor,LivingEntity target){if(managed(actor)&&target!=null&&!canAffect(actor,target))actor.setTarget(null);}
     public int count(){return actors.size();}

@@ -24,11 +24,11 @@ public final class LbcSteampunkGlove {
     }
     private boolean paused(ServerPlayer p){
         String dimension=p.level().dimension().identifier().toString();
-        return dimension.equals("minecraft:nexus")||dimension.equals("minecraft:imprinted")||game.items().wands().timeStopped()
+        return dimension.equals("minecraft:nexus")||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)||game.items().wands().timeStopped()
                 ||game.items().timeStop().stopped(p.level())||game.items().wands().inputTimeStopped(p);
     }
     /** Integrate immediately AFTER moiseiBoots.tick(), which increments/reset the shared clock once. */
-    public void tick(){for(var player:game.server().getPlayerList().getPlayers())tickPlayer(player);}
+    public void tick(){for(var player:game.roster())tickPlayer(player);}
     public void tickPlayer(ServerPlayer p){
         if(!eligible(p)){if(p!=null)reset(p);return;}
         if(paused(p))return;
@@ -75,5 +75,5 @@ public final class LbcSteampunkGlove {
     /** Purify matches source: zero sprint_timer, but do not invent a cooldown refund. */
     public void clear(ServerPlayer p){game.items().mana().score(p,"sprint_timer").set(0);removeModifiers(p);p.entityTags().remove("sprinted");}
     public void reset(ServerPlayer p){clear(p);game.items().mana().score(p,"sprint_cooldown").set(0);}
-    public void stop(){for(var p:game.server().getPlayerList().getPlayers())reset(p);}
+    public void stop(){for(var p:game.roster())reset(p);}
 }

@@ -90,7 +90,7 @@ public final class LbcWitchPassives {
             entry.getKey().entityTags().remove("sin_greed_have_heart");hearted.remove(entry.getKey());
         }
         Boolean heartExists=null;
-        for(var p:List.copyOf(game.server().getPlayerList().getPlayers())){
+        for(var p:List.copyOf(game.roster())){
             if(!eligible(p)){if(managed.contains(p))removeAuthority(p);continue;}
             if(paused(p))continue;
             if(p.entityTags().contains("sin_greed")){
@@ -209,7 +209,7 @@ public final class LbcWitchPassives {
         if(!mobs.isEmpty()&&p.level().getRandom().nextFloat()<.4f)heart(mobs.getFirst());
         var players=select(p,"@a[gamemode=!spectator,distance=..5,tag=!sin_greed,tag=!sin_greed_have_heart,limit=1]");
         if(!players.isEmpty()&&p.level().getRandom().nextFloat()<.00015625f)heart(players.getFirst());
-        var audience=game.server().getPlayerList().getPlayers().stream().filter(viewer->viewer.entityTags().contains("sin_greed")).toList();
+        var audience=game.roster().stream().filter(viewer->viewer.entityTags().contains("sin_greed")).toList();
         for(var entity:select(p,"@e[type=#minecraft:mobs,distance=..5,tag=sin_greed_have_heart,tag=!spectator]"))
             for(var viewer:audience)((net.minecraft.server.level.ServerLevel)entity.level()).sendParticles(viewer,ParticleTypes.SOUL,false,false,
                     entity.getX(),entity.getY()+2,entity.getZ(),10,.3,.3,.3,0);

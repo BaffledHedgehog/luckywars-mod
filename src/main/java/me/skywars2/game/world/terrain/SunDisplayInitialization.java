@@ -79,7 +79,7 @@ public final class SunDisplayInitialization {
         var connection=state.watch.connection;
         return connection.isAcceptingMessages()&&connection.player==state.player
                 &&state.player.connection==connection&&state.player.level()==state.watch.element.level
-                &&game.server().getPlayerList().getPlayer(state.player.getUUID())==state.player;
+                &&game.member(state.player.getUUID())==state.player;
     }
 
     private ClientboundSetEntityDataPacket presentation(SunElement element,byte flags,float viewRange) {

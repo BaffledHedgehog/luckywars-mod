@@ -22,7 +22,7 @@ public final class MatchPlayerLinks {
 
     public MatchPlayerLinks(GameController game,Function<UUID,Entity> actors) {
         this.game=game;
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster()) {
             var pearls=new LinkedHashSet<UUID>();
             for(var pearl:player.getEnderPearls()) {
                 require(actors.apply(pearl.getUUID())==pearl&&!pearl.isRemoved()&&pearl.getOwner()==player,
@@ -39,14 +39,14 @@ public final class MatchPlayerLinks {
     private static void require(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
     /** Clear old removed player bodies as well as current sessions and later newcomers. */
     public void clear() {
-        bodies.addAll(game.server().getPlayerList().getPlayers());
+        bodies.addAll(game.roster());
         for(var player:bodies)clear(player);
     }
     private static void clear(ServerPlayer player){player.getEnderPearls().clear();player.fishing=null;}
     public void restore(Function<UUID,Entity> actors,Set<UUID> pending) {
         clear();
         for(var entry:images.entrySet()) {
-            var image=entry.getValue();var player=game.server().getPlayerList().getPlayer(entry.getKey());
+            var image=entry.getValue();var player=game.member(entry.getKey());
             if(player==null){if(!image.pearls.isEmpty()||image.fishing!=null)pending.add(entry.getKey());continue;}
             for(var id:image.pearls) {
                 var actor=actors.apply(id);

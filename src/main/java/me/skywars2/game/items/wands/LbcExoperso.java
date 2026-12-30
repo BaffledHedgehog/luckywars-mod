@@ -143,7 +143,7 @@ public final class LbcExoperso {
     /** Delta enters the same native charge owner directly at source Lifetime321. */
     public boolean releaseAt(LbcSpellSource.Source source,net.minecraft.server.level.ServerLevel level,Vec3 origin,Vec3 direction){
         if(source==null||!game.items().currentEpoch(source.epoch())||rewinding)return false;
-        var owner=game.server().getPlayerList().getPlayer(source.author());
+        var owner=game.member(source.author());
         if(!validOwner(owner)||owner.level()!=level||paused(owner)||game.items().timeStop().stopped(level)
                 ||!level.hasChunkAt(net.minecraft.core.BlockPos.containing(origin))||game.items().magic().suppressedAt(level,origin))return false;
         var aim=direction.lengthSqr()==0?new Vec3(1,0,0):direction.normalize();

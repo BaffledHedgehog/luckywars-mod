@@ -22,13 +22,13 @@ public final class LbcSkyHazards {
         if(++ticks%10!=0) return;
         for(var player:List.copyOf(notified))
             if(player.isRemoved() || !player.isAlive() || !game.canUseGameplayItems(player)) clear(player);
-        for(var player:game.server().getPlayerList().getPlayers()) pulse(player);
+        for(var player:game.roster()) pulse(player);
     }
     public void pulse(ServerPlayer player) {
         String dimension=player.level().dimension().identifier().toString();
         if(!game.playing() || game.stage()==GameController.Stage.ENDING
                 || !game.items().wands().validTarget(player)
-                || dimension.equals("minecraft:nexus") || dimension.equals("minecraft:imprinted")) {
+                || dimension.equals("minecraft:nexus") || me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)) {
             clear(player); return;
         }
         if(game.items().timeStop().stopped(player.level())) return;

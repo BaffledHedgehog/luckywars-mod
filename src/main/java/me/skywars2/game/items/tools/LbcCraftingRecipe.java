@@ -117,7 +117,7 @@ public final class LbcCraftingRecipe extends CustomRecipe {
     public boolean matches(CraftingInput input, Level level) {
         var game = SkyWars2.game();
         return game != null && game.playing() && (level == game.maps().level()
-                || level.dimension().equals(me.skywars2.game.entities.mobs.hedgehogs.LbcHedgehogDimensions.IMPRINTED))
+                || me.skywars2.game.entities.LbcDimensionItems.imprinted(level))
                 && (kind==Kind.ROCKET ? !LbcItems.rocketCraftTarget(input).isEmpty() : craftingKind(input)==kind);
     }
 

@@ -135,7 +135,7 @@ public final class BlackHoleVisuals {
     }
     private void refresh() {
         dirty=false;
-        var players=game.server().getPlayerList().getPlayers(); var connected=new HashSet<>(players.stream().map(player->player.connection).toList());
+        var players=game.roster(); var connected=new HashSet<>(players.stream().map(player->player.connection).toList());
         for(var iterator=viewers.entrySet().iterator();iterator.hasNext();) {
             var entry=iterator.next();
             if(!connected.contains(entry.getKey())) {

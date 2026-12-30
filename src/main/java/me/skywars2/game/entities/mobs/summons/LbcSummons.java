@@ -233,13 +233,13 @@ public final class LbcSummons {
         if(consequence!=null) {
             if(!game.items().currentEpoch(entity))return null;
             if(entity instanceof Projectile projectile && projectile.getOwner() instanceof ServerPlayer reflector)return reflector;
-            return game.server().getPlayerList().getPlayer(consequence);
+            return game.member(consequence);
         }
         if(entity instanceof Projectile projectile) return owner(projectile.getOwner());
         if(entity instanceof EvokerFangs fangs) return owner(fangs.getOwner());
         var summon=entity instanceof Mob mob?mobs.get(mob):null;
         return summon!=null && game.items().currentEpoch(summon.epoch)
-                ? game.server().getPlayerList().getPlayer(summon.owner):null;
+                ? game.member(summon.owner):null;
     }
     List<Entity> controlledActors(UUID id){
         var result=new ArrayList<Entity>();
@@ -535,7 +535,7 @@ public final class LbcSummons {
         ++ticks;
         orders.tick();
         for(var entity:List.copyOf(consequences.keySet())) {
-            var owner=game.server().getPlayerList().getPlayer(consequences.get(entity));
+            var owner=game.member(consequences.get(entity));
             if(entity.isRemoved()) consequences.remove(entity);
             else if(!valid(owner) || !game.items().currentEpoch(entity)) { consequences.remove(entity); entity.discard(); }
         }
@@ -576,7 +576,7 @@ public final class LbcSummons {
             }
         }
         for(int i=rays.size()-1;i>=0;i--) {
-            var ray=rays.get(i); var owner=game.server().getPlayerList().getPlayer(ray.owner);
+            var ray=rays.get(i); var owner=game.member(ray.owner);
             if(!valid(owner) || owner.level()!=ray.level || !game.items().currentEpoch(ray.epoch)) { rays.remove(i); continue; }
             if(ticks<ray.due || game.items().wands().timeStopped()) continue;
             rays.remove(i);
@@ -594,7 +594,7 @@ public final class LbcSummons {
         long deadline=System.nanoTime()+3_000_000L; int pausedRays=0;
         try {
             while(!activeRays.isEmpty() && System.nanoTime()<deadline) {
-                var ray=activeRays.removeFirst(); var owner=game.server().getPlayerList().getPlayer(ray.owner);
+                var ray=activeRays.removeFirst(); var owner=game.member(ray.owner);
                 if(!valid(owner) || owner.level()!=ray.level || !game.items().currentEpoch(ray.epoch)) continue;
                 if(game.items().wands().timeStopped()) { activeRays.addLast(ray); if(++pausedRays>=activeRays.size()) break; continue; }
                 pausedRays=0;

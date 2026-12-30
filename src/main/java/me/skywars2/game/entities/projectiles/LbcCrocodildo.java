@@ -202,7 +202,7 @@ public final class LbcCrocodildo {
             if(listener.player.level()==game.maps().level())return false;
             listener.send(new ClientboundStopSoundPacket(MUSIC,SoundSource.MASTER));return true;
         });
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             var listener=player.connection;
             if(player.level()==game.maps().level()&&listener!=null&&listener.isAcceptingMessages()&&!TimeStopView.frozen(player)&&musicListeners.add(listener))
                 listener.send(new ClientboundSoundPacket(SOUND,SoundSource.MASTER,player.getX(),player.getY(),player.getZ(),1000,1,0));

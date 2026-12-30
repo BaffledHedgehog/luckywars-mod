@@ -254,7 +254,7 @@ public final class LbcKiuas {
             tickCurses();
             boolean sunPass=++ticks%5==0;
             var present=new HashSet<UUID>();
-            for(var player:game.server().getPlayerList().getPlayers()) {
+            for(var player:game.roster()) {
                 if(!game.items().mana().visible(player)) continue;
                 present.add(player.getUUID());
                 int main=kind(player.getMainHandItem()),off=kind(player.getOffhandItem());

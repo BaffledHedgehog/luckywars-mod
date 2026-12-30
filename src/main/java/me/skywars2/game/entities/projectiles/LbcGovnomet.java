@@ -243,7 +243,7 @@ public final class LbcGovnomet {
     }
     void spawnDirt(ServerLevel level,Vec3 at,LbcSpellSource.Source source) {
         try(var ignored=game.items().spellSources().scope(source,level)) {
-            spawnDirt(level,at,game.server().getPlayerList().getPlayer(source.author()),true,source);
+            spawnDirt(level,at,game.member(source.author()),true,source);
         }
     }
     private void spawnDirt(ServerLevel level,Vec3 at,ServerPlayer owner,boolean retained,LbcSpellSource.Source source) {

@@ -211,7 +211,7 @@ public final class LbcInfinity {
         var level=game.maps().level();
         if(level==null||!active(level)||game.items().wands().timeStopped())return;
         phase=(phase+1)%300;
-        for(var p:game.server().getPlayerList().getPlayers())if(admitted(p)){
+        for(var p:game.roster())if(admitted(p)){
             tickPlayer(p);if(phase==0)pulse300(p);
         }
     }

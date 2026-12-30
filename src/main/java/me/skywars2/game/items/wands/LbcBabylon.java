@@ -85,7 +85,7 @@ public final class LbcBabylon {
     public void tick(){
         for(var shot:List.copyOf(projectiles))if(!valid(shot)||!shot.level().hasChunkAt(shot.blockPosition()))unloaded(shot);
         if(!game.server().tickRateManager().runsNormally()||(game.server().getTickCount()&1)!=0)return;
-        for(var owner:game.server().getPlayerList().getPlayers())tickPlayer(owner);
+        for(var owner:game.roster())tickPlayer(owner);
     }
     public void tickPlayer(ServerPlayer owner){
         if(!game.server().tickRateManager().runsNormally()||!active(owner)||mana.noMagic(owner)>0

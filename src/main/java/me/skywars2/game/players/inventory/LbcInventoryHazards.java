@@ -56,7 +56,7 @@ public final class LbcInventoryHazards {
     private static boolean matches(ItemStack stack,CompoundTag predicate){var data=stack.get(DataComponents.CUSTOM_DATA);return !stack.isEmpty()&&data!=null&&data.matchedBy(predicate);}
     public static void recordProducer(ItemStack stack,UUID producer,String epoch){var data=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();var origin=new CompoundTag();origin.putString("producer",producer.toString());origin.putString("epoch",epoch);data.put(ORIGIN,origin);stack.set(DataComponents.CUSTOM_DATA,CustomData.of(data));}
     private Origin origin(ItemStack stack){var data=stack.get(DataComponents.CUSTOM_DATA);if(data==null)return null;var value=data.copyTag().getCompound(ORIGIN).orElse(null);if(value==null)return null;try{var origin=new Origin(UUID.fromString(value.getStringOr("producer","")),value.getStringOr("epoch",""));return game.items().currentEpoch(origin.epoch)?origin:null;}catch(IllegalArgumentException ignored){return null;}}
-    private LivingEntity producer(Origin origin){if(origin==null||!game.items().currentEpoch(origin.epoch))return null;var player=game.server().getPlayerList().getPlayer(origin.producer);if(player!=null)return player;var level=game.maps().level();var entity=level==null?null:level.getEntity(origin.producer);return entity instanceof LivingEntity living?living:null;}
+    private LivingEntity producer(Origin origin){if(origin==null||!game.items().currentEpoch(origin.epoch))return null;var player=game.member(origin.producer);if(player!=null)return player;var level=game.maps().level();var entity=level==null?null:level.getEntity(origin.producer);return entity instanceof LivingEntity living?living:null;}
     /** Shared carried-item provenance survives native pickup, splitting and later throws. */
     public LivingEntity producerOf(ItemStack stack){return producer(origin(stack));}
     public UUID producerIdOf(ItemStack stack){var value=origin(stack);return value==null?null:value.producer;}
@@ -92,7 +92,7 @@ public final class LbcInventoryHazards {
             &&game.items().wands().validRoleTarget(player,false)&&!game.items().wands().inputTimeStopped(player)
             &&!game.items().timeStop().stopped(player.level())
             &&!player.level().dimension().identifier().equals(Identifier.parse("minecraft:nexus"))
-            &&!player.level().dimension().identifier().equals(Identifier.parse("minecraft:imprinted"));}
+            &&!me.skywars2.game.entities.LbcDimensionItems.imprinted(player.level().dimension().identifier());}
     private static boolean container(ServerPlayer player,CompoundTag predicate){for(int i=0;i<36;i++){var stack=player.getInventory().getItem(i);if(!me.skywars2.game.items.tmt.LbcTmtItems.matches(stack)&&matches(stack,predicate))return true;}return false;}
     private static boolean hands(ServerPlayer player,CompoundTag predicate){return matches(player.getMainHandItem(),predicate)||matches(player.getOffhandItem(),predicate);}
     private static boolean inventory(ServerPlayer player,CompoundTag predicate){for(int i=0;i<=40;i++){var stack=player.getInventory().getItem(i);if(me.skywars2.game.items.tmt.LbcTmtItems.matches(stack)&&i<36&&stack!=player.getMainHandItem())continue;if(matches(stack,predicate))return true;}return false;}
@@ -104,7 +104,7 @@ public final class LbcInventoryHazards {
         for(var actor:List.copyOf(actors.keySet())){if(actor.isRemoved()){if(!ticking.contains(actor))actors.remove(actor);}else if(!activeActor(actor)){actors.remove(actor);actor.discard();}}
         if(game.maps().level()==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%40;
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             if(!admitted(player))continue;
             // Source tick function dispatches instants before the independent scheduled two-second callback.
             if(!armored(player)&&inventory(player,INSTANT)&&inventory(player,BOMB))bombs(player);

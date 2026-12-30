@@ -135,7 +135,7 @@ public final class LbcLegacyEffects {
     public void tick(){
         int now=game.server().getTickCount();if(now==lastTick)return;lastTick=now;
         staticCharge.tick();
-        for(var p:List.copyOf(game.server().getPlayerList().getPlayers())){
+        for(var p:List.copyOf(game.roster())){
             if(LbcParasite.active(p))clearDebuffs(p);
             personalStasis.tick(p);
             if(game.items().polymorph().masked(p)||!admitted(p))continue;
@@ -229,7 +229,7 @@ public final class LbcLegacyEffects {
     private void snus(ServerPlayer p){snus(p,game.items().indirectKills().wildCause(p));game.items().mana().award(p,"lbc:true_advancements/potions/snus");}
     public void snus(net.minecraft.world.entity.LivingEntity p,LbcIndirectKills.Owner cause){
         var text=Component.empty().append(p.getDisplayName().copy().withStyle(ChatFormatting.GREEN)).append(Component.translatable("snus.used"));
-        for(var viewer:game.server().getPlayerList().getPlayers())viewer.sendSystemMessage(text);
+        for(var viewer:game.roster())viewer.sendSystemMessage(text);
         for(var effect:List.of(MobEffects.REGENERATION,MobEffects.POISON,MobEffects.WITHER,MobEffects.SATURATION,
                 MobEffects.ABSORPTION,MobEffects.HEALTH_BOOST,MobEffects.WEAKNESS,MobEffects.BLINDNESS,MobEffects.GLOWING,
                 MobEffects.INVISIBILITY,MobEffects.FIRE_RESISTANCE,MobEffects.LEVITATION,MobEffects.MINING_FATIGUE,
@@ -259,6 +259,6 @@ public final class LbcLegacyEffects {
         // Shared PendingCombat owns active physical modifiers and its ordinary clear boundary.
         game.items().mana().score(p,"effect_gravity_curse").set(0);}
     public void forget(ServerPlayer p){personalStasis.clear(p);clear(p);}
-    public void stop(){staticCharge.stop();for(var p:game.server().getPlayerList().getPlayers())forget(p);lastTick=Integer.MIN_VALUE;}
+    public void stop(){staticCharge.stop();for(var p:game.roster())forget(p);lastTick=Integer.MIN_VALUE;}
     public int lastSelection(){return lastSelection;}public long selections(){return selections;}public long actions(){return actions;}
 }

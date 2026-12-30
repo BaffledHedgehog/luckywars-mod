@@ -96,7 +96,7 @@ public final class LbcBalance {
     public void begin(){
         clocks.clear();cooldowns.clear();passive.clear();
         nextArtifactPulse=game.maps().level().getGameTime();
-        for(var p:game.server().getPlayerList().getPlayers())passive.changed(p);
+        for(var p:game.roster())passive.changed(p);
         tick();
     }
     public void tick(){
@@ -106,7 +106,7 @@ public final class LbcBalance {
         long gameTime = game.maps().level().getGameTime();
         boolean artifactPulse = gameTime >= nextArtifactPulse;
         if (artifactPulse) nextArtifactPulse = gameTime + 5;
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             if(game.items().timeStop().stopped(p.level())||game.items().wands().inputTimeStopped(p))continue;
             int clock=clocks.getOrDefault(p.getUUID(),0);clocks.put(p.getUUID(),clock+1);
             if(clock%20==0)passive.portals(p);

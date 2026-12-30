@@ -54,7 +54,7 @@ public final class LbcGaaraPot {
                 ||game.stage()==GameController.Stage.ENDING||game.items().actionsBlocked(owner)
                 ||game.items().wands().inputTimeStopped(owner)||game.items().timeStop().stopped(owner.level()))return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted"))
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)
                 ||owner.entityTags().contains("nomagic_active")||game.items().magic().suppressed(owner))return;
         if(pot.isEmpty()||!matches(pot))return;
         // Debit before any payload can cause another native damage callback.

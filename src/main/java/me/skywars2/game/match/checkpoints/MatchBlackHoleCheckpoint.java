@@ -47,7 +47,7 @@ final class MatchBlackHoleCheckpoint {
     Set<UUID> publishFrozen(){
         stable(true);if(published)return Set.of();if(!installed)throw new IllegalStateException("Install black-hole state before publication");
         var pending=new LinkedHashSet<UUID>();
-        for(var player:game.server().getPlayerList().getPlayers())
+        for(var player:game.roster())
             if(player.isChangingDimension()||!player.connection.hasClientLoaded())pending.add(player.getUUID());
         if(!pending.isEmpty())return Set.copyOf(pending);
         game.items().voidArcanum().publishFrozen();game.items().sheep().publishFrozen();game.items().blackHoleVisuals().publishFrozen();

@@ -83,7 +83,7 @@ public final class LbcAbsoluteCinema {
     private void identity(ServerPlayer p,String name){p.sendSystemMessage(Component.translatable("is_"+name).withStyle(s->s.withColor(0x55FFFF)));}
     private void broadcast(String key,int color,boolean bold,ServerPlayer exceptNear){
         var text=Component.translatable(key).withStyle(s->s.withColor(color).withBold(bold));
-        for(var viewer:game.server().getPlayerList().getPlayers())if(exceptNear==null||viewer.level()==exceptNear.level()&&viewer.distanceToSqr(exceptNear)>=1)viewer.sendSystemMessage(text);
+        for(var viewer:game.roster())if(exceptNear==null||viewer.level()==exceptNear.level()&&viewer.distanceToSqr(exceptNear)>=1)viewer.sendSystemMessage(text);
     }
     private void startAcid(ServerPlayer p){
         for(var spawn:game.maps().spawns()){
@@ -118,7 +118,7 @@ public final class LbcAbsoluteCinema {
     public void tick(){
         if(restoring)return;
         for(var id:List.copyOf(roles.keySet())){
-            var p=game.server().getPlayerList().getPlayer(id);if(!active(p)||game.items().timeStop().stopped(p.level()))continue;
+            var p=game.member(id);if(!active(p)||game.items().timeStop().stopped(p.level()))continue;
             var state=current(p);if(state.role!=Role.LENIN)continue;
             for(var target:p.level().getEntities((Entity)null,p.getBoundingBox().inflate(1),e->!(e instanceof net.minecraft.world.entity.player.Player)
                     &&e.getType().builtInRegistryHolder().is(MOBS)&&e.position().distanceToSqr(p.position())<=1
@@ -132,7 +132,7 @@ public final class LbcAbsoluteCinema {
         if(restoring||retaliating||blocked||trumpRule==0||!(victim instanceof ServerPlayer)||!LbcDimensionItems.ordinary(attacker))return;
         boolean melee=source.is(PLAYER_ATTACK);
         if(trumpRule!=(melee?1:2))return;
-        var candidates=roles.entrySet().stream().filter(e->e.getValue().role==Role.TRUMP).map(e->game.server().getPlayerList().getPlayer(e.getKey())).filter(this::active).toList();
+        var candidates=roles.entrySet().stream().filter(e->e.getValue().role==Role.TRUMP).map(e->game.member(e.getKey())).filter(this::active).toList();
         if(candidates.isEmpty())return;var author=candidates.get(attacker.getRandom().nextInt(candidates.size()));
         retaliating=true;callbacks++;
         try{attacker.hurtServer(attacker.level(),attacker.damageSources().playerAttack(author),30);broadcast("trump_angry",0xFFFFFF,false,null);}
@@ -162,7 +162,7 @@ public final class LbcAbsoluteCinema {
         if(state.modeInstalled&&p.gameMode()==GameType.CREATIVE&&state.previous!=null)p.setGameMode(state.previous);
     }
     public void stop(){
-        for(var id:List.copyOf(roles.keySet())){var p=game.server().getPlayerList().getPlayer(id);if(p!=null)forget(p);}
+        for(var id:List.copyOf(roles.keySet())){var p=game.member(id);if(p!=null)forget(p);}
         roles.clear();trumpRule=0;rockets.stop();
     }
     /** Clone only logical state; inventory/native actor adapters already own their actual copies. */

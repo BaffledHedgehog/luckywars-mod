@@ -123,7 +123,7 @@ public final class LbcVoidArcanum {
         this.game=game;
     }
     private int config(String name){return game.items().mana().score(ScoreHolder.forNameOnly(name),"lbc.math").get();}
-    private ServerPlayer owner(Contribution member){return game.server().getPlayerList().getPlayer(member.owner);}
+    private ServerPlayer owner(Contribution member){return game.member(member.owner);}
     private boolean valid(ServerPlayer owner){
         return owner!=null&&owner.isAlive()&&!owner.isRemoved()&&game.playing()&&game.stage()!=GameController.Stage.ENDING
                 &&owner.level()==game.maps().level()&&game.canUseGameplayItems(owner)&&!game.isObserver(owner)
@@ -212,7 +212,7 @@ public final class LbcVoidArcanum {
         for(var hole:holes)costShares(hole).forEach((id,amount)->costs.merge(id,amount,Integer::sum));
         costClock++;
         for(var entry:costs.entrySet()){
-            var player=game.server().getPlayerList().getPlayer(entry.getKey());
+            var player=game.member(entry.getKey());
             if(player==null||paused(player))continue;
             if(!game.items().mana().trySpend(player,entry.getValue())){
                 var state=hands.get(entry.getKey());if(state!=null){state.main=false;state.off=false;}
@@ -238,7 +238,7 @@ public final class LbcVoidArcanum {
         long deadline=System.nanoTime()+6_000_000;int budget=12288;
         for(var hole:active){
             if(budget<=0||System.nanoTime()>=deadline)break;
-            var author=hole.terrainCause==null?null:game.server().getPlayerList().getPlayer(hole.terrainCause.player());
+            var author=hole.terrainCause==null?null:game.member(hole.terrainCause.player());
             if(author==null||paused(author)||!holes.contains(hole))continue;
             budget-=terrain(hole,author,budget,deadline);
         }
@@ -521,7 +521,7 @@ public final class LbcVoidArcanum {
     public void prepareFrozen(){checkpointBoundary();rewinding=true;restoreVisuals.clear();restoreVisualOwners.clear();for(var hole:holes)detachCheckpointVisual(hole);}
     public void publishFrozen(){
         checkpointBoundary();for(var hole:restoreVisuals){
-            ServerPlayer author=game.server().getPlayerList().getPlayer(restoreVisualOwners.get(hole));if(author!=null&&author.level()!=hole.world)author=null;for(var member:hole.members){var current=owner(member);if(author==null&&current!=null&&current.level()==hole.world){author=current;break;}}
+            ServerPlayer author=game.member(restoreVisualOwners.get(hole));if(author!=null&&author.level()!=hole.world)author=null;for(var member:hole.members){var current=owner(member);if(author==null&&current!=null&&current.level()==hole.world){author=current;break;}}
             if(author!=null)updateVisual(hole,author);
         }
         restoreVisuals.clear();restoreVisualOwners.clear();rewinding=false;

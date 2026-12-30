@@ -52,14 +52,14 @@ public final class LbcZeusSkill {
         // MAG owns only admission; released segments use TECH, never a target MAG check.
         if(next==20&&!game.items().magic().suppressed(owner))pulse(owner);
     }
-    public void tick(){for(var owner:game.server().getPlayerList().getPlayers())tick(owner);}
+    public void tick(){for(var owner:game.roster())tick(owner);}
     public void clear(ServerPlayer owner){
         if(MatchPlayerCheckpoint.restoring(owner))return;
         boolean tracked=clocked.remove(owner)!=null;
         if(tracked||game.players().get(owner.getUUID()).lbcSkill==22)
             game.items().mana().score(owner,"zeus_skill_phase").set(0);
     }
-    public void stop(){for(var owner:game.server().getPlayerList().getPlayers())clear(owner);clocked.clear();}
+    public void stop(){for(var owner:game.roster())clear(owner);clocked.clear();}
     public void clearTransient(){clocked.clear();}
 
     /** One independent source50% trial. Caller owns skill/unlock, pause and suppression policy. */

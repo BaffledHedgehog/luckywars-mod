@@ -77,5 +77,5 @@ public final class LbcChampionSkill {
         remove(player,Attributes.ARMOR,ARMOR);remove(player,Attributes.ARMOR_TOUGHNESS,TOUGHNESS);
         remove(player,Attributes.ATTACK_DAMAGE,ATTACK);
     }
-    public void stop(){for(var player:game.server().getPlayerList().getPlayers())clear(player);}
+    public void stop(){for(var player:game.roster())clear(player);}
 }

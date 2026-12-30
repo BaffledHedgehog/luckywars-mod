@@ -57,7 +57,7 @@ public final class LbcWitchWrath {
         int now=game.server().getTickCount();if(lastTick==now)return;lastTick=now;
         if(!game.playing()||game.stage()==GameController.Stage.ENDING)return;
         drainDeaths();
-        for(var p:List.copyOf(game.server().getPlayerList().getPlayers()))if(holder(p)&&!paused(p)
+        for(var p:List.copyOf(game.roster()))if(holder(p)&&!paused(p)
                 &&!p.entityTags().contains("nomagic_active")&&!game.items().magic().suppressed(p))wrath(p);
     }finally{advancing=false;}}
     private void wrath(ServerPlayer owner){
@@ -87,7 +87,7 @@ public final class LbcWitchWrath {
     public void convertAt(ServerPlayer owner,ServerLevel level,Vec3 at,boolean players){
         if(!players){game.items().communism().subjugateAt(owner,level,at,e->target(e,true));return;}
         boolean lock=players&&game.gameMode()>=3&&game.gameMode()<=4;
-        if(lock)for(var player:game.server().getPlayerList().getPlayers())player.entityTags().add("cantleave");
+        if(lock)for(var player:game.roster())player.entityTags().add("cantleave");
         try{
             String filter=players?"@e[type=#minecraft:mobs,dx=0,dy=0,dz=0,distance=..15,tag=!spectator,tag=!cantleave]"
                     :"@e[type=#minecraft:mobs,type=!minecraft:player,dx=0,dy=0,dz=0,distance=..15]";
@@ -99,7 +99,7 @@ public final class LbcWitchWrath {
                 if(target(e,false))e.entityTags().add("affected_by_wrath");
         }finally{
             // (user) This intentionally also clears preexisting cantleave on ALL players.
-            if(players)for(var player:game.server().getPlayerList().getPlayers())player.entityTags().remove("cantleave");
+            if(players)for(var player:game.roster())player.entityTags().remove("cantleave");
         }
     }
     private void health(ServerPlayer owner,ServerPlayer target){
@@ -131,7 +131,7 @@ public final class LbcWitchWrath {
             if(game.items().wands().timeStopped()||game.items().timeStop().stopped(death.level))continue;
             deaths.remove(death);
             var victims=new ArrayList<LivingEntity>();
-            for(var level:game.server().getAllLevels())for(var e:level.getAllEntities())
+            for(var level:game.levels())for(var e:level.getAllEntities())
                 if(e instanceof LivingEntity living&&e.entityTags().contains("affected_by_wrath")
                         &&!e.entityTags().contains("sin_wrath")&&!LbcGreed.active(e)&&target(e,false))victims.add(living);
             for(var victim:victims)game.items().indirectKills().inheritedKill(victim,death.cause);

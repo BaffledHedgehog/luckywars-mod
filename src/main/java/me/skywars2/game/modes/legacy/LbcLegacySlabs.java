@@ -240,7 +240,7 @@ public final class LbcLegacySlabs {
     private void remove(Actor actor){unindex(actor);if(!actor.body.isRemoved())actor.body.discard();}
     public int count(){return actors.size();}
     public List<Entity> snapshot(){return actors.values().stream().map(a->(Entity)a.body).toList();}
-    LivingEntity owner(Entity entity){var actor=entity==null?null:actors.get(entity.getUUID());return actor==null||actor.source.author()==null?null:game.server().getPlayerList().getPlayer(actor.source.author());}
+    LivingEntity owner(Entity entity){var actor=entity==null?null:actors.get(entity.getUUID());return actor==null||actor.source.author()==null?null:game.member(actor.source.author());}
     LbcIndirectKills.Owner cause(Entity entity){var actor=entity==null?null:actors.get(entity.getUUID());return actor==null?null:actor.source.cause();}
     public record View(UUID body,Kind kind,Vec3 position,LbcSpellSource.Source source){}
     public List<View> views(){return actors.values().stream().map(a->new View(a.body.getUUID(),a.kind,a.body.position(),a.source)).toList();}

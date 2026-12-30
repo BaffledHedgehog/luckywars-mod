@@ -142,7 +142,7 @@ public final class LbcChargedSwords {
                 ||game.items().actionsBlocked(owner)||paused(owner)||source.is(ARROW_ONLY)
                 ||!game.items().wands().validRoleTarget(victim,true))return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))return;
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         chargeHeld(owner);
         }finally{callbackDepth--;}
     }
@@ -413,7 +413,7 @@ public final class LbcChargedSwords {
         callbackDepth++;try{
         for(var owner:List.copyOf(firing.keySet()))cancel(owner);for(var pulse:List.copyOf(pulses))cancelPulse(pulse);
         for(var sword:List.copyOf(swords))remove(sword);clearFinishing(null);
-        for(var owner:game.server().getPlayerList().getPlayers()){clear(owner);owner.entityTags().remove(FIRING);}clock=0;visualClock=0;presentationWatchers.clear();rewinding=false;presentationReady=false;
+        for(var owner:game.roster()){clear(owner);owner.entityTags().remove(FIRING);}clock=0;visualClock=0;presentationWatchers.clear();rewinding=false;presentationReady=false;
 
         }finally{callbackDepth--;}
     }
@@ -431,7 +431,7 @@ public final class LbcChargedSwords {
         presentationWatchers.replaceAll((holder,players)->players.stream().filter(player->!MatchOfflinePlayers.retained(player)).toList());
         var pending=new LinkedHashSet<UUID>();
         for(var entry:presentationWatchers.entrySet())for(var player:entry.getValue()){
-            if(game.server().getPlayerList().getPlayer(player.getUUID())!=player)throw new IllegalStateException("Charged-sword viewer body changed before publication");
+            if(game.member(player.getUUID())!=player)throw new IllegalStateException("Charged-sword viewer body changed before publication");
             if(player.isChangingDimension()||!player.connection.hasClientLoaded())pending.add(player.getUUID());
         }
         for(var sword:swords)if(sword.holder!=null)for(var player:presentationWatchers.get(sword.holder))

@@ -56,7 +56,7 @@ public final class LbcPlanetoidSkill {
         if(!game.playing()||game.maps().busy()||game.server().tickRateManager().isFrozen()
                 ||!game.server().tickRateManager().runsNormally())return;
         // Every admitted holder executes on every active tick, in server player order. No round robin cap.
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(game.lbc().hasSkill(owner,21)&&!game.items().magic().suppressed(owner)
                     &&!game.items().wands().inputTimeStopped(owner)&&!game.items().timeStop().stopped(owner.level()))pulse(owner);
         }

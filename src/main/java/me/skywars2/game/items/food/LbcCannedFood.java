@@ -31,7 +31,7 @@ public final class LbcCannedFood {
                 ||!game.items().wands().validRoleTarget(owner,false)||game.items().wands().timeStopped()||game.items().wands().inputTimeStopped(owner)
                 ||game.items().timeStop().stopped(owner.level()))return false;
         var dimension=owner.level().dimension().identifier();
-        return !dimension.equals(Identifier.parse("minecraft:nexus"))&&!dimension.equals(Identifier.parse("minecraft:imprinted"));
+        return !dimension.equals(Identifier.parse("minecraft:nexus"))&&!me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension);
     }
     private static boolean container(ServerPlayer owner){for(int slot=0;slot<36;slot++)if(matches(owner.getInventory().getItem(slot)))return true;return false;}
     private static boolean hands(ServerPlayer owner){return matches(owner.getMainHandItem())||matches(owner.getOffhandItem());}

@@ -130,7 +130,7 @@ public final class MatchPlayerViews {
 
     MatchPlayerViews(GameController game) {
         this.game=game;
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster()) {
             validateMenu(player);
             var menu=player.containerMenu;
             var workshop=MatchWorkstations.supports(menu)?new Workshop(MatchWorkstations.capture(player),
@@ -235,8 +235,8 @@ public final class MatchPlayerViews {
     /** Call before the terrain/body phases: closing a native viewer may schedule block events. */
     void prepareFrozen() {
         if(!game.server().isSameThread()||!game.server().tickRateManager().isFrozen())throw new IllegalStateException("Freeze native views before restore");
-        for(var player:game.server().getPlayerList().getPlayers())validateFutureMenu(player);
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster())validateFutureMenu(player);
+        for(var player:game.roster()) {
             closeFutureStorage(player);
             // Retire future links before their actors disappear, including newcomers
             // with no saved image. Do not teleport their bodies as setCamera would.

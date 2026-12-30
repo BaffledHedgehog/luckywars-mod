@@ -251,7 +251,7 @@ public final class LbcHoming {
         private LbcExasperato.RayTicket ticket;
         HomingRay(ServerPlayer owner,Vec3 origin){author=owner.getUUID();epoch=game.items().epoch();level=owner.level();this.origin=origin;}
         final ServerPlayer owner(){
-            var owner=game.server().getPlayerList().getPlayer(author);
+            var owner=game.member(author);
             return owner!=null&&owner.level()==level&&game.items().currentEpoch(epoch)&&valid(owner)?owner:null;
         }
         public final void submitted(LbcExasperato.RayTicket ticket){

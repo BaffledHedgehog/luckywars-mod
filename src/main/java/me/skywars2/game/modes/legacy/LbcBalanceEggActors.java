@@ -44,7 +44,7 @@ final class LbcBalanceEggActors {
     private void compressed(Marker marker,State state){
         var level=(ServerLevel)marker.level();var at=marker.position().add(0,.2,0);
         game.items().indirectKills().capturedWorldChanges(level,state.cause,()->LbcDropBlocks.setBlockPreservingInventory(level,BlockPos.containing(at),Blocks.REDSTONE_BLOCK.defaultBlockState(),false));
-        var author=game.server().getPlayerList().getPlayer(state.cause.player());
+        var author=game.member(state.cause.player());
         for(int tier=0;tier<4;tier++){double radius=new double[]{1,.8,1.2,.8}[tier],y=tier==1?.2:0;int fuse=60+tier*5;
             for(var offset:List.of(new Vec3(radius,y,0),new Vec3(-radius,y,0),new Vec3(0,y,radius),new Vec3(0,y,-radius))){var pos=at.add(offset);var tnt=new PrimedTnt(level,pos.x,pos.y,pos.z,author);tnt.setFuse(fuse);tnt.setNoGravity(true);tnt.setDeltaMovement(Vec3.ZERO);
                 game.items().markCurrentItemEpoch(tnt);game.items().spellSources().bind(tnt,new LbcSpellSource.Source(marker.getUUID(),state.cause.player(),state.epoch,state.cause,Set.of(),true));game.items().timeStop().prepareFrozen(tnt);children.add(tnt);if(!level.addFreshEntity(tnt)){children.remove(tnt);tnt.discard();}
@@ -58,7 +58,7 @@ final class LbcBalanceEggActors {
         var nearest=level.players().stream().filter(p->!p.isSpectator()).min(Comparator.comparingDouble(p->p.distanceToSqr(marker))).orElse(null);
         var subtitle=nearest==null?Component.empty():nearest.getDisplayName().copy().withStyle(ChatFormatting.RED);
         subtitle.append(Component.translatable("nuke_activated").withStyle(ChatFormatting.DARK_RED));
-        for(var p:game.server().getPlayerList().getPlayers()){p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));}
+        for(var p:game.roster()){p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));}
     }
     private void beacon(Marker marker,State state){var level=(ServerLevel)marker.level();var pos=marker.blockPosition();
         game.items().indirectKills().capturedWorldChanges(level,state.cause,()->{

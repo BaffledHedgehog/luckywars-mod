@@ -57,7 +57,7 @@ public final class LbcPendingSwords {
     /** Called by the common accepted-positive-damage hook, including fatal and indirect events. */
     public void damaged(LivingEntity victim,DamageSource source){
         if(producing||source.getDirectEntity()!=null&&source.getDirectEntity().entityTags().contains(FANG)||!(source.getEntity() instanceof ServerPlayer owner)||!LbcDamage.isMeleeAttack(source,owner)||!admitted(owner)||source.is(ARROW_ONLY)||!game.items().wands().projectileTarget(owner,victim,true))return;
-        var dim=owner.level().dimension().identifier();if(dim.equals(Identifier.parse("minecraft:nexus"))||dim.equals(Identifier.parse("minecraft:imprinted")))return;
+        var dim=owner.level().dimension().identifier();if(dim.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dim))return;
         var data=LbcFartus.data(owner.getMainHandItem());
         if(data.getIntOr("ender",0)==1&&magic(owner,2)){var attack=attacks.get(owner);if(attack!=null)attack.victims.add(victim);else ender(owner,owner.position(),List.of(victim));}
         if(data.getIntOr("antimagic",0)==1&&victim instanceof ServerPlayer target)game.items().mana().applyNoMagic(target,15);
@@ -151,7 +151,7 @@ public final class LbcPendingSwords {
         if(theirs==null||ours==null||theirs.value()!=ours.value())game.items().mana().award(owner,"lbc:true_advancements/swords/antimagic");
     }
     public void tick(){
-        if(++ticks%20==0)for(var owner:game.server().getPlayerList().getPlayers())antimagicTask(owner);
+        if(++ticks%20==0)for(var owner:game.roster())antimagicTask(owner);
         for(var cast:List.copyOf(casts)){if(!valid(cast.owner)||!cast.epoch.equals(game.items().epoch())){casts.remove(cast);continue;}if(paused(cast.owner)){cast.due++;continue;}if(game.server().getTickCount()>=cast.due){fang(cast.owner,cast.stage++);cast.due+=5;if(cast.stage>3)casts.remove(cast);}}
         for(var arrow:List.copyOf(arrows))if(arrow.isRemoved()||!game.items().currentEpoch(arrow)||!(arrow.getOwner() instanceof ServerPlayer owner)||!valid(owner)||arrow instanceof EpicArrow epic&&epic.grounded()||arrow.tickCount>=1200)unloaded(arrow);
     }

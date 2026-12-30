@@ -48,7 +48,7 @@ public final class LbcSymbioteSkill {
 
     /** Local native spatial query only. MAG, TECH, artifacts and Greed are not skill jammers. */
     public void tick(){
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(!game.lbc().hasSkill(owner,20)||paused(owner))continue;
             for(var mob:owner.level().getEntitiesOfClass(LivingEntity.class,
                     owner.getBoundingBox().inflate(2),this::combatMob)){

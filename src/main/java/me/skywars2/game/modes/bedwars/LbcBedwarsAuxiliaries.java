@@ -134,7 +134,7 @@ public final class LbcBedwarsAuxiliaries {
     }
     private boolean deliver(Output output){
         if(!output.level.hasChunkAt(BlockPos.containing(output.at)))return false;
-        if(output.recipient!=null){var player=game.server().getPlayerList().getPlayer(output.recipient);
+        if(output.recipient!=null){var player=game.member(output.recipient);
             if(player!=null&&live(player)&&player.level()==output.level){player.getInventory().add(output.stack);if(output.stack.isEmpty())return true;output.at=player.position();}}
         if(output.stack.isEmpty())return true;
         var item=new ItemEntity(output.level,output.at.x,output.at.y,output.at.z,output.stack.copy());item.setDefaultPickUpDelay();game.items().markCurrentItemEpoch(item);
@@ -160,7 +160,7 @@ public final class LbcBedwarsAuxiliaries {
             // Native source manager decrements remaining time before refreshing effects.
             team.getValue().replaceAll((kind,left)->Math.max(0,left-1));
             if(!policy.hasBed(team.getKey()))continue;
-            for(var player:game.server().getPlayerList().getPlayers())if(policy.team(player)==team.getKey()&&!game.isObserver(player)){
+            for(var player:game.roster())if(policy.team(player)==team.getKey()&&!game.isObserver(player)){
                 effectRecipients.add(player.getUUID());for(var buff:team.getValue().entrySet())if(buff.getValue()>0)game.items().ownedEffects().grant(player,effectKey(team.getKey()),new MobEffectInstance(effect(buff.getKey()),Math.multiplyExact(buff.getValue(),20),amplifier(buff.getKey()),true,false,true),null);
             }
         }
@@ -231,29 +231,29 @@ public final class LbcBedwarsAuxiliaries {
             else if(tag.startsWith("skywars2.bedwars.team:"))team=Integer.parseInt(tag.substring("skywars2.bedwars.team:".length()));
         }catch(IllegalArgumentException invalid){return;}
         if(owner==null)return;
-        if(team<1||team>16){var player=game.server().getPlayerList().getPlayer(owner);if(player!=null)team=policy.team(player);}
+        if(team<1||team>16){var player=game.member(owner);if(player!=null)team=policy.team(player);}
         if(team<1||team>16)return;
         zombies.put(body.getUUID(),new Child(owner,team));
         // Reattach actual native team after an NBT clone/load, without inventing AI.
-        var player=game.server().getPlayerList().getPlayer(owner);var nativeTeam=player==null?null:policy.playerTeam(player);
+        var player=game.member(owner);var nativeTeam=player==null?null:policy.playerTeam(player);
         if(nativeTeam!=null)game.server().getScoreboard().addPlayerToTeam(body.getScoreboardName(),nativeTeam);
     }
     public void unloaded(Entity body){
         if(restoring||MatchActorCheckpoint.restoring(body))return;
         var reason=body.getRemovalReason();if(reason!=null&&reason.shouldDestroy())zombies.remove(body.getUUID());
     }
-    public ServerPlayer owner(Entity body){var child=zombies.get(body.getUUID());return child==null||!game.items().currentEpoch(body)||!Objects.equals(epoch,policy.epoch())?null:game.server().getPlayerList().getPlayer(child.owner);}
+    public ServerPlayer owner(Entity body){var child=zombies.get(body.getUUID());return child==null||!game.items().currentEpoch(body)||!Objects.equals(epoch,policy.epoch())?null:game.member(child.owner);}
     public boolean canAttack(Entity actor,Entity target){var child=zombies.get(actor.getUUID());if(child==null)return true;var owner=owner(actor);return owner!=null&&policy.active()&&!paused((ServerLevel)actor.level())&&game.items().wands().target(owner,target);}
     public void targetChanged(Mob mob,LivingEntity target){if(target!=null&&zombies.containsKey(mob.getUUID())&&!canAttack(mob,target))mob.setTarget(null);}
     void clearZombieTargets(){
-        for(var level:game.server().getAllLevels())for(var id:zombies.keySet())
+        for(var level:game.levels())for(var id:zombies.keySet())
             if(level.getEntity(id) instanceof Zombie zombie)zombie.setTarget(null);
     }
     public void stop(){
-        for(var player:game.server().getPlayerList().getPlayers())if(player.containerMenu instanceof ChestMenu menu&&menu.getContainer() instanceof LbcBedwarsAuxiliaries.SharedContainer c&&storage.containsValue(c))player.closeContainer();
+        for(var player:game.roster())if(player.containerMenu instanceof ChestMenu menu&&menu.getContainer() instanceof LbcBedwarsAuxiliaries.SharedContainer c&&storage.containsValue(c))player.closeContainer();
         for(var entry:chests.entrySet())if(entry.getValue().display!=null){var e=entry.getKey().level.getEntity(entry.getValue().display);if(e!=null)e.discard();}
-        for(var id:zombies.keySet())for(var level:game.server().getAllLevels()){var e=level.getEntity(id);if(e!=null)e.discard();}
-        for(var id:effectRecipients){var p=game.server().getPlayerList().getPlayer(id);if(p!=null)for(int team=1;team<=16;team++)game.items().ownedEffects().withdraw(p,effectKey(team));}
+        for(var id:zombies.keySet())for(var level:game.levels()){var e=level.getEntity(id);if(e!=null)e.discard();}
+        for(var id:effectRecipients){var p=game.member(id);if(p!=null)for(int team=1;team<=16;team++)game.items().ownedEffects().withdraw(p,effectKey(team));}
         storage.values().forEach(SimpleContainer::clearContent);storage.clear();generators.clear();byId.clear();clocks.clear();outputs.clear();chests.clear();pendingDisplays.clear();zombies.clear();beacons.clear();effectRecipients.clear();cursor=seconds=0;restoring=false;
     }
     /** Canonical container values are captured once, independently of zero/one/multiple open viewers. */
@@ -275,7 +275,7 @@ public final class LbcBedwarsAuxiliaries {
         public final List<Output> queued=outputs.stream().map(Output::new).toList();final Map<Site,Chest> sites=new LinkedHashMap<>(chests);final Map<UUID,Child> children=new LinkedHashMap<>(zombies);
         final List<Site> displayQueue=List.copyOf(pendingDisplays);public final Map<Integer,EnumMap<LbcBedwarsShop.Beacon,Integer>> buffs=new LinkedHashMap<>();final Set<UUID> recipients=Set.copyOf(effectRecipients);
         public final Map<UUID,MatchDamageSources.Ref> bodies=new LinkedHashMap<>();final String savedEpoch=epoch;final int savedCursor=cursor,savedSeconds=seconds;
-        Checkpoint(MatchSpellCheckpoint.Links links){beacons.forEach((team,map)->buffs.put(team,new EnumMap<>(map)));for(var site:sites.entrySet())if(site.getValue().display!=null){var e=site.getKey().level.getEntity(site.getValue().display);if(e!=null)bodies.put(e.getUUID(),links.key(e));}for(var id:children.keySet())for(var level:game.server().getAllLevels()){var e=level.getEntity(id);if(e!=null)bodies.put(id,links.key(e));}}
+        Checkpoint(MatchSpellCheckpoint.Links links){beacons.forEach((team,map)->buffs.put(team,new EnumMap<>(map)));for(var site:sites.entrySet())if(site.getValue().display!=null){var e=site.getKey().level.getEntity(site.getValue().display);if(e!=null)bodies.put(e.getUUID(),links.key(e));}for(var id:children.keySet())for(var level:game.levels()){var e=level.getEntity(id);if(e!=null)bodies.put(id,links.key(e));}}
         public Runnable prepare(MatchSpellCheckpoint.Links links){for(var body:bodies.values())links.get(body);return ()->{generators.clear();byId.clear();for(var old:gens){var g=new Generation(old);generators.add(g);byId.put(g.marker.id,g);}clocks.clear();clocks.putAll(time);outputs.clear();queued.forEach(q->outputs.addLast(new Output(q)));chests.clear();chests.putAll(sites);pendingDisplays.clear();pendingDisplays.addAll(displayQueue);zombies.clear();zombies.putAll(children);beacons.clear();buffs.forEach((team,map)->beacons.put(team,new EnumMap<>(map)));effectRecipients.clear();effectRecipients.addAll(recipients);epoch=savedEpoch;cursor=savedCursor;seconds=savedSeconds;};}
     }
     public List<Generator> generators(){return generators.stream().filter(g->!g.retired).map(g->g.marker).toList();}

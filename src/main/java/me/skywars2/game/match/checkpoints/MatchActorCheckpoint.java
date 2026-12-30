@@ -83,7 +83,7 @@ public final class MatchActorCheckpoint {
             if(result.images.put(image.uuid,image)!=null)throw new IllegalStateException("Duplicate native actor UUID at capture");
         }
         result.playerLinks=new MatchPlayerLinks(game,id->{var image=result.images.get(id);return image==null?null:image.actor;});
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             result.capturedPlayers.add(player.getUUID());var pearls=new LinkedHashSet<UUID>();
             for(var pearl:player.getEnderPearls())pearls.add(pearl.getUUID());
             result.playerLedgers.put(player.getUUID(),new PlayerLedger(Set.copyOf(pearls),player.fishing==null?null:player.fishing.getUUID()));
@@ -97,7 +97,7 @@ public final class MatchActorCheckpoint {
     public static Map<UUID,Entity> currentBodies(GameController game){
         var result=new LinkedHashMap<UUID,Entity>();
         for(var actor:new MatchActorCheckpoint(game).registered())result.put(actor.getUUID(),actor);
-        for(var player:game.server().getPlayerList().getPlayers())result.put(player.getUUID(),player);
+        for(var player:game.roster())result.put(player.getUUID(),player);
         return result;
     }
     /** Native section storage also contains actors whose destination chunk is not currently visible. */
@@ -116,7 +116,7 @@ public final class MatchActorCheckpoint {
     }
     /** Canonical checkpoint identities; offworld bodies are never exposed as gameplay selectors. */
     private List<Entity> registered() {
-        var actors=new ArrayList<Entity>();for(var level:game.server().getAllLevels()) {
+        var actors=new ArrayList<Entity>();for(var level:game.levels()) {
             var manager=((ActorCheckpointAccess.LevelEntities)level).skywars2$manager();
             var storage=((ActorCheckpointAccess.Sections)manager).skywars2$sections();
             for(long chunk:storage.getAllChunksWithExistingSections().toLongArray())
@@ -207,7 +207,7 @@ public final class MatchActorCheckpoint {
     public Entity resolve(UUID id) {
         if(!bodiesRestored)throw new IllegalStateException("Restore native bodies before resolving checkpoint references");
         if(id==null||omitted.contains(id))return null;
-        var player=game.server().getPlayerList().getPlayer(id);if(player!=null)return player;
+        var player=game.member(id);if(player!=null)return player;
         var image=images.get(id);return image!=null&&!image.actor.isRemoved()?image.actor:null;
     }
     /** Finish camera links only after the native post-respawn chunk/entity pairing. */
@@ -297,7 +297,7 @@ public final class MatchActorCheckpoint {
         for(var id:requested){
             if(omitted.contains(id)){result.add(id);continue;}
             if(!capturedPlayers.contains(id))throw new IllegalArgumentException("Intentional absence requires a captured offline player or omitted actor: "+id);
-            if(game.server().getPlayerList().getPlayer(id)!=null)throw new IllegalArgumentException("An online captured player cannot be treated as absent: "+id);
+            if(game.member(id)!=null)throw new IllegalArgumentException("An online captured player cannot be treated as absent: "+id);
             result.add(id);
         }
         return Set.copyOf(result);
@@ -309,7 +309,7 @@ public final class MatchActorCheckpoint {
     private void restorePlayerLedgers(Set<UUID> pending){
         playerLinks.clear();
         for(var entry:playerLedgers.entrySet()){
-            var player=game.server().getPlayerList().getPlayer(entry.getKey());var saved=entry.getValue();
+            var player=game.member(entry.getKey());var saved=entry.getValue();
             if(player==null){if(!saved.pearls.isEmpty()||saved.fishing!=null)pending.add(entry.getKey());continue;}
             for(var id:saved.pearls){
                 if(omitted.contains(id))continue;var body=resolve(id);

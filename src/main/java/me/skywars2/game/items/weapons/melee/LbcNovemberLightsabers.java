@@ -41,13 +41,13 @@ public final class LbcNovemberLightsabers {
         this.selectorAllowed = Objects.requireNonNull(selectorAllowed);
     }
     public Faction faction(UUID player) {
-        var online = game.server().getPlayerList().getPlayer(player); var name = players.get(player);
+        var online = game.member(player); var name = players.get(player);
         int score = online != null ? sourceScore(online, "november")
                 : name == null ? 0 : sourceScore(ScoreHolder.forNameOnly(name), "november");
         return score == 1 ? Faction.JEDI : score == 2 ? Faction.SITH : Faction.UNDECIDED;
     }
     public int luckyBlockCount(UUID player) {
-        var name = players.get(player); var online = game.server().getPlayerList().getPlayer(player);
+        var name = players.get(player); var online = game.member(player);
         return online != null ? sourceScore(online, "lucky_block_count")
                 : name == null ? 0 : sourceScore(ScoreHolder.forNameOnly(name), "lucky_block_count");
     }
@@ -149,7 +149,7 @@ public final class LbcNovemberLightsabers {
     public void second() {
         if (restoring || !game.playing() || !game.config().eventNovember) return;
         for (var entry : players.entrySet()) {
-            var player = game.server().getPlayerList().getPlayer(entry.getKey());
+            var player = game.member(entry.getKey());
             if (!eligible(player) || sourceScore(player, "lucky_block_count") < 1) continue;
             grant(player);
             game.items().mana().score(player, "lucky_block_count").set(-2147483646);

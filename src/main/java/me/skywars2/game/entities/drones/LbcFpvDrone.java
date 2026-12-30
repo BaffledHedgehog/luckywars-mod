@@ -224,7 +224,7 @@ public final class LbcFpvDrone {
         if(!s.attached)return;
         s.attached=false;
         s.appearance.clear();
-        if(p.isRemoved()||game.server().getPlayerList().getPlayer(p.getUUID())!=p)return;
+        if(p.isRemoved()||game.member(p.getUUID())!=p)return;
         if(s.operator!=null)p.connection.send(new ClientboundRemoveEntitiesPacket(s.operator.getId()));
         if(s.hiddenTeam!=null){p.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(s.hiddenTeam));if(p.getTeam()!=null)p.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(p.getTeam(),p.getScoreboardName(),ClientboundSetPlayerTeamPacket.Action.ADD));}
         p.connection.send(selfFlags(p,false));
@@ -332,7 +332,7 @@ public final class LbcFpvDrone {
         UUID author=cause!=null?cause.player():damage.getEntity() instanceof Drone drone?drone.author:null;
         if(author==null)return net.minecraft.network.chat.Component.translatableWithFallback(
                 "death.attack.skywars2.kamikaze_drone.unowned","%1$s взорван Камикадзе Дроном",victim.getDisplayName());
-        var online=game.server().getPlayerList().getPlayer(author);
+        var online=game.member(author);
         var profile=game.players().knownProfiles().get(author);
         var name=online!=null?online.getDisplayName():net.minecraft.network.chat.Component.literal(
                 profile!=null&&profile.username!=null&&!profile.username.isBlank()?profile.username:author.toString());
@@ -355,7 +355,7 @@ public final class LbcFpvDrone {
         p.setLastClientInput(Input.EMPTY);p.setShiftKeyDown(false);
         boolean attached=session.attached;detach(session);
         // Respawn replaces ServerPlayer. Never send an obsolete entity ID or re-add its chunk ticket.
-        if(p.isRemoved()||game.server().getPlayerList().getPlayer(p.getUUID())!=p)return;
+        if(p.isRemoved()||game.member(p.getUUID())!=p)return;
         if(attached)p.connection.teleport(p.getX(),p.getY(),p.getZ(),session.yaw,session.pitch);
         p.level().getChunkSource().move(p);
     }
@@ -364,7 +364,7 @@ public final class LbcFpvDrone {
     private void releaseBody(Session s){var key=s.body;if(key==null)return;s.body=null;int count=tickets.getOrDefault(key,1)-1;
         if(count>0)tickets.put(key,count);else{tickets.remove(key);key.level.getChunkSource().removeTicketWithRadius(BODY_TICKET,key.pos,3);}}
     public void forget(ServerPlayer p){var s=controllers.get(p.getUUID());if(s!=null)release(s.player);clearHud(p);}
-    public void stop(){for(var s:List.copyOf(controllers.values()))release(s.player);for(var d:List.copyOf(actors.keySet()))retire(d);for(var p:game.server().getPlayerList().getPlayers())clearHud(p);lastTick=Integer.MIN_VALUE;rewinding=false;}
+    public void stop(){for(var s:List.copyOf(controllers.values()))release(s.player);for(var d:List.copyOf(actors.keySet()))retire(d);for(var p:game.roster())clearHud(p);lastTick=Integer.MIN_VALUE;rewinding=false;}
     public int count(){return actors.size();}public long explosions(){return explosions;}public int ticketCount(){return tickets.size();}
     public List<Drone> snapshot(){return List.copyOf(actors.keySet());}
     public Checkpoint checkpoint(MatchDamageSources sources){return new Checkpoint(sources);}
@@ -412,7 +412,7 @@ public final class LbcFpvDrone {
 
         public Set<UUID> publishFrozen(){
             stable(true);if(!installed)throw new IllegalStateException("Install FPV state before client presentation");var pending=new LinkedHashSet<UUID>();
-            for(var image:sessions){if(omittedControllers.contains(image.key))continue;var s=controllers.get(image.key);if(s==null||game.server().getPlayerList().getPlayer(image.key)!=s.player)throw new IllegalStateException("FPV client body changed during publication");
+            for(var image:sessions){if(omittedControllers.contains(image.key))continue;var s=controllers.get(image.key);if(s==null||game.member(image.key)!=s.player)throw new IllegalStateException("FPV client body changed during publication");
                 if(image.attached&&!s.attached){s.player.level().getChunkSource().move(s.player);if(s.player.isChangingDimension()||!s.player.connection.hasClientLoaded()||!net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(s.drone).contains(s.player)){pending.add(image.key);continue;}
                     attach(s);}
             }

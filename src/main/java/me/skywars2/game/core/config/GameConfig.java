@@ -66,6 +66,31 @@ public final class GameConfig {
     public boolean developerMode;
     public int gamesPlayed;
 
+    private transient Path destination = FILE;
+
+    /** Server 1 keeps the existing game.json. Hub and side games never overwrite it. */
+    public GameConfig forRoom(int room) {
+        if (room == 1) return this;
+        if (room < 0 || room > 3) throw new IllegalArgumentException("Invalid room");
+        var copy = GSON.fromJson(GSON.toJsonTree(this), GameConfig.class);
+        copy.destination = FILE.resolveSibling("room-" + room + ".json");
+        if (room == 0) return copy;
+        if (Files.isRegularFile(copy.destination)) {
+            try (var reader = Files.newBufferedReader(copy.destination)) {
+                var state = GSON.fromJson(reader, GameConfig.class);
+                if (state == null || !validMapId(state.mapId))
+                    throw new IllegalStateException("Invalid room config " + copy.destination);
+                state.destination = copy.destination;
+                state.clampTimings();
+                return state;
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        copy.save();
+        return copy;
+    }
+
     public static GameConfig load() {
         GameConfig config = new GameConfig();
         if (!Files.isRegularFile(FILE)) {
@@ -95,17 +120,17 @@ public final class GameConfig {
     public void save() {
         // Сначала пишем временный файл и затем заменяем конфиг, чтобы сбой записи не оставил JSON наполовину.
         clampTimings();
-        Path temporary = FILE.resolveSibling(FILE.getFileName() + ".tmp");
+        Path temporary = destination.resolveSibling(destination.getFileName() + ".tmp");
         try {
-            Files.createDirectories(FILE.getParent());
+            Files.createDirectories(destination.getParent());
             Files.writeString(temporary, GSON.toJson(this));
             try {
-                Files.move(temporary, FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
-            System.err.println("Could not write " + FILE + ": " + e.getMessage());
+            System.err.println("Could not write " + destination + ": " + e.getMessage());
         } finally {
             try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
         }

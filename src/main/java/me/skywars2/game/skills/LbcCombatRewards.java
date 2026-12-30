@@ -89,7 +89,7 @@ public final class LbcCombatRewards {
     }
     private ServerPlayer attacker(LivingEntity victim,DamageSource source) {
         var cause=game.items().indirectKills().babylonCause(source);
-        if(cause!=null)return game.server().getPlayerList().getPlayer(cause.player());
+        if(cause!=null)return game.member(cause.player());
         var owner=LbcIndirectKills.playerSource(source.getEntity());
         if(owner==null)owner=LbcIndirectKills.playerSource(source.getDirectEntity());
         if(owner==null&&(source.getEntity()==victim||source.getDirectEntity()==victim))return null;
@@ -181,7 +181,7 @@ public final class LbcCombatRewards {
         if(death==null||death.lootCaptured)return;
         death.lootCaptured=true;
         if(death.killer==null||!game.items().currentEpoch(death.epoch))return;
-        var owner=game.server().getPlayerList().getPlayer(death.killer);
+        var owner=game.member(death.killer);
         if(owner==null)return;
         if(death.hakurei)for(var at:scope.hakureiDrops)game.items().hakureiSkill().reward(owner,scope.level,at,1);
         game.items().cosmetics().killed(death.cosmetic,List.copyOf(scope.cosmeticDrops));
@@ -197,7 +197,7 @@ public final class LbcCombatRewards {
         deaths.keySet().removeIf(victim->victim.isAlive()||victim.isRemoved());
         var batch=List.copyOf(pending);pending.clear();
         for(var reward:batch) {
-            var owner=game.server().getPlayerList().getPlayer(reward.owner);
+            var owner=game.member(reward.owner);
             if(!game.items().currentEpoch(reward.epoch)||owner==null||owner.level()!=reward.level
                     ||owner.isRemoved())continue;
             if(paused(owner)){pending.add(reward);continue;}

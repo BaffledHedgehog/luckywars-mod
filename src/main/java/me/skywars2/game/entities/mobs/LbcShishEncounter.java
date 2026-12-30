@@ -96,7 +96,7 @@ public final class LbcShishEncounter {
     private boolean live(LbcApocalypseEvents.Authority authority){return authority!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING&&game.items().currentEpoch(authority.epoch());}
     private boolean paused(ServerLevel level){return game.items().timeStop().stopped(level)||game.items().wands().timeStopped();}
     private boolean player(ServerPlayer p){return p!=null&&p.isAlive()&&!p.isRemoved()&&game.playing()&&game.stage()!=GameController.Stage.ENDING&&p.level()==game.maps().level()&&LbcDimensionItems.ordinary(p)&&game.canUseGameplayItems(p)&&!game.isObserver(p)&&game.items().wands().validRoleTarget(p,false)&&!paused(p.level())&&!game.items().wands().inputTimeStopped(p);}
-    private ServerPlayer author(LbcApocalypseEvents.Authority authority){return game.server().getPlayerList().getPlayer(authority.author());}
+    private ServerPlayer author(LbcApocalypseEvents.Authority authority){return game.member(authority.author());}
     private int read(Entity entity,String name){return game.items().mana().score(entity,name).get();}
     private void write(Entity entity,String name,int value){game.items().mana().score(entity,name).set(value);}
     public static boolean managed(Entity entity){return entity!=null&&entity.entityTags().contains(ACTOR);}
@@ -167,7 +167,7 @@ public final class LbcShishEncounter {
     }
     /** Source CyberShish selector is per participant and may spawn multiple bosses at one nearby crate. */
     public void spawnCyborgs(LbcApocalypseEvents.Authority authority,ServerLevel level,Vec3 playerPosition){for(var entity:List.copyOf(actors.keySet()))if(entity.level()==level&&entity instanceof Display.ItemDisplay&&entity.entityTags().contains("supply_drop")&&!entity.isRemoved()&&entity.position().distanceToSqr(playerPosition)<=400)spawnCyborg(authority,level,entity.position().add(0,1,0));}
-    public void cyborgPhase(LbcApocalypseEvents.Authority authority,net.minecraft.commands.CommandSourceStack source){if(!live(authority))return;for(var player:List.copyOf(game.server().getPlayerList().getPlayers()))if(player(player))spawnCyborgs(authority,player.level(),player.position());}
+    public void cyborgPhase(LbcApocalypseEvents.Authority authority,net.minecraft.commands.CommandSourceStack source){if(!live(authority))return;for(var player:List.copyOf(game.roster()))if(player(player))spawnCyborgs(authority,player.level(),player.position());}
     public Skeleton spawnCyborg(LbcApocalypseEvents.Authority authority,ServerLevel level,Vec3 at){
         if(checkpointFrozen)return null;checkpointDepth++;try{
         if(!live(authority))return null;var mob=new NativeCyborg(level,authority);load(mob,CYBORG);for(var entry:Map.of(EquipmentSlot.HEAD,"helmet",EquipmentSlot.CHEST,"chestplate",EquipmentSlot.LEGS,"leggings",EquipmentSlot.FEET,"boots").entrySet()){var outputs=game.lbc().rollTable(level,at,mob,"lbc:neko_set_technomk2/"+entry.getValue());if(!outputs.isEmpty())mob.setItemSlot(entry.getKey(),outputs.getFirst());}mob.entityTags().remove("new");write(mob,"cyborgBossFly",50);return admit(mob,at,authority,Kind.CYBORG);
@@ -344,7 +344,7 @@ public final class LbcShishEncounter {
             if(supplyDue>=0&&supplyIssued!=now&&--supplyDue<=0){supplyDue=-1;dispatchSupply();}
             if(Math.floorMod(now+cadenceOffset,20)==0)for(var entry:List.copyOf(actors.entrySet()))if(entry.getValue().kind==Kind.SUPPLY&&entry.getKey().entityTags().contains("new")&&!entry.getKey().isRemoved()&&!paused((ServerLevel)entry.getKey().level()))dispatchSupply();
         }
-        for(var player:List.copyOf(game.server().getPlayerList().getPlayers()))if(player(player)){sampleMovement(player);katana(player);yellow(player,now);}else if(!paused(player.level())&&!game.items().wands().inputTimeStopped(player)&&katanaOwners.remove(player))player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(KATANA_SPEED);
+        for(var player:List.copyOf(game.roster()))if(player(player)){sampleMovement(player);katana(player);yellow(player,now);}else if(!paused(player.level())&&!game.items().wands().inputTimeStopped(player)&&katanaOwners.remove(player))player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(KATANA_SPEED);
 
         }finally{checkpointDepth--;}
     }

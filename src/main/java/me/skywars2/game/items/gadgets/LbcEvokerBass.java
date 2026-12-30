@@ -212,7 +212,7 @@ public final class LbcEvokerBass {
     public void loaded(Entity e){if(managed(e)){if(game.playing()&&game.items().currentEpoch(e))fangs.add((EvokerFangs)e);else e.discard();}}
     public void unloaded(Entity e){if(e instanceof EvokerFangs f&&fangs.remove(f)&&!f.isRemoved())f.discard();}
     public void forget(ServerPlayer p){for(String n:List.of("bass_combo","bass_combo_ticker","bass_combo_len"))score(p,n,0);for(var f:List.copyOf(fangs))if(f.getOwner()==p)unloaded(f);}
-    public void stop(){for(var f:List.copyOf(fangs))unloaded(f);for(var p:game.server().getPlayerList().getPlayers())for(String n:List.of("bass_combo","bass_combo_ticker","bass_combo_len"))score(p,n,0);restoreClock(0);}
+    public void stop(){for(var f:List.copyOf(fangs))unloaded(f);for(var p:game.roster())for(String n:List.of("bass_combo","bass_combo_ticker","bass_combo_len"))score(p,n,0);restoreClock(0);}
 
     public void cancelTransient(){for(var fang:List.copyOf(fangs))unloaded(fang);}
 }

@@ -1,0 +1,259 @@
+package me.skywars2.game;
+
+import eu.pb4.sgui.api.ClickType;
+import eu.pb4.sgui.api.SguiUtils;
+import eu.pb4.sgui.api.gui.SimpleGui;
+import me.skywars2.SkyWars2;
+import me.skywars2.game.match.rooms.RoomDirectory;
+import me.skywars2.game.match.rooms.RoomHost;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.List;
+
+final class ParallelRoomChecks {
+    private static long idleClock;
+    private static int matchClock;
+    private static GameController[] games;
+
+    private static void require(boolean value, String message) {
+        if (!value) throw new IllegalStateException(message);
+    }
+
+    private static void click(ServerPlayer player, int slot) {
+        var gui = (SimpleGui) SguiUtils.getCurrentGui(player);
+        require(gui != null, "Room menu visible at slot " + slot);
+        gui.click(slot, ClickType.MOUSE_LEFT, ContainerInput.PICKUP);
+    }
+
+    private static void move(ServerPlayer player, GameController from, int index) {
+        var before = from.players().get(player.getUUID());
+        RoomHost.packet(player, () -> {
+            require(SkyWars2.game() == from, "Packet selected the origin");
+            from.menus().open(player);
+            if (index > 0) {
+                click(player, 0);
+                click(player, 9 + index * 2);
+            } else click(player, index < 0 ? 1 : 18);
+        });
+        var to = SkyWars2.game(player);
+        require(to != from && (index < 0 || games[index] == to), "Selection transferred " + player.getScoreboardName() + " to " + index);
+        require(player.level() == to.maps().level(), "Player actually entered the destination");
+        require(!from.roster().contains(player) && to.roster().contains(player), "Roster followed player");
+        require(to.players().get(player.getUUID()) == before, "Single persistent profile across rooms");
+    }
+
+    private static void sharedTravel() {
+        var visitors = new ArrayList<ServerPlayer>();
+        var origin = new ArrayList<net.minecraft.world.phys.Vec3>();
+        var nether = games[1].server().getLevel(Level.NETHER);
+        var end = games[1].server().getLevel(Level.END);
+        for (int i=1;i<=3;i++) {
+            var game = games[i];
+            var p = game.roster().getFirst();
+            visitors.add(p);
+            origin.add(p.position());
+            RoomHost.packet(p, () -> {
+                var dimensions = game.items().hedgehogDimensions();
+                require(dimensions.destination(game.maps().level(),4) == game.maps().mirror(), "Local mirror");
+                require(dimensions.destination(game.maps().mirror(),4) == game.maps().level(), "Mirror return");
+                require(dimensions.destination(nether,1) == game.maps().level(), "Nether return");
+                require(dimensions.destination(end,1) == game.maps().level(), "End return");
+                require(dimensions.destination(game.maps().level(),3) == games[1].items().hedgehogDimensions()
+                        .destination(games[1].maps().level(),3), "Single Nexus");
+                require(p.teleportTo(nether,0.5,160,0.5,java.util.Set.of(),0,0,true), "Enter shared Nether");
+                require(SkyWars2.game(p) == game && RoomHost.portalReturn(nether,p) == game.maps().level(),
+                        "Shared world retains match owner");
+                var exit = ((net.minecraft.world.level.block.EndPortalBlock)net.minecraft.world.level.block.Blocks.END_PORTAL)
+                        .getPortalDestination(end,p,p.blockPosition());
+                require(exit != null && exit.newLevel() == game.maps().level(), "Native End exit selects own arena");
+            });
+        }
+        var a = visitors.get(0);
+        var b = visitors.get(1);
+        require(a.level() == b.level() && a.getTeam()!=b.getTeam(), "Distinct teams in same dimension");
+        require(RoomHost.crossMatch(a,b), "Cross-match attribution");
+        float hp = a.getHealth();
+        RoomHost.packet(b, () -> require(!a.hurtServer(nether,b.damageSources().playerAttack(b),1), "Cross-match hit prevented"));
+        require(a.getHealth() == hp, "No cross-match health loss");
+        for (int i=0;i<visitors.size();i++) {
+            var p = visitors.get(i);
+            var position = origin.get(i);
+            var home = games[i+1].maps().level();
+            RoomHost.packet(p, () -> require(p.teleportTo(home,position.x,position.y,position.z,java.util.Set.of(),0,0,true),
+                    "Return to home"));
+        }
+    }
+
+    private static void loadArenas(GameController hub) {
+        require(Boolean.getBoolean("skywars2.testDisposableWorld"), "Fixture worlds only");
+        for (var player : List.copyOf(games[1].roster())) move(player, games[1], 0);
+        var visitor = hub.roster().getFirst();
+        for (int i = 1; i <= 3; i++) {
+            var game = games[i];
+            int room = i;
+            RoomHost.run(game, () -> {
+                require(game.inLobby() && game.roster().isEmpty(), "Empty game before load");
+                require(game.mapCapacity(game.maps().info(game.config().mapId), 8), "Eight supported spawns");
+                for (int n=0; n<8; n++) {
+                    var bot = CarpetBotChecks.connect(game, "bot_R" + room + "_" + n,
+                            game.maps().level(), visitor.clientInformation());
+                    bot.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+                    require(game.member(bot.getUUID()) == bot && SkyWars2.game(bot) == game && hub.member(bot.getUUID()) == null,
+                            "Carpet admission into one room");
+                }
+                game.requestStart(null, false);
+            });
+        }
+    }
+
+    private static void verifyBots(GameController hub, boolean finish) {
+        require(Boolean.getBoolean("skywars2.testDisposableWorld"), "Fixture worlds only");
+        for (int i = 1; i <= 3; i++) {
+            var game = games[i];
+            int room = i;
+            RoomHost.run(game, () -> {
+                int managed = 0;
+                for (var p : game.roster()) {
+                    require(SkyWars2.game(p) == game && hub.member(p.getUUID()) == null,
+                            "No cross-arena ownership");
+                    if (game.carpetBots().managed(p)) {
+                        require(p.getScoreboardName().startsWith("bot_R" + room + "_"), "Own bots only");
+                        managed++;
+                    }
+                }
+                SkyWars2.LOGGER.info("[rooms] AI arena={} active={} roster={} ticks={} stage={}", room, managed,
+                        game.roster().size(), game.matchTicks(), game.stage());
+                if (!finish) require(managed == 8 && game.playing(), "Eight active AI players per game");
+                else {
+                    require(game.matchTicks() > 900, "Arena progressed under concurrent load");
+                    for (var p : List.copyOf(game.roster())) {
+                        if (p.getScoreboardName().startsWith("bot_R" + room + "_")) {
+                            p.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("Parallel fixture cleanup")));
+                        } else move(p,game,0);
+                    }
+                    if (game.playing()) game.stopMatch();
+                }
+            });
+        }
+        if (!finish) {
+            var alpha = hub.member(GameChecks.offlineUuid("TestAlpha"));
+            move(alpha,hub,2);
+            require(games[2].isObserver(alpha), "Observe traffic from second match");
+        }
+    }
+
+    static void run(GameController hub, String phase) {
+        require(RoomHost.isHub(hub), "parallel dimensions enabled");
+        if (phase.equals("rooms-load")) loadArenas(hub);
+        else if (phase.equals("rooms-ai")) verifyBots(hub, false);
+        else if (phase.equals("rooms-end-ai")) verifyBots(hub, true);
+        else if (phase.equals("rooms-restart") || phase.equals("rooms-mark")) {
+            require(Boolean.getBoolean("skywars2.testDisposableWorld"), "Fixture worlds only");
+            var gamesForCheck = new ArrayList<GameController>();
+            RoomHost.forEach(hub, gamesForCheck::add);
+            var position = new net.minecraft.core.BlockPos(623,80,-602);
+            var marker = net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK;
+            for (int i=1;i<=3;i++) {
+                var game = gamesForCheck.get(i);
+                for (var level : List.of(game.maps().level(),game.maps().mirror())) {
+                    if (phase.equals("rooms-mark")) {
+                        require(level.setBlock(position,marker.defaultBlockState(),2), "Place test marker in " + level);
+                    } else {
+                        var state = level.getBlockState(position);
+                        require(i == 1 ? state.is(marker) : state.isAir(), "Persistence " + level + " " + state);
+                    }
+                }
+            }
+        } else if (phase.equals("rooms-join")) {
+            games = new GameController[RoomDirectory.GAMES + 1];
+            var all = new ArrayList<GameController>();
+            RoomHost.forEach(hub, all::add);
+            all.toArray(games);
+            require(all.size() == 4 && games[0] == hub, "One hub and three arenas");
+            var visitors = new ArrayList<>(hub.roster());
+            require(visitors.size() == 2, "Two lobby users");
+            for (int i = 2; i < 7; i++) visitors.add(GameChecks.createBot(hub, "RoomTest" + i));
+            var first = visitors.getFirst();
+            require(!hub.mayControlMatch(first), "Hub cannot be started");
+            for (int i = 1; i <= 3; i++) {
+                var game = games[i];
+                require(game.selectedMapReady() && game.inLobby(), "Arena pre-warmed " + i);
+                require(game.maps().level().getGameRules() != hub.maps().level().getGameRules(), "Separate rules");
+                require(game.levels() != null && game.maps().mirror() != null, "Imprinted included");
+                for (int j = 1; j < i; j++) {
+                    require(game.maps().mirror() != games[j].maps().mirror(), "Separate mirror");
+                    require(game.maps().level() != games[j].maps().level(), "Separate home");
+                }
+            }
+            move(first,hub,2);
+            move(visitors.get(1),hub,-1);
+            require(games[2].roster().size() == 2, "Quick play selected the fullest lobby");
+            move(first,games[2],0);
+            move(first,hub,2);
+            move(visitors.get(2),hub,1);
+            move(visitors.get(3),hub,1);
+            move(visitors.get(4),hub,3);
+            move(visitors.get(5),hub,3);
+            for (int i = 1; i <= 3; i++) {
+                var game = games[i];
+                require(hub.items().cosmetics().nameplates() == game.items().cosmetics().nameplates(),
+                        "Shared scoreboard projections");
+                require(game.roster().size() == 2, "Two players per match");
+                RoomHost.run(game, () -> game.requestStart(null,false));
+            }
+        } else if (phase.equals("rooms-play")) {
+            for (int i = 1; i <= 3; i++) {
+                var game = games[i];
+                RoomHost.run(game, () -> {
+                    require(game.playing() && game.alivePlayers().size() == 2, "Two alive per match");
+                    require(game.maps().level().players().size() == 2, "Private dimension bodies");
+                    require(game.member(hub.roster().getFirst().getUUID()) == null, "Hub user excluded");
+                    for (var level : List.of(Level.NETHER, Level.END)) {
+                        boolean shared = false;
+                        for (var world : game.levels()) if (world == game.server().getLevel(level)) shared = true;
+                        require(shared, "Shared dimension " + level);
+                    }
+                });
+            }
+            sharedTravel();
+            require(!hub.maps().level().getWeatherData().isRaining(), "Dry hub");
+            var firstWeather = games[1].maps().level().getWeatherData();
+            var otherWeather = games[2].maps().level().getWeatherData();
+            require(firstWeather != otherWeather, "Separate arena weather");
+            if (games[1].config().eventNewYear) {
+                require(firstWeather.isRaining() && otherWeather.isRaining(), "Concurrent snow");
+            }
+            RoomHost.run(games[2], () -> hub.server().setWeatherParameters(0,1200,true,true));
+            require(otherWeather.isThundering() && !firstWeather.isThundering(), "Storm confined to room 2");
+            var spectator = hub.roster().getFirst();
+            move(spectator,hub,2);
+            require(games[2].isObserver(spectator) && games[2].alivePlayers().size() == 2, "Late observer");
+            move(spectator,games[2],0);
+            matchClock = games[1].matchTicks();
+            RoomHost.run(games[2], games[2]::stopMatch);
+        } else if (phase.equals("rooms-stop")) {
+            if (games[1].config().eventNewYear) {
+                require(games[1].maps().level().getWeatherData().isRaining()
+                        && !games[2].maps().level().getWeatherData().isRaining(), "Independent snow after stop");
+            }
+            require(games[2].inLobby() && games[1].matchTicks() > matchClock, "Other match kept ticking");
+            require(games[1].alivePlayers().size() == 2 && games[3].alivePlayers().size() == 2, "No cross-room elimination");
+            for (var p : List.copyOf(games[2].roster())) move(p,games[2],0);
+            RoomHost.run(games[1], games[1]::stopMatch);
+            RoomHost.run(games[3], games[3]::stopMatch);
+        } else if (phase.equals("rooms-return")) {
+            require(games[1].inLobby() && games[3].inLobby(), "All back in lobbies");
+            for (var game : List.of(games[1],games[3])) for (var p : List.copyOf(game.roster())) move(p,game,0);
+            require(hub.roster().size() == 7, "Seven original users back in hub");
+            idleClock = games[2].maps().level().getGameTime();
+        } else if (phase.equals("rooms-sleep")) {
+            require(games[2].maps().level().getGameTime() == idleClock, "Empty arena stopped ticking");
+            move(hub.roster().getFirst(),hub,-1);
+            require(games[1].roster().size() == 1, "Instant wake on first join");
+        }
+    }
+}

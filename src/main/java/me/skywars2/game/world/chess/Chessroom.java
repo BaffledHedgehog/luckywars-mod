@@ -111,7 +111,7 @@ public final class Chessroom implements AutoCloseable {
         if(black==null){message(white,"skywars2.chessroom.no_opponent");return false;}
         var destination=game.server().getLevel(LEVEL);
         if(destination==null){message(white,"skywars2.chessroom.unavailable");SkyWars2.LOGGER.error("Chessroom dimension is missing; XIV was not consumed");return false;}
-        int room=reusable.isEmpty()?nextRoom++:reusable.remove();
+        int room=reusable.isEmpty()?me.skywars2.game.match.rooms.RoomHost.chessSlot(game,nextRoom++):reusable.remove();
         if(room<0||room/1024*22>=29_000_000){message(white,"skywars2.chessroom.unavailable");return false;}
         var party=new Party(white,black,destination,room);
         parties.put(party.id,party);members.put(white.getUUID(),party);members.put(black.getUUID(),party);
@@ -184,7 +184,7 @@ public final class Chessroom implements AutoCloseable {
         party.checkSoundPending=after.inCheck();
         party.clock.moved(acceptedAt);
         var sample=new ChessFairPlay.MoveSample(party.id,player.getUUID(),before.toFen(),move.uci(),before.legalMoves().size(),before.inCheck(),thought);
-        fairPlay.submit(sample).thenAccept(assessment->game.server().execute(()->assessment(party.id,player.getUUID(),assessment)));
+        fairPlay.submit(sample).thenAccept(assessment->game.executeInMatch(()->assessment(party.id,player.getUUID(),assessment)));
         var result=after.result();if(result.terminal())party.terminal=result;
     }
     void assessment(UUID gameId,UUID player,ChessFairPlay.Assessment assessment){
@@ -280,7 +280,7 @@ public final class Chessroom implements AutoCloseable {
             }catch(RuntimeException error){SkyWars2.LOGGER.error("Chess party {} cancelled safely",party.id,error);cancel(party,party.phase==Phase.PREPARING);}
         }
     }
-    private boolean online(ServerPlayer player){return !player.isRemoved()&&game.server().getPlayerList().getPlayer(player.getUUID())==player;}
+    private boolean online(ServerPlayer player){return !player.isRemoved()&&game.member(player.getUUID())==player;}
     private void finish(Party party,ServerPlayer winner,ServerPlayer loser,boolean killLoser,String reason){
         if(party.phase==Phase.CLOSED)return;
         try{for(var player:List.of(party.white,party.black)){
@@ -290,7 +290,7 @@ public final class Chessroom implements AutoCloseable {
                 saveReturn(player.getUUID(),party.origin(player));
                 SkyWars2.LOGGER.error("Chess return retained for recovery, player={}",player.getUUID(),failure);
                 // One failed teleport must never prevent the other participant's return.
-                game.server().execute(()->{try{recover(player);}catch(RuntimeException retry){SkyWars2.LOGGER.error("Chess return needs operator recovery, player={}",player.getUUID(),retry);}});
+                game.executeInMatch(()->{try{recover(player);}catch(RuntimeException retry){SkyWars2.LOGGER.error("Chess return needs operator recovery, player={}",player.getUUID(),retry);}});
             }
         }}finally{release(party);}
         if(winner!=null)message(winner,"skywars2.chessroom.won");

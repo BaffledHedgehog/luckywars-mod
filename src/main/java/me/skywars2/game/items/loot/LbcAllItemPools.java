@@ -59,6 +59,15 @@ public final class LbcAllItemPools {
     public static void register(){Registry.register(BuiltInRegistries.LOOT_POOL_ENTRY_TYPE,Identifier.parse("skywars2:uniform_item"),Entry.MAP_CODEC);}
     /** Bind once after item and dynamic registries are ready, before gameplay input is published. */
     public synchronized void initialize(){if(catalog==null)catalog=new Catalog();}
+    /** Reuse one bound catalog per registry generation across parallel arenas.
+     * Each caller still materializes rewards through its own game (notably TMT)
+     * and rolls the supplied loot context and random stream independently.
+     */
+    public synchronized void shareCatalog(LbcAllItemPools source) {
+        if (game.server() != source.game.server()) throw new IllegalArgumentException("Different registries");
+        catalog = source.catalog();
+    }
+
     /** Build privately; a failed reload leaves the previous complete binding usable. */
     public synchronized void reload(){var replacement=new Catalog();catalog=replacement;}
     private Catalog catalog(){if(catalog==null)throw new IllegalStateException("Initialize uniform item pools before publishing gameplay inputs");return catalog;}

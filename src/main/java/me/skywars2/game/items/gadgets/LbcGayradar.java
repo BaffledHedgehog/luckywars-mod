@@ -50,7 +50,7 @@ public final class LbcGayradar {
     /** Fresh round/full Balance only. Respawn, reconnect and Supernova retain this round's native metric. */
     public static void resetRound(GameController game){
         var objective=objective(game);var board=game.server().getScoreboard();
-        for(var player:game.server().getPlayerList().getPlayers())board.getOrCreatePlayerScore(player,objective,true).set(0);
+        for(var player:game.roster())board.getOrCreatePlayerScore(player,objective,true).set(0);
     }
     public static int damage(GameController game,ServerPlayer player){
         var score=game.server().getScoreboard().getPlayerScoreInfo(player,objective(game));return score==null?0:score.value();
@@ -69,7 +69,7 @@ public final class LbcGayradar {
     }
     public static ServerPlayer choose(GameController game,ServerPlayer owner){
         var best=new ArrayList<ServerPlayer>();int maximum=Integer.MIN_VALUE;
-        for(var player:game.server().getPlayerList().getPlayers())if(eligible(game,player)){
+        for(var player:game.roster())if(eligible(game,player)){
             int damage=damage(game,player);
             if(damage>maximum){maximum=damage;best.clear();}
             if(damage==maximum)best.add(player);
@@ -88,7 +88,7 @@ public final class LbcGayradar {
             game.items().addTurnCurse(target,1800);
             target.addEffect(ItemEffectLevels.create(MobEffects.SLOWNESS,3600,1),owner);
             // The source addresses @a. Reuse the existing minVolume/position sender in every dimension.
-            for(var level:game.server().getAllLevels())LbcOverload.sound(level,origin,"minecraft:lbcsounds.gayradar",1_000_000_000F,1,0,1);
+            for(var level:game.levels())LbcOverload.sound(level,origin,"minecraft:lbcsounds.gayradar",1_000_000_000F,1,0,1);
         });
         return true;
     }

@@ -32,6 +32,15 @@ public final class MatchSettings {
         var random=game.maps().level().getRandom();
         for(var team:new java.util.LinkedHashSet<>(teams))team.setPlayerPrefix(pool.isEmpty()?Component.empty():pool.get(random.nextInt(pool.size())).copy());
     }
+    /** The native objective must stay tracked while a neighbouring room uses it.
+     * Each client chooses its own below-name slot on transfer or configuration change.
+     */
+    public static void syncHealthSlot(GameController game, net.minecraft.server.level.ServerPlayer player) {
+        var objective = game.server().getScoreboard().getObjective("swrg.hp");
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket(
+                DisplaySlot.BELOW_NAME, (game.config().healthDisplay & 1) != 0 ? objective : null));
+    }
+
     public static void sync(GameController game){
         var config=game.config();var mana=game.items().mana();
         mana.score(ScoreHolder.forNameOnly("#imbadrop_chance"),"swrg.math").set(config.imbaDropChance);
@@ -40,7 +49,11 @@ public final class MatchSettings {
         mana.score(ScoreHolder.forNameOnly("#prefixes"),"swrg.math").set(config.prefixes);
         var board=game.server().getScoreboard();var health=board.getObjective("swrg.hp");
         if(health==null)health=board.addObjective("swrg.hp",ObjectiveCriteria.HEALTH,Component.literal("❤"),ObjectiveCriteria.RenderType.HEARTS,false,null);
-        board.setDisplayObjective(DisplaySlot.BELOW_NAME,(config.healthDisplay&1)!=0?health:null);
+        if (me.skywars2.game.match.rooms.RoomHost.enabled()) {
+            if (board.getDisplayObjective(DisplaySlot.BELOW_NAME) != health)
+                board.setDisplayObjective(DisplaySlot.BELOW_NAME, health);
+            for (var player : game.roster()) syncHealthSlot(game, player);
+        } else board.setDisplayObjective(DisplaySlot.BELOW_NAME,(config.healthDisplay&1)!=0?health:null);
         board.setDisplayObjective(DisplaySlot.LIST,PlayerLatency.tabObjective(game.server()));
         if(config.eventTournament&&!game.playing()&&board.getObjective("tournament_wins")!=null){
             board.setDisplayObjective(DisplaySlot.SIDEBAR,board.getObjective("tournament_kills"));

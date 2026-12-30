@@ -52,7 +52,7 @@ public final class LbcRadarDisplays {
         for(var it=marks.entrySet().iterator();it.hasNext();){var entry=it.next();var key=entry.getKey();var mark=entry.getValue();
             if(mark.frame!=frame||!key.viewer.isAlive()||!key.target.isAlive()||key.target.isRemoved()
                     ||key.viewer.level()!=key.target.level()||key.viewer.connection==null
-                    ||game.server().getPlayerList().getPlayer(key.viewer.getUUID())!=key.viewer){mark.holder.destroy();it.remove();continue;}
+                    ||game.member(key.viewer.getUUID())!=key.viewer){mark.holder.destroy();it.remove();continue;}
             // Only position changes: teleport_duration handles movement. Restarting
             // transform interpolation would emit metadata even for stationary targets.
             mark.holder.tick();

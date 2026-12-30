@@ -58,7 +58,7 @@ public final class LbcMetalPipe {
         return original!=null?original:item.getOwner() instanceof LivingEntity owner?owner.getUUID():null;
     }
     private LivingEntity resolve(UUID id){
-        if(id==null)return null;var player=game.server().getPlayerList().getPlayer(id);if(player!=null)return player;
+        if(id==null)return null;var player=game.member(id);if(player!=null)return player;
         var entity=game.maps().level().getEntity(id);return entity instanceof LivingEntity living?living:null;
     }
     private void track(ItemEntity item){

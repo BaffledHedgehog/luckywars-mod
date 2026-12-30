@@ -50,7 +50,7 @@ public final class LbcKillButton {
         int outcome=owner.getRandom().nextInt(7);ServerPlayer chosen=owner;
         if(outcome==6){
             var candidates=new ArrayList<ServerPlayer>();
-            for(var player:game.server().getPlayerList().getPlayers())if(player!=owner&&player.isAlive()&&!player.isRemoved()
+            for(var player:game.roster())if(player!=owner&&player.isAlive()&&!player.isRemoved()
                     &&!player.isSpectator()&&!game.isObserver(player)&&!LbcGreed.active(player)
                     &&game.items().wands().validRoleTarget(player,false))candidates.add(player);
             chosen=candidates.isEmpty()?null:candidates.get(owner.getRandom().nextInt(candidates.size()));

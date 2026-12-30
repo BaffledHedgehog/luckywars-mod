@@ -137,14 +137,14 @@ public final class LbcCursedPumpkin {
     public void tick(){
         int now=game.server().getTickCount();if(restoring||lastTick==now||!game.playing())return;lastTick=now;
         for(var id:List.copyOf(dirty)){
-            dirty.remove(id);var p=game.server().getPlayerList().getPlayer(id);if(p==null){holders.remove(id);continue;}
+            dirty.remove(id);var p=game.member(id);if(p==null){holders.remove(id);continue;}
             boolean found=false;for(int slot=0;slot<NEXT.length&&!found;slot++)found=LbcCursedPumpkinItems.curse(get(p,slot));
             if(found){holders.add(id);phases.putIfAbsent(p.level(),0);}else holders.remove(id);
         }
         for(var level:List.copyOf(phases.keySet())){
             if(!game.server().tickRateManager().runsNormally()||game.items().timeStop().stopped(level))continue;
             int phase=phases.get(level)+1;phases.put(level,phase);
-            if(phase%10==0)for(var id:List.copyOf(holders)){var p=game.server().getPlayerList().getPlayer(id);if(p!=null&&p.level()==level)walk(p);}
+            if(phase%10==0)for(var id:List.copyOf(holders)){var p=game.member(id);if(p!=null&&p.level()==level)walk(p);}
             boolean intake=phase%20==0;
             if(!intake&&cursors.isEmpty())continue;
             int remaining=64;

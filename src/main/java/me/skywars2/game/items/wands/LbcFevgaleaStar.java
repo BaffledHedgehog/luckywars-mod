@@ -129,7 +129,7 @@ public final class LbcFevgaleaStar {
                 ||source.is(ARROW_ONLY)||source.getDirectEntity()!=null&&source.getDirectEntity().entityTags().contains(SauvojenStars.TAG)
                 ||!game.items().wands().validRoleTarget(victim,true))return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))return;
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         addPlayerCounter(owner);
         try(var spell=me.skywars2.game.combat.WeaponEnchantments.usingSpell(owner,owner.getMainHandItem())){
             game.items().sauvojen().stars().castAt(owner,InteractionHand.MAIN_HAND,
@@ -138,5 +138,5 @@ public final class LbcFevgaleaStar {
     }
     public void clear(ServerPlayer owner){game.items().mana().score(owner,CHARGE).set(0);}
     public void forget(ServerPlayer owner){clear(owner);}
-    public void stop(){for(var owner:game.server().getPlayerList().getPlayers())clear(owner);}
+    public void stop(){for(var owner:game.roster())clear(owner);}
 }

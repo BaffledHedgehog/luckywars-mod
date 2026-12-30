@@ -361,7 +361,7 @@ public final class LbcSauvojen {
     public void sync(Drone drone){
         drone.display.setYaw((float)Math.toDegrees(Math.atan2(-drone.direction.x,drone.direction.z)));
         drone.display.setPitch((float)-Math.toDegrees(Math.atan2(drone.direction.y,drone.direction.horizontalDistance())));
-        var connected=game.server().getPlayerList().getPlayers();
+        var connected=game.roster();
         int range=EntityTypes.ITEM_DISPLAY.clientTrackingRange()*16;double rangeSquared=(double)range*range;
         for(var connection:List.copyOf(drone.holder.getWatchingPlayers())){
             var viewer=connection.player;

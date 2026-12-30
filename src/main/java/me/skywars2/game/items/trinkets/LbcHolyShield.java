@@ -30,7 +30,7 @@ public final class LbcHolyShield {
                 ||!player.isAlive()||player.isRemoved()||game.items().actionsBlocked(player)
                 ||player.entityTags().contains("time_stopped")||game.items().timeStop().stopped(player.level()))return;
         var dimension=player.level().dimension().identifier().toString();
-        if(dimension.equals("minecraft:nexus")||dimension.equals("minecraft:imprinted"))return;
+        if(dimension.equals("minecraft:nexus")||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         var level=player.level();var at=player.getEyePosition().add(player.getLookAngle().scale(3));
         var cause=game.items().indirectKills().wildCause(player);
         for(var target:level.getEntitiesOfClass(LivingEntity.class,new AABB(at,at).inflate(4),e->

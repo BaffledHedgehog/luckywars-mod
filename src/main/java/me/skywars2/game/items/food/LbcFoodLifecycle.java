@@ -208,7 +208,7 @@ public final class LbcFoodLifecycle {
     public static boolean wild(Entity actor){return managed(actor);}
     private Accepted accepted(Entity actor){return actor instanceof Pumpkin pumpkin?pumpkin.accepted:causes.get(actor);}
     public LbcIndirectKills.Owner cause(Entity actor){var accepted=accepted(actor);return accepted==null?null:accepted.cause;}
-    public ServerPlayer owner(Entity actor){var accepted=accepted(actor);return accepted==null?null:game.server().getPlayerList().getPlayer(accepted.cause.player());}
+    public ServerPlayer owner(Entity actor){var accepted=accepted(actor);return accepted==null?null:game.member(accepted.cause.player());}
     private boolean live(Accepted accepted){return accepted!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING&&game.items().currentEpoch(accepted.epoch);}
     public boolean canAffect(Entity actor,Entity target){return live(accepted(actor))&&game.items().wands().validRoleTarget(target,false)&&!LbcGreed.active(target);}
     /** Wrap the real falling-block tick, not a predicted landing or manufactured damage event. */
@@ -223,7 +223,7 @@ public final class LbcFoodLifecycle {
     public void inheritChild(Entity child){
         if(!(child instanceof ItemEntity item)||executing==null||child.level()!=executingLevel||!live(executing))return;
         item.entityTags().add(CHILD);actors.put(item,executing);causes.put(item,executing);game.items().markCurrentItemEpoch(item);
-        var author=game.server().getPlayerList().getPlayer(executing.cause.player());if(author!=null)item.setThrower(author);
+        var author=game.member(executing.cause.player());if(author!=null)item.setThrower(author);
         game.items().timeStop().prepareFrozen(item);
     }
     public void inheritConversion(Entity parent,Entity child){
@@ -251,7 +251,7 @@ public final class LbcFoodLifecycle {
     public void forget(ServerPlayer player){halloweenTicks.remove(player.getUUID());player.entityTags().remove("scheduled_eating");}
     public void stop(){
         halloweenTicks.clear();for(var actor:List.copyOf(actors.keySet()))actor.discard();actors.clear();causes.clear();unloaded.clear();
-        for(var player:game.server().getPlayerList().getPlayers())player.entityTags().remove("scheduled_eating");
+        for(var player:game.roster())player.entityTags().remove("scheduled_eating");
     }
     public int pendingCount(){return 0;}
     public int actorCount(){return actors.size();}

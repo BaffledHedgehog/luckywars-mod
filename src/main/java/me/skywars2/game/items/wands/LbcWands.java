@@ -1587,7 +1587,7 @@ for(int i=0;i<=1000 && i*.1<=distance;i++) if(owner.getRandom().nextFloat()<.35f
             var source=trace.source();
             if(source!=null && !validRoleTarget(source,false)) return false;
             var owner=trace.cause==null ? LbcIndirectKills.playerSource(source)
-                    : game.server().getPlayerList().getPlayer(trace.cause.player());
+                    : game.member(trace.cause.player());
             return owner!=caster && (owner==null || owner.getTeam()==null || owner.getTeam()!=caster.getTeam());
         });
         return before-electroTraces.size();
@@ -1645,7 +1645,7 @@ for(int i=0;i<=1000 && i*.1<=distance;i++) if(owner.getRandom().nextFloat()<.35f
                 if(trace.erecto!=null&&trace.erecto.pendingBlasts!=null)continue;
                 // (user) Мана/антимагия проверяются при использовании жезла; выпущенная дуга немагическая.
                 try(var scope=game.items().spellSources().scope(trace.sourcePolicy,trace.level)){
-                    var author=trace.cause==null?LbcIndirectKills.playerSource(trace.source()):game.server().getPlayerList().getPlayer(trace.cause.player());
+                    var author=trace.cause==null?LbcIndirectKills.playerSource(trace.source()):game.member(trace.cause.player());
                     var original=Vec3.directionFromRotation(trace.pitch,trace.yaw);
                     var direction=game.items().homing().skillDirection(author,trace.level,trace.position,original);
                     if(direction!=original){
@@ -2072,7 +2072,7 @@ for(int i=0;i<=100 && i<boundary;i++) {
         if(SauvojenMeditation.managed(source.getDirectEntity())) return validTarget(victim);
         if(source instanceof LbcBabylonEffects.OwnerDamageSource){
             var cause=game.items().indirectKills().babylonCause(source);
-            var owner=cause==null?null:game.server().getPlayerList().getPlayer(cause.player());
+            var owner=cause==null?null:game.member(cause.player());
             return validTarget(victim) && (cause==null||cause.friendlyFire()||owner!=null&&(victim==owner||projectileTarget(owner,victim)));
         }
         if(game.items().babylonEffects().managedSecondary(source.getDirectEntity()))return game.items().babylonEffects().canAffect(source.getDirectEntity(),victim);

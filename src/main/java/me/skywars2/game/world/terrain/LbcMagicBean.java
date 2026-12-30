@@ -79,7 +79,7 @@ public final class LbcMagicBean {
         if(actor instanceof ItemEntity token&&recognized(token.getItem()))return game.items().specialDrops().owner(token);
         if(!managed(actor))return null;
         for(var tag:actor.entityTags())if(tag.startsWith(OWNER))try{
-            var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.server().getPlayerList().getPlayer(id);
+            var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.member(id);
             if(online!=null)return online;
             return actor.level() instanceof ServerLevel level&&level.getEntity(id) instanceof LivingEntity living?living:null;
         }catch(IllegalArgumentException ignored){}

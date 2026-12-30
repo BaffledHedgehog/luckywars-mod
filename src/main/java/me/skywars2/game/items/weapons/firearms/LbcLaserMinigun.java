@@ -259,7 +259,7 @@ public final class LbcLaserMinigun {
     }
     private void stopRevUp(ServerPlayer owner) {
         var packet=new ClientboundStopSoundPacket(Identifier.parse("minecraft:lbcsounds.laser_mg_rev_up"),SoundSource.MASTER);
-        for(var viewer:game.server().getPlayerList().getPlayers())
+        for(var viewer:game.roster())
             if(viewer.level()==owner.level() && viewer.position().distanceToSqr(owner.position())<=100)
                 viewer.connection.send(packet);
     }
@@ -280,7 +280,7 @@ public final class LbcLaserMinigun {
     }
     /** ManualAttachment never enrolls viewers itself. Keep native tracking range and all viewer roles. */
     private void refreshViewers(ElementHolder holder,ServerPlayer owner,Vec3 origin) {
-        var connected=game.server().getPlayerList().getPlayers();
+        var connected=game.roster();
         int range=EntityTypes.ITEM_DISPLAY.clientTrackingRange()*16;
         double rangeSquared=(double)range*range;
         for(var connection:List.copyOf(holder.getWatchingPlayers())) {

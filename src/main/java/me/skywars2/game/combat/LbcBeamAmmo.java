@@ -199,7 +199,7 @@ public final class LbcBeamAmmo implements LbcChargedBows.BeamPayload {
         return load(game,level,tag,null);
     }
     public static LbcBeamAmmo load(GameController game,ServerLevel level,net.minecraft.nbt.CompoundTag tag,ServerPlayer reflector){
-        var ownerId=UUID.fromString(tag.getStringOr("owner",""));var owner=game.server().getPlayerList().getPlayer(ownerId);
+        var ownerId=UUID.fromString(tag.getStringOr("owner",""));var owner=game.member(ownerId);
         if(owner==null)owner=MatchOfflinePlayers.find(ownerId);
         if(owner==null)owner=reflector;
         if(owner==null||!game.items().currentEpoch(tag.getStringOr("epoch","")))return null;

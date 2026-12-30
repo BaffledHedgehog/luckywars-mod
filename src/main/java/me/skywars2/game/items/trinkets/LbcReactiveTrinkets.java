@@ -117,11 +117,11 @@ public final class LbcReactiveTrinkets {
     public void tick(){
         if(restoring||!game.server().tickRateManager().runsNormally()||game.server().tickRateManager().isFrozen())return;
         int budget=Math.min(32,dirty.size());
-        while(budget-->0){var id=dirty.removeFirst();var p=game.server().getPlayerList().getPlayer(id);
+        while(budget-->0){var id=dirty.removeFirst();var p=game.member(id);
             if(p==null){periodic.remove(id);continue;}if(paused(p)){dirty.add(id);continue;}refresh(p);}
         // Only enrolled owners are visited. Snapshot prevents callbacks from invalidating traversal.
         for(var id:List.copyOf(periodic.keySet())){
-            var p=game.server().getPlayerList().getPlayer(id);var value=periodic.get(id);
+            var p=game.member(id);var value=periodic.get(id);
             if(p==null){periodic.remove(id);continue;}if(value==null||!admission(p)||paused(p))continue;
             long y=scaledY(p),delta=y-value.y;int phase=(value.phase+1)%20;
             periodic.put(id,new Periodic(value.horse,value.poly,value.prism,y,phase));

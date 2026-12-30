@@ -86,7 +86,7 @@ public final class LbcImbaRunes {
     }
     private static List<Entity> entities(ServerLevel level){var out=new java.util.ArrayList<Entity>();level.getAllEntities().forEach(out::add);return out;}
     private void debit(ServerPlayer p,ItemStack stack){stack.shrink(1);p.getInventory().setChanged();game.items().magic().inventoryChanged(p);p.containerMenu.broadcastChanges();}
-    private void title(String key,boolean positive){for(var p:game.server().getPlayerList().getPlayers()){
+    private void title(String key,boolean positive){for(var p:game.roster()){
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(key).withStyle(positive?net.minecraft.ChatFormatting.GREEN:net.minecraft.ChatFormatting.DARK_RED)));}}
     private void giant(ServerPlayer p){for(var target:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(50),e->e!=p&&e.distanceToSqr(p)>=.0001&&e.distanceToSqr(p)<=2500&&harmful(p,e)))modifiers(target,false);
         modifiers(p,true);}
@@ -107,12 +107,12 @@ public final class LbcImbaRunes {
     /** Original players_tick crush and players_1s bottom-Nexus consumer; native tags/scores are canonical. */
     public void tick(){if(!game.playing()||game.items().wands().timeStopped())return;
         boolean bottom=game.items().mana().score(net.minecraft.world.scores.ScoreHolder.forNameOnly("bottom_nexus"),"lbc.math").get()==1;
-        for(var p:List.copyOf(game.server().getPlayerList().getPlayers())){if(!p.isAlive()||game.isObserver(p)||!game.canUseGameplayItems(p)||game.items().timeStop().stopped(p.level())||game.items().wands().inputTimeStopped(p))continue;
+        for(var p:List.copyOf(game.roster())){if(!p.isAlive()||game.isObserver(p)||!game.canUseGameplayItems(p)||game.items().timeStop().stopped(p.level())||game.items().wands().inputTimeStopped(p))continue;
             if(p.entityTags().contains("gigantic"))for(var target:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(1),e->e.entityTags().contains("submissive")&&e.distanceToSqr(p)<=1&&game.items().wands().validRoleTarget(e,false)))
                 target.hurtServer(p.level(),game.items().indirectKills().captureDamage(new net.minecraft.world.damagesource.DamageSource(p.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL),p),game.items().indirectKills().wildCause(p)),100);
             if(bottom&&game.server().getTickCount()%20==0&&p.getY()<=-100&&LbcDimensionItems.ordinary(p))game.items().hedgehogDimensions().nexus(p,p,p.getRandom());
         }}
-    public void stop(){for(var level:game.server().getAllLevels())for(var e:entities(level))if(e instanceof LivingEntity living)reset(living);
+    public void stop(){for(var level:game.levels())for(var e:entities(level))if(e instanceof LivingEntity living)reset(living);
         game.items().mana().score(net.minecraft.world.scores.ScoreHolder.forNameOnly("bottom_nexus"),"lbc.math").set(0);}
     public static void reset(LivingEntity target){for(String name:POS){var a=target.getAttribute(BuiltInRegistries.ATTRIBUTE.get(Identifier.withDefaultNamespace(name)).orElseThrow());if(a!=null){a.removeModifier(POSITIVE);a.removeModifier(NEGATIVE);}}
         target.entityTags().remove("gigantic");target.entityTags().remove("submissive");}
@@ -133,12 +133,12 @@ public final class LbcImbaRunes {
             return null;
         }
         private HitResult terminal(Vec3 at){return new BlockHitResult(at,net.minecraft.core.Direction.getApproximateNearest(direction),BlockPos.containing(at),false);}
-        public boolean sampleContinues(Vec3 at){var p=game.server().getPlayerList().getPlayer(owner);if(p==null||artifactSuppressesAll&&(game.items().magic().suppressed(p)||game.items().magic().artifactSuppressedAt(level,at)))return false;
+        public boolean sampleContinues(Vec3 at){var p=game.member(owner);if(p==null||artifactSuppressesAll&&(game.items().magic().suppressed(p)||game.items().magic().artifactSuppressedAt(level,at)))return false;
             double radius=kind==Kind.FEHU?16:7;
             for(var holder:level.players())if(!holder.isSpectator()&&(holder.entityTags().contains("nomagic_active")||game.items().magic().artifactActive(holder))&&holder.position().distanceToSqr(at)<=radius*radius)return false;
             var next=at.add(direction.scale(sampleStep()));return !beacon(level,next)&&(!artifactSuppressesAll||!game.items().magic().artifactSuppressedAt(level,next));
         }
-        public void complete(HitResult hit){var p=game.server().getPlayerList().getPlayer(owner);
+        public void complete(HitResult hit){var p=game.member(owner);
             if(hit==null||p==null||!game.items().currentEpoch(epoch)||p.level()!=level||!admitted(p)||p.getItemInHand(hand)!=stack||LbcImbaRunes.kind(stack)!=kind)return;
             debit(p,stack);var at=hit.getLocation();
             if(kind==Kind.GIFU){for(int n=0;n<20;n++)for(var loot:game.lbc().rollTable(level,at,p,"lbc:random_glack_1"))level.addFreshEntity(new ItemEntity(level,at.x,at.y,at.z,loot));}

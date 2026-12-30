@@ -141,7 +141,7 @@ public final class LbcNewYearEvent {
         if(!game.config().eventNewYear)return;
         if(trees.isEmpty())beginGeneration();
         started=true;snowfall.start();
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             game.items().mana().award(player,"lbc:true_advancements/event/new_year");
             LbcOverload.notifySound(player,"lbcsounds.new_year_start",SoundSource.MASTER,1,1);
         }
@@ -151,11 +151,11 @@ public final class LbcNewYearEvent {
         snowfall.tick();
         if(game.config().eventNewYear&&game.server().getTickCount()%20==0){
             var root=game.server().getAdvancements().get(net.minecraft.resources.Identifier.parse("lbc:true_advancements/event/new_year"));
-            if(root!=null)for(var player:game.server().getPlayerList().getPlayers())
+            if(root!=null)for(var player:game.roster())
                 if(!player.getAdvancements().getOrStartProgress(root).isDone())game.items().mana().award(player,"lbc:true_advancements/event/new_year");
         }
         boolean paid=false;
-        for(var player:game.server().getPlayerList().getPlayers())paid|=redeem(player);
+        for(var player:game.roster())paid|=redeem(player);
         if(paid)game.players().save();
         if(started&&!prepared&&game.playing()&&game.server().tickRateManager().runsNormally())prepareMap();
     }

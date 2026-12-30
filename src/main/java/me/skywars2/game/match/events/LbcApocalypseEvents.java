@@ -114,12 +114,12 @@ skywars2:lucky_block_loli[minecraft:custom_name={"color":"#FFB8E0","italic":fals
         for(var kind:kinds)activated=beginAccepted(authority,player.level(),new Vec3(0,64,0),kind)||activated;return activated;
         }finally{callbackDepth--;}
     }
-    public void prepare(){int generation=++preparationToken;preparation++;preparing=true;gold=List.of();game.maps().prepareSpellTemplates(List.of(GOLD)).whenComplete((value,error)->game.server().execute(()->{
+    public void prepare(){int generation=++preparationToken;preparation++;preparing=true;gold=List.of();game.maps().prepareSpellTemplates(List.of(GOLD)).whenComplete((value,error)->game.executeInMatch(()->{
         if(generation!=preparationToken)return;if(error!=null)SkyWars2.LOGGER.error("Apocalypse gold template preparation failed",error);else gold=value.getOrDefault(GOLD,List.of());preparing=false;}));}
     public boolean prepared(){return !gold.isEmpty();}
     private boolean live(Authority a){return a!=null&&a.cause()!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING&&game.items().currentEpoch(a.epoch());}
     private boolean paused(ServerLevel level){return game.items().timeStop().stopped(level);}
-    public ServerPlayer owner(Authority a){return a==null?null:game.server().getPlayerList().getPlayer(a.author());}
+    public ServerPlayer owner(Authority a){return a==null?null:game.member(a.author());}
     private boolean admitted(ServerPlayer p){return p!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING
             &&p.isAlive()&&!p.isRemoved()&&game.canUseGameplayItems(p)&&!game.isObserver(p)&&game.items().wands().validRoleTarget(p,false)
             &&LbcDimensionItems.ordinary(p)&&!paused(p.level())&&!game.items().wands().timeStopped()&&!game.items().wands().inputTimeStopped(p);}
@@ -142,7 +142,7 @@ skywars2:lucky_block_loli[minecraft:custom_name={"color":"#FFB8E0","italic":fals
     }catch(CommandSyntaxException e){throw new IllegalStateException("Native apocalypse selector "+literal,e);}}
     private static ServerLevel level(Entity entity){return (ServerLevel)entity.level();}
     private List<ServerPlayer> players(CommandSourceStack context){var result=new ArrayList<ServerPlayer>();for(var e:select(context,"@a[gamemode=!spectator]"))if(e instanceof ServerPlayer p&&game.canUseGameplayItems(p)&&!game.isObserver(p))result.add(p);return result;}
-    private void title(Component text){for(var p:game.server().getPlayerList().getPlayers()){
+    private void title(Component text){for(var p:game.roster()){
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));p.connection.send(new ClientboundSetSubtitleTextPacket(text));}}
     private void translated(String key){title(Component.translatable(key));}
     private void schedule(Authority a,Kind kind,int phase,int delay){var key=new Key(kind,phase);pending.remove(key);pending.put(key,new Pending(a,delay));}
@@ -243,14 +243,14 @@ skywars2:lucky_block_loli[minecraft:custom_name={"color":"#FFB8E0","italic":fals
             for(var e:select(c,"@e[type=minecraft:marker,tag="+temporary+"]"))spawn(a,level(e),new Vec3(Math.floor(e.getX())+.5,Math.floor(e.getY()),Math.floor(e.getZ())+.5),"minecraft:marker",parse("{Tags:["+tag+",rc_1sec,marker_2t,not_block]}"));
             for(var e:select(c,"@e[type=minecraft:marker,tag="+temporary+"]"))e.kill(level(e));
             title(Component.literal(n==9?"End of Technology":"End of Magic"));
-            for(var p:game.server().getPlayerList().getPlayers())selfSound(p,n==9?"minecraft:entity.iron_golem.death":"minecraft:block.beacon.deactivate");}
+            for(var p:game.roster())selfSound(p,n==9?"minecraft:entity.iron_golem.death":"minecraft:block.beacon.deactivate");}
         case 11->{for(var p:players(c))loot(a,p.level(),p.position(),"lbc:source_of_energy");title(Component.literal("Source Of Energy"));
             for(var p:players(c))game.items().mana().award(p,"lbc:true_advancements/legends/end_of_technomagic");}
         default->throw new IllegalArgumentException("SHISH phase "+n);
     }}
     /** /playsound @a applies native distance, without an extra same-dimension recipient restriction. */
     private void globalSound(ServerLevel level,Vec3 at,String key,float volume,float pitch){var sound=net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.parse(key));
-        double range=sound.getRange(volume);long seed=level.getRandom().nextLong();for(var p:game.server().getPlayerList().getPlayers())if(p.position().distanceToSqr(at)<=range*range)
+        double range=sound.getRange(volume);long seed=level.getRandom().nextLong();for(var p:game.roster())if(p.position().distanceToSqr(at)<=range*range)
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(sound),net.minecraft.sounds.SoundSource.MASTER,at.x,at.y,at.z,volume,pitch,seed));}
     private void selfSound(ServerPlayer p,String key){p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
             net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.parse(key))),net.minecraft.sounds.SoundSource.MASTER,

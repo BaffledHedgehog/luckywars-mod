@@ -127,7 +127,7 @@ public final class LbcTanner {
         checkpointCallbacks++;try {
             if (stopped||checkpointRestoring) return;
             var present = new HashSet<UUID>();
-            for (var player : game.server().getPlayerList().getPlayers()) {
+            for (var player : game.roster()) {
                 UUID id = player.getUUID();
                 present.add(id);
                 boolean main = isTanner(player.getMainHandItem());

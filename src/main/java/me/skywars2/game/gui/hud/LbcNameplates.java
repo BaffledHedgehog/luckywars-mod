@@ -18,7 +18,7 @@ import me.skywars2.game.gui.LbcCosmetics;
 public final class LbcNameplates {
     private static final String PREFIX="sw2np:";
     private record TeamImage(String name,ClientboundSetPlayerTeamPacket.Parameters parameters,Set<String> members){}
-    private record Person(UUID uuid,String name,String team,int suffix,int group,int order,int frame){}
+    private record Person(UUID uuid,String name,String team,int suffix,int group,int order,int frame,boolean legacy){}
     private record Image(long generation,Map<String,TeamImage> teams,Map<String,Person> people,boolean legacy,
                          List<Person> sorted,Map<UUID,Person> byId){
         private static Image create(long generation,Map<String,TeamImage> teams,Map<String,Person> people,boolean legacy){
@@ -137,7 +137,16 @@ public final class LbcNameplates {
         var online=new ArrayList<>(game.server().getPlayerList().getPlayers());online.sort(Comparator.comparing(ServerPlayer::getScoreboardName));
         var present=new HashSet<UUID>();for(var player:online)present.add(player.getUUID());departing.retainAll(present);
         var people=new LinkedHashMap<String,Person>();int ordinal=0;
-        for(var p:online){if(departing.contains(p.getUUID()))continue;var team=p.getTeam();String name=p.getScoreboardName();people.put(name,new Person(p.getUUID(),name,team==null?null:team.getName(),game.items().cosmetics().choice(p,LbcCosmetics.Kind.SUFFIX),team==null?0:ranks.getOrDefault(team.getName(),0),ordinal++,NameFrames.selected(game.players().get(p.getUUID()))));}
+        for (var player : online) {
+            if (departing.contains(player.getUUID())) continue;
+            var team = player.getTeam();
+            String name = player.getScoreboardName();
+            var owner = me.skywars2.game.match.rooms.RoomHost.owner(player, game);
+            people.put(name, new Person(player.getUUID(), name, team == null ? null : team.getName(),
+                    owner.items().cosmetics().choice(player,LbcCosmetics.Kind.SUFFIX),
+                    team == null ? 0 : ranks.getOrDefault(team.getName(),0), ordinal++,
+                    NameFrames.selected(owner.players().get(player.getUUID())), owner.balanceLegacy()));
+        }
         image=Image.create(++generation,Map.copyOf(teams),Map.copyOf(people),game.balanceLegacy());
     }
     private static TeamImage teamImage(PlayerTeam team) {
@@ -219,6 +228,7 @@ public final class LbcNameplates {
     private List<Packet<?>> delta(View view,Image snapshot,UUID viewerId){
         if(view.generation==snapshot.generation)return List.of();
         var result=new ArrayList<Packet<?>>();var viewer=viewer(snapshot,viewerId);var viewerTeam=realTeam(snapshot,viewer);
+        boolean legacy = viewer == null ? snapshot.legacy : viewer.legacy;
         var desired=new HashMap<String,String>();var allocated=new HashSet<String>();var sorted=snapshot.sorted;
         for(var person:sorted)desired.put(person.name,id(view,snapshot,person,allocated));
         for(var entry:List.copyOf(view.ids.entrySet()))if(!Objects.equals(desired.get(entry.getKey()),entry.getValue())){
@@ -227,7 +237,7 @@ public final class LbcNameplates {
         // Canonical teams retain non-player entries and original client group identity for those entries.
         for(var name:List.copyOf(view.canonical)){
             var team=snapshot.teams.get(name);if(team==null)continue;
-            var parameters=presentation(projectParameters(team.parameters,team,viewerTeam,false,null),snapshot.legacy);
+            var parameters=presentation(projectParameters(team.parameters,team,viewerTeam,false,null),legacy);
             if(!parameters.equals(view.parameters.get(name))){result.add(packet(name,2,parameters,List.of()));view.parameters.put(name,parameters);}
             var wanted=new HashSet<>(team.members);wanted.removeAll(snapshot.people.keySet());var previous=view.members.getOrDefault(name,Set.of());
             for(var member:previous)if(!wanted.contains(member))result.add(membership(name,member,false));
@@ -235,8 +245,8 @@ public final class LbcNameplates {
             view.members.put(name,Set.copyOf(wanted));
         }
         for(var person:sorted){String id=desired.get(person.name);var team=realTeam(snapshot,person);var source=team==null?empty():team.parameters;
-            var parameters=presentation(projectParameters(source,team,viewerTeam,person.uuid.equals(viewerId),LbcCosmetics.suffix(person.suffix)),snapshot.legacy);
-            if(!snapshot.legacy&&person.frame>0)parameters=new ClientboundSetPlayerTeamPacket.Parameters(parameters.displayName(),
+            var parameters=presentation(projectParameters(source,team,viewerTeam,person.uuid.equals(viewerId),LbcCosmetics.suffix(person.suffix)),legacy);
+            if(!legacy&&!person.legacy&&person.frame>0)parameters=new ClientboundSetPlayerTeamPacket.Parameters(parameters.displayName(),
                     parameters.playerPrefix().copy().append(NameFrames.prefix(person.frame,person.name,false)),
                     TabContrast.overheadSuffix(person.name,person.frame,parameters.color()).append(parameters.playerSuffix()),
                     parameters.nameTagVisibility(),parameters.collisionRule(),parameters.color(),parameters.options());
@@ -299,7 +309,7 @@ public final class LbcNameplates {
         if(mode==0)view.canonical.add(name);
         if(mode==1){view.canonical.remove(name);view.parameters.remove(name);view.members.remove(name);output.add(original);return;}
         var real=snapshot.teams.get(name);var viewerTeam=realTeam(snapshot,recipient);
-        var parameters=team.getParameters().map(p->presentation(projectParameters(p,real,viewerTeam,false,null),snapshot.legacy)).orElse(null);
+        var parameters=team.getParameters().map(p->presentation(projectParameters(p,real,viewerTeam,false,null),recipient == null ? snapshot.legacy : recipient.legacy)).orElse(null);
         if(parameters!=null)view.parameters.put(name,parameters);
         var previous=view.members.getOrDefault(name,Set.of());
         var names=team.getPlayers().stream().filter(member->!snapshot.people.containsKey(member))

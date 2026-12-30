@@ -39,7 +39,7 @@ public final class LbcDevilSword {
         if(!(source.getEntity() instanceof ServerPlayer owner)||!LbcDamage.isMeleeAttack(source,owner)||!admitted(owner)||source.is(ARROW_ONLY)
                 ||!game.items().wands().validRoleTarget(victim,true)||LbcFartus.data(owner.getMainHandItem()).getIntOr("heal",0)!=1)return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted"))||!magic(owner))return;
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)||!magic(owner))return;
         // Each source command tests the then-active effect, never its hidden lower layers.
         if(strength(owner,5))helper(owner,6);
         if(strength(owner,4))helper(owner,6);

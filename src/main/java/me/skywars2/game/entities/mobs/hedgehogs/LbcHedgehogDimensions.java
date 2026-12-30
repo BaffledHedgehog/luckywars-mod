@@ -28,7 +28,7 @@ public final class LbcHedgehogDimensions {
     public boolean teleport(LivingEntity target,ServerPlayer owner){return teleport(target,owner,owner.getRandom().nextInt(4)+1);}
     public ServerLevel destination(ServerLevel from,int roll){
         if(roll<1||roll>4)throw new IllegalArgumentException("Hedgehog dimension roll must be 1..4");
-        var origin=from.dimension();
+        var origin=from == game.maps().level() ? Level.OVERWORLD : from == game.maps().mirror() ? IMPRINTED : from.dimension();
         if(origin.equals(Level.OVERWORLD))return world(switch(roll){case 1->Level.NETHER;case 2->Level.END;case 3->NEXUS;default->IMPRINTED;});
         if(origin.equals(Level.NETHER))return world(switch(roll){case 1->Level.OVERWORLD;case 2->Level.END;case 3->NEXUS;default->IMPRINTED;});
         if(origin.equals(Level.END))return world(switch(roll){case 1->Level.OVERWORLD;case 2->Level.NETHER;case 3->NEXUS;default->IMPRINTED;});
@@ -36,28 +36,28 @@ public final class LbcHedgehogDimensions {
         if(origin.equals(NEXUS))return world(switch(roll){case 1->Level.OVERWORLD;case 2->Level.NETHER;case 3->Level.END;default->IMPRINTED;});
         return null;
     }
-    private ServerLevel world(ResourceKey<Level> key){return game.server().getLevel(key);}
+    private ServerLevel world(ResourceKey<Level> key){return key == Level.OVERWORLD ? game.maps().level() : key == IMPRINTED ? game.maps().mirror() : game.server().getLevel(key);}
     /** Residence belongs to the player, regardless of the ability that brought them here. */
     public void changedWorld(ServerPlayer player,ServerLevel from,ServerLevel to){
         if(from==to||game.server().tickRateManager().isFrozen())return;
         var mana=game.items().mana();
-        if(to.dimension().equals(IMPRINTED))mana.score(player,RETURN_COUNTER).set(RETURN_TICKS);
+        if(to == game.maps().mirror())mana.score(player,RETURN_COUNTER).set(RETURN_TICKS);
         else if(mana.hudValue(player,RETURN_COUNTER)>0)mana.score(player,RETURN_COUNTER).set(0);
     }
     public void tickReturns(){
         if(!game.server().tickRateManager().runsNormally())return;
         var mana=game.items().mana();
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             if(player.level().dimension().equals(NEXUS)&&player.isAlive()&&!player.isRemoved()
                     &&net.minecraft.util.Mth.floor(player.getY())<=-32&&!game.items().timeStop().stopped(player.level())){
                 var random=player.getRandom();int radius=game.config().noBorders?1024:192;
                 var point=new Vec3(random.nextInt(2*radius+1)-radius,random.nextInt(320)+1,random.nextInt(2*radius+1)-radius);
-                player.teleport(new TeleportTransition(game.server().overworld(),point,Vec3.ZERO,
+                player.teleport(new TeleportTransition(game.maps().level(),point,Vec3.ZERO,
                         player.getYRot(),player.getXRot(),TeleportTransition.DO_NOTHING));
                 continue;
             }
             int left=mana.hudValue(player,RETURN_COUNTER);
-            if(!player.level().dimension().equals(IMPRINTED)){
+            if(player.level() != game.maps().mirror()){
                 if(left>0)mana.score(player,RETURN_COUNTER).set(0);
                 continue;
             }
@@ -66,7 +66,7 @@ public final class LbcHedgehogDimensions {
             if(left<=0){mana.score(player,RETURN_COUNTER).set(RETURN_TICKS);continue;}
             if(game.items().timeStop().stopped(player.level()))continue;
             if(left>1){mana.score(player,RETURN_COUNTER).set(left-1);continue;}
-            var overworld=game.server().overworld();
+            var overworld=game.maps().level();
             var arrival=player.teleport(new TeleportTransition(overworld,player.position(),player.getDeltaMovement(),
                     player.getYRot(),player.getXRot(),TeleportTransition.DO_NOTHING));
             if(arrival!=null){

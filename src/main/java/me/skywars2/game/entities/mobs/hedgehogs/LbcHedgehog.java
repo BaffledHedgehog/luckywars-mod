@@ -107,7 +107,7 @@ public final class LbcHedgehog {
     }
     public static void register(){}
     public static boolean managed(Entity e){return e!=null&&(e.entityTags().contains(TAG)||e.entityTags().contains(ARROW)||e.entityTags().contains(CHILD));}
-    private ServerPlayer player(UUID id){return game.server().getPlayerList().getPlayer(id);}
+    private ServerPlayer player(UUID id){return game.member(id);}
     private boolean ownerValid(ServerPlayer p){return p!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING&&p.isAlive()&&!p.isRemoved()
             &&p.level()==game.maps().level()&&game.canUseGameplayItems(p)&&!game.isObserver(p);}
     private boolean resident(ServerLevel l,Vec3 p){var b=BlockPos.containing(p);return l.getChunkSource().getChunkNow(b.getX()>>4,b.getZ()>>4)!=null;}
@@ -249,7 +249,7 @@ public final class LbcHedgehog {
                     if(previous!=null)next.startRiding(previous,true,true);previous=next;
                 }
             }
-            for(var p:game.server().getPlayerList().getPlayers())p.sendSystemMessage(Component.translatable("baffled_awakened").withStyle(ChatFormatting.DARK_RED));
+            for(var p:game.roster())p.sendSystemMessage(Component.translatable("baffled_awakened").withStyle(ChatFormatting.DARK_RED));
             if(wallCount(level)>=150)game.items().godHedgehog().summon(level,at,author);
             return count;
         }finally{leaveCheckpointCallback();}
@@ -463,7 +463,7 @@ public final class LbcHedgehog {
             if(!game.playing()||source.isRemoved()||!(source.level() instanceof ServerLevel level)||frozen(source))return;
             var at=source.position();var causal=owner(source);if(causal==null)causal=game.items().godHedgehog().owner(source);
             var acceptedCause=causal==null?game.items().godHedgehog().cause(source):game.items().indirectKills().wildCause(causal);
-            for(var p:game.server().getPlayerList().getPlayers())p.sendSystemMessage(Component.translatableWithFallback("skywars2.hedgehog.sneeze","Ёжик чихнул.").withStyle(ChatFormatting.DARK_RED));
+            for(var p:game.roster())p.sendSystemMessage(Component.translatableWithFallback("skywars2.hedgehog.sneeze","Ёжик чихнул.").withStyle(ChatFormatting.DARK_RED));
             for(var sound:List.of("minecraft:entity.dragon_fireball.explode","minecraft:entity.generic.explode","minecraft:item.firecharge.use","minecraft:entity.firework_rocket.large_blast","minecraft:entity.firework_rocket.large_blast_far"))
                 LbcOverload.sound(level,at,sound,100,0,0,0);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER,at.x,at.y+10,at.z,500,15,10,15,0);

@@ -206,7 +206,8 @@ public final class LbcTimeStop {
     public boolean frozen(Entity entity) {
         if(game.items().polymorph().suspended(entity))return true;
         if(rewinding!=null)return false;
-        if(!(entity.level() instanceof ServerLevel level) || !stopped(level) || entity.isRemoved()) return false;
+        if(!(entity.level() instanceof ServerLevel level) || !stopped(level) || entity.isRemoved()
+                || !me.skywars2.game.match.rooms.RoomHost.belongs(game,entity)) return false;
         var casters=touhouCasters.get(level);
         if(casters!=null&&casters.contains(entity.getUUID()))return false;
         boolean ordinary=ordinaryStops.contains(level);
@@ -416,10 +417,10 @@ public final class LbcTimeStop {
         exemptions.clear();
         for(var level:stops.keySet()){
             String dimension=level.dimension().identifier().toString();
-            if(dimension.equals("minecraft:nexus")||dimension.equals("minecraft:imprinted"))continue;
+            if(dimension.equals("minecraft:nexus")||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))continue;
             var trail=trails.get(level);
             if(trail==null||!game.items().currentEpoch(trail.epoch))continue;
-            for(var player:level.players())if(!player.isRemoved()&&!game.isObserver(player)
+            for(var player:level.players())if(!player.isRemoved()&&me.skywars2.game.match.rooms.RoomHost.belongs(game,player)&&!game.isObserver(player)
                     &&!player.entityTags().contains("spectator")&&!frozen(player))trail.sample(player.position());
         }
         Set<ServerLevel> pausedAtStart=new HashSet<>(stops.keySet());
@@ -553,7 +554,7 @@ public final class LbcTimeStop {
             for(int i=0;i<leases.size();i++){var lease=leases.get(i);if(!nativeChunks.get(i).getBlockState(lease.pos).is(Blocks.BARRIER)&&!lease.level.setBlock(lease.pos,Blocks.BARRIER.defaultBlockState(),CONTACT_FLAGS))throw new IllegalStateException("Native Time Stop contact installation failed");}
             rewinding=null;validateContacts();
             // Encounter and spell presentation follows in this same restore phase.
-            for(var player:game.server().getPlayerList().getPlayers())TimeStopView.publish(player,frozen(player));
+            for(var player:game.roster())TimeStopView.publish(player,frozen(player));
             for(var entity:frozen.keySet()){sendMotion(entity);if(entity instanceof PrimedTnt tnt)sendTntFuse(tnt,presentationFuse());}
             return Set.of();
         }

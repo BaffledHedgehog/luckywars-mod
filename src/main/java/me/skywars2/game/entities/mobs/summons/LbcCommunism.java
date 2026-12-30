@@ -74,7 +74,7 @@ public final class LbcCommunism {
     /** Canonical score ownership plus native controller/summon authority, independent of distance. */
     public List<Entity> controlledActors(UUID id){
         var result=identitySet();result.addAll(controlled.getOrDefault(id,Set.of()));
-        var player=game.server().getPlayerList().getPlayer(id);
+        var player=game.member(id);
         var objective=game.server().getScoreboard().getObjective("lbcID2");
         var score=player==null||objective==null?null:game.server().getScoreboard().getPlayerScoreInfo(player,objective);
         if(score!=null)result.addAll(scoreCohorts.getOrDefault(score.value(),Set.of()));
@@ -108,8 +108,14 @@ public final class LbcCommunism {
     }
     public static void register(){}
     public static boolean matches(ItemStack stack){return !stack.isEmpty()&&(stack.is(ITEM)||LbcFartus.data(stack).getIntOr("communism",0)==1);}
-    public ServerPlayer owner(Entity entity){var id=owners.get(entity);return id==null?null:game.server().getPlayerList().getPlayer(id);}
-    public void removed(Entity entity){removeOwner(entity);removeScore(entity);resident.remove(entity.getScoreboardName(),entity);}
+    public ServerPlayer owner(Entity entity){var id=owners.get(entity);return id==null?null:game.member(id);}
+    public void removed(Entity entity) {
+        removeOwner(entity);
+        removeScore(entity);
+        // Respawn reuses the native entity ID, so equals() is insufficient here.
+        var name = entity.getScoreboardName();
+        if (resident.get(name) == entity) resident.remove(name);
+    }
     public void converted(Entity original,Entity converted){var id=owners.get(original);removed(original);loaded(converted);if(id!=null)putOwner(converted,id);}
     public void stop(){owners.clear();controlled.clear();resident.clear();ownershipScores.clear();scoreCohorts.clear();}
     /** One native team/AI owner bridge shared by the ray and authority subjugation. */

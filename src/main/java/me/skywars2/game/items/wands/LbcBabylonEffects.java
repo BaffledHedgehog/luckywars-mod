@@ -133,13 +133,13 @@ public final class LbcBabylonEffects {
     public void quiverExplosionAt(ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause){actAt(level,at,0,cause);}
     /** Ordinary explosive darts retain native TNT strength and two-tick fuse in the shared child lifecycle. */
     public void primeExplosionAt(ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause){
-        var owner=cause==null?null:game.server().getPlayerList().getPlayer(cause.player());
+        var owner=cause==null?null:game.member(cause.player());
         var tnt=new net.minecraft.world.entity.item.PrimedTnt(level,at.x,at.y,at.z,owner);tnt.setFuse(2);
         inheritChild(cause,tnt);level.addFreshEntity(tnt);
     }
     /** Source bigexplode has seven native MOB explosions, sharing accepted WILD damage and terrain ownership. */
     public void bigExplosionAt(ServerLevel level,Vec3 at,LbcIndirectKills.Owner cause){
-        var owner=cause==null?null:game.server().getPlayerList().getPlayer(cause.player());
+        var owner=cause==null?null:game.member(cause.player());
         for(var offset:List.of(Vec3.ZERO,new Vec3(0,0,4),new Vec3(0,0,-4),new Vec3(-4,0,0),new Vec3(4,0,0),new Vec3(0,-4,0),new Vec3(0,4,0))){
             var point=at.add(offset);if(!level.hasChunkAt(BlockPos.containing(point)))continue;
             var damage=new OwnerDamageSource(level,null,owner,cause,game.items().epoch());
@@ -147,7 +147,7 @@ public final class LbcBabylonEffects {
         }
     }
     private void actAt(ServerLevel level,Vec3 at,int kind,LbcIndirectKills.Owner cause){
-        var owner=cause==null?null:game.server().getPlayerList().getPlayer(cause.player());
+        var owner=cause==null?null:game.member(cause.player());
         if(cause!=null&&owner==null&&!cause.friendlyFire())return;
         if(kind==3){primeExplosionAt(level,at,cause);return;}
         if(kind==4){bigExplosionAt(level,at,cause);return;}
@@ -178,9 +178,9 @@ public final class LbcBabylonEffects {
     public ServerPlayer owner(Entity entity){
         var saved=secondary.get(entity);if(!secondary.containsKey(entity))return null;
         if(game.items().electro().reflectedOwner(entity) instanceof ServerPlayer player)return player;
-        if(entity.isRemoved())return saved==null?null:game.server().getPlayerList().getPlayer(saved.player());
+        if(entity.isRemoved())return saved==null?null:game.member(saved.player());
         if(entity instanceof net.minecraft.world.entity.item.PrimedTnt tnt&&tnt.getOwner() instanceof ServerPlayer player)return player;
-        return saved==null?null:game.server().getPlayerList().getPlayer(saved.player());
+        return saved==null?null:game.member(saved.player());
     }
     public boolean canAffect(Entity source,Entity victim){
         var saved=cause(source);if(saved==null)return !secondary.containsKey(source)||game.items().wands().validTarget(victim);
@@ -200,7 +200,7 @@ public final class LbcBabylonEffects {
     public boolean managedSecondary(Entity entity){return secondary.containsKey(entity);}
     public boolean currentSource(DamageSource source){return source instanceof OwnerDamageSource owned&&game.items().currentEpoch(owned.epoch);}
     public ServerPlayer explicitOwner(DamageSource source){return source instanceof OwnerDamageSource owned&&owned.cause!=null
-            ?game.server().getPlayerList().getPlayer(owned.cause.player()):null;}
+            ?game.member(owned.cause.player()):null;}
     public int queued(LivingEntity target,int amp){var all=pending.get(target);int kind=index(amp);return all==null||kind<0?0:all.get(kind).stream().mapToInt(c->c.remaining).sum();}
     public int pendingCount(){return pending.size();}
     private void sync(LivingEntity target){

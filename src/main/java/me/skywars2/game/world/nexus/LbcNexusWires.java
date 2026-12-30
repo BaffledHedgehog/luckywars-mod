@@ -135,18 +135,18 @@ public final class LbcNexusWires {
             convert(orb);
         }
         for(var id:Set.copyOf(dirty)){
-            dirty.remove(id);var p=game.server().getPlayerList().getPlayer(id);boolean found=false;
+            dirty.remove(id);var p=game.member(id);boolean found=false;
             if(p!=null)for(int i=0;i<p.getInventory().getContainerSize();i++){var stack=p.getInventory().getItem(i);if(LbcTmtItems.matches(stack)?LbcTmtIntake.wires(stack)!=0:LbcNexusWireItems.isRed(stack)||LbcNexusWireItems.isBlack(stack)||LbcNexusWireItems.isBlue(stack)){found=true;break;}}
             if(found)carriers.add(id);else carriers.remove(id);
         }
-        for(var id:Set.copyOf(carriers)){var p=game.server().getPlayerList().getPlayer(id);int applied=consumeTmt(p);if((applied&2)==0)consume(p,2);if((applied&1)==0)consume(p,1);if((applied&4)==0)consume(p,4);}
-        if(++heightPhase%20==0)for(var p:game.server().getPlayerList().getPlayers())
+        for(var id:Set.copyOf(carriers)){var p=game.member(id);int applied=consumeTmt(p);if((applied&2)==0)consume(p,2);if((applied&1)==0)consume(p,1);if((applied&4)==0)consume(p,4);}
+        if(++heightPhase%20==0)for(var p:game.roster())
             if(p.isAlive()&&!p.isSpectator()&&!game.isObserver(p)&&LbcDimensionItems.ordinary(p)&&p.getY()>=14500000&&!paused(p))game.items().hedgehogDimensions().heightNexus(p);
     }
     public void roundEnded(){dirty.clear();carriers.clear();gateways.clear();for(var key:loads.keySet())key.level().getChunkSource().removeTicketWithRadius(GATEWAY_TICKET,key.pos(),0);loads.clear();frozen=false;heightPhase=0;}
     public void stop(){pending.clear();roundEnded();}
     public void prepareFrozen(){stop();frozen=true;}
-    public void publishFrozen(){frozen=false;lastTick=game.server().getTickCount();for(var p:game.server().getPlayerList().getPlayers())inventoryChanged(p);}
+    public void publishFrozen(){frozen=false;lastTick=game.server().getTickCount();for(var p:game.roster())inventoryChanged(p);}
     public Checkpoint checkpoint(){return new Checkpoint();}
     public final class Checkpoint {
         final int phase=heightPhase;

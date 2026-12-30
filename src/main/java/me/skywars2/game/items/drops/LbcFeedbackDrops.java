@@ -72,7 +72,7 @@ public final class LbcFeedbackDrops {
         game.items().psycho().afflict(victim, LbcIndirectKills.playerSource(game.items().specialDrops().owner(token)), 0, 0, 1000, 0);
         var message = Component.empty().append(victim.getDisplayName().copy())
                 .append(Component.translatable("died_from_cum").withStyle(ChatFormatting.DARK_RED));
-        game.server().getPlayerList().broadcastSystemMessage(message, false);
+        game.broadcast(message, false);
         victim.connection.send(new ClientboundSetTitleTextPacket(Component.literal("\uE203")));
         var sound = Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.parse("minecraft:lbcsounds.ultrascream")));
         Vec3 pos = victim.position();

@@ -72,7 +72,7 @@ public final class LbcKaraSlabs {
                 ||source.is(ARROW_ONLY)||!game.items().wands().validRoleTarget(victim,true)
                 ||paused(owner)||game.items().actionsBlocked(owner)||game.items().magic().suppressed(owner))return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))return;
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         spawn(owner);
     }
     public void spawn(ServerPlayer owner){

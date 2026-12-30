@@ -34,7 +34,7 @@ public final class LbcReforgeCrafting {
         return game!=null && game.playing() && game.canUseGameplayItems(player) && player.isAlive()
                 && !player.isRemoved() && !player.isSpectator() && !game.isObserver(player)
                 && !game.awaitingRespawn(player.getUUID()) && (player.level()==game.maps().level()
-                    ||player.level().dimension().equals(me.skywars2.game.entities.mobs.hedgehogs.LbcHedgehogDimensions.IMPRINTED))
+                    ||me.skywars2.game.entities.LbcDimensionItems.imprinted(player.level()))
                 && !game.items().timeStop().stopped(player.level()) && player.containerMenu==menu
                 && menu.stillValid(player);
     }

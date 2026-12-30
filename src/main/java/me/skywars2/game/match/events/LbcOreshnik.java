@@ -45,7 +45,7 @@ public final class LbcOreshnik {
     public LbcOreshnik(GameController game){this.game=game;}
     public static void registerTicket(){Registry.register(BuiltInRegistries.TICKET_TYPE,Identifier.parse("skywars2:oreshnik"),TICKET);}
     public static boolean managed(Entity entity){return entity!=null&&entity.entityTags().contains(TAG);}
-    public ServerPlayer owner(Entity entity){for(var f:flights)if(f.display==entity)return game.server().getPlayerList().getPlayer(f.owner);return null;}
+    public ServerPlayer owner(Entity entity){for(var f:flights)if(f.display==entity)return game.member(f.owner);return null;}
     public LbcIndirectKills.Owner cause(Entity entity){for(var f:flights)if(f.display==entity)return f.cause;return null;}
     /** The native actor clone adapter supplies its already-copied display; no new start/split/random draw. */
     public boolean copyActor(Entity original,Entity copy){
@@ -153,7 +153,7 @@ public final class LbcOreshnik {
             if(birth)game.items().cloneSkills().beforeOwnedStep(List.of(display));
             age++;
             var smoke=at.add(exhaust);
-            for(var viewer:game.server().getPlayerList().getPlayers())if(viewer.level()==level)level.sendParticles(viewer,ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,true,false,smoke.x,smoke.y,smoke.z,5,.3,.3,.3,.05);
+            for(var viewer:game.roster())if(viewer.level()==level)level.sendParticles(viewer,ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,true,false,smoke.x,smoke.y,smoke.z,5,.3,.3,.3,.05);
             LbcOverload.sound(level,at,"minecraft:lbcsounds.rocket_power",net.minecraft.sounds.SoundSource.MASTER,1,child?1.5f:1,0,child?.08f:.5f);
             at=next;display.setPos(at);
             if(!child&&age==splitAge)for(int n=0;n<11;n++){
@@ -185,7 +185,7 @@ public final class LbcOreshnik {
                 if(ready!=Residency.READY)return false;
                 float power=child?5:10;
                 var direct=new Marker(EntityTypes.MARKER,level);direct.setPos(at);direct.entityTags().addAll(List.of(TAG,epoch));direct.setCustomName(Component.translatable("oreshnik"));
-                var damage=new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.EXPLOSION),direct,game.server().getPlayerList().getPlayer(owner));
+                var damage=new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.EXPLOSION),direct,game.member(owner));
                 var captured=game.items().indirectKills().captureDamage(damage,cause);
                 try {
                     game.items().indirectKills().trapChanges(level,cause,()->{

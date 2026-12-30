@@ -203,7 +203,7 @@ public final class LbcPolymorph {
     public boolean body(Entity entity){return bodies.containsKey(entity);}
     public boolean masked(Entity entity){return active(entity);}
     public boolean restoring(){return restoring||rewinding;}
-    public ServerPlayer owner(Entity entity){var f=bodies.get(entity);return f==null||f.cause==null?null:game.server().getPlayerList().getPlayer(f.cause.player());}
+    public ServerPlayer owner(Entity entity){var f=bodies.get(entity);return f==null||f.cause==null?null:game.member(f.cause.player());}
     public boolean eligible(Entity entity){return entity instanceof LivingEntity living&&!(entity instanceof Sheep)&&!active(entity)
             &&!LbcParasite.active(living)&&living.isAlive()&&!game.items().magic().suppressedAt((ServerLevel)entity.level(),entity.position())&&game.items().wands().validTarget(entity)&&!game.items().timeStop().frozen(entity)
             &&!game.items().timeStop().stopped((ServerLevel)entity.level());}
@@ -470,7 +470,7 @@ public final class LbcPolymorph {
     public void publishCheckpointFrozen(){
         checkpointBoundary();
         for(var player:List.copyOf(checkpointPublication)){
-            if(game.server().getPlayerList().getPlayer(player.getUUID())!=player)throw new IllegalStateException("Polymorph current human changed before publication");
+            if(game.member(player.getUUID())!=player)throw new IllegalStateException("Polymorph current human changed before publication");
             FullInvisibility.effectsChanged(player);player.inventoryMenu.sendAllDataToRemote();player.onUpdateAbilities();game.items().invalidateHud(player);
         }
         checkpointPublication.clear();rewinding=false;

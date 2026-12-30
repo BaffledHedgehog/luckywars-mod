@@ -124,7 +124,7 @@ public final class LbcSnowferz {
     // mute another one or stop a player's ordinary Elytra sounds.
     private void updateWind(){
         if(storms.isEmpty()&&stream.remaining.isEmpty()&&listeners.isEmpty())return;
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             Vec3 source=stream.remaining.containsKey(player)?player.position():null;
             double near=source==null?24*24:0;
             for(var storm:storms)if(player.level()==storm.level){

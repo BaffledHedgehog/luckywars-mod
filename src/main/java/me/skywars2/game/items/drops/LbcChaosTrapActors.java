@@ -127,7 +127,7 @@ public final class LbcChaosTrapActors {
         var marker=EntityTypes.MARKER.create(level,EntitySpawnReason.COMMAND);if(marker==null)return false;
         marker.entityTags().addAll(List.of("forest","rc_5t","magic",AGE+"0"));
         game.items().spellSources().bind(marker,new LbcSpellSource.Source(marker.getUUID(),authority.author(),authority.epoch(),authority.cause(),Set.of(),true).hostileLoot());
-        admit(level,marker,at,game.server().getPlayerList().getPlayer(authority.author()));return !marker.isRemoved();
+        admit(level,marker,at,game.member(authority.author()));return !marker.isRemoved();
     }
     private void spawn(ServerLevel level,EntityType<?> type,CompoundTag data,Vec3 at,ServerPlayer author){
         if(!net.minecraft.world.level.Level.isInSpawnableBounds(BlockPos.containing(at)))return;
@@ -157,7 +157,7 @@ public final class LbcChaosTrapActors {
         if(actor instanceof ItemEntity token&&matches(token.getItem()))return game.items().specialDrops().owner(token);
         if(!managed(actor))return null;
         for(var tag:actor.entityTags())if(tag.startsWith(OWNER))try{
-            var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.server().getPlayerList().getPlayer(id);
+            var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.member(id);
             return online==null?authors.get(id):online;
         }catch(IllegalArgumentException ignored){}
         return null;

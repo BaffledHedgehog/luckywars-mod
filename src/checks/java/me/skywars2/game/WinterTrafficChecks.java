@@ -80,7 +80,21 @@ final class WinterTrafficChecks {
         if (wire.frames() == 0) throw new IllegalStateException("Empty traffic sample");
         // Attribute movement after the timed window, without recording player names or UUIDs.
         var motion = new TreeMap<String, Integer>();
+        var scores = new TreeMap<String,Integer>();
+        var attributes = new TreeMap<String,Integer>();
+        var latest = new java.util.HashMap<String,net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot>();
+        var repeats = new TreeMap<String,Integer>();
         for (var packet : packets) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetScorePacket score)
+                scores.merge(score.objectiveName(),1,Integer::sum);
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket change) {
+                for (var value : change.getValues()) {
+                    String name = value.attribute().getRegisteredName();
+                    attributes.merge(name,1,Integer::sum);
+                    if (value.equals(latest.put(change.getEntityId()+"/"+name,value)))
+                        repeats.merge(name,1,Integer::sum);
+                }
+            }
             if (!(packet instanceof ClientboundSetEntityMotionPacket update)) continue;
             var entity = player.level().getEntity(update.id());
             String type = entity == null ? "untracked" : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
@@ -90,10 +104,11 @@ final class WinterTrafficChecks {
             motion.merge(type, 1, Integer::sum);
         }
         if (!motion.isEmpty()) SkyWars2.LOGGER.info("[winter-motion] packets={}", motion);
+        SkyWars2.LOGGER.info("[winter-state] scores={} attributes={} repeated={}", scores,attributes,repeats);
         Arrays.sort(nanos);
         SkyWars2.LOGGER.info(String.format(Locale.ROOT,
                 "[winter] stage=%s ticks=%d tps=%.3f mean=%.3f p50=%.3f p95=%.3f p99=%.3f max=%.3f wireTicks=%d packets=%d bytes=%d counts=%s sizes=%s",
-                game.stage(), MEASURE, MEASURE * 1e9 / elapsed, Arrays.stream(nanos).average().orElseThrow() / 1e6,
+                SkyWars2.game(player).stage(), MEASURE, MEASURE * 1e9 / elapsed, Arrays.stream(nanos).average().orElseThrow() / 1e6,
                 nanos[MEASURE / 2 - 1] / 1e6, nanos[MEASURE * 95 / 100 - 1] / 1e6,
                 nanos[MEASURE * 99 / 100 - 1] / 1e6, nanos[MEASURE - 1] / 1e6, WIRE,
                 wire.frames(), wire.bytes().length, wire.packetsByType(), wire.bytesByType()));

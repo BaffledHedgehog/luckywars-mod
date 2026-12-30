@@ -41,13 +41,13 @@ public final class LbcMoiseiBoots {
                 ||game.isObserver(owner)||game.stage()==GameController.Stage.ENDING||!game.items().wands().validRoleTarget(owner,false)
                 ||game.items().wands().inputTimeStopped(owner)||game.items().timeStop().stopped(owner.level()))return false;
         var dimension=owner.level().dimension().identifier();
-        return !dimension.equals(Identifier.parse("minecraft:nexus"))&&!dimension.equals(Identifier.parse("minecraft:imprinted"));
+        return !dimension.equals(Identifier.parse("minecraft:nexus"))&&!me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension);
     }
     /** Active-input stun/ice do not stop a carried armor passive; native sprint flag is authoritative. */
     public void tick(){
         if(game.maps().level()==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         actors.keySet().removeIf(Entity::isRemoved);
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(!admitted(owner))continue;
             var timer=game.items().mana().score(owner,"sprint_timer");
             if(!owner.isSprinting()){
@@ -112,7 +112,7 @@ public final class LbcMoiseiBoots {
         if(!actors.containsKey(actor))return null;
         var reflected=game.items().electro().reflectedOwner(actor);if(reflected instanceof ServerPlayer player)return player;
         if(actor instanceof PrimedTnt tnt&&tnt.getOwner() instanceof ServerPlayer player)return player;
-        return game.server().getPlayerList().getPlayer(actors.get(actor));
+        return game.member(actors.get(actor));
     }
     public boolean canAffect(Entity source,Entity target){
         if(!managed(source))return true;var owner=owner(source);

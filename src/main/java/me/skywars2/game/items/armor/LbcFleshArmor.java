@@ -42,10 +42,10 @@ public final class LbcFleshArmor {
     public void refresh(ServerPlayer player){bonus(player,eligible.test(player)&&full(player));}
     public void inventoryChanged(ServerPlayer player){refresh(player);}
     public void loaded(Entity entity){if(entity instanceof ServerPlayer player)refresh(player);}
-    public void tick(){for(var player:game.server().getPlayerList().getPlayers())refresh(player);}
+    public void tick(){for(var player:game.roster())refresh(player);}
     /** Rebuild the physical saved-equipment maximum before native setHealth reads saved HP. */
     public static void prepareLoadedEquipment(ServerPlayer player){bonus(player,full(player));}
     /** The source modifier is saved. Disconnect must not reduce max/current HP before saving. */
     public void forget(ServerPlayer player){}
-    public void stop(){for(var player:game.server().getPlayerList().getPlayers())bonus(player,false);}
+    public void stop(){for(var player:game.roster())bonus(player,false);}
 }

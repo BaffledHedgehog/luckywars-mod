@@ -49,7 +49,7 @@ public final class LbcClassicMelee {
         if(!(source.getEntity() instanceof ServerPlayer owner)||!LbcDamage.isMeleeAttack(source,owner)||!admitted(owner)||source.is(ARROW_ONLY)
                 ||!game.items().wands().validRoleTarget(victim,true))return;
         var dimension=owner.level().dimension().identifier();
-        if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))return;
+        if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))return;
         selfEffects(owner);
     }
     /** Source TMT swords-group self branches; no invented victim or accepted-damage notification. */
@@ -85,12 +85,12 @@ public final class LbcClassicMelee {
         var level=game.maps().level();
         if(level==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%5;
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(!owner.isAlive()||owner.isRemoved()||owner.level()!=level||!game.canUseGameplayItems(owner)
                     ||game.isObserver(owner)||!game.items().wands().validRoleTarget(owner,false)
                     ||game.items().wands().inputTimeStopped(owner)||game.items().timeStop().stopped(level))continue;
             var dimension=level.dimension().identifier();
-            if(dimension.equals(Identifier.parse("minecraft:nexus"))||dimension.equals(Identifier.parse("minecraft:imprinted")))continue;
+            if(dimension.equals(Identifier.parse("minecraft:nexus"))||me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension))continue;
             // One Punch follows the native health criterion without a stale dummy score or stack replacement.
             if(LbcOnePunchGloveItem.matches(owner.getMainHandItem()))
                 LbcOnePunchGloveItem.updateDamage(owner.getMainHandItem(),net.minecraft.util.Mth.ceil(owner.getHealth()+owner.getAbsorptionAmount()));

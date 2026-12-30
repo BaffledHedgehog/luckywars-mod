@@ -70,7 +70,7 @@ public final class LbcTinyWandInteractions {
         var level=game.maps().level();
         if(level==null||!game.playing()||game.stage()==GameController.Stage.ENDING||game.supernovaMapTransition()
                 ||game.items().wands().timeStopped())return;
-        for(var player:game.server().getPlayerList().getPlayers())if(player.isAlive()&&!game.isObserver(player)&&game.canUseGameplayItems(player)
+        for(var player:game.roster())if(player.isAlive()&&!game.isObserver(player)&&game.canUseGameplayItems(player)
                 &&LbcDimensionItems.crafting(game,player.level())&&!game.items().timeStop().stopped(player.level())
                 &&!game.items().timeStop().frozen(player))crafting(player);
         if(++phase<20)return;phase=0;

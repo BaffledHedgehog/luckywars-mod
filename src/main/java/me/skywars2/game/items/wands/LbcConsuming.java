@@ -381,7 +381,7 @@ public final class LbcConsuming {
             owner.addEffect(ItemEffectLevels.create(MobEffects.SLOW_FALLING,1200));
         }
         var stop=new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(null,null);
-        for(var player:game.server().getPlayerList().getPlayers()) player.connection.send(stop);
+        for(var player:game.roster()) player.connection.send(stop);
         var erasure=new SilenceErase(owner,game.items().epoch(),center);
         silences.add(erasure);
         queue(owner,new SilenceTerrainWork(erasure));

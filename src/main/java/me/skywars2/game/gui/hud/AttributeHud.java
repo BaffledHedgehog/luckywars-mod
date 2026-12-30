@@ -67,7 +67,7 @@ public final class AttributeHud {
 
     /** Вызывать раз за серверный тик: позиция каждого игрока сверяется с предыдущим сэмплом. */
     public void tick() {
-        for (ServerPlayer player : game.server().getPlayerList().getPlayers()) {
+        for (ServerPlayer player : game.roster()) {
             ServerPlayer source = subject(player);
             boolean watching = source != player;
             if (game.balanceLegacy() || game.config().eventTournament&&!game.playing() || !watching && !LbcDimensionItems.ordinary(source) || !source.isAlive() || game.lbc().hidesKnowledge(source)) {

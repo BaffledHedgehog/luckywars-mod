@@ -23,15 +23,15 @@ public final class MatchOfflinePlayers {
     }
     public static boolean retained(Entity body){
         var scope=CURRENT.get();return body instanceof ServerPlayer player&&scope!=null
-                &&scope.bodies.get(player.getUUID())==player&&scope.game.server().getPlayerList().getPlayer(player.getUUID())==null;
+                &&scope.bodies.get(player.getUUID())==player&&scope.game.member(player.getUUID())==null;
     }
     public static boolean alias(Entity body){
         var scope=CURRENT.get();return body instanceof ServerPlayer player&&scope!=null
-                &&scope.bodies.get(player.getUUID())==player&&scope.game.server().getPlayerList().getPlayer(player.getUUID())!=null
-                &&scope.game.server().getPlayerList().getPlayer(player.getUUID())!=player;
+                &&scope.bodies.get(player.getUUID())==player&&scope.game.member(player.getUUID())!=null
+                &&scope.game.member(player.getUUID())!=player;
     }
     public static List<ServerPlayer> inventoryBodies(){
-        var scope=CURRENT.get();return scope==null?List.of():scope.bodies.values().stream().filter(body->scope.game.server().getPlayerList().getPlayer(body.getUUID())!=body).toList();
+        var scope=CURRENT.get();return scope==null?List.of():scope.bodies.values().stream().filter(body->scope.game.member(body.getUUID())!=body).toList();
     }
     static List<ServerPlayer> aliases(){
         var scope=CURRENT.get();return scope==null?List.of():scope.bodies.values().stream().filter(MatchOfflinePlayers::alias).toList();

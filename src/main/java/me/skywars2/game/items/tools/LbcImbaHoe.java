@@ -97,7 +97,7 @@ public final class LbcImbaHoe {
         private HitResult terminal(Vec3 point){return BlockHitResult.miss(point,Direction.UP,BlockPos.containing(point));}
         public HitResult sampleAt(Vec3 point){
             callbacks++;try{
-                var owner=game.server().getPlayerList().getPlayer(author);var at=BlockPos.containing(point);
+                var owner=game.member(author);var at=BlockPos.containing(point);
                 if(cancelled||restoring||owner==null||owner.level()!=level||!owner.isAlive()||owner.isRemoved()
                         ||!game.items().currentEpoch(epoch)||!level.hasChunkAt(at)||!level.isInValidBounds(at)
                         ||!LbcBedwarsRoleGuards.publication(level)||!policy.sample(owner,level,point))return terminal(point);

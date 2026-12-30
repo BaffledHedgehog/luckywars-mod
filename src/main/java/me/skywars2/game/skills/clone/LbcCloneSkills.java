@@ -119,7 +119,7 @@ public final class LbcCloneSkills {
         if(actors.isEmpty()||cloning||!ready()||!game.playing()||game.maps().busy()||game.vanity().busy()
                 ||!game.server().tickRateManager().runsNormally()||game.server().tickRateManager().isFrozen())return;
         var sources=List.copyOf(actors);
-        for(var holder:List.copyOf(game.server().getPlayerList().getPlayers())){
+        for(var holder:List.copyOf(game.roster())){
             int skill=admitted(holder,15)?15:admitted(holder,17)?17:0;if(skill==0)continue;
             String marker=skill==15?"doubled":"quadried";double radius=skill==15?10:16;
             for(var actor:sources)if(actor.level()==holder.level()&&!actor.entityTags().contains(marker)
@@ -134,7 +134,7 @@ public final class LbcCloneSkills {
                 ||!game.server().tickRateManager().runsNormally()||game.server().tickRateManager().isFrozen())return;
         cloning=true;
         try{
-            for(var holder:List.copyOf(game.server().getPlayerList().getPlayers()))if(admitted(holder,15)){
+            for(var holder:List.copyOf(game.roster()))if(admitted(holder,15)){
                 int made=duplicate.applyAsInt(holder);bodies+=made;operations+=made;
             }
         }finally{cloning=false;}
@@ -145,7 +145,7 @@ public final class LbcCloneSkills {
                 ||game.server().tickRateManager().isFrozen())return;
         if(!game.items().epoch().equals(epoch))epoch=game.items().epoch();
         var owners=new ArrayList<ServerPlayer>();
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             if(admitted(player,15)||admitted(player,17))owners.add(player);
         }
         if(owners.isEmpty())return;

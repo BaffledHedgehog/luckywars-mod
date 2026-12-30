@@ -68,7 +68,7 @@ public final class LbcEdibleSpells {
     public static boolean wild(Entity entity){return managed(entity)&&(entity instanceof FireworkRocketEntity||entity instanceof EvokerFangs);}
     public static boolean wild(DamageSource source){return source instanceof WildArrow||wild(source.getDirectEntity());}
     public LbcIndirectKills.Owner cause(Entity entity){return authors.get(entity);}
-    public Entity owner(Entity entity){var accepted=cause(entity);return accepted==null?null:game.server().getPlayerList().getPlayer(accepted.player());}
+    public Entity owner(Entity entity){var accepted=cause(entity);return accepted==null?null:game.member(accepted.player());}
     private boolean active(ServerPlayer p){return p!=null&&game.playing()&&game.stage()!=GameController.Stage.ENDING
             &&LbcDimensionItems.ordinary(p)&&game.canUseGameplayItems(p)&&p.isAlive()&&!p.isRemoved()&&p.level()==game.maps().level()
             &&!game.isObserver(p)&&game.items().wands().validRoleTarget(p,false)
@@ -208,6 +208,6 @@ public final class LbcEdibleSpells {
     public void unloaded(Entity entity){nativeChildren.remove(entity);authors.remove(entity);}
     public void forget(ServerPlayer p){pendingPolymorph.remove(p);if(polymorphed(p))game.items().polymorph().forget(p);for(var e:List.copyOf(nativeChildren))if(authors.get(e)!=null&&p.getUUID().equals(authors.get(e).player())){nativeChildren.remove(e);authors.remove(e);e.discard();}}
     public void stop(){pendingPolymorph.clear();for(var e:List.copyOf(nativeChildren))e.discard();nativeChildren.clear();authors.clear();}
-    public int polymorphCount(){return (int)game.server().getPlayerList().getPlayers().stream().filter(this::polymorphed).count();}
+    public int polymorphCount(){return (int)game.roster().stream().filter(this::polymorphed).count();}
     public List<Entity> snapshot(){return List.copyOf(nativeChildren);}
 }

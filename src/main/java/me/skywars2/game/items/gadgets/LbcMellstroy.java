@@ -101,10 +101,10 @@ public final class LbcMellstroy {
     public void tick(){
         if(restoring||!game.server().tickRateManager().runsNormally()||game.server().tickRateManager().isFrozen())return;
         int budget=Math.min(32,dirty.size());
-        while(budget-->0){var id=dirty.removeFirst();var p=game.server().getPlayerList().getPlayer(id);
+        while(budget-->0){var id=dirty.removeFirst();var p=game.member(id);
             if(p==null){wearers.remove(id);cancelRay(id);continue;}if(paused(p)){dirty.add(id);continue;}refresh(p);}
         for(var id:List.copyOf(wearers.keySet())){
-            var p=game.server().getPlayerList().getPlayer(id);var wearer=wearers.get(id);
+            var p=game.member(id);var wearer=wearers.get(id);
             if(p==null){wearers.remove(id);cancelRay(id);continue;}
             if(!admitted(p)||wearer.level!=p.level()||!game.items().currentEpoch(wearer.epoch)){remove(p);continue;}
             if(paused(p))continue;
@@ -141,11 +141,11 @@ public final class LbcMellstroy {
         public void submitted(LbcExasperato.RayTicket ticket){this.ticket=ticket;pending.put(owner,ticket);}
         public double sampleStep(){return .5;}
         public boolean block(BlockPos pos,net.minecraft.world.level.block.state.BlockState state){return !state.is(AIRS);}
-        public boolean target(Entity entity){var p=game.server().getPlayerList().getPlayer(owner);return p!=null&&LbcMellstroy.this.target(p,entity);}
+        public boolean target(Entity entity){var p=game.member(owner);return p!=null&&LbcMellstroy.this.target(p,entity);}
         public void trail(Vec3 from,Vec3 to){}
         public HitResult sampleAt(Vec3 point){
             callbacks++;try{
-                var p=game.server().getPlayerList().getPlayer(owner);
+                var p=game.member(owner);
                 if(p==null||p.level()!=level||!game.items().currentEpoch(epoch)||!equipped(p)
                         ||game.items().magic().mechanismSuppressed(p)||game.items().magic().mechanismSuppressedAt(level,point))
                     return BlockHitResult.miss(point,net.minecraft.core.Direction.UP,BlockPos.containing(point));
@@ -204,7 +204,7 @@ public final class LbcMellstroy {
     private void playMusic(ServerPlayer owner,int selected){for(var listener:owner.level().players())if(listener.distanceToSqr(owner)<=225){
         sound(listener,owner.position(),MUSIC[selected],1,1);listeners.add(listener.getUUID());}}
     private static void stopMusic(ServerPlayer player){for(var id:MUSIC)player.connection.send(new ClientboundStopSoundPacket(Identifier.parse(id),null));}
-    private void stopAllMusic(){for(var id:List.copyOf(listeners)){var p=game.server().getPlayerList().getPlayer(id);if(p!=null)stopMusic(p);}listeners.clear();}
+    private void stopAllMusic(){for(var id:List.copyOf(listeners)){var p=game.member(id);if(p!=null)stopMusic(p);}listeners.clear();}
     private void cancelRay(UUID owner){var ray=pending.remove(owner);if(ray!=null)ray.cancel();}
     private void remove(ServerPlayer player){if(wearers.remove(player.getUUID())!=null)stopMusic(player);cancelRay(player.getUUID());}
     public void forget(ServerPlayer player){if(restoring||MatchPlayerCheckpoint.restoring(player))return;dirty.remove(player.getUUID());remove(player);}
@@ -215,7 +215,7 @@ public final class LbcMellstroy {
     public void prepareFrozen(){checkpointBoundary();restoring=true;stopAllMusic();wearers.clear();dirty.clear();pending.clear();}
     public void cancelFrozen(){checkpointBoundary();restoring=false;}
     public void publishFrozen(){checkpointBoundary();boolean publish=restoring;restoring=false;if(publish)for(var entry:wearers.entrySet()){
-        var p=game.server().getPlayerList().getPlayer(entry.getKey());if(p!=null&&admitted(p)&&p.level()==entry.getValue().level)playMusic(p,entry.getValue().music);}}
+        var p=game.member(entry.getKey());if(p!=null&&admitted(p)&&p.level()==entry.getValue().level)playMusic(p,entry.getValue().music);}}
     public void restore(State state){checkpointBoundary();wearers.clear();wearers.putAll(state.wearers);dirty.clear();dirty.addAll(state.dirty);
         pending.clear();pending.putAll(state.pending);listeners.clear();listeners.addAll(state.listeners);state.random.restore(random);
         var c=state.counters;casinos=c.casinos;wins=c.wins;losses=c.losses;rays=c.rays;samples=c.samples;attempts=c.attempts;walls=c.walls;}

@@ -3,6 +3,8 @@ package me.skywars2.game.gui;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import me.skywars2.game.GameController;
+import me.skywars2.game.match.rooms.RoomDirectory;
+import me.skywars2.game.match.rooms.RoomNavigation;
 import me.skywars2.game.core.config.GameConfig;
 import me.skywars2.game.gui.builds.GameBuilds;
 import me.skywars2.game.players.NewYearDrops;
@@ -47,6 +49,17 @@ public final class GameMenus {
     private final MapManager maps;
     private final GameBuilds builds;
     private final NewDropUpgrader newDrop;
+    private RoomNavigation rooms;
+
+    public void rooms(RoomNavigation rooms) {
+        this.rooms = java.util.Objects.requireNonNull(rooms);
+    }
+
+    public void left(ServerPlayer player) {
+        mapPages.remove(player.getUUID());
+        perkPages.remove(player.getUUID());
+        newDrop.left(player);
+    }
     private final java.util.Map<UUID, Integer> mapPages = new java.util.HashMap<>();
     private final java.util.Map<UUID, java.util.EnumMap<Page, Integer>> perkPages = new java.util.HashMap<>();
 
@@ -101,7 +114,7 @@ public final class GameMenus {
 
     /** Настройка доступа меняет вид уже открытых меню без закрытия контейнера. */
     public void refreshOpen() {
-        for (var player : server.getPlayerList().getPlayers())
+        for (var player : controller.roster())
             if (SguiUtils.getCurrentGui(player) instanceof Menu menu && controller.canUseMenus(player))
                 open(player, menu.page);
     }
@@ -143,6 +156,7 @@ public final class GameMenus {
             player.sendSystemMessage(c("lobby_only"));
             return null;
         }
+        if (page == Page.ROOMS && (rooms == null || !rooms.hub())) return null;
         if ((page == Page.SETTINGS || page == Page.MAPS) && !controller.allowMatchControl(player))
             return null;
         // Personal menus are usable by observers after leaving the watched target.
@@ -155,6 +169,7 @@ public final class GameMenus {
         gui.setLockPlayerInventory(true);
         switch (page) {
             case HUB -> renderHub(gui, player, profile);
+            case ROOMS -> renderRooms(gui, player, rooms.listings());
             case SETTINGS -> renderSettings(gui, player, profile);
             case MAPS -> renderMaps(gui, player);
             case VANILLA_KITS, VANILLA_KITS_NEXT -> renderKits(gui, player, profile);
@@ -181,6 +196,7 @@ public final class GameMenus {
             active.page = page;
             active.debug = debug;
             active.lastCasePhase = gui.lastCasePhase;
+            active.lastListings = gui.lastListings;
             active.setTitle(gui.getTitle());
             for (int slot = 0; slot < gui.getVirtualSize(); slot++) {
                 GuiElement element = gui.getGuiElement(slot);
@@ -200,7 +216,18 @@ public final class GameMenus {
         // Центральная страница связывает кнопки навигации с настройками, выбором карты
         // и запуском матча.
         boolean observer = controller.isObserver(player);
+        boolean hub = rooms != null && rooms.hub();
+        if (hub) {
+            original(gui, player, 0, new ItemStack(Items.COMPASS), roomText("skywars2.rooms.select",
+                    ChatFormatting.AQUA), List.of(), () -> open(player, Page.ROOMS));
+            original(gui, player, 1, new ItemStack(Items.ENDER_PEARL), roomText("skywars2.rooms.quick",
+                    ChatFormatting.GREEN), List.of(), () -> rooms.quick(player));
+        } else if (rooms != null) {
+            original(gui, player, 18, new ItemStack(Items.NETHER_STAR), roomText("skywars2.rooms.return",
+                    ChatFormatting.YELLOW), List.of(), () -> rooms.transfer(player, RoomDirectory.HUB));
+        }
         for (int slot = 0; slot < 27; slot++) {
+            if (hub && (slot <= 2 || slot == 9)) continue;
             if (slot == 18)
                 continue;
             // Наблюдатель может открыть личные разделы, но не настройки и управление
@@ -232,6 +259,35 @@ public final class GameMenus {
             ItemStack stack = OriginalGuiDesign.button(player, "swrg", 0, slot, p, config);
             original(gui, player, slot, stack, null, List.of(), click);
         }
+    }
+
+    private static Component roomText(String key, ChatFormatting color, Object... args) {
+        return Component.translatable(key, args).withStyle(s -> s.withColor(color).withItalic(false));
+    }
+
+    private static Component roomStatus(RoomDirectory.Listing game) {
+        return switch (game.state()) {
+            case PREPARING -> roomText("skywars2.rooms.loading", ChatFormatting.GRAY);
+            case COUNTDOWN -> roomText("skywars2.rooms.starting", ChatFormatting.YELLOW, game.online());
+            case PLAYING -> roomText("skywars2.rooms.playing", ChatFormatting.AQUA, game.clock(), game.alive());
+            case ENDING -> roomText("skywars2.rooms.ending", ChatFormatting.GOLD);
+            case LOBBY -> game.online() == 0 ? roomText("skywars2.rooms.empty", ChatFormatting.GRAY)
+                    : roomText("skywars2.rooms.lobby", ChatFormatting.GREEN, game.online());
+        };
+    }
+
+    private void renderRooms(Menu gui, ServerPlayer player, List<RoomDirectory.Listing> listings) {
+        gui.lastListings = listings;
+        for (var game : listings) {
+            var icon = new ItemStack(game.number() == 1 ? Items.GRASS_BLOCK : Items.GLASS, game.number());
+            var name = roomText("skywars2.rooms.number", ChatFormatting.AQUA, game.number());
+            original(gui, player, 9 + 2 * game.number(), icon, name,
+                    List.of(roomStatus(game)), () -> rooms.transfer(player, game.number()));
+        }
+        original(gui, player, 18, new ItemStack(Items.ARROW), roomText("gui.back", ChatFormatting.WHITE),
+                List.of(), () -> open(player));
+        original(gui, player, 22, new ItemStack(Items.ENDER_PEARL), roomText("skywars2.rooms.quick",
+                ChatFormatting.GREEN), List.of(), () -> rooms.quick(player));
     }
 
     private void renderSettings(Menu gui, ServerPlayer p, PlayerStore.Profile profile) {
@@ -322,7 +378,7 @@ public final class GameMenus {
                     player.sendSystemMessage(current == null ? t("maps.now_unavailable") : current.unavailableReason());
                     return;
                 }
-                if (!controller.mapCapacity(current, server.getPlayerList().getPlayers().size())) {
+                if (!controller.mapCapacity(current, controller.roster().size())) {
                     player.sendSystemMessage(t("maps.capacity"));
                     return;
                 }
@@ -920,6 +976,7 @@ public final class GameMenus {
     private static Component pageTitle(Page page) {
         return Component.translatable(switch (page) {
             case HUB -> "skywars2.gui.title.hub";
+            case ROOMS -> "skywars2.rooms.select";
             case SETTINGS -> "skywars2.gui.title.settings";
             case MAPS -> "skywars2.gui.title.maps";
             case VANILLA_KITS, VANILLA_KITS_NEXT -> "skywars2.gui.title.vanilla_kits";
@@ -1248,7 +1305,7 @@ public final class GameMenus {
                     COSMETICS, CASES, COSMETIC_SOUNDS, COSMETIC_CAGES, COSMETIC_SUFFIXES,
                     COSMETIC_SUFFIXES_NEXT, COSMETIC_WINS, COSMETIC_KILLS, COSMETIC_FRAMES, PERSONAL_SETTINGS ->
                 true;
-            case SETTINGS, MAPS, BEDWARS -> false;
+            case SETTINGS, MAPS, BEDWARS, ROOMS -> false;
         };
     }
 
@@ -1271,11 +1328,13 @@ public final class GameMenus {
         CASES,
         BEDWARS,
         SANTOFACTS,
-        VANILLA_KITS_NEXT
+        VANILLA_KITS_NEXT,
+        ROOMS
     }
 
     private final class Menu extends SimpleGui {
         private int lastCasePhase = Integer.MIN_VALUE;
+        private List<RoomDirectory.Listing> lastListings = List.of();
         private Page page;
         private boolean debug;
         private net.minecraft.world.level.block.entity.EnderChestBlockEntity sourceChest;
@@ -1316,6 +1375,10 @@ public final class GameMenus {
                     || !sourceChest.stillValid(getPlayer()))) {
                 close();
                 return;
+            }
+            if (page == Page.ROOMS && rooms != null && server.getTickCount() % 20 == 0) {
+                var latest = rooms.listings();
+                if (!latest.equals(lastListings)) renderRooms(this, getPlayer(), latest);
             }
             if (page != Page.CASES)
                 return;

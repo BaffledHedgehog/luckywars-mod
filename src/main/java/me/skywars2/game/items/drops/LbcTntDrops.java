@@ -68,7 +68,7 @@ public final class LbcTntDrops {
     /** Keep an offline creator's native UUID, rather than transferring ownership to the current holder. */
     public PrimedTnt spawnRecordedActor(ServerLevel level,net.minecraft.world.phys.Vec3 at,java.util.UUID creator,
             net.minecraft.world.phys.Vec3 velocity,int fuse){
-        LivingEntity owner=creator==null?null:game.server().getPlayerList().getPlayer(creator);
+        LivingEntity owner=creator==null?null:game.member(creator);
         if(owner==null&&creator!=null&&level.getEntity(creator) instanceof LivingEntity living)owner=living;
         return emit(level,at,owner,creator,velocity,fuse,null);
     }

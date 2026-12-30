@@ -119,7 +119,9 @@ public final class LbcLuckyBlocks {
     /** Balance toggles after map placement, so update existing visible blocks once at the boundary. */
     public static void legacyPresentationChanged(MinecraftServer server,boolean active){
         var lucky=(LuckyBlock)block(Kind.NORMAL);
+        var activeRoom=me.skywars2.SkyWars2.game();
         for(var level:server.getAllLevels()){
+            if (activeRoom != null && !me.skywars2.game.match.rooms.RoomHost.privateLevel(activeRoom,level)) continue;
             var tracking=(ArenaChunkAccess)level.getChunkSource().chunkMap;
             for(var entry:tracking.skywars2$visibleChunks().values()){
                 if(!(entry.getLatestChunk() instanceof LevelChunk chunk))continue;

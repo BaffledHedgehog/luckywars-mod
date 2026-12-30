@@ -278,7 +278,7 @@ public final class LbcAcademy {
                 || game.items().frost().isFrozen(player) || player.entityTags().contains("time_stopped")
                 || game.items().timeStop().stopped(player.level())) return true;
         String dimension = player.level().dimension().identifier().toString();
-        if (dimension.equals("minecraft:nexus") || dimension.equals("minecraft:imprinted")) return true;
+        if (dimension.equals("minecraft:nexus") || me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension)) return true;
         // interaction_at + interaction одного клиентского клика могут прийти в одном тике.
         long now = player.level().getGameTime();
         if (lastInteractions.getOrDefault(player.getUUID(), Long.MIN_VALUE) == now) return true;
@@ -491,14 +491,14 @@ public final class LbcAcademy {
     public void beforeDamage(LivingEntity victim,DamageSource damage) {
         var trial=blastSources.get(damage.getDirectEntity());
         if(trial==null || trial.completed || trial.wand!=Wand.AIR) return;
-        var owner=game.server().getPlayerList().getPlayer(trial.owner);
+        var owner=game.member(trial.owner);
         if(owner!=null && victim.position().distanceToSqr(trial.origin)>80*80
                 && game.items().lifetimes().target(owner,victim)) trial.targets.add(victim.getUUID());
     }
     public void damaged(LivingEntity victim, DamageSource damage) {
         var trial = blastSources.get(damage.getDirectEntity());
         if (trial == null || trial.completed) return;
-        var owner = game.server().getPlayerList().getPlayer(trial.owner);
+        var owner = game.member(trial.owner);
         if(owner==null) return;
         if(trial.wand==Wand.AIR) {
             if(!trial.targets.remove(victim.getUUID())) return;

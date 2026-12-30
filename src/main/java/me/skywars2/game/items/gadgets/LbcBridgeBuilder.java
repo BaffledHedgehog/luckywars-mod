@@ -285,7 +285,7 @@ public final class LbcBridgeBuilder {
     public List<Entity> snapshot(){return actors.values().stream().map(a->(Entity)a.body).toList();}
     public List<View> views(){return actors.values().stream().map(a->new View(a.body.getUUID(),a.lifetime,!nearby(a.body),a.pending!=null,a.body.position(),a.pending==null?0:a.pending.ops.size(),a.pending==null?0:a.pending.visits,a.pending==null?0:a.pending.writes)).toList();}
     private LivingEntity currentAuthor(Actor actor){
-        if(actor.author instanceof ServerPlayer player){var current=game.server().getPlayerList().getPlayer(player.getUUID());if(current!=null)return current;}
+        if(actor.author instanceof ServerPlayer player){var current=game.member(player.getUUID());if(current!=null)return current;}
         return actor.author;
     }
     public LivingEntity owner(Entity entity){var actor=entity==null?null:actors.get(entity.getUUID());return actor==null?null:currentAuthor(actor);}

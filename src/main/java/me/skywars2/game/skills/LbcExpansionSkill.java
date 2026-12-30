@@ -84,10 +84,10 @@ public final class LbcExpansionSkill {
         if(restoring||lastTick==tick||!game.playing()||game.maps().busy()||!game.server().tickRateManager().runsNormally())return;
         lastTick=tick;releaseUnusedTickets(tick);
         for(var id:List.copyOf(owners.keySet())){
-            var p=game.server().getPlayerList().getPlayer(id);var s=owners.get(id);
+            var p=game.member(id);var s=owners.get(id);
             if(p==null||!admitted(p)||p.level()!=s.level||s.zeroField!=game.lbc().hasSkill(p,38))clear(id);
         }
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             if(!admitted(p)||paused(p))continue;
             var s=owners.computeIfAbsent(p.getUUID(),id->new State(p));
             s.zeroField=game.lbc().hasSkill(p,38);
@@ -126,7 +126,7 @@ public final class LbcExpansionSkill {
         boolean cancelled;
         private ServerPlayer worker(State s,int tick){
             if(!s.active||s.current.isEmpty()||s.chunkWaitTick==tick)return null;
-            var p=game.server().getPlayerList().getPlayer(s.owner);
+            var p=game.member(s.owner);
             return p!=null&&!paused(p)?p:null;
         }
         @Override public boolean ready(){

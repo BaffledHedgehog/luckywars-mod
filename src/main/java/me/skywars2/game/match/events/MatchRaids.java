@@ -29,7 +29,7 @@ public final class MatchRaids {
     private boolean linksRestored;
     public MatchRaids(GameController game,Collection<Entity> registered,MatchDamageSources sources){
         this.sources=sources;
-        for(var level:game.server().getAllLevels()){
+        for(var level:game.levels()){
             Raids owner=level.getRaids();levels.put(level,owner);
             var manager=managers.computeIfAbsent(owner,Manager::new);
             for(var raid:manager.entries.values())capture(raid);

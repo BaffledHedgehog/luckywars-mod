@@ -399,7 +399,7 @@ public final class GenieRuntime {
             int elapsed = age == null ? shot.tickCount : age.elapsed();
             if(elapsed>=tagNumber(shot,SHOT_LIFE,200)||shot.level().isOutsideBuildHeight(shot.blockPosition())){shot.discard();projectiles.remove(shot);}
         }
-        cooldowns.replaceAll((key,remaining)->{var owner=game.server().getPlayerList().getPlayer(key.owner);return owner!=null&&GenieNative.stopped(game,owner)?remaining:remaining-1;});
+        cooldowns.replaceAll((key,remaining)->{var owner=game.member(key.owner);return owner!=null&&GenieNative.stopped(game,owner)?remaining:remaining-1;});
         cooldowns.values().removeIf(value->value<=0);
     }
     public static final class Snapshot {
@@ -432,7 +432,7 @@ public final class GenieRuntime {
         // A tracking unload can leave the body registered in a hidden native section.
         // Snapshot owned actors before discarding so their callbacks cannot mutate the scan.
         var actors = new ArrayList<Entity>();
-        for (var world : game.server().getAllLevels()) {
+        for (var world : game.levels()) {
             var manager = ((ActorCheckpointAccess.LevelEntities) world).skywars2$manager();
             var sections = ((ActorCheckpointAccess.Sections) manager).skywars2$sections();
             var chunks = sections.getAllChunksWithExistingSections().iterator();

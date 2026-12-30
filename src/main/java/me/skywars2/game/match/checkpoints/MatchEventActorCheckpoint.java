@@ -62,7 +62,7 @@ public final class MatchEventActorCheckpoint {
     Set<UUID> publishFrozen(){
         stable(true);if(published)return Set.of();if(!installed)throw new IllegalStateException("Install event actors before publication");
         var pending=new LinkedHashSet<UUID>();
-        for(var player:game.server().getPlayerList().getPlayers())
+        for(var player:game.roster())
             if(player.isChangingDimension()||!player.connection.hasClientLoaded())pending.add(player.getUUID());
         if(!pending.isEmpty())return Set.copyOf(pending);
         game.items().apocalypseEvents().publishFrozen();game.items().apocalypseActors().publishFrozen();

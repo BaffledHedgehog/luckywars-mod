@@ -225,7 +225,7 @@ public final class LbcDropRequests {
                 return;
             }
             showList(source, game, flags);
-        }, server);
+        }, game::executeInMatch);
         return 1;
     }
 

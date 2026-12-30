@@ -206,7 +206,7 @@ public final class LbcRainbowAura {
         if(restoring||lastTick==tick||!game.playing()||game.maps().busy()||!game.server().tickRateManager().runsNormally())return;
         lastTick=tick;
         for(var id:List.copyOf(owners.keySet())){
-            var s=owners.get(id);var p=game.server().getPlayerList().getPlayer(id);
+            var s=owners.get(id);var p=game.member(id);
             // Real disconnect must call clear(player) before native player removal, to reverse aqua.
             if(p==null){retire(s);owners.remove(id);continue;}
             if(!selected(p)||!p.isAlive()||s.level!=p.level()||!game.items().currentEpoch(s.epoch)){clear(p);continue;}
@@ -233,7 +233,7 @@ public final class LbcRainbowAura {
         boolean cancelled,stepping;
         private boolean empty(){return owners.values().stream().noneMatch(s->s.frame!=null);}
         @Override public boolean ready(){return !restoring&&(cancelled||empty()||owners.values().stream().anyMatch(s->{
-            var p=game.server().getPlayerList().getPlayer(s.owner);return s.frame!=null&&p!=null&&!paused(p)&&(!game.items().magic().suppressed(p)||drainingCopy(s));}));}
+            var p=game.member(s.owner);return s.frame!=null&&p!=null&&!paused(p)&&(!game.items().magic().suppressed(p)||drainingCopy(s));}));}
         /** Typed cosmetic/control cursors can rewind; accepted permanent block copies must drain. */
         @Override public boolean snapshotIdle(){return !stepping&&owners.values().stream().noneMatch(s->
                 s.frame!=null&&s.frame.color==Color.PURPLE&&s.frame.stage==0&&s.frame.copy!=null);}
@@ -243,7 +243,7 @@ public final class LbcRainbowAura {
             try{
                 var states=new ArrayList<>(owners.values());
                 for(int i=0;i<states.size();i++){
-                    var s=states.get(Math.floorMod(turn++,states.size()));var p=game.server().getPlayerList().getPlayer(s.owner);
+                    var s=states.get(Math.floorMod(turn++,states.size()));var p=game.member(s.owner);
                     if(s.frame==null||p==null||paused(p)||game.items().magic().suppressed(p)&&!drainingCopy(s))continue;
                     if(!selected(p)||s.level!=p.level()||!game.items().currentEpoch(s.epoch)){clear(p);break;}
                     stepFrame(p,s);break;
@@ -420,7 +420,7 @@ public final class LbcRainbowAura {
     }
     public void stop(){
         if(queued!=null)queued.cancel();
-        for(var s:List.copyOf(owners.values())){var p=game.server().getPlayerList().getPlayer(s.owner);if(p!=null&&s.applied)leave(p,s.color);retire(s);}
+        for(var s:List.copyOf(owners.values())){var p=game.member(s.owner);if(p!=null&&s.applied)leave(p,s.color);retire(s);}
         owners.clear();turn=0;lastTick=Integer.MIN_VALUE;restoring=false;
     }
     /** No resource subtraction or native body disposal here: whole coordinator owns those images. */

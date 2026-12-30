@@ -52,7 +52,7 @@ public final class MatchCombatCheckpoint {
         this.sources=sources;
         this.indirectKills=game.items().indirectKills();
         for(var actor:actors)registered.put(actor.getUUID(),actor);
-        for(var player:game.server().getPlayerList().getPlayers())registered.put(player.getUUID(),player);
+        for(var player:game.roster())registered.put(player.getUUID(),player);
         for(var entity:registered.values())if(entity instanceof LivingEntity living) {
             var access=(CombatCheckpointAccess.Living)living;var tracker=(CombatCheckpointAccess.Tracker)living.getCombatTracker();
             var history=new ArrayList<History>();

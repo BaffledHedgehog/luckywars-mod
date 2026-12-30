@@ -49,7 +49,7 @@ public final class MatchItemStackLinks {
     private final MatchSpellCheckpoint.Links links;
     MatchItemStackLinks(GameController game,MatchSpellCheckpoint.Links links){
         this.links=links;
-        var playerRoots=new ArrayList<>(game.server().getPlayerList().getPlayers());
+        var playerRoots=new ArrayList<>(game.roster());
         playerRoots.addAll(MatchOfflinePlayers.inventoryBodies());
         for(var player:playerRoots){
             var key=links.key(player);
@@ -59,7 +59,7 @@ public final class MatchItemStackLinks {
             add(player.inventoryMenu.getCarried(),l->((ServerPlayer)l.get(key)).inventoryMenu.getCarried());
             if(player.containerMenu!=player.inventoryMenu)add(player.containerMenu.getCarried(),l->((ServerPlayer)l.get(key)).containerMenu.getCarried());
         }
-        for(var level:game.server().getAllLevels()){
+        for(var level:game.levels()){
             var manager=((ActorCheckpointAccess.LevelEntities)level).skywars2$manager();
             var storage=((ActorCheckpointAccess.Sections)manager).skywars2$sections();
             for(long chunk:storage.getAllChunksWithExistingSections().toLongArray())
@@ -83,7 +83,7 @@ public final class MatchItemStackLinks {
         for(var team:game.bedwars().auxiliaries().containers())container(team,l->{
             if(!team.current())throw new IllegalStateException("Restore canonical BedWars team storage before stack aliases");return team;});
         // Open-window local buffers come after physical roots; identical backing containers are indexed once.
-        for(var player:game.server().getPlayerList().getPlayers())if(player.containerMenu!=player.inventoryMenu){
+        for(var player:game.roster())if(player.containerMenu!=player.inventoryMenu){
             var key=links.key(player);var kind=player.containerMenu.getClass();
             for(int index=0;index<player.containerMenu.slots.size();index++){
                 var slot=player.containerMenu.slots.get(index);int menuIndex=index;

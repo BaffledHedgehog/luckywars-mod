@@ -47,5 +47,5 @@ public final class LbcMatchReset {
                 board.getOrCreatePlayerScore(player,objective,true).set(entry.getValue());
         }
     }
-    public static void all(GameController game){for(var player:game.server().getPlayerList().getPlayers())player(game,player);}
+    public static void all(GameController game){for(var player:game.roster())player(game,player);}
 }

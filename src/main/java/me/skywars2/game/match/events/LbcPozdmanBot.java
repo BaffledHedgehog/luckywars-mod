@@ -138,7 +138,7 @@ public final class LbcPozdmanBot {
         if(!level.addFreshEntity(dolphin)){remove(dolphin);return null;}
         player.sendSystemMessage(Component.translatable("akyla_privet"));return dolphin;
     }
-    private ServerPlayer controller(Entity dolphin,Actor actor){var owner=game.items().communism().owner(dolphin);return owner!=null?owner:game.server().getPlayerList().getPlayer(actor.owner);}
+    private ServerPlayer controller(Entity dolphin,Actor actor){var owner=game.items().communism().owner(dolphin);return owner!=null?owner:game.member(actor.owner);}
     private boolean eligible(ServerLevel level, Entity teamSource, LivingEntity target) {
         return target.level() == level && target.getType().builtInRegistryHolder().is(MOBS)
                 && game.items().wands().validTarget(target) && !LbcTeams.allied(game, teamSource, target);
@@ -239,7 +239,7 @@ public final class LbcPozdmanBot {
         var state = actors.get(coin);
         if(state==null)return List.of();
         var level = (ServerLevel)coin.level();
-        var author = game.server().getPlayerList().getPlayer(state.owner);
+        var author = game.member(state.owner);
         Entity teamSource = author == null ? coin : author;
         // Include both directions of an axis: a block can bounce the coin back during this tick.
         return level.getEntitiesOfClass(LivingEntity.class,coin.getBoundingBox().inflate(Math.abs(movement.x)+2,Math.abs(movement.y)+2,Math.abs(movement.z)+2),
@@ -257,7 +257,7 @@ public final class LbcPozdmanBot {
     private boolean coinContact(Coin coin,Vec3 from,Vec3 to,List<LivingEntity> candidates,Set<LivingEntity> attempted){
         var state=actors.get(coin);if(state==null)return false;
         var level=(ServerLevel)coin.level();var shooter=coin.getOwner();
-        var author=game.server().getPlayerList().getPlayer(state.owner);Entity teamSource=author==null?coin:author;
+        var author=game.member(state.owner);Entity teamSource=author==null?coin:author;
         DamageSource damage=null;
         boolean success = false;
         for (var target : candidates) {

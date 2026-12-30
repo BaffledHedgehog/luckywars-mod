@@ -104,7 +104,7 @@ public final class LbcWitchIndolence {
             &&level.getChunkSource().getChunkNow(cell.getX()>>4,cell.getZ()>>4)!=null;}
     public void tick(){if(advancing)throw new IllegalStateException("Reentrant authority advance");advancing=true;try{
         int now=game.server().getTickCount();if(now==lastTick||!game.server().tickRateManager().runsNormally())return;lastTick=now;
-        for(var p:game.server().getPlayerList().getPlayers())if(game.playing()&&eligible(p)&&!paused(p.level())&&!game.items().wands().inputTimeStopped(p)){
+        for(var p:game.roster())if(game.playing()&&eligible(p)&&!paused(p.level())&&!game.items().wands().inputTimeStopped(p)){
             var objective=game.server().getScoreboard().getObjective("indolence_cd");var score=objective==null?null:game.server().getScoreboard().getPlayerScoreInfo(p,objective);
             if(score!=null&&score.value()>0)game.items().mana().score(p,"indolence_cd").set(score.value()-1);
         }

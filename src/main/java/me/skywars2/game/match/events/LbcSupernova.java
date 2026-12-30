@@ -172,7 +172,7 @@ public final class LbcSupernova {
             var gun=nearby.getFirst();ServerPlayer player=null;
             if(katana.getOwner() instanceof ServerPlayer actual)player=actual;
             else if(gun.getOwner() instanceof ServerPlayer actual)player=actual;
-            else for(var p:game.server().getPlayerList().getPlayers())if(p.level()==katana.level()&&eligible(p)
+            else for(var p:game.roster())if(p.level()==katana.level()&&eligible(p)
                     &&(player==null||p.distanceToSqr(katana)<player.distanceToSqr(katana)))player=p;
             if(!preflight(player))continue;
             katana.getItem().shrink(1);gun.getItem().shrink(1);
@@ -206,13 +206,13 @@ public final class LbcSupernova {
     public void absorptionCleared(ServerPlayer player){
         if(!internalAbsorption&&phase!=Phase.IDLE&&Objects.equals(owner,player.getUUID()))absorptionBaseline=null;
     }
-    private void lightning(Vec3 at){var bolt=new LightningBolt(EntityTypes.LIGHTNING_BOLT,level);bolt.setPos(at);bolt.setCause(game.server().getPlayerList().getPlayer(owner));game.items().markCurrentItemEpoch(bolt);level.addFreshEntity(bolt);}
-    private void dust(Vec3 at,int color,int count,double x,double y,double z,double speed){for(var p:game.server().getPlayerList().getPlayers())if(p.level()==level)level.sendParticles(p,new DustParticleOptions(color,4),true,true,at.x,at.y,at.z,count,x,y,z,speed);}
+    private void lightning(Vec3 at){var bolt=new LightningBolt(EntityTypes.LIGHTNING_BOLT,level);bolt.setPos(at);bolt.setCause(game.member(owner));game.items().markCurrentItemEpoch(bolt);level.addFreshEntity(bolt);}
+    private void dust(Vec3 at,int color,int count,double x,double y,double z,double speed){for(var p:game.roster())if(p.level()==level)level.sendParticles(p,new DustParticleOptions(color,4),true,true,at.x,at.y,at.z,count,x,y,z,speed);}
     private void present(ServerPlayer player){
         dust(origin.add(0,1,0),0xffffff,1000,1,1,1,2);dust(origin.add(0,1,0),0x010001,1000,1,1,1,2);
         var damage=new LbcBabylonEffects.OwnerDamageSource(level,null,player,cause,game.items().epoch());
         game.items().indirectKills().trapChanges(level,cause,()->level.explode(null,damage,null,origin,4,false,Level.ExplosionInteraction.TNT));lightning(origin);
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("end_begins")));
             p.level().sendParticles(p,net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH,0xffffffff),true,true,p.getX(),p.getY(),p.getZ(),100,10,10,10,0);
         }
@@ -342,13 +342,13 @@ public final class LbcSupernova {
     public void tick(){
         int tick=game.server().getTickCount();if(lastTick==tick)return;lastTick=tick;
         if(!running())return;
-        var beneficiary=owner==null?null:game.server().getPlayerList().getPlayer(owner);
+        var beneficiary=owner==null?null:game.member(owner);
         if(beneficiary!=null&&phase!=Phase.IDLE&&!ShadowAbsorption.state(beneficiary).entries.containsKey(30))absorptionBaseline=null;
         if(beneficiary!=null&&!game.items().timeStop().frozen(beneficiary)&&absorptionBaseline!=null&&!absorptionBaseline.isInfiniteDuration()){
             int remaining=absorptionBaseline.getDuration()-1;absorptionBaseline=remaining<=0?null:new MobEffectInstance(MobEffects.ABSORPTION,remaining,30,absorptionBaseline.isAmbient(),absorptionBaseline.isVisible(),absorptionBaseline.showIcon());
         }
         if(phase==Phase.IDLE){if(!acceptNewWork.getAsBoolean())return;
-            for(var id:List.copyOf(craftDirty)){var player=game.server().getPlayerList().getPlayer(id);
+            for(var id:List.copyOf(craftDirty)){var player=game.member(id);
                 if(player==null){craftDirty.remove(id);continue;}if(!preflight(player))continue;
                 craftDirty.remove(id);inventory(player);if(phase!=Phase.IDLE)return;}
             if(++clock%20==0)dropped();return;
@@ -378,7 +378,7 @@ public final class LbcSupernova {
     }
     public void completed(UUID id,boolean success){if(phase!=Phase.MAP||!Objects.equals(event,id))return;pendingCompletion=success;if(running())finish(success);}
     private void benefits(){
-        var player=owner==null?null:game.server().getPlayerList().getPlayer(owner);
+        var player=owner==null?null:game.member(owner);
         if(player==null){var lease=deferredBenefits.get(owner);
             deferredBenefits.put(owner,new BenefitLease(lease==null?null:OwnedEffectLayers.copyCheckpoint(lease.effects()),absorptionBaseline==null?null:EffectLayers.copy(absorptionBaseline),true));return;}
         joined(player);withdrawBenefits(player,absorptionBaseline);

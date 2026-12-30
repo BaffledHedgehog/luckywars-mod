@@ -59,6 +59,11 @@ public final class LbcCarpetBots {
     }
     public static boolean bot(ServerPlayer player){return CARPET_LOADED&&player.getGameProfile().name().regionMatches(true,0,"bot",0,3)
             &&CarpetInput.fake(player);}
+    /** Includes operator-created fakes, not only the managed bot_ roster. */
+    public static boolean simulated(ServerPlayer player) {
+        return CARPET_LOADED && CarpetInput.fake(player);
+    }
+
     public static boolean disconnectFake(ServerPlayer player, Component reason) {
         if (!CARPET_LOADED || !CarpetInput.fake(player)) return false;
         CarpetInput.disconnect(player, reason);
@@ -71,11 +76,11 @@ public final class LbcCarpetBots {
     }
     public boolean recover(ServerPlayer player){
         if(pendingDeaths.remove(player.getUUID())!=player)return false;
-        if(game.server().getPlayerList().getPlayer(player.getUUID())!=player)return true;
+        if(game.member(player.getUUID())!=player)return true;
         player.setHealth(0);
         player.connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(
                 net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
-        var replacement=game.server().getPlayerList().getPlayer(player.getUUID());
+        var replacement=game.member(player.getUUID());
         if(replacement!=null&&replacement!=player){replacement.hasChangedDimension();replacement.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());}
         return replacement!=player;
     }
@@ -99,7 +104,7 @@ public final class LbcCarpetBots {
     public void forget(ServerPlayer player){pendingDeaths.remove(player.getUUID());var old=states.remove(player.getUUID());if(old!=null)old.close();}
     public void reset(){for(var state:List.copyOf(states.values()))state.close();states.clear();
         // Death transport belongs to the native body, even if a match ends before its next tick.
-        pendingDeaths.entrySet().removeIf(e->game.server().getPlayerList().getPlayer(e.getKey())!=e.getValue());}
+        pendingDeaths.entrySet().removeIf(e->game.member(e.getKey())!=e.getValue());}
     public void prepareCheckpoint(){for(var state:List.copyOf(states.values()))state.crafting.cancel();}
     public boolean managed(ServerPlayer player){return bot(player)&&states.containsKey(player.getUUID());}
     public int count(){return states.size();}

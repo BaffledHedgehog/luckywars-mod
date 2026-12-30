@@ -58,7 +58,7 @@ public final class LbcNexusCombat {
     public int pending(){return casting.size();}
     public void reload(){uncrafting.reload();}
     private boolean admitted(ServerPlayer p){return game.playing()&&game.canUseGameplayItems(p)&&p.isAlive()&&!p.isRemoved()
-            &&!p.level().dimension().equals(LbcHedgehogDimensions.IMPRINTED)&&!game.items().actionsBlocked(p)
+            &&!me.skywars2.game.entities.LbcDimensionItems.imprinted(p.level())&&!game.items().actionsBlocked(p)
             &&!game.items().wands().inputTimeStopped(p)&&!game.items().timeStop().stopped(p.level());}
 
     public boolean use(ServerPlayer player,InteractionHand hand){

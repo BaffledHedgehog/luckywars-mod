@@ -41,7 +41,7 @@ public final class MatchCoreCheckpoint {
         teams=game.teamColors().checkpoint();events=game.events().checkpointTimeline();
         lucky=game.luckyModifiers().checkpoint();zone=game.zoneBarrier().checkpoint();
         authorities=game.items().witchClaims().ownership();spectators=game.spectators().checkpointMembers();
-        for(var player:game.server().getPlayerList().getPlayers())online.put(player.getUUID(),player.gameMode.getGameModeForPlayer());
+        for(var player:game.roster())online.put(player.getUUID(),player.gameMode.getGameModeForPlayer());
     }
 
     /**
@@ -63,7 +63,7 @@ public final class MatchCoreCheckpoint {
         game.restoreCore(core);game.maps().restoreSpawnState(mapSpawns);game.teamColors().restore(teams);game.events().restoreTimeline(events);
         game.luckyModifiers().restore(lucky);game.items().witchClaims().restoreOwnership(authorities);
         game.spectators().restoreMembers(observers,roster);
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster()) {
             var mode=online.get(player.getUUID());if(mode!=null)player.setGameMode(mode);
         }
         game.zoneBarrier().restore(zone);

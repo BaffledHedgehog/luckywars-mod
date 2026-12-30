@@ -175,7 +175,7 @@ public final class LbcKapusta {
         }
     }
     private void softHome(BlockDisplay body,Flight state){
-        var level=(ServerLevel)body.level();var owner=game.server().getPlayerList().getPlayer(state.author());var at=body.position();var look=body.getLookAngle();var ahead=at.add(look.scale(30));
+        var level=(ServerLevel)body.level();var owner=game.member(state.author());var at=body.position();var look=body.getLookAngle();var ahead=at.add(look.scale(30));
         var target=level.getEntitiesOfClass(LivingEntity.class,new AABB(ahead,ahead).inflate(30),
                 e->!e.getUUID().equals(state.author())&&e.getType().builtInRegistryHolder().is(MOBS)&&e.position().distanceToSqr(at)<=3600&&e.position().distanceToSqr(ahead)<=900
                         &&game.items().wands().validRoleTarget(e,false)&&(owner==null||game.items().wands().projectileTarget(owner,e)))
@@ -193,7 +193,7 @@ public final class LbcKapusta {
         var level=(ServerLevel)body.level();retire(body); // Claim first: damage callbacks cannot explode this source twice.
         var coverage=LbcExplosionSuppression.coverage(game,level);if(coverage.contains(at))return;
         firework(level,at,state);
-        var owner=game.server().getPlayerList().getPlayer(state.author());
+        var owner=game.member(state.author());
         var type=state.jack()||owner!=null&&owner.level()==level?DamageTypes.ARROW:DamageTypes.GENERIC;
         var damage=new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type),body,
                 owner!=null&&owner.level()==level?owner:null);
@@ -220,7 +220,7 @@ public final class LbcKapusta {
     private void firework(ServerLevel level,Vec3 at,Flight state){
         var rocket=new FireworkRocketEntity(EntityTypes.FIREWORK_ROCKET,level);
         rocket.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),state.jack()?JACK_FIREWORK:FIREWORK));
-        rocket.setPos(at);var owner=game.server().getPlayerList().getPlayer(state.author());if(owner!=null)rocket.setOwner(owner);
+        rocket.setPos(at);var owner=game.member(state.author());if(owner!=null)rocket.setOwner(owner);
         rocket.entityTags().add(ROCKET);install(rocket,new Flight(state.author(),state.cause(),state.epoch(),false,0,0,state.jack()));
         if(!level.addFreshEntity(rocket)){unloaded(rocket);rocket.discard();}
     }

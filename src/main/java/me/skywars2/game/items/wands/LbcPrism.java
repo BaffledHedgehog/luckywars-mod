@@ -189,7 +189,7 @@ public final class LbcPrism {
     private void completeRay(Charge charge){
         if(charge.trinket&&charge.continueUp){
             charge.continueUp=false;
-            var owner=game.server().getPlayerList().getPlayer(charge.producer);
+            var owner=game.member(charge.producer);
             if(trinketOwner(owner)){
                 var origin=charge.producerOrigin;
                 // Source executes its second conditional only after the complete first ray returns.

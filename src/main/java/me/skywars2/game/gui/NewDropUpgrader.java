@@ -155,7 +155,7 @@ public final class NewDropUpgrader {
     public NewDropUpgrader(GameController game){this.game=game;}
 
     private boolean allowed(ServerPlayer player){
-        return game.server().getPlayerList().getPlayer(player.getUUID())==player
+        return game.member(player.getUUID())==player
                 && game.canUseMenus(player) && !game.items().actionsBlocked(player);
     }
     private static ActionButton button(Component label,Component hint,Identifier id){
@@ -665,7 +665,7 @@ public final class NewDropUpgrader {
     /** Settle even for spectators with a hidden dialog before switching rounds. */
     public boolean finishBeforeMatch() {
         boolean complete=true;
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster()) {
             if(sessions.containsKey(player)||!game.players().get(player.getUUID()).newYearUpgradePending.isEmpty()) {
                 closeViewer(player);
                 if(!finishPending(player))complete=false;
@@ -699,7 +699,7 @@ public final class NewDropUpgrader {
     /** One service advance per game tick. UI refresh never advances or rerolls this journal. */
     public void tick() {
         for(var id:List.copyOf(active)) {
-            var player=game.server().getPlayerList().getPlayer(id);
+            var player=game.member(id);
             if(player==null){active.remove(id);pendingCache.remove(id);continue;}
             if(game.items().timeStop().stopped(player.level())) {
                 if(renderedFrames.remove(player)!=null)NewDropAudio.pause(player);

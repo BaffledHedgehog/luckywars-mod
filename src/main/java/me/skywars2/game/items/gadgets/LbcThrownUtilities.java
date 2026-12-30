@@ -142,7 +142,7 @@ public final class LbcThrownUtilities {
         if(!policy.allowsFlight(state.kind(),(ServerLevel)shot.level(),from==null?shot.position():from,shot.position())){retire(shot);return;}
         // Source TECH20 suppresses this proximity check; the ordinary snowball still owns its flight/collision.
         if(state.kind()==Kind.RUCHKA&&tech((ServerLevel)shot.level(),shot.position()))return;
-        var owner=game.server().getPlayerList().getPlayer(state.author());if(owner==null||owner.level()!=shot.level())return;
+        var owner=game.member(state.author());if(owner==null||owner.level()!=shot.level())return;
         var center=shot.position().add(0,1,0);ServerPlayer nearest=null;double distance=4.5*4.5;
         for(var candidate:((ServerLevel)shot.level()).getEntitiesOfClass(ServerPlayer.class,
                 new AABB(center,center).inflate(4.5),p->target(owner,p)&&(p!=owner||((OwnerGate)shot).skywars2$leftOwner()

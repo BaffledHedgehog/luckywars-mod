@@ -99,7 +99,7 @@ public final class TrialWarningVisual implements AutoCloseable {
         display.startInterpolation();holder.tick();return false;
     }
     private void refreshViewers(){
-        var players=game.server().getPlayerList().getPlayers();double range=256+origin.distanceTo(end);
+        var players=game.roster();double range=256+origin.distanceTo(end);
         double squared=range*range;
         for(var c:List.copyOf(holder.getWatchingPlayers()))if(c.player.connection!=c||!players.contains(c.player)
                 ||c.player.level()!=level||c.player.position().distanceToSqr(origin)>squared)holder.stopWatching(c);

@@ -114,7 +114,7 @@ public final class LbcTechnoArmor {
     }
     private void helmet(ServerPlayer p){
         living.removeIf(Entity::isRemoved);
-        var visible=Collections.newSetFromMap(new IdentityHashMap<LivingEntity,Boolean>());visible.addAll(living);visible.addAll(game.server().getPlayerList().getPlayers());
+        var visible=Collections.newSetFromMap(new IdentityHashMap<LivingEntity,Boolean>());visible.addAll(living);visible.addAll(game.roster());
         for(var mob:visible){
             if(mob==p||mob.level()!=p.level()||!mob.isAlive()||mob.isSpectator()||mob.entityTags().contains("spectator")||!mob.getType().builtInRegistryHolder().is(MOBS))continue;
             if(mob instanceof ServerPlayer viewer&&(viewer.distanceToSqr(p)<.0001||game.items().magic().mechanismSuppressed(viewer)))continue;
@@ -212,11 +212,11 @@ public final class LbcTechnoArmor {
     }
     /** Global time stop bypasses the ordinary armor tick; only withdraw invalid owners here. */
     public void pausedMaintenance(){
-        for(var p:game.server().getPlayerList().getPlayers())inventoryChanged(p);
+        for(var p:game.roster())inventoryChanged(p);
     }
     public void inventoryChanged(ServerPlayer p){flight.inventoryChanged(p);cleanupReactive(p);}
     public void loaded(Entity e){if(e instanceof LivingEntity l)living.add(l);if(e instanceof ServerPlayer p)flight.loaded(p);}
     public void unloaded(Entity e){living.remove(e);if(e instanceof ServerPlayer p)forget(p);}
     public void forget(ServerPlayer p){flight.forget(p);phases.remove(p);ticks.remove(p);for(var key:List.of(REACTIVE_LIFT,REACTIVE_LANDING,SHIELD))game.items().ownedEffects().withdraw(p,key);}
-    public void stop(){flight.stop();for(var p:game.server().getPlayerList().getPlayers())forget(p);phases.clear();ticks.clear();living.removeIf(Entity::isRemoved);}
+    public void stop(){flight.stop();for(var p:game.roster())forget(p);phases.clear();ticks.clear();living.removeIf(Entity::isRemoved);}
 }

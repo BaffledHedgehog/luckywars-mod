@@ -32,14 +32,26 @@ public final class LbcTeamColors {
     private final Map<String,Departure> departed=new LinkedHashMap<>();
     private final Set<PlayerTeam> temporaryTeams=new LinkedHashSet<>();
 
-    public LbcTeamColors(Scoreboard board){this.board=board;}
+    private final String prefix;
+    public LbcTeamColors(Scoreboard board){this(board, -1);}
+    public LbcTeamColors(Scoreboard board,int room){
+        this.board=board;
+        this.prefix=room<0 || room==1 ? "" : "lw" + room + "_";
+    }
+
+    public String name(int number) { return prefix + number; }
+    public int number(String name) {
+        if (!name.startsWith(prefix)) return 0;
+        try { return Integer.parseInt(name.substring(prefix.length())); }
+        catch (NumberFormatException ignored) { return 0; }
+    }
     public record Checkpoint(Map<String,Assignment> assignments,Map<String,Departure> departed,Set<PlayerTeam> temporaryTeams,boolean bedwars){}
     public Checkpoint checkpoint(){return new Checkpoint(new LinkedHashMap<>(assignments),new LinkedHashMap<>(departed),new LinkedHashSet<>(temporaryTeams),bedwars);}
     public void restore(Checkpoint image){assignments.clear();assignments.putAll(image.assignments);departed.clear();departed.putAll(image.departed);temporaryTeams.clear();temporaryTeams.addAll(image.temporaryTeams);bedwars=image.bedwars;}
     public static TeamColor color(int number){return PALETTE.get(Math.floorMod(number-1,PALETTE.size()));}
     public void ensurePalette(){
         for(int number=1;number<=32;number++){
-            String name=Integer.toString(number);var team=board.getPlayerTeam(name);
+            String name=name(number);var team=board.getPlayerTeam(name);
             if(team==null){team=board.addPlayerTeam(name);sourceMetadata(team);}
             var expected = Optional.of(color(number));
             if (!active() && !expected.equals(team.getColor())) team.setColor(expected);
@@ -60,7 +72,7 @@ public final class LbcTeamColors {
                     int other=random.nextInt(j+1);var value=colors.get(j);colors.set(j,colors.get(other));colors.set(other,value);
                 }
                 var player=participants.get(i);String name=player.getScoreboardName();var original=board.getPlayersTeam(name);
-                var team=i<32?board.getPlayerTeam(Integer.toString(i+1)):null;
+                var team=i<32?board.getPlayerTeam(name(i+1)):null;
                 // Never put a solo participant beside an unrelated player or entity.
                 if(team==null||!team.getPlayers().isEmpty()){
                     String base="swrg_s"+player.getUUID().toString().replace("-","").substring(0,8),candidate=base;
@@ -81,7 +93,7 @@ public final class LbcTeamColors {
                 throw new IllegalArgumentException("BedWars requires a complete source team assignment");}
             stop();ensurePalette();bedwars=true;
             for(var player:participants){String name=player.getScoreboardName();var original=board.getPlayersTeam(name);
-                var team=board.getPlayerTeam(Integer.toString(selected.get(player.getUUID())));
+                var team=board.getPlayerTeam(name(selected.get(player.getUUID())));
                 assignments.put(name,new Assignment(original,team));board.addPlayerToTeam(name,team);}
             prefixes();
         }
@@ -122,7 +134,7 @@ public final class LbcTeamColors {
             if(bedwars){
                 // A whole-world rewind may replace a native team object. Keep the canonical number,
                 // never create a mutually hostile solo fallback or a suffixed BedWars team.
-                if(!wanted.getName().matches("[1-9]|1[0-6]"))return;
+                if(number(wanted.getName()) < 1 || number(wanted.getName()) > 16)return;
                 ensurePalette();restored=board.getPlayerTeam(wanted.getName());
             }else restored=residentTeam(wanted);
             board.addPlayerToTeam(name,restored);
@@ -133,8 +145,8 @@ public final class LbcTeamColors {
         if(bedwars)return; // Root match membership must assign a BedWars team before an operator return.
         // A late operator has no previous solo team; allocate one without joining another player.
         ensurePalette();PlayerTeam team=null;
-        for(int number=1;number<=32;number++)if(board.getPlayerTeam(Integer.toString(number)).getPlayers().isEmpty()){
-            team=board.getPlayerTeam(Integer.toString(number));break;
+        for(int number=1;number<=32;number++)if(board.getPlayerTeam(name(number)).getPlayers().isEmpty()){
+            team=board.getPlayerTeam(name(number));break;
         }
         if(team==null){
             String base="swrg_s"+player.getUUID().toString().replace("-","").substring(0,8),candidate=base;

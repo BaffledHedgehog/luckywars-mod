@@ -80,7 +80,7 @@ final class MatchRollbackSnapshot {
         levelups=game.lbc().resolvedLevelups().checkpoint();
         bedwarsStorage=game.bedwars().auxiliaries().storageImage();
         core=new MatchCoreCheckpoint(game);world=new MatchWorldCheckpoint(game);
-        for(var player:game.server().getPlayerList().getPlayers())players.put(player.getUUID(),new MatchPlayerCheckpoint(game,player));
+        for(var player:game.roster())players.put(player.getUUID(),new MatchPlayerCheckpoint(game,player));
         terrain=MatchTerrainCheckpoint.captureLoaded(game);random=new MatchWorldRandomCheckpoint(game);
         // Attach persistent journals last: failures in the other capture owners cannot leak them.
         pois=new MatchPoiCheckpoint(game);
@@ -118,7 +118,7 @@ final class MatchRollbackSnapshot {
     }
     void restoreOnlinePlayers(GameController game,Map<UUID,MatchPlayerCheckpoint> pending){
         for(var image:players.values()){
-            ServerPlayer player=game.server().getPlayerList().getPlayer(image.id());
+            ServerPlayer player=game.member(image.id());
             if(player==null)pending.put(image.id(),image);else image.restoreFrozen();
         }
     }

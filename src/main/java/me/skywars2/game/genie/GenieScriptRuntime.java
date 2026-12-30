@@ -152,7 +152,7 @@ public final class GenieScriptRuntime implements AutoCloseable {
         var saved = new ArrayList<ContextImage>(pendingRestore);
         for (var context : contexts) {
             if (context.running != null) throw new IllegalStateException("Capture item scripts between ticks");
-            var owner = game.server().getPlayerList().getPlayer(context.owner);
+            var owner = game.member(context.owner);
             if (owner == null || !context.epoch.equals(game.items().epoch())) continue;
             var graph = new ScriptGraphCopy();
             var state = graph.copy(context.state).getAsJsonObject();
@@ -186,7 +186,7 @@ public final class GenieScriptRuntime implements AutoCloseable {
             var saved = iterator.next();
             if (!saved.epoch.equals(game.items().epoch())) { iterator.remove(); continue; }
             if (ownerId != null && !saved.owner.equals(ownerId)) continue;
-            var owner = game.server().getPlayerList().getPlayer(saved.owner);
+            var owner = game.member(saved.owner);
             if (owner == null || game.vanity().blocked(owner)) continue;
             iterator.remove();
             if (!owner.isAlive() || owner.isRemoved()) continue;
@@ -350,7 +350,7 @@ public final class GenieScriptRuntime implements AutoCloseable {
         if(contexts.isEmpty())return;
         // Logical clocks advance even for items which do not receive a CPU slice this tick.
         for(var context:List.copyOf(contexts)){
-            var owner=game.server().getPlayerList().getPlayer(context.owner);
+            var owner=game.member(context.owner);
             if(owner!=null&&!context.failed&&admitted(owner))context.clock++;
         }
         int fuel=instructionBudget,nativeJobs=8;
@@ -358,7 +358,7 @@ public final class GenieScriptRuntime implements AutoCloseable {
         while(visits-->0&&!contexts.isEmpty()){
             // Stop rotating here. Visiting the skipped tail would return the same hog to the front.
             if(fuel<=0||System.nanoTime()>=deadline)break;
-            var context=contexts.removeFirst();var owner=game.server().getPlayerList().getPlayer(context.owner);
+            var context=contexts.removeFirst();var owner=game.member(context.owner);
             if(owner==null||!owner.isAlive()||owner.isRemoved()||!context.epoch.equals(game.items().epoch())){release(context);continue;}
             if(context.failed&&!owned(owner,context.item)){release(context);continue;}
             contexts.addLast(context);if(context.failed||!admitted(owner))continue;
@@ -406,7 +406,7 @@ public final class GenieScriptRuntime implements AutoCloseable {
     private static void report(ServerPlayer owner,RuntimeException error){System.getLogger("skywars2.genie").log(System.Logger.Level.WARNING,"Item program stopped for "+owner.getUUID()+": "+error.getMessage());}
     private void fail(Context context,RuntimeException error){
         context.failed=true;context.events.clear();while(!context.fibers.isEmpty())context.fibers.removeFirst().close();context.state=new JsonObject();
-        var owner=game.server().getPlayerList().getPlayer(context.owner);if(owner!=null)report(owner,error);
+        var owner=game.member(context.owner);if(owner!=null)report(owner,error);
     }
     private void release(Context context){
         context.retired=true;context.events.clear();if(context.running!=null)context.running.close();

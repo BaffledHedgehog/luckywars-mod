@@ -18,7 +18,7 @@ public final class LbcGreed {
     /** Manual spell actors move in family services, outside vanilla projectile collision. */
     public static void tick(GameController game) {
         var lifetimes=game.items().lifetimes();
-        for(var level:game.server().getAllLevels()) {
+        for(var level:game.levels()) {
             if(level.players().stream().noneMatch(LbcGreed::active)) continue;
             for(var shot:lifetimes.loadedProjectiles(level)) {
                 if(!ProjectileLifetimes.protectedWandProjectile(shot) || shot.isRemoved() || shot.level()!=level

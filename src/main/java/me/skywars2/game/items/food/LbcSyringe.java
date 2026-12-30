@@ -113,14 +113,14 @@ public final class LbcSyringe {
         tagsOff(mob,b.previousTags);var set=holding.get(b.owner);if(set!=null)set.remove(mob);
     }
     public void refresh(){
-        for(var id:List.copyOf(holding.keySet())){var p=game.server().getPlayerList().getPlayer(id);if(p==null||!active(p)||!held(p))forget(id);}
-        for(var p:game.server().getPlayerList().getPlayers())if(active(p)&&held(p)&&!holding.containsKey(p.getUUID())){
+        for(var id:List.copyOf(holding.keySet())){var p=game.member(id);if(p==null||!active(p)||!held(p))forget(id);}
+        for(var p:game.roster())if(active(p)&&held(p)&&!holding.containsKey(p.getUUID())){
             var set=Collections.newSetFromMap(new IdentityHashMap<LivingEntity,Boolean>());holding.put(p.getUUID(),set);p.entityTags().add("holding_syringe");
             game.items().lifetimes().loadedTargets().stream().filter(e->eligible(p,e))
                     .sorted(Comparator.comparingDouble(p::distanceToSqr)).limit(3).forEach(m->{begin(p,m);set.add(m);});
             LbcOverload.sound(p,p.position(),SOUNDS[p.getRandom().nextInt(SOUNDS.length)],1.5f,1,0);
         }
-        for(var mob:List.copyOf(buffs.keySet())){var b=buffs.get(mob);var p=game.server().getPlayerList().getPlayer(b.owner);
+        for(var mob:List.copyOf(buffs.keySet())){var b=buffs.get(mob);var p=game.member(b.owner);
             if(p==null||!eligible(p,mob)||mob.level().getEntity(mob.getUUID())!=mob){end(mob);continue;}
             if(mob.entityTags().contains("time_stopped")||game.items().timeStop().stopped(p.level()))continue;
             ((net.minecraft.server.level.ServerLevel)mob.level()).sendParticles(ParticleTypes.NOTE,mob.getX(),mob.getY()+1,mob.getZ(),10,.3,.6,.3,0);
@@ -129,7 +129,7 @@ public final class LbcSyringe {
         }
     }
     public void blaze(Mob mob){var b=buffs.get(mob);if(b==null||!(mob instanceof Blaze))return;
-        var p=game.server().getPlayerList().getPlayer(b.owner);if(p==null||!active(p))return;
+        var p=game.member(b.owner);if(p==null||!active(p))return;
         var target=game.items().summons().orders().assigned(mob);
         if(target==null)target=game.items().lifetimes().loadedTargets().stream().filter(e->e.level()==mob.level()&&game.items().wands().target(p,e)
                 &&!game.items().magic().suppressedAt(p.level(),e.position())).min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
@@ -151,11 +151,11 @@ public final class LbcSyringe {
     public void damaged(LivingEntity victim,DamageSource source){
         if(guardianDamage||!(victim instanceof ServerPlayer p)||!(source.getDirectEntity() instanceof Guardian guardian)||!buffs.containsKey(guardian)
                 ||p.level().dimension().identifier().getPath().equals("nexus")||p.level().dimension().identifier().getPath().equals("imprinted"))return;
-        var b=buffs.get(guardian);var owner=game.server().getPlayerList().getPlayer(b.owner);if(owner==null)return;
+        var b=buffs.get(guardian);var owner=game.member(b.owner);if(owner==null)return;
         guardianDamage=true;try{p.hurtServer(p.level(),new DamageSource(p.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.ARROW),guardian,owner),10);}finally{guardianDamage=false;}
     }
     public void converted(Entity from,Entity to){if(!(from instanceof Mob old)||!(to instanceof LivingEntity mob))return;var b=buffs.get(old);if(b==null)return;
-        var p=game.server().getPlayerList().getPlayer(b.owner);var type=b.weapon.getItem();end(old);tagsOff(mob,b.previousTags);
+        var p=game.member(b.owner);var type=b.weapon.getItem();end(old);tagsOff(mob,b.previousTags);
         if(b.power>0&&(b.weapon.isEmpty()||mob.getMainHandItem().is(type)))power(mob,mob.getMainHandItem(),b.power);
         if(p!=null&&holding.containsKey(b.owner)){begin(p,mob);holding.get(b.owner).add(mob);}
     }
@@ -172,7 +172,7 @@ public final class LbcSyringe {
     public void unloaded(Entity entity){if(entity instanceof LivingEntity mob)end(mob);}
     public void beforeDeathLoot(LivingEntity entity){end(entity);}
     private void forget(UUID id){var set=holding.remove(id);if(set!=null)for(var mob:List.copyOf(set))end(mob);
-        var p=game.server().getPlayerList().getPlayer(id);if(p!=null)p.entityTags().remove("holding_syringe");}
+        var p=game.member(id);if(p!=null)p.entityTags().remove("holding_syringe");}
     public void forget(ServerPlayer p){forget(p.getUUID());p.entityTags().remove("holding_syringe");}
     public void stop(){for(var id:List.copyOf(holding.keySet()))forget(id);for(var m:List.copyOf(buffs.keySet()))end(m);}
 

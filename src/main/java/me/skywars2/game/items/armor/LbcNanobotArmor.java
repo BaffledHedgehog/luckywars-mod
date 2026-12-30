@@ -107,5 +107,5 @@ public final class LbcNanobotArmor {
     }
     /** No retained per-player state: disconnect/reload preserves the native scoreboard. */
     public void forget(ServerPlayer player){}
-    public void stop(){for(var player:game.server().getPlayerList().getPlayers())reset(player);}
+    public void stop(){for(var player:game.roster())reset(player);}
 }

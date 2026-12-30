@@ -123,7 +123,7 @@ public final class LbcLibraryRandom {
         public void complete(net.minecraft.world.phys.HitResult hit){
             ++inProgress;try{
                 if(!pendingRays.remove(ticket))return;
-                var p=game.server().getPlayerList().getPlayer(author);
+                var p=game.member(author);
                 if(hit!=null&&p!=null&&active(p,epoch,level)&&(rawFlag==null||LbcLibrarySpells.hasRaw(p,rawFlag))){
                     impact(p,hit.getLocation().subtract(direction.scale(hit instanceof net.minecraft.world.phys.BlockHitResult?1:0)),type,cause);
                     if(rawFlag!=null)LbcLibrarySpells.debitRawRaycast(p,rawFlag,used);

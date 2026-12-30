@@ -238,7 +238,7 @@ public final class LbcOverloadArmor {
         if (radius <= 0 || amount <= 0) return;
         double radiusSquared = radius * (double) radius;
         LbcIndirectKills.Owner cause = null;
-        for (ServerPlayer target : game.server().getPlayerList().getPlayers()) {
+        for (ServerPlayer target : game.roster()) {
             if (target.level() != owner.level() || !target.isAlive() || target.isRemoved()
                     || game.isObserver(target) || game.awaitingRespawn(target.getUUID()) || target.entityTags().contains("spectator")
                     || !includeOwner && target == owner || enemiesOnly && owner.isAlliedTo(target)) continue;

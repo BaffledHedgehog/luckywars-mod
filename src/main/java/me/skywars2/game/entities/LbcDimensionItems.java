@@ -14,13 +14,20 @@ import net.minecraft.world.level.Level;
 public final class LbcDimensionItems {
     private LbcDimensionItems(){}
     public static boolean nexus(Level level){return level.dimension().equals(LbcHedgehogDimensions.NEXUS);}
-    public static boolean imprinted(Level level){return level.dimension().equals(LbcHedgehogDimensions.IMPRINTED);}
+    public static boolean imprinted(Level level){return imprinted(level.dimension().identifier());}
+    public static boolean imprinted(net.minecraft.resources.Identifier id) {
+        return id.equals(LbcHedgehogDimensions.IMPRINTED.identifier())
+                || id.getNamespace().equals("skywars2") && (id.getPath().equals("imprinted_2") || id.getPath().equals("imprinted_3"));
+    }
+    public static boolean imprinted(String id) {
+        return "minecraft:imprinted".equals(id) || "skywars2:imprinted_2".equals(id) || "skywars2:imprinted_3".equals(id);
+    }
     public static boolean chessroom(Level level){return me.skywars2.game.world.chess.Chessroom.world(level);}
     public static boolean ordinary(Level level){
         var dimension=level.dimension();
-        return !dimension.equals(LbcHedgehogDimensions.NEXUS)&&!dimension.equals(LbcHedgehogDimensions.IMPRINTED)&&!chessroom(level);
+        return !dimension.equals(LbcHedgehogDimensions.NEXUS)&&!imprinted(level)&&!chessroom(level);
     }
-    public static boolean ordinary(String dimension){return !dimension.equals("minecraft:nexus")&&!dimension.equals("minecraft:imprinted")&&!dimension.equals("skywars2:chessroom");}
+    public static boolean ordinary(String dimension){return !dimension.equals("minecraft:nexus")&&!imprinted(dimension)&&!dimension.equals("skywars2:chessroom");}
     public static boolean ordinary(ServerPlayer player){return player!=null&&ordinary(player.level());}
     public static boolean blocked(Level level){return !ordinary(level);}
     public static boolean normal(Level level){return ordinary(level);}

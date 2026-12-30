@@ -45,7 +45,7 @@ public final class LbcDeathCompass {
         var own=player.getLastDeathLocation();if(own.isPresent())return own;
         // Author: a never-dead holder borrows another online player's remembered death, never a fake origin.
         // Prefer this dimension, then the nearest death column; stable UUID order resolves equal distances.
-        return player.level().getServer().getPlayerList().getPlayers().stream().filter(other->other!=player)
+        return me.skywars2.SkyWars2.game(player).roster().stream().filter(other->other!=player)
                 .sorted(java.util.Comparator.comparing(other->other.getUUID().toString()))
                 .map(ServerPlayer::getLastDeathLocation).flatMap(Optional::stream)
                 .min(java.util.Comparator.comparingInt((GlobalPos pos)->pos.dimension()==player.level().dimension()?0:1)
@@ -68,7 +68,7 @@ public final class LbcDeathCompass {
     public void tick(){
         if(game.maps().level()==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%20;if(phase!=0)return;
-        for(var player:game.server().getPlayerList().getPlayers())
+        for(var player:game.roster())
             if(admitted(player)&&carried(player)){
                 var target=deathTarget(player);
                 // A client item-model property reads this synchronized target without rewriting real death history.

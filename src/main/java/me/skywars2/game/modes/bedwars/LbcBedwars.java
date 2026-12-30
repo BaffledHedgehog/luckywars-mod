@@ -93,7 +93,7 @@ public final class LbcBedwars {
     public static boolean shopRole(Entity e){return LbcBedwarsRoleGuards.shop(e);}
     public int team(ServerPlayer p){
         var nativeTeam=p.getTeam();
-        if(nativeTeam!=null)try{int value=Integer.parseInt(nativeTeam.getName());if(sites.containsKey(value))return value;}catch(NumberFormatException ignored){}
+        if(nativeTeam!=null)try{int value=game.teamColors().number(nativeTeam.getName());if(sites.containsKey(value))return value;}catch(NumberFormatException ignored){}
         return assignments.getOrDefault(p.getUUID(),0);
     }
     /** Stable causal team for accepted work, including an owner whose native player body is offline. */
@@ -149,7 +149,7 @@ public final class LbcBedwars {
     public boolean selectTeam(ServerPlayer p,int number){
         if(!game.inLobby()||!game.canUseMenus(p)||number<0||number>16||number!=0&&!sites.containsKey(number))return false;
         var board=game.server().getScoreboard();if(p.getTeam()!=null)board.removePlayerFromTeam(p.getScoreboardName(),p.getTeam());
-        if(number!=0){game.teamColors().ensurePalette();board.addPlayerToTeam(p.getScoreboardName(),board.getPlayerTeam(Integer.toString(number)));}
+        if(number!=0){game.teamColors().ensurePalette();board.addPlayerToTeam(p.getScoreboardName(),board.getPlayerTeam(game.teamColors().name(number)));}
         return true;
     }
     /** Preserve valid selections; empty teams first, then minimum population, with the source split. */
@@ -158,7 +158,7 @@ public final class LbcBedwars {
         shop.stop();auxiliaries.stop();assignments.clear();beds.clear();respawns.clear();setup.clear();
         renewing=renewalPrepared=false;renewalSpawns=Map.of();
         var counts=new LinkedHashMap<Integer,Integer>();sites.keySet().forEach(t->counts.put(t,0));
-        for(var p:players){int selected=0;var t=p.getTeam();if(t!=null)try{selected=Integer.parseInt(t.getName());}catch(NumberFormatException ignored){}
+        for(var p:players){int selected=0;var t=p.getTeam();if(t!=null)try{selected=game.teamColors().number(t.getName());}catch(NumberFormatException ignored){}
             if(counts.containsKey(selected)){assignments.put(p.getUUID(),selected);counts.merge(selected,1,Integer::sum);}}
         for(var p:players)if(!assignments.containsKey(p.getUUID())){int min=counts.values().stream().mapToInt(Integer::intValue).min().orElseThrow();var options=counts.keySet().stream().filter(t->counts.get(t)==min).toList();int t=options.get(p.getRandom().nextInt(options.size()));assignments.put(p.getUUID(),t);counts.merge(t,1,Integer::sum);}
         if(players.size()>1&&sites.size()>1&&counts.values().stream().filter(n->n>0).count()==1){var shuffled=new ArrayList<>(players);Collections.shuffle(shuffled);int empty=counts.entrySet().stream().filter(e->e.getValue()==0).findFirst().orElseThrow().getKey();for(int n=0;n<players.size()/2;n++){var p=shuffled.get(n);counts.merge(assignments.put(p.getUUID(),empty),-1,Integer::sum);counts.merge(empty,1,Integer::sum);}}
@@ -191,7 +191,7 @@ public final class LbcBedwars {
         // All validation completes before the first queued native write. Existing lost rights stay lost.
         for(var entry:remapped.entrySet()){
             validatePair(entry.getValue());
-            if(game.server().getScoreboard().getPlayerTeam(Integer.toString(entry.getKey()))==null)
+            if(game.server().getScoreboard().getPlayerTeam(game.teamColors().name(entry.getKey()))==null)
                 throw new IllegalStateException("Original native team object is absent during renewal");
         }
         setup.clear();
@@ -200,7 +200,7 @@ public final class LbcBedwars {
         for(var entry:sites.entrySet()){
             int number=entry.getKey();var site=entry.getValue();queueSite(number,site);
             // These are NEW map marker identities, not participant/summon/shared-storage team reassignment.
-            var board=game.server().getScoreboard();var team=board.getPlayerTeam(Integer.toString(number));
+            var board=game.server().getScoreboard();var team=board.getPlayerTeam(game.teamColors().name(number));
             for(var marker:placed)if(marker.getUUID().equals(site.bed.marker())
                     ||marker.entityTags().contains("swrg.spawn")&&marker.position().equals(site.spawn.position()))
                 board.addPlayerToTeam(marker.getScoreboardName(),team);
@@ -263,13 +263,13 @@ public final class LbcBedwars {
             }
             if(setup.isEmpty()&&(!renewing||renewalPrepared))activate();return;
         }
-        presentTeams=0;for(var id:game.activeMembersForBedwars()){var p=game.server().getPlayerList().getPlayer(id);if(p!=null)presentTeams|=1<<team(p);}
+        presentTeams=0;for(var id:game.activeMembersForBedwars()){var p=game.member(id);if(p!=null)presentTeams|=1<<team(p);}
         auxiliaries.tick();
-        for(var id:List.copyOf(respawns.keySet())){var p=game.server().getPlayerList().getPlayer(id);if(p==null){respawns.remove(id);continue;}if(!hasBed(p)){respawns.remove(id);game.bedwarsCancelRespawn(id);continue;}int ticks=Math.max(0,respawns.get(id)-1);respawns.put(id,ticks);if(ticks>0&&ticks%20==0)respawnTitle(p,ticks);if(ticks==0&&p.isAlive()&&game.bedwarsRespawnReady(id))respawns.remove(id);}
+        for(var id:List.copyOf(respawns.keySet())){var p=game.member(id);if(p==null){respawns.remove(id);continue;}if(!hasBed(p)){respawns.remove(id);game.bedwarsCancelRespawn(id);continue;}int ticks=Math.max(0,respawns.get(id)-1);respawns.put(id,ticks);if(ticks>0&&ticks%20==0)respawnTitle(p,ticks);if(ticks==0&&p.isAlive()&&game.bedwarsRespawnReady(id))respawns.remove(id);}
     }
     public int winnerTeam(){
         if(!active()||!activated)return -1;var live=new LinkedHashSet<Integer>();
-        for(var id:game.activeMembersForBedwars()){var p=game.server().getPlayerList().getPlayer(id);if(p!=null&&(hasBed(p)||p.isAlive()&&!p.isSpectator()&&!game.isObserver(p))){int team=team(p);if(team>0)live.add(team);}}
+        for(var id:game.activeMembersForBedwars()){var p=game.member(id);if(p!=null&&(hasBed(p)||p.isAlive()&&!p.isSpectator()&&!game.isObserver(p))){int team=team(p);if(team>0)live.add(team);}}
         return live.size()>1?-1:live.isEmpty()?0:live.iterator().next();
     }
     private void respawnTitle(ServerPlayer p,int ticks){
@@ -277,14 +277,14 @@ public final class LbcBedwars {
         var subtitle=ticks==100?Component.translatable("respawn_in_5s"):Component.empty().append(Component.translatable("respawn_in")).append(" "+((ticks+19)/20));
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(subtitle));
     }
-    private void lostBed(int number){if(!beds.remove(number))return;for(var p:game.server().getPlayerList().getPlayers())if(team(p)==number){p.entityTags().remove("have_bed");p.sendSystemMessage(Component.translatable("no_bed"));}}
+    private void lostBed(int number){if(!beds.remove(number))return;for(var p:game.roster())if(team(p)==number){p.entityTags().remove("have_bed");p.sendSystemMessage(Component.translatable("no_bed"));}}
     public void beginCelebration(){
         running=false;
-        for(var player:game.server().getPlayerList().getPlayers())player.entityTags().remove("have_bed");
+        for(var player:game.roster())player.entityTags().remove("have_bed");
         shop.stop();
         auxiliaries.clearZombieTargets();
     }
-    public void stop(){for(var p:game.server().getPlayerList().getPlayers())p.entityTags().remove("have_bed");shop.stop();auxiliaries.stop();arena.stop();running=activated=false;epoch=null;assignments.clear();beds.clear();respawns.clear();setup.clear();presentTeams=0;placed=List.of();sites.clear();bounds=List.of();restoring=false;renewing=renewalPrepared=false;renewalSpawns=Map.of();}
+    public void stop(){for(var p:game.roster())p.entityTags().remove("have_bed");shop.stop();auxiliaries.stop();arena.stop();running=activated=false;epoch=null;assignments.clear();beds.clear();respawns.clear();setup.clear();presentTeams=0;placed=List.of();sites.clear();bounds=List.of();restoring=false;renewing=renewalPrepared=false;renewalSpawns=Map.of();}
     public final class Checkpoint {
         final String savedEpoch=epoch;final boolean savedRunning=running,savedActivated=activated,savedRenewing=renewing,savedRenewalPrepared=renewalPrepared;
         final Map<UUID,MapManager.Spawn> savedRenewalSpawns=Map.copyOf(renewalSpawns);

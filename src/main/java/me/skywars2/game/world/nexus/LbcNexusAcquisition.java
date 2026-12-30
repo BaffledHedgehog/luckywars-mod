@@ -148,7 +148,7 @@ public final class LbcNexusAcquisition implements LbcNexusEcology.Callbacks {
     public InteractionResult use(ServerPlayer player,InteractionHand hand,Entity target){
         if(!(target instanceof Interaction)||color(target)==0)return InteractionResult.PASS;
         if(!running()||target.isRemoved()||player==null||!player.isAlive()||player.isSpectator()||game.isObserver(player)||!game.canUseGameplayItems(player)
-                ||player.level().dimension().equals(LbcHedgehogDimensions.IMPRINTED)||game.items().actionsBlocked(player)||!game.items().wands().validRoleTarget(player,false)
+                ||me.skywars2.game.entities.LbcDimensionItems.imprinted(player.level())||game.items().actionsBlocked(player)||!game.items().wands().validRoleTarget(player,false)
                 ||game.items().wands().inputTimeStopped(player)||paused(player)||paused(target)||player.level()!=target.level()||!player.isWithinEntityInteractionRange(target,0))return InteractionResult.FAIL;
         var cage=cages.get(target.getUUID());if(cage==null){loaded(target);cage=cages.get(target.getUUID());}
         if(cage==null||cage.body!=target||!exchanging.add(cage.id))return InteractionResult.FAIL;
@@ -235,7 +235,7 @@ public final class LbcNexusAcquisition implements LbcNexusEcology.Callbacks {
         int pairs=pairings.size();while(pairs-->0&&!pairings.isEmpty()&&work++<64&&System.nanoTime()<until){var id=pairings.removeFirst();if(!pending.remove(id))continue;var cage=cages.get(id);if(cage!=null)pair(cage);}
         int count=reds.size();while(count-->0&&!reds.isEmpty()&&work++<192&&System.nanoTime()<until){var id=reds.removeFirst();var wire=wires.get(id);if(wire==null||wire.visited==tick)continue;wire.visited=tick;if(wire.body().isRemoved()||!LbcNexusWireItems.isRed(wire.body().getItem())){wires.remove(id);continue;}craft(wire,tick);if(wires.containsKey(id))reds.addLast(id);}
         queueCleanup();
-        if(tick%20==0)for(var player:game.server().getPlayerList().getPlayers())if(nexus(player.level())&&!player.isSpectator()&&!game.isObserver(player)&&nearCage(player.level(),player.position(),0,5))game.items().mana().award(player,"lbc:true_advancements/nexus/cage");
+        if(tick%20==0)for(var player:game.roster())if(nexus(player.level())&&!player.isSpectator()&&!game.isObserver(player)&&nearCage(player.level(),player.position(),0,5))game.items().mana().award(player,"lbc:true_advancements/nexus/cage");
     }
     public void stop(){ecology.stop();if(cleanup!=null)cleanup.cancel();releaseTickets();restoring=false;}
     public void clear(){for(var cage:List.copyOf(cages.values()))remove(cage);ecology.clear();if(cleanup!=null)cleanup.cancel();releaseTickets();wires.clear();reds.clear();pairings.clear();pending.clear();clears.clear();}

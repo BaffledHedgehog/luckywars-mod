@@ -521,7 +521,7 @@ for(int i=0;i<=2;i++) {
     /** (user) Каждое использование щита отражает всё в сфере 7, даже уже отражённое и своё. */
     private void tickShields() {
         if(game.items().wands().legacyTimeStopped() || game.stage()==GameController.Stage.ENDING) return;
-        for(var player:game.server().getPlayerList().getPlayers()) {
+        for(var player:game.roster()) {
             if(!game.canUseGameplayItems(player) || !player.isAlive() || !LbcDimensionItems.ordinary(player)
                     || game.items().timeStop().stopped(player.level())
                     || game.items().frost().isFrozen(player) || player.entityTags().contains("time_stopped")) continue;

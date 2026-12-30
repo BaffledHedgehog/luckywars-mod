@@ -53,7 +53,7 @@ public final class LbcSlabDrops {
         if(managed(actor)&&LbcSpellSource.unownedHazard(actor))return (LivingEntity)actor;
         if(actor instanceof ItemEntity token && LbcSlabDropItem.matches(token.getItem()))return game.items().specialDrops().owner(token);
         if(!managed(actor))return null;
-        for(var tag:actor.entityTags())if(tag.startsWith(OWNER)){try{var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.server().getPlayerList().getPlayer(id);return online==null?authors.get(id):online;}catch(IllegalArgumentException ignored){}}
+        for(var tag:actor.entityTags())if(tag.startsWith(OWNER)){try{var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.member(id);return online==null?authors.get(id):online;}catch(IllegalArgumentException ignored){}}
         return null;
     }
     private boolean active(Entity actor){return game.playing() && game.stage()!=GameController.Stage.ENDING && actor.level()==game.maps().level() && game.items().currentEpoch(actor);}

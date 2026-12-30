@@ -106,7 +106,7 @@ public final class LbcSteampunkRocket {
         // and restores private components in the same outer action before mounting.
         LbcTmtShotCompletion.afterNativeAction(()->{
             if(!game.items().currentEpoch(epoch))return;
-            var actual=game.server().getPlayerList().getPlayer(rider);
+            var actual=game.member(rider);
             if(actual==null||actual.isRemoved()||!actual.isAlive()||actual.level()!=level)return;
             launch(actual,level,origin,yaw,pitch,epoch,inherited,cause);
         });
@@ -117,7 +117,7 @@ public final class LbcSteampunkRocket {
         var arrow=new Arrow(EntityTypes.ARROW,level);
         UUID author=inherited!=null&&inherited.author()!=null?inherited.author():rider.getUUID();
         // EntityReference's native Owner UUID survives logout and replacement bodies.
-        var owner=game.server().getPlayerList().getPlayer(author);
+        var owner=game.member(author);
         if(owner!=null)arrow.setOwner(owner);
         else {var ownerTag=new CompoundTag();ownerTag.store("Owner",net.minecraft.core.UUIDUtil.CODEC,author);arrow.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),ownerTag));}
         arrow.setPos(origin);arrow.setYRot(yaw);arrow.setXRot(pitch);arrow.setDeltaMovement(Vec3.ZERO);
@@ -148,7 +148,7 @@ public final class LbcSteampunkRocket {
         if(paused(arrow))return false;
         if(((ArrowAccess)(Object)arrow).skywars2$isInGround()){landed(arrow);return false;}
         int now=game.server().getTickCount();if(flight.lastTick==now)return false;
-        var rider=game.server().getPlayerList().getPlayer(flight.rider);
+        var rider=game.member(flight.rider);
         boolean nearby=rider!=null&&!rider.isRemoved()&&rider.isAlive()&&!rider.isSpectator()&&!game.isObserver(rider)
                 &&rider.level()==arrow.level()&&rider.position().distanceToSqr(arrow.position())<=9
                 &&game.items().wands().validRoleTarget(rider,false);
@@ -192,7 +192,7 @@ public final class LbcSteampunkRocket {
                         game.items().indirectKills().wildCause(changed),Set.of());
             else source=flight.source;
         }
-        var author=source.author()==null?null:game.server().getPlayerList().getPlayer(source.author());
+        var author=source.author()==null?null:game.member(source.author());
         var tnt=new PrimedTnt(level,arrow.getX(),arrow.getY(),arrow.getZ(),author);tnt.setFuse(0);tnt.setDeltaMovement(Vec3.ZERO);
         game.items().markCurrentItemEpoch(tnt);game.items().spellSources().bind(tnt,source);
         try(var scope=game.items().spellSources().scope(source,level)){level.addFreshEntity(tnt);}

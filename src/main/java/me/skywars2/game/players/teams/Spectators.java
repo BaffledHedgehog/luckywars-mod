@@ -61,7 +61,7 @@ public final class Spectators {
     /** Membership phase precedes native body/effect restoration and camera reattachment. */
     public void restoreMembers(Set<UUID> saved, Set<UUID> capturedOnline) {
         clear();
-        for (var player : game.server().getPlayerList().getPlayers())
+        for (var player : game.roster())
             if (saved.contains(player.getUUID()) || !capturedOnline.contains(player.getUUID())) enter(player);
     }
     public boolean contains(ServerPlayer player) { return viewers.containsKey(player.getUUID()); }
@@ -96,7 +96,7 @@ public final class Spectators {
 
     public void clear() {
         for (UUID id : new ArrayList<>(viewers.keySet())) {
-            ServerPlayer player = game.server().getPlayerList().getPlayer(id);
+            ServerPlayer player = game.member(id);
             if (player != null) remove(player);
         }
         viewers.clear();
@@ -266,7 +266,7 @@ public final class Spectators {
             head.set(DataComponents.CUSTOM_NAME, alive.get(i).getDisplayName().copy().withStyle(s -> s.withItalic(false)));
             gui.setSlot(i, new GuiElementBuilder(head).setCallback((slot, type, action, menu) -> {
                 if (action == ContainerInput.PICKUP_ALL || type == ClickType.MOUSE_DOUBLE_CLICK || !contains(player)) return;
-                ServerPlayer target = game.server().getPlayerList().getPlayer(id);
+                ServerPlayer target = game.member(id);
                 if (target == null || !game.allowDamage(target)) { openTargets(player); return; }
                 player.closeContainer();
                 player.teleportTo(target.level(), target.getX(), target.getY(), target.getZ(), Set.of(),
@@ -352,7 +352,7 @@ public final class Spectators {
     public void tick() {
         // Обходим только наблюдателей; копируем изменившиеся стаки, не весь мир и не все профили.
         for (var entry : viewers.entrySet()) {
-            ServerPlayer player = game.server().getPlayerList().getPlayer(entry.getKey());
+            ServerPlayer player = game.member(entry.getKey());
             if (player == null) continue;
             View view = entry.getValue();
             if(view.containerGui!=null){

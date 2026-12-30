@@ -205,7 +205,7 @@ public final class LbcHalloweenWind {
     }
     public void tick(){
         for(var shot:List.copyOf(shots))if(!valid(shot))unloaded(shot);
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             if(!owner(p)||paused(p))continue;
             int ticks=seconds.getOrDefault(p,0)+1;
             if(ticks>=20){second(p);seconds.put(p,0);}else seconds.put(p,ticks);
@@ -236,7 +236,7 @@ public final class LbcHalloweenWind {
     public boolean loaded(Entity e){if(!managed(e))return false;if(e instanceof NativeCharge charge&&valid(charge))shots.add(charge);else unloaded(e);return true;}
     public void unloaded(Entity e){if(managed(e)){if(e instanceof NativeCharge charge)charge.retired=true;shots.remove(e);if(!e.isRemoved())e.discard();}}
     public void forget(ServerPlayer p){for(var shot:List.copyOf(shots))if(shot.getOwner()==p)unloaded(shot);purify(p);}
-    public void stop(){for(var shot:List.copyOf(shots))unloaded(shot);for(var p:game.server().getPlayerList().getPlayers())purify(p);seconds.clear();}
+    public void stop(){for(var shot:List.copyOf(shots))unloaded(shot);for(var p:game.roster())purify(p);seconds.clear();}
 
     public static boolean cloneRecognizes(Entity e){return managed(e)||e instanceof LbcHalloweenWind.NativeCharge;}
     public LbcCloneSkills.ActorImage cloneImage(Entity source) {

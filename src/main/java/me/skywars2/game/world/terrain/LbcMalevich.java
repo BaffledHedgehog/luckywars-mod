@@ -68,7 +68,7 @@ public final class LbcMalevich {
                 &&!game.items().magic().beaconSuppressedAabb(player.level(),player.position(),20);
     }
     private static boolean excluded(ServerLevel level){return level.dimension().identifier().equals(Identifier.parse("minecraft:nexus"))
-            ||level.dimension().identifier().equals(Identifier.parse("minecraft:imprinted"));}
+            ||me.skywars2.game.entities.LbcDimensionItems.imprinted(level.dimension().identifier());}
     private LootTable table(){return game.server().reloadableRegistries().getLootTable(LOOT);}
     private static List<ItemStack> roll(LootTable table,ServerLevel level,Vec3 at){
         // Paper's context has position, no looted entity/killer/luck; failed/empty rolls remain empty.
@@ -80,7 +80,7 @@ public final class LbcMalevich {
         return known!=null?known:fallback==null?null:fallback.getUUID();
     }
     private LivingEntity resolve(UUID id){
-        if(id==null)return null;var player=game.server().getPlayerList().getPlayer(id);
+        if(id==null)return null;var player=game.member(id);
         if(player!=null)return player;var entity=game.maps().level().getEntity(id);
         return entity instanceof LivingEntity living?living:null;
     }
@@ -178,7 +178,7 @@ public final class LbcMalevich {
     }
     public void forget(ServerPlayer player){pending.remove(player);dirty.remove(player);candidates.remove(player);holders.remove(player);}
     public void stop(){
-        phase=0;pending.clear();candidates.clear();holders.clear();dirty.clear();dirty.addAll(game.server().getPlayerList().getPlayers());
+        phase=0;pending.clear();candidates.clear();holders.clear();dirty.clear();dirty.addAll(game.roster());
         for(var item:List.copyOf(items))if(matches(item.getItem())&&game.items().currentEpoch(item))item.discard();
         items.removeIf(Entity::isRemoved);
     }

@@ -110,7 +110,7 @@ public final class LbcCosmetics {
     public LbcCosmetics(GameController game,Policy policy){this.game=game;this.policy=Objects.requireNonNull(policy);midas=new LbcMidas(game,policy);nameplates=new LbcNameplates(game);
         giftCages=new NewYearCageScene(game);game.maps().onCageRemoval(giftCages::clear);}
     public NewYearCageScene giftCages(){return giftCages;}
-    public LbcNameplates nameplates(){return nameplates;}
+    public LbcNameplates nameplates(){return me.skywars2.game.match.rooms.RoomHost.nameplates(nameplates);}
     public boolean unlocked(ServerPlayer player,Kind kind,int id){
         if(id==0)return true;if(id<0)return false;
         if(kind==Kind.SOUND){
@@ -155,7 +155,7 @@ public final class LbcCosmetics {
     public void deathSound(ServerPlayer victim){
         if(restoring||!policy.death(victim))return;int id=choice(victim,Kind.SOUND);if(id==0)return;
         long seed=victim.getRandom().nextLong();
-        for(var listener:game.server().getPlayerList().getPlayers()){
+        for(var listener:game.roster()){
             // A dimension change replaces the client's level and stops every playing sound.
             // Only defer this listener, and only if a real respawn will return them to the arena.
             if(listener==victim&&victim.isDeadOrDying()&&victim.level()!=game.maps().level()){
@@ -220,7 +220,7 @@ public final class LbcCosmetics {
     /** Native TAB entries cache their component, so publish after selection, join and rewind. */
     public void refreshSuffixes(Collection<ServerPlayer> players){
         if(players.isEmpty())return;
-        nameplates.refresh(players);
+        nameplates().refresh(players);
         TabPresentation.refreshNames(game.server(),players);
     }
     /** Remove only the old source cosmetic projection; preserve unrelated team formatting. */
@@ -294,7 +294,7 @@ public final class LbcCosmetics {
         announce(Component.empty().append(victim.getDisplayName()).append(translated));
     }
     private void announce(Component text){
-        for(var viewer:game.server().getPlayerList().getPlayers())viewer.sendSystemMessage(text);
+        for(var viewer:game.roster())viewer.sendSystemMessage(text);
     }
     /** Return true to suppress MatchEvents' old fallback fireworks for a selected source celebration. */
     public boolean winner(ServerPlayer winner,int sourceTicker){
@@ -707,7 +707,7 @@ public final class LbcCosmetics {
             else if(tag.startsWith("skywars2.cosmetic.order."))order=Long.parseLong(tag.substring("skywars2.cosmetic.order.".length()));}catch(IllegalArgumentException ignored){}
         return owner==null||order<=0?null:new LbcIndirectKills.Owner(owner,order,true,false);
     }
-    public ServerPlayer owner(Entity entity){var cause=cause(entity);return cause==null?null:game.server().getPlayerList().getPlayer(cause.player());}
+    public ServerPlayer owner(Entity entity){var cause=cause(entity);return cause==null?null:game.member(cause.player());}
     public LbcMidas midas(){return midas;}
     public void stop(){boundary();giftCages.clear();game.items().iceWand().stopCosmetics();for(var job:List.copyOf(jobs))job.cancel();for(var entity:List.copyOf(nativeActors.values()))entity.discard();nativeActors.clear();midas.stop();}
 
@@ -734,7 +734,7 @@ public final class LbcCosmetics {
     }
     public void boundary(){if(callbacks!=0)throw new IllegalStateException("Finish cosmetic native quantum before capture/replay");}
     public void prepareFrozen(){boundary();restoring=true;jobs=new LinkedHashSet<>();nativeActors=new LinkedHashMap<>();midas.prepareFrozen();}
-    public void publishFrozen(){boundary();restoring=false;midas.publishFrozen();refreshSuffixes(game.server().getPlayerList().getPlayers());}
+    public void publishFrozen(){boundary();restoring=false;midas.publishFrozen();refreshSuffixes(game.roster());}
     public void cancelFrozen(){boundary();stop();restoring=false;midas.publishFrozen();}
     public Checkpoint checkpoint(MatchQueuedWorkCheckpoint.Graph graph){boundary();return new Checkpoint(graph);}
     public final class Checkpoint {

@@ -117,7 +117,7 @@ public final class LbcCunny {
         announce(p,outcome);return true;
     }
     private void announce(ServerPlayer owner,int outcome){var text=Component.translatable(OUTCOME_KEYS[outcome]).withColor(0xe680f3);
-        if(outcome==0||outcome==1||outcome==8||outcome==10||outcome==21)game.server().getPlayerList().broadcastSystemMessage(text,false);else owner.sendSystemMessage(text);}
+        if(outcome==0||outcome==1||outcome==8||outcome==10||outcome==21)game.broadcast(text,false);else owner.sendSystemMessage(text);}
     private void buff(ServerPlayer p,Holder<Attribute> type,double value,AttributeModifier.Operation operation){var a=p.getAttribute(type);if(a!=null&&!a.hasModifier(BUFF))a.addPermanentModifier(new AttributeModifier(BUFF,value,operation));}
     public Mob summonAt(ServerPlayer p, Vec3 at, int choice) {
         var mob = game.items().summons().cunnyCultist(p, at, choice);
@@ -154,11 +154,11 @@ public final class LbcCunny {
     }
     private void startNahidaSound(ServerPlayer owner) {
         var packet=nahidaSound(owner);
-        for(var listener:game.server().getPlayerList().getPlayers())listener.connection.send(packet);
+        for(var listener:game.roster())listener.connection.send(packet);
     }
     private void publishRestoredNahidaSound(ServerPlayer owner) {
         var packet=nahidaSound(owner);
-        for(var listener:game.server().getPlayerList().getPlayers()) {
+        for(var listener:game.roster()) {
             if(TimeStopView.frozen(listener)) {
                 pendingNahidaSound.computeIfAbsent(owner.getUUID(),key->new HashSet<>()).add(listener.getUUID());
             } else listener.connection.send(packet);
@@ -186,7 +186,7 @@ public final class LbcCunny {
             if(entry.getValue().isEmpty())entries.remove();
         }
     }
-    private void stopNahidaSound(){for(var listener:game.server().getPlayerList().getPlayers())listener.connection.send(
+    private void stopNahidaSound(){for(var listener:game.roster())listener.connection.send(
             new ClientboundStopSoundPacket(NAHIDA_SOUND,SoundSource.MASTER));}
     private boolean maintainsNahida(ServerPlayer p) {
         return active(p)&&p.isUsingItem()&&LbcCunnyItems.nahida(p.getUseItem())&&!suppressed(p,Part.NAHIDA);
@@ -198,12 +198,12 @@ public final class LbcCunny {
         if(!pendingNahidaSound.isEmpty())resumeRestoredNahidaSound();
         if(game.items().timeStop().stopped(game.maps().level()))return;
         advancing=true;try{phase++;vitality.tickDamage();
-        for(var id:List.copyOf(nahida.keySet())){var p=game.server().getPlayerList().getPlayer(id);if(p==null){nahida.remove(id);stopNahidaSound();continue;}if(paused(p))continue;
+        for(var id:List.copyOf(nahida.keySet())){var p=game.member(id);if(p==null){nahida.remove(id);stopNahidaSound();continue;}if(paused(p))continue;
             if(!maintainsNahida(p))stopNahida(p);}
-        var moved=new HashSet<UUID>();for(var pair:List.copyOf(pairs)){var owner=game.server().getPlayerList().getPlayer(pair.seeker);var target=game.server().getPlayerList().getPlayer(pair.target);
+        var moved=new HashSet<UUID>();for(var pair:List.copyOf(pairs)){var owner=game.member(pair.seeker);var target=game.member(pair.target);
             if(owner==null||target==null)continue;if(!active(owner)||!active(target)){removePair(pair);continue;}
             if(owner.level()!=target.level()||paused(owner)||paused(target)||!hostile(owner,target)||suppressed(owner,Part.PAIR)||suppressed(target,Part.PAIR))continue;
-            if(!target.onGround()){var nearest=pairs.stream().filter(x->x.target.equals(pair.target)).map(x->game.server().getPlayerList().getPlayer(x.seeker))
+            if(!target.onGround()){var nearest=pairs.stream().filter(x->x.target.equals(pair.target)).map(x->game.member(x.seeker))
                     .filter(Objects::nonNull).filter(x->x.level()==target.level()&&active(x)).min(Comparator.comparingDouble(target::distanceToSqr)).orElse(owner);
                 // Once per target each active tick, retaining that actual seeker's causal owner.
                 if(nearest==owner&&moved.add(target.getUUID())){var direction=owner.position().subtract(target.position()).normalize().scale(.1);
@@ -217,7 +217,7 @@ public final class LbcCunny {
                         var point=at.add(facing.scale(step));owner.level().sendParticles(listener,ParticleTypes.FLAME,false,false,point.x,point.y,point.z,1,0,0,0,0);}}
                 }}
         }
-        for(var id:List.copyOf(emissions.keySet())){var p=game.server().getPlayerList().getPlayer(id);var e=emissions.get(id);if(p==null)continue;if(paused(p))continue;
+        for(var id:List.copyOf(emissions.keySet())){var p=game.member(id);var e=emissions.get(id);if(p==null)continue;if(paused(p))continue;
             if(!active(p)||e.remaining<=1){emissions.remove(id);p.entityTags().remove("cumming");game.items().mana().score(p,"cumming").set(0);continue;}
             boolean visible=e.visible;if(random.nextInt(10)==0)visible=false;if(random.nextInt(10)==0)visible=true;
             emissions.put(id,new Emission(e.remaining-1,visible,e.owner));game.items().mana().score(p,"cumming").set(e.remaining-1);
@@ -226,12 +226,12 @@ public final class LbcCunny {
                 p.level().sendParticles(item,p.getX(),p.getY()+.9,p.getZ(),0,one.x,one.y,one.z,.00001);p.level().sendParticles(item,p.getX(),p.getY()+.85,p.getZ(),0,two.x,two.y,two.z,.00001);
             }else p.entityTags().remove("cumming");}
         }finally{advancing=false;}}
-    private void removePair(Pair pair){pairs.remove(pair);var seeker=game.server().getPlayerList().getPlayer(pair.seeker);var target=game.server().getPlayerList().getPlayer(pair.target);
+    private void removePair(Pair pair){pairs.remove(pair);var seeker=game.member(pair.seeker);var target=game.member(pair.target);
         if(seeker!=null&&pairs.stream().noneMatch(x->x.seeker.equals(pair.seeker)))seeker.entityTags().remove("girl_seeker");
         if(target!=null&&pairs.stream().noneMatch(x->x.target.equals(pair.target)))target.entityTags().remove("love_girl");}
     public void forget(ServerPlayer p){if(restoring||MatchPlayerCheckpoint.restoring(p))return;vitality.forget(p);stopNahida(p);for(var pair:List.copyOf(pairs))if(pair.seeker.equals(p.getUUID())||pair.target.equals(p.getUUID()))removePair(pair);
         emissions.remove(p.getUUID());p.entityTags().remove("cumming");game.items().mana().score(p,"cumming").set(0);}
-    public void stop(){checkpointBoundary();for(var p:game.server().getPlayerList().getPlayers())forget(p);vitality.stop();suns.stop();pairs.clear();nahida.clear();pendingNahidaSound.clear();emissions.clear();}
+    public void stop(){checkpointBoundary();for(var p:game.roster())forget(p);vitality.stop();suns.stop();pairs.clear();nahida.clear();pendingNahidaSound.clear();emissions.clear();}
     public void checkpointBoundary(){if(advancing)throw new IllegalStateException("Finish Cunny active tick before checkpoint");}
     public State state(){checkpointBoundary();return new State(pairs,nahida,emissions,phase,MatchRandomState.capture(random),accepted,kills,summons,vitality.state(),suns.state());}
     public void restore(State state){checkpointBoundary();pairs.clear();pairs.addAll(state.pairs);nahida.clear();nahida.putAll(state.nahida);emissions.clear();emissions.putAll(state.emissions);
@@ -239,6 +239,6 @@ public final class LbcCunny {
     public void prepareFrozen(){checkpointBoundary();restoring=true;pendingNahidaSound.clear();if(!nahida.isEmpty())stopNahidaSound();}
     public void cancelFrozen(){checkpointBoundary();restoring=false;pendingNahidaSound.clear();}
     public void publishFrozen(){checkpointBoundary();boolean publish=restoring;restoring=false;if(publish)suns.tickPresentation();if(publish)for(var id:nahida.keySet()){
-        var p=game.server().getPlayerList().getPlayer(id);if(p!=null&&maintainsNahida(p))publishRestoredNahidaSound(p);}}
+        var p=game.member(id);if(p!=null&&maintainsNahida(p))publishRestoredNahidaSound(p);}}
     public MatchQueuedWorkCheckpoint.Image checkpoint(MatchSpellCheckpoint.Links links){vitality.registerLinks(links);var saved=state();return current->()->restore(saved);}
 }

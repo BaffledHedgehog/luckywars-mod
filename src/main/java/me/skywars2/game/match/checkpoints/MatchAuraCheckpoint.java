@@ -27,7 +27,7 @@ public final class MatchAuraCheckpoint {
 
     /** Real current bodies only. A player still in its login world waits for its canonical player image. */
     public static ServerPlayer current(GameController game,UUID id,ServerLevel level){
-        var player=game.server().getPlayerList().getPlayer(id);
+        var player=game.member(id);
         return player!=null&&!player.isRemoved()&&player.level()==level?player:null;
     }
 

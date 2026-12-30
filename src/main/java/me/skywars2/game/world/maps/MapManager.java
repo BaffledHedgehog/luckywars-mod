@@ -135,7 +135,7 @@ public final class MapManager {
         var game=SkyWars2.game();
         if(closed||game==null||game.maps()!=this||!game.playing()||author.level()!=level)return false;
         if(rotation!=null||busy){author.sendSystemMessage(Component.literal("Map rotation is already in progress."));return false;}
-        if(level.dimension().equals(LbcHedgehogDimensions.NEXUS)||level.dimension().equals(LbcHedgehogDimensions.IMPRINTED))return false;
+        if(level.dimension().equals(LbcHedgehogDimensions.NEXUS)||level.dimension().equals(mirrorKey))return false;
         rotation=new MapRotation(game,author,origin);rotationVisits=rotationWrites=0;
         game.items().stonekivi().queuedWork(rotation);
         for(var player:server.getPlayerList().getPlayers())player.sendSystemMessage(Component.translatable("map_rotate_warn"));
@@ -382,24 +382,53 @@ public final class MapManager {
     private boolean changeBoundsOutOfRangeReported;
     private int ticksSinceBoundsFlush;
 
+    private final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> mirrorKey;
+    private final boolean separateRoom;
+    private final int room;
+    public int room() { return room; }
+
+    public ServerLevel mirror() {
+        return mirrorKey == null ? null : server.getLevel(mirrorKey);
+    }
+
     public MapManager(MinecraftServer server) {
         this(server,()->1);
     }
 
     public MapManager(MinecraftServer server,java.util.function.IntSupplier chestGameMode) {
+        this(server, chestGameMode, server.overworld(), LbcHedgehogDimensions.IMPRINTED, -1, null);
+    }
+
+    /** Maps only publish fully decoded template slices. Placement settings, seeds, and
+     * block snapshots remain local. The pool must not pin a previously selected map. */
+    public static final class TemplatePool {
+        private volatile Map<Identifier,java.lang.ref.WeakReference<PreparedTemplate>> generation
+                = new java.util.concurrent.ConcurrentHashMap<>();
+        public void invalidate() { generation = new java.util.concurrent.ConcurrentHashMap<>(); }
+    }
+
+    private final TemplatePool templatePool;
+
+    public MapManager(MinecraftServer server,java.util.function.IntSupplier chestGameMode,
+                      ServerLevel arena,net.minecraft.resources.ResourceKey<Level> mirrorKey,int room,TemplatePool templates) {
+        this.templatePool = templates;
         this.server = Objects.requireNonNull(server, "server");
         this.chestGameMode=Objects.requireNonNull(chestGameMode,"chestGameMode");
-        this.level = server.overworld();
+        this.level = Objects.requireNonNull(arena, "arena");
+        this.mirrorKey = mirrorKey;
+        this.separateRoom = room >= 0;
+        this.room = room;
         // The old dimensionless arena journal belongs to a different world. Never
         // replay its cleanup coordinates against an existing legacy overworld.
-        this.boundsJournal = server.getWorldPath(LevelResource.ROOT)
-                .resolve("data/luckywars/overworld-bounds.json");
+        this.boundsJournal = (room >= 2 ? server.getWorldPath(LevelResource.ROOT).resolve("data/luckywars/room-" + room)
+                : server.getWorldPath(LevelResource.ROOT).resolve(room == 0 ? "data/luckywars/room-0" : "data/luckywars"))
+                .resolve("overworld-bounds.json");
         this.journalWriter = new BoundsJournalWriter(Set.of(boundsJournal, imprintedJournal()));
         this.rotationPhysics=new BobaRegionPhysics(boundsJournal.resolveSibling("boba-regions.csv"));
         this.catalog = new ArrayList<>(readCatalog());
         readLocalCatalog();
-        activeBoxes.addAll(readBoundsJournal());
-        imprintedBounds = readBoundsJournal(imprintedJournal(), LbcHedgehogDimensions.IMPRINTED);
+        if (room < 2) activeBoxes.addAll(readBoundsJournal());
+        imprintedBounds = room >= 2 || mirrorKey == null ? List.of() : readBoundsJournal(imprintedJournal(), mirrorKey);
         diagnoseChestLootTables();
     }
 
@@ -685,7 +714,7 @@ public final class MapManager {
             if(blockBoundsDirty){clearArenaPrepared();return;}
             placementExternalBounds=List.of();
             prepareArenaClear(true,List.of());
-            var mirror=server.getLevel(LbcHedgehogDimensions.IMPRINTED);
+            var mirror=mirror();
             if(mirror!=null){
                 var game=SkyWars2.game();
                 if(game!=null&&game.maps()==this)game.itemQueue().terrainReplaced(mirror,imprintedBounds);
@@ -709,7 +738,7 @@ public final class MapManager {
     private record ImprintedPlan(ServerLevel world, List<Placement> placements, List<BoundingBox> old,
                                  List<BoundingBox> target, List<BoundingBox> recovery) { }
     private ImprintedPlan prepareImprinted(Manifest manifest){
-        var world=server.getLevel(LbcHedgehogDimensions.IMPRINTED);
+        var world=mirror();
         if(world==null)throw new IllegalStateException("Missing Imprinted dimension");
         if(!boundsJournalValid)throw new IllegalStateException("Unreadable Imprinted recovery journal");
         var placements=imprintedPlacements(manifest);var target=boundsFor(placements);
@@ -797,7 +826,7 @@ public final class MapManager {
         }
         var saved = writeBoundsJournal(recoveryBounds);
         if(imprinted!=null)saved=saved.thenCombine(
-                writeBoundsJournal(imprinted.recovery, imprintedJournal(), LbcHedgehogDimensions.IMPRINTED),
+                writeBoundsJournal(imprinted.recovery, imprintedJournal(), mirrorKey),
                 (overworldSaved, imprintedSaved) -> overworldSaved && imprintedSaved);
         awaitJournal(saved, () -> {
         // Native mutations continued while IO was pending: include any new outer bounds first.
@@ -1262,7 +1291,7 @@ public final class MapManager {
 
     /** Nautiz starts directly, so the lobby audit will not retire actors outside the mirror footprint. */
     public void clearRuneRestartImprintedEntities() {
-        var mirror=server.getLevel(LbcHedgehogDimensions.IMPRINTED);
+        var mirror=mirror();
         if(mirror==null)return;
         // Newly inserted actors have a native section before their chunk becomes visible.
         var manager=((ActorCheckpointAccess.LevelEntities)mirror).skywars2$manager();
@@ -1322,6 +1351,7 @@ public final class MapManager {
             // Entry sweep also finds pre-existing/unloaded-during-transition entities.
             // Periodic audits catch direct tag edits by commands or other mods.
             for (ServerLevel world : server.getAllLevels()) {
+                if (separateRoom && world != level && world != mirror()) continue;
                 if (LbcDimensionItems.nexus(world)) continue;
                 for (Entity entity : world.getAllEntities()) queueLobbyEntity(entity);
             }
@@ -1333,6 +1363,7 @@ public final class MapManager {
     }
 
     private boolean keepLobbyEntity(Entity entity) {
+        if (separateRoom && entity.level() != level && entity.level() != mirror()) return true;
         if (LbcDimensionItems.nexus(entity.level())) return true;
         if (entity instanceof net.minecraft.world.entity.decoration.ItemFrame && entity.entityTags().contains("skywars2.gallery")) return true;
         if (entity.entityTags().contains("developer_map_marker") && (entity instanceof Marker
@@ -1376,7 +1407,7 @@ public final class MapManager {
         flushChangedBlockBounds();
         if (boundsJournalValid) {
             writeBoundsJournal(activeBoxes);
-            writeBoundsJournal(imprintedBounds, imprintedJournal(), LbcHedgehogDimensions.IMPRINTED);
+            writeBoundsJournal(imprintedBounds, imprintedJournal(), mirrorKey);
         }
         if (!journalWriter.shutdown()) LOGGER.error("Arena journal worker did not drain before shutdown.");
         work.clear();
@@ -1522,6 +1553,8 @@ public final class MapManager {
         var manager = server.getStructureTemplateManager();
         var blocks = server.registryAccess().lookupOrThrow(Registries.BLOCK);
         var localFiles = Map.copyOf(localTemplates);
+        // A reload swaps the entire generation. Old in-flight work cannot pollute the new pool.
+        var cache = templatePool == null ? null : templatePool.generation;
         try {
             preparation = CompletableFuture.supplyAsync(() -> {
                 Map<Identifier, PreparedTemplate> prepared = new HashMap<>();
@@ -1530,6 +1563,15 @@ public final class MapManager {
                         throw new java.util.concurrent.CancellationException("Map loader stopped");
                     }
                     Identifier id = identifier(rawId);
+                    boolean shared = cache != null && !localFiles.containsKey(id);
+                    if (shared) {
+                        var ref = cache.get(id);
+                        var current = ref == null ? null : ref.get();
+                        if (current != null) {
+                            prepared.put(id, current);
+                            continue;
+                        }
+                    }
                     try {
                         StructureTemplate template;
                         Path local = localFiles.get(id);
@@ -1541,7 +1583,11 @@ public final class MapManager {
                                         net.minecraft.nbt.NbtAccounter.create(256L * 1024 * 1024)));
                             } catch (IOException error) { throw new CompletionException(error); }
                         } else template = manager.get(id).orElse(null);
-                        if (template != null) prepared.put(id, splitTemplate(template, blocks,()->closed||generation!=preparationGeneration));
+                        if (template != null) {
+                            var slices = splitTemplate(template, blocks, () -> closed || generation!=preparationGeneration);
+                            prepared.put(id, slices);
+                            if (shared) cache.put(id, new java.lang.ref.WeakReference<>(slices));
+                        }
                     } finally {
                         // The full template is never needed on the server thread afterwards.
                         manager.remove(id);
@@ -1983,7 +2029,7 @@ public final class MapManager {
     }
 
     private List<BoundingBox> readBoundsJournal() {
-        return readBoundsJournal(boundsJournal,Level.OVERWORLD);
+        return readBoundsJournal(boundsJournal,level.dimension());
     }
     private List<BoundingBox> readBoundsJournal(Path journal,net.minecraft.resources.ResourceKey<Level> dimension) {
         if (!Files.exists(journal)) return List.of();
@@ -2017,9 +2063,10 @@ public final class MapManager {
 
     /** Main thread snapshots coordinates; the dedicated worker serializes/closes/replaces files. */
     private CompletableFuture<Boolean> writeBoundsJournal(List<BoundingBox> bounds) {
-        return writeBoundsJournal(bounds,boundsJournal,Level.OVERWORLD);
+        return writeBoundsJournal(bounds,boundsJournal,level.dimension());
     }
     private CompletableFuture<Boolean> writeBoundsJournal(List<BoundingBox> bounds,Path journal,net.minecraft.resources.ResourceKey<Level> dimension) {
+        if (dimension == null && journal.equals(imprintedJournal())) return CompletableFuture.completedFuture(true);
         var regions = compactBounds(bounds).stream().map(box -> new BoundsJournalWriter.Region(
                 box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())).toList();
         var saved = journalWriter.submit(journal, new BoundsJournalWriter.Snapshot(dimension.identifier().toString(), regions));
@@ -2211,7 +2258,7 @@ public final class MapManager {
         }
         if(clearingArena){
             mapBounds=placementExternalBounds;
-            if(server.getLevel(LbcHedgehogDimensions.IMPRINTED)!=null)imprintedBounds=List.of();
+            if(mirror()!=null)imprintedBounds=List.of();
             residentMapIds.clear();
             pristinePlacements=List.of();
             pristineTemplates=Map.of();
@@ -2287,7 +2334,7 @@ public final class MapManager {
         if (blockBoundsDirty) { fail(Component.translatable("skywars2.map.error.persist_changes")); return; }
         var saved = writeBoundsJournal(activeBoxes);
         if (pendingImprintedBounds!=null || clearingArena) saved = saved.thenCombine(
-                writeBoundsJournal(imprintedBounds, imprintedJournal(), LbcHedgehogDimensions.IMPRINTED), (a,b) -> a && b);
+                writeBoundsJournal(imprintedBounds, imprintedJournal(), mirrorKey), (a,b) -> a && b);
         awaitJournal(saved, () -> {
         if (blockBoundsDirty) { commitPlacementBounds(entities); return; }
         if (pendingMap != null) {
@@ -2298,7 +2345,7 @@ public final class MapManager {
             if (game != null && game.maps() == this) {
                 game.itemQueue().clearRoundStart(level);
                 if(pendingImprintedBounds!=null) {
-                    var mirror=server.getLevel(LbcHedgehogDimensions.IMPRINTED);
+                    var mirror=mirror();
                     if(mirror!=null)game.itemQueue().clearRoundStart(mirror);
                 }
             } else {

@@ -116,7 +116,7 @@ public final class ZoneBarrier {
     }
 
     private void refreshViewers() {
-        var connected = new HashSet<>(game.server().getPlayerList().getPlayers());
+        var connected = new HashSet<>(game.roster());
         for (var connection : List.copyOf(holder.getWatchingPlayers())) {
             var player = connection.player;
             if (!connected.contains(player) || player.level() != game.maps().level()) holder.stopWatching(connection);

@@ -88,7 +88,7 @@ public final class WeaponSpreadVisuals {
         var connected=Collections.newSetFromMap(new IdentityHashMap<ServerGamePacketListenerImpl,Boolean>());
         for(var player:server.getPlayerList().getPlayers())connected.add(player.connection);
         VIEWERS.entrySet().removeIf(entry->{if(connected.contains(entry.getKey()))return false;entry.getValue().holder.destroy();return true;});
-        for(var player:server.getPlayerList().getPlayers())synchronize(game,player);
+        for(var player:server.getPlayerList().getPlayers())synchronize(SkyWars2.game(player),player);
     }
     public static void forget(ServerPlayer player) {
         var old=VIEWERS.remove(player.connection);if(old!=null)old.holder.destroy();

@@ -128,7 +128,7 @@ public final class LbcExopersoRitual {
     void tick(){
         if(restoring)return;
         for(var state:List.copyOf(states)){
-            var owner=game.server().getPlayerList().getPlayer(state.owner);
+            var owner=game.member(state.owner);
             if(!game.items().currentEpoch(state.epoch)||!spell.validOwner(owner)||owner.level()!=state.level
                     ||state.anchor.isRemoved()||!state.level.hasChunkAt(BlockPos.containing(state.target))
                     ||game.items().magic().suppressedAt(state.level,state.target)){remove(state);continue;}
@@ -155,8 +155,8 @@ public final class LbcExopersoRitual {
     public void stopSound(){
         if(!soundStarted)return;
         soundStarted=false;
-        game.server().getPlayerList().broadcastAll(
-                new ClientboundStopSoundPacket(Identifier.parse(SOUND),SoundSource.MASTER));
+        var stop = new ClientboundStopSoundPacket(Identifier.parse(SOUND),SoundSource.MASTER);
+        for (var player : game.roster()) player.connection.send(stop);
     }
     void stop(){stopSound();for(var state:List.copyOf(states))remove(state);restoring=false;}
     void prepareFrozen(){restoring=true;}

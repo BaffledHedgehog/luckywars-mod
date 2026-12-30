@@ -191,7 +191,7 @@ public final class LbcMachinegunSkill {
         game.items().mana().score(p,"bow_charge").set(0);game.items().mana().score(p,"bow_charge_sub").set(0);game.items().mana().score(p,"machinegun_shots").set(0);
     }
     public void clear(){for(var draw:java.util.List.copyOf(draws.values()))clear(draw.owner);
-        for(var p:game.server().getPlayerList().getPlayers())game.items().mana().score(p,"machinegun_shots").set(0);}
+        for(var p:game.roster())game.items().mana().score(p,"machinegun_shots").set(0);}
     /** Core restores canonical scoreboard phase; short unfinished emissions may be canceled. */
     public void clearTransient(){draws.clear();lanes.clear();}
 }

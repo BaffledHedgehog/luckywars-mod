@@ -238,7 +238,7 @@ public final class LbcFartus {
             &&(shot.kind==Kind.BANANA||!game.items().magic().suppressedAt((ServerLevel)shot.level(),shot.position()));}
     public void tick(){
         for(var shot:List.copyOf(shots))flight(shot);
-        if(game.server().getTickCount()%20==0)for(var owner:game.server().getPlayerList().getPlayers())updateSword(owner);
+        if(game.server().getTickCount()%20==0)for(var owner:game.roster())updateSword(owner);
     }
     public void flight(Shot shot){
         if(!shots.contains(shot))return;
@@ -366,7 +366,7 @@ public final class LbcFartus {
     public void unloaded(Entity entity){if(entity instanceof Shot shot)remove(shot);else for(var shot:List.copyOf(shots))if(shot.display==entity)remove(shot);}
     public void forget(ServerPlayer owner){for(var shot:List.copyOf(shots))if(shot.getOwner()==owner)remove(shot);game.items().mana().score(owner,"fartus_sword").set(0);}
     public void purify(ServerPlayer owner){forget(owner);}
-    public void stop(){for(var shot:List.copyOf(shots))remove(shot);for(var owner:game.server().getPlayerList().getPlayers())game.items().mana().score(owner,"fartus_sword").set(0);}
+    public void stop(){for(var shot:List.copyOf(shots))remove(shot);for(var owner:game.roster())game.items().mana().score(owner,"fartus_sword").set(0);}
 
     public void cancelTransient(){for(var shot:List.copyOf(shots))remove(shot);}
 

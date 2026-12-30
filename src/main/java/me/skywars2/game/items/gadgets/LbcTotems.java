@@ -65,7 +65,7 @@ public final class LbcTotems {
     static boolean devil(ItemStack stack){return !stack.isEmpty()&&LbcFartus.data(stack).getIntOr("deviltotem",0)==1;}
     private boolean participant(ServerPlayer p){
         var id=p.level().dimension().identifier().toString();
-        return game.canUseGameplayItems(p)&&!game.awaitingRespawn(p.getUUID())&&!id.equals("minecraft:nexus")&&!id.equals("minecraft:imprinted");
+        return game.canUseGameplayItems(p)&&!game.awaitingRespawn(p.getUUID())&&!id.equals("minecraft:nexus")&&!me.skywars2.game.entities.LbcDimensionItems.imprinted(id);
     }
     private boolean running(ServerPlayer p){return participant(p)&&p.isAlive()&&!game.items().timeStop().stopped(p.level())&&!p.entityTags().contains("time_stopped");}
     private static boolean entityResident(ServerLevel level,BlockPos pos){return level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;}
@@ -146,7 +146,7 @@ public final class LbcTotems {
     public static boolean managed(Entity e){return e!=null&&e.entityTags().contains(MOB);}
     public ServerPlayer owner(Entity e){
         if(!managed(e))return null;
-        for(var tag:e.entityTags())if(tag.startsWith(OWNER))try{return game.server().getPlayerList().getPlayer(UUID.fromString(tag.substring(OWNER.length())));}catch(IllegalArgumentException ignored){}
+        for(var tag:e.entityTags())if(tag.startsWith(OWNER))try{return game.member(UUID.fromString(tag.substring(OWNER.length())));}catch(IllegalArgumentException ignored){}
         return null;
     }
     public boolean canAffect(Entity actor,Entity target){return !managed(actor)||target==null||target instanceof LivingEntity living&&wild(living);}
@@ -234,7 +234,7 @@ public final class LbcTotems {
         callbackDepth++;try{
         if(!game.server().tickRateManager().runsNormally())return;
         skeletons.removeIf(Entity::isRemoved);debtsTick();refundsTick();
-        if(++clock>=100){clock=0;for(var p:List.copyOf(game.server().getPlayerList().getPlayers()))heldPulse(p);}
+        if(++clock>=100){clock=0;for(var p:List.copyOf(game.roster()))heldPulse(p);}
 
         }finally{callbackDepth--;}
     }
@@ -245,7 +245,7 @@ public final class LbcTotems {
         }finally{callbackDepth--;}
     }
     public void stop(){
-        callbackDepth++;try{for(var task:List.copyOf(lava))task.cancel();for(var actor:List.copyOf(skeletons))actor.discard();skeletons.clear();deaths.clear();contexts.clear();refunds.clear();clock=0;for(var p:game.server().getPlayerList().getPlayers())clear(p);
+        callbackDepth++;try{for(var task:List.copyOf(lava))task.cancel();for(var actor:List.copyOf(skeletons))actor.discard();skeletons.clear();deaths.clear();contexts.clear();refunds.clear();clock=0;for(var p:game.roster())clear(p);
         }finally{callbackDepth--;}
     }
 

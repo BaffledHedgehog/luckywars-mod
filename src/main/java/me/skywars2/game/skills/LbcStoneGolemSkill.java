@@ -54,19 +54,19 @@ public final class LbcStoneGolemSkill {
 
     public void tick(){
         int now=game.server().getTickCount();if(restoring||lastTick==now)return;lastTick=now;
-        states.keySet().removeIf(id->{var p=game.server().getPlayerList().getPlayer(id);return p!=null&&!owner(p);});
+        states.keySet().removeIf(id->{var p=game.member(id);return p!=null&&!owner(p);});
         if(!game.playing())return;
-        for(var p:game.server().getPlayerList().getPlayers())if(owner(p)){
+        for(var p:game.roster())if(owner(p)){
             states.putIfAbsent(p.getUUID(),new State(0,0));phases.putIfAbsent(p.level(),0);
         }
         for(var level:List.copyOf(phases.keySet())){
-            if(states.keySet().stream().noneMatch(id->{var p=game.server().getPlayerList().getPlayer(id);return p!=null&&p.level()==level;})){
+            if(states.keySet().stream().noneMatch(id->{var p=game.member(id);return p!=null&&p.level()==level;})){
                 if(states.isEmpty())phases.remove(level);continue;
             }
             if(!game.server().tickRateManager().runsNormally()||game.items().timeStop().stopped(level))continue;
             int phase=(phases.get(level)+1)%20;phases.put(level,phase);if(phase!=0)continue;
             for(var id:List.copyOf(states.keySet())){
-                var p=game.server().getPlayerList().getPlayer(id);if(p==null||p.level()!=level||!active(p))continue;
+                var p=game.member(id);if(p==null||p.level()!=level||!active(p))continue;
                 var s=states.get(id);int layers=s.layers,charge=s.charge;
                 if(layers<5&&++charge>=10){layers++;charge=0;feedback(p,true);}
                 states.put(id,new State(layers,charge));

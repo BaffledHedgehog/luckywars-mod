@@ -113,7 +113,7 @@ public final class GingerbreadVictory {
         var center=game.maps().look();
         game.visualTracking().attach(holder,game.maps().level(),()->center);
         updateSignal();
-        for(var viewer:game.server().getPlayerList().getPlayers())join(viewer);
+        for(var viewer:game.roster())join(viewer);
         repair(owner);
         holder.tick();
     }
@@ -248,7 +248,7 @@ public final class GingerbreadVictory {
             // Share the original ten actors across viewpoints, including free spectator cameras.
             var centers=new ArrayList<Vec3>();
             if(owner!=null)centers.add(owner.position());
-            for(var viewer:game.server().getPlayerList().getPlayers()){
+            for(var viewer:game.roster()){
                 if(viewer==owner||!viewers.contains(viewer.getUUID())||viewer.level()!=game.maps().level())continue;
                 var camera=viewer.getCamera();
                 if(camera.level()!=viewer.level()||camera.isRemoved())continue;
@@ -302,7 +302,7 @@ public final class GingerbreadVictory {
         compression.tick();
         if(age>=767&&age<847&&(age-767)%5==0)buildings.pillar();
         if(age>=807&&age<=TRANSFORM){
-            var owner=game.server().getPlayerList().getPlayer(winner);
+            var owner=game.member(winner);
             if(owner!=null&&owner.level()!=game.maps().level())owner=null;
             if(age<ACTION){
                 if(owner!=null)buildings.falling(owner);
@@ -330,7 +330,7 @@ public final class GingerbreadVictory {
         if(age>=DURATION){stop();return false;}
         boolean wasAtlas=filter==ATLAS;
         boolean pulse=advanceFilter();
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             if(pulse)applyFilter(player);
             repair(player);
             if(age>=ITEMS&&age<ITEMS+20)gallery.items(player);
@@ -351,7 +351,7 @@ public final class GingerbreadVictory {
     }
 
     public void closeMenus(){
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             player.closeContainer();
             player.connection.send(ClientboundClearDialogPacket.INSTANCE);
         }
@@ -370,7 +370,7 @@ public final class GingerbreadVictory {
 
     public void stop(){
         if(!active())return;
-        for(var player:game.server().getPlayerList().getPlayers())if(viewers.contains(player.getUUID()))clear(player);
+        for(var player:game.roster())if(viewers.contains(player.getUUID()))clear(player);
         viewers.clear();
         applied.clear();
         if(filter==ATLAS)AtlasGlitchSignal.tick(game.server());

@@ -40,7 +40,7 @@ public final class LbcManaVampireSkill {
     /** Actual current owner, never stale kill credit from a previous attack. */
     static ServerPlayer owner(GameController game,DamageSource source){
         var cause=game.items().indirectKills().babylonCause(source);
-        if(cause!=null)return game.server().getPlayerList().getPlayer(cause.player());
+        if(cause!=null)return game.member(cause.player());
         var owner=LbcIndirectKills.playerSource(source.getEntity());
         return owner!=null?owner:LbcIndirectKills.playerSource(source.getDirectEntity());
     }

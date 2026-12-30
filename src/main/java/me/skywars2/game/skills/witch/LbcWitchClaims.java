@@ -148,7 +148,7 @@ public final class LbcWitchClaims {
         p.getInventory().setChanged();p.inventoryMenu.sendAllDataToRemote();game.items().mana().inventoryChanged(p);game.items().magic().inventoryChanged(p);
     }
     /** Native raw tags stay live; a command removing a current online holder also revokes its saved claim. */
-    private void prune(UUID joining){owners.entrySet().removeIf(entry->{var p=game.server().getPlayerList().getPlayer(entry.getValue());
+    private void prune(UUID joining){owners.entrySet().removeIf(entry->{var p=game.member(entry.getValue());
         return p!=null&&!p.getUUID().equals(joining)&&!p.entityTags().contains(entry.getKey().tag());});}
     public void tick(){prune(null);}
     /** Adopt an existing native tag only at an actual live leave/death boundary, never from login NBT. */
@@ -165,7 +165,7 @@ public final class LbcWitchClaims {
     public Map<Mode,UUID> ownership(){return Map.copyOf(owners);}
     public void restoreOwnership(Map<Mode,UUID> image){owners.clear();owners.putAll(image);}
     /** Match-end remove_tags boundary; normal deaths/respawns deliberately retain authority. */
-    public void stop(){for(var p:game.server().getPlayerList().getPlayers()){
+    public void stop(){for(var p:game.roster()){
         for(var mode:Mode.values())p.entityTags().remove(mode.tag());
         p.entityTags().remove("sin_greed_active");p.entityTags().remove("indolence_active");p.entityTags().remove("kill_one_skeleton");
     }selectors.clear();owners.clear();}

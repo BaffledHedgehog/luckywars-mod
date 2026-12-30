@@ -87,7 +87,7 @@ public final class LbcLoadouts {
     /** Резервная сверка косметического доступа после команд/внешних правок профиля, без изменения предметов. */
     public void tick() {
         if(!pendingInventorySkills.isEmpty())for(var id:List.copyOf(pendingInventorySkills)){
-            var player=game.server().getPlayerList().getPlayer(id);
+            var player=game.member(id);
             if(player==null){pendingInventorySkills.remove(id);continue;}
             inventoryChanged(player);
         }
@@ -100,8 +100,8 @@ public final class LbcLoadouts {
     public void tickSecond() {
         refreshArtifactViews();
         refreshKnowledgeViews();
-        artifactReaders.keySet().removeIf(id -> game.server().getPlayerList().getPlayer(id) == null);
-        knowledgeViews.keySet().removeIf(id -> game.server().getPlayerList().getPlayer(id) == null);
+        artifactReaders.keySet().removeIf(id -> game.member(id) == null);
+        knowledgeViews.keySet().removeIf(id -> game.member(id) == null);
     }
 
     /** Netty/Polymer читают только опубликованные флаги, без профилей, scoreboard и мира. */
@@ -113,7 +113,7 @@ public final class LbcLoadouts {
 
     private void refreshKnowledgeViews() {
         var names = new java.util.HashSet<String>();
-        for (var player : game.server().getPlayerList().getPlayers()) {
+        for (var player : game.roster()) {
             names.add(player.getDisplayName().getString());
             names.add(player.getName().getString());
             refreshKnowledgeView(player);reconcileReactiveSkills(player);
@@ -167,7 +167,7 @@ public final class LbcLoadouts {
     }
     public boolean readsArtifacts(ServerPlayer player) { return artifactReaders.getOrDefault(player.getUUID(), false); }
     public void refreshArtifactViews() {
-        for (ServerPlayer player : game.server().getPlayerList().getPlayers()) refreshArtifactView(player);
+        for (ServerPlayer player : game.roster()) refreshArtifactView(player);
     }
     public void refreshArtifactView(ServerPlayer player) {
         boolean enabled = skillsEnabled() && players.get(player.getUUID()).lbcSkill == 3;

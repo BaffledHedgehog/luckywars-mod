@@ -57,7 +57,7 @@ public final class LbcFadingBeams {
         viewers(beam);holder.tick();beams.add(beam);if(image.kind==LbcHedgehog.Kind.LASER)sustained.put(image.source,beam);
     }
     private void viewers(Beam beam){
-        var image=beam.initial;var players=game.server().getPlayerList().getPlayers();var axis=image.to.subtract(image.from);double length=axis.lengthSqr();
+        var image=beam.initial;var players=game.roster();var axis=image.to.subtract(image.from);double length=axis.lengthSqr();
         for(var viewer:List.copyOf(beam.holder.getWatchingPlayers()))if(!players.contains(viewer.player)||viewer.player.level()!=image.level)beam.holder.stopWatching(viewer);
         for(var p:players){
             if(p.level()!=image.level)continue;

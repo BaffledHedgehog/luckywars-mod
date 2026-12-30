@@ -157,7 +157,7 @@ public final class DeveloperTools {
         }
         entity.setPos(at);entity.setYRot(player.getYRot());entity.entityTags().addAll(kind.tags);entity.entityTags().add(ownerTag(player));entity.entityTags().add("developer_map_marker");
         if(!player.level().addFreshEntity(entity))return null;
-        var board=game.server().getScoreboard();var nativeTeam=board.getPlayerTeam(Integer.toString(team));if(nativeTeam==null)nativeTeam=board.addPlayerTeam(Integer.toString(team));board.addPlayerToTeam(entity.getScoreboardName(),nativeTeam);
+        var board=game.server().getScoreboard();var nativeTeam=board.getPlayerTeam(game.teamColors().name(team));if(nativeTeam==null)nativeTeam=board.addPlayerTeam(game.teamColors().name(team));board.addPlayerToTeam(entity.getScoreboardName(),nativeTeam);
         if(!player.isCreative())stack.shrink(1);return entity;
     }
     public void open(ServerPlayer player){
@@ -198,6 +198,6 @@ public final class DeveloperTools {
             for(int x=-1;x<=1;x++)for(int y=-1;y<=3;y++)for(int z=-1;z<=1;z++){boolean hole=(y>=0&&x==0&&z==0)||(Math.abs(x)==1&&Math.abs(z)==1);player.level().setBlockAndUpdate(origin.offset(x,y,z),(hole?Blocks.AIR:Blocks.GLASS).defaultBlockState());}
         }
     }
-    public void tick(){gallery.tick();authoring.tick();if(++ticks%5!=0)return;for(var id:List.copyOf(visualizing)){var player=game.server().getPlayerList().getPlayer(id);if(player==null||!authorized(player)){visualizing.remove(id);continue;}for(var entity:mapMarkers(player)){if(entity.distanceToSqr(player)>128*128)continue;for(var kind:MarkerKind.values())if(kind!=MarkerKind.SHOP&&entity.entityTags().contains(kind.tags.getFirst())){player.level().sendParticles(player,new DustParticleOptions(kind.color,1),false,false,entity.getX(),entity.getY()+.5,entity.getZ(),6,.25,.5,.25,0);break;}}}}
+    public void tick(){gallery.tick();authoring.tick();if(++ticks%5!=0)return;for(var id:List.copyOf(visualizing)){var player=game.member(id);if(player==null||!authorized(player)){visualizing.remove(id);continue;}for(var entity:mapMarkers(player)){if(entity.distanceToSqr(player)>128*128)continue;for(var kind:MarkerKind.values())if(kind!=MarkerKind.SHOP&&entity.entityTags().contains(kind.tags.getFirst())){player.level().sendParticles(player,new DustParticleOptions(kind.color,1),false,false,entity.getX(),entity.getY()+.5,entity.getZ(),6,.25,.5,.25,0);break;}}}}
     public void close(){gallery.close();authoring.close();visualizing.clear();teams.clear();}
 }

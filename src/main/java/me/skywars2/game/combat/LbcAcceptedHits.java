@@ -84,7 +84,7 @@ public final class LbcAcceptedHits {
     }
 
     public static void projectileFeedback(GameController game, ServerPlayer shooter) {
-        if (projectileFeedbackActive(game) && game.server().getPlayerList().getPlayer(shooter.getUUID()) == shooter
+        if (projectileFeedbackActive(game) && game.member(shooter.getUUID()) == shooter
                 && shooter.connection != null) {
             shooter.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND, 0));
         }

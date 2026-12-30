@@ -51,5 +51,5 @@ public final class MatchAuthorityCheckpoint {
         p.run();w.run();h.run();f.run();l.run();return Set.of();
     }
     /** After canonical rider/camera links. Refresh current clients without replaying grants or mounting. */
-    public void publishFrozen(){stable(true);for(var player:game.server().getPlayerList().getPlayers())FullInvisibility.effectsChanged(player);}
+    public void publishFrozen(){stable(true);for(var player:game.roster())FullInvisibility.effectsChanged(player);}
 }

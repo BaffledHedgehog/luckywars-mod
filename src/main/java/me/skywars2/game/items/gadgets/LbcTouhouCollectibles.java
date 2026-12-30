@@ -45,7 +45,7 @@ public final class LbcTouhouCollectibles {
         int visits=Math.min(32,dirty.size());
         while(visits-->0){
             var uuid=dirty.removeFirst();
-            var player=game.server().getPlayerList().getPlayer(uuid);
+            var player=game.member(uuid);
             if(player==null)continue;
             if(paused(player)||!admission.test(player)){dirty.add(uuid);continue;}
             intake(player);
@@ -119,7 +119,7 @@ public final class LbcTouhouCollectibles {
         if(restoring||MatchPlayerCheckpoint.restoring(player))return;
         dirty.remove(player.getUUID());states.remove(player.getUUID());modifiers(player,0);publish(player,new Counters(0,0,0,0));
     }
-    public void stop(){for(var p:game.server().getPlayerList().getPlayers())forget(p);dirty.clear();states.clear();}
+    public void stop(){for(var p:game.roster())forget(p);dirty.clear();states.clear();}
     public void prepareFrozen(){restoring=true;dirty.clear();states.clear();}
     public void publishFrozen(){restoring=false;}
     public Checkpoint checkpoint(){if(draining)throw new IllegalStateException("Touhou checkpoint during inventory drain");return new Checkpoint();}

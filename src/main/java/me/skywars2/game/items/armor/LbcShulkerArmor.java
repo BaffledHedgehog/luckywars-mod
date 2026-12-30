@@ -49,7 +49,7 @@ public final class LbcShulkerArmor {
     public void tick(){
         if(!game.playing()||game.maps().level()==null||game.stage()==GameController.Stage.ENDING||game.items().wands().timeStopped())return;
         phase=(phase+1)%200;
-        for(var p:game.server().getPlayerList().getPlayers()){
+        for(var p:game.roster()){
             validate(p);
             syncJump(p);
             if(!admitted(p))continue;
@@ -145,5 +145,5 @@ public final class LbcShulkerArmor {
     }
     public void inventoryChanged(ServerPlayer p){clearSpeed(p);syncJump(p);}
     public void forget(ServerPlayer p){clearSpeed(p);setPhysicalJumpLock(p,false);}
-    public void stop(){for(var id:Set.copyOf(slowed)){var p=game.server().getPlayerList().getPlayer(id);if(p!=null)forget(p);}slowed.clear();phase=0;}
+    public void stop(){for(var id:Set.copyOf(slowed)){var p=game.member(id);if(p!=null)forget(p);}slowed.clear();phase=0;}
 }

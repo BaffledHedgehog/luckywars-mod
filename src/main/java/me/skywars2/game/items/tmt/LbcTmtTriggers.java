@@ -283,7 +283,7 @@ public final class LbcTmtTriggers {
     }
     static int shotCharge(int ordinary){var current=selection.get();return current!=null&&current.action==Action.SHOT&&origin.get()!=Input.SHOT?20:ordinary;}
     public static void tick(GameController game){
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(!game.items().tmt().admitted(owner)||game.items().timeStop().stopped(owner.level()))continue;
             boolean sneaking=owner.isShiftKeyDown();
             if(sneaking)input(owner,Input.SNEAK);if(owner.isSprinting())input(owner,Input.SPRINT);input(owner,Input.TICK);

@@ -80,7 +80,7 @@ public final class LbcSteampunkHook {
             public void submitted(LbcExasperato.RayTicket value){ticket=value;requests.put(author,value);}
             public void complete(HitResult hit){
                 if(!requests.remove(author,ticket)||hit==null||hit.getType()==HitResult.Type.MISS)return;
-                var current=game.server().getPlayerList().getPlayer(author);
+                var current=game.member(author);
                 if(!game.items().currentEpoch(epoch)||!admitted(current)||current.level()!=player.level()||current.getItemInHand(hand)!=stack)return;
                 // Source backs one block away from a wall; body hits keep their actual fixed contact point.
                 var point=hit instanceof BlockHitResult?hit.getLocation().subtract(direction):hit.getLocation();
@@ -97,7 +97,7 @@ public final class LbcSteampunkHook {
         return true;
     }
     public void tick(){
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             if(!eligible(player)){clear(player);continue;}
             var data=player.getAttached(FLIGHT);
             if(data!=null&&(!game.items().currentEpoch(data.getStringOr("epoch",""))
@@ -146,11 +146,11 @@ public final class LbcSteampunkHook {
         if(p.getAttached(FLIGHT)!=null){p.removeAttached(FLIGHT);game.items().ownedEffects().withdraw(p,LANDING);}}
     public void reset(ServerPlayer p){clear(p);game.items().mana().score(p,"hook_cooldown").set(0);}
     public void transformOrigins(net.minecraft.server.level.ServerLevel level,java.util.function.UnaryOperator<Vec3> transform){
-        for(var p:game.server().getPlayerList().getPlayers())if(p.level()==level){
+        for(var p:game.roster())if(p.level()==level){
             var d=p.getAttached(FLIGHT);if(d==null)continue;
             var next=d.copy();vector(next,"anchor",transform.apply(vector(d,"anchor")));
             vector(next,"last",transform.apply(vector(d,"last")).subtract(transform.apply(Vec3.ZERO)));p.setAttached(FLIGHT,next);
         }
     }
-    public void stop(){for(var ticket:List.copyOf(requests.values()))ticket.cancel();requests.clear();for(var p:game.server().getPlayerList().getPlayers())reset(p);}
+    public void stop(){for(var ticket:List.copyOf(requests.values()))ticket.cancel();requests.clear();for(var p:game.roster())reset(p);}
 }

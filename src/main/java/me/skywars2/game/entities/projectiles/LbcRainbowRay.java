@@ -28,7 +28,7 @@ public final class LbcRainbowRay implements LbcExasperato.ReplayableRay {
     private final Vec3 origin,direction;private final int color,tint;private double next;
     private final me.skywars2.game.combat.LbcIndirectKills.Owner cause;
     public LbcRainbowRay(GameController game,ServerPlayer owner,Vec3 origin,Vec3 direction,int color,int tint){this.game=game;author=owner.getUUID();epoch=game.items().epoch();this.origin=origin;this.direction=direction;this.color=color;this.tint=tint;cause=game.items().indirectKills().coldCause(owner,true);}
-    private ServerPlayer owner(){return game.server().getPlayerList().getPlayer(author);}
+    private ServerPlayer owner(){return game.member(author);}
     public boolean block(BlockPos pos,BlockState state){return !state.is(AIRS);}
     public boolean target(Entity entity){var owner=owner();return owner!=null&&LbcGaycaster.target(game,owner,entity);}
     public void trail(Vec3 from,Vec3 to){var owner=owner();if(owner==null)return;double end=origin.distanceTo(to);while(next<=end&&next<125){var point=origin.add(direction.scale(next));var dust=color==0?LbcGaycaster.dust(LbcGaycaster.hue(next),1.5f):new net.minecraft.core.particles.DustParticleOptions(tint,1.5f);owner.level().sendParticles(dust,true,false,point.x,point.y,point.z,1,0,0,0,0);next+=.5;}}

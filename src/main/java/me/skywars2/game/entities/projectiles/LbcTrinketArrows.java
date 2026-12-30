@@ -194,7 +194,7 @@ public final class LbcTrinketArrows {
         for(int x=net.minecraft.util.Mth.floor(at.x-11)>>4;x<=net.minecraft.util.Mth.floor(at.x+11)>>4;x++)
             for(int z=net.minecraft.util.Mth.floor(at.z-11)>>4;z<=net.minecraft.util.Mth.floor(at.z+11)>>4;z++)
                 if(level.getChunkSource().getChunkNow(x,z)==null)return;
-        var owner=game.server().getPlayerList().getPlayer(source.author());rockets.remove(rocket);
+        var owner=game.member(source.author());rockets.remove(rocket);
         try(var scope=game.items().spellSources().scope(source,level)){
             for(var offset:List.of(Vec3.ZERO,new Vec3(2,0,0),new Vec3(-2,0,0),new Vec3(0,0,2),new Vec3(0,0,-2),new Vec3(0,2,0),new Vec3(0,-2,0))){
                 var p=at.add(offset);if(!resident(level,p))continue;var tnt=new PrimedTnt(level,p.x,p.y,p.z,owner);tnt.setFuse(1);

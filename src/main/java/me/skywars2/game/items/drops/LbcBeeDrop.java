@@ -100,7 +100,7 @@ public final class LbcBeeDrop {
         var announcement = Component.empty();
         if (nearest != null) announcement.append(nearest.getDisplayName().copy().withStyle(ChatFormatting.GOLD));
         announcement.append(Component.translatable("now_beekeeper").withStyle(ChatFormatting.YELLOW));
-        game.server().getPlayerList().broadcastSystemMessage(announcement,false);
+        game.broadcast(announcement,false);
         return true;
     }
 
@@ -130,7 +130,7 @@ public final class LbcBeeDrop {
             if (!tag.startsWith(OWNER)) continue;
             try {
                 var id = UUID.fromString(tag.substring(OWNER.length()));
-                var online = game.server().getPlayerList().getPlayer(id);
+                var online = game.member(id);
                 return online == null ? authors.get(id) : online;
             }
             catch (IllegalArgumentException ignored) { }

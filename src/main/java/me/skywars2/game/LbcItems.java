@@ -2559,7 +2559,7 @@ public final class LbcItems {
 
     private void playNanoSound(Marker marker) {
         // Source sends the positional sound to @a; clients apply normal distance attenuation.
-        for (ServerPlayer viewer : game.server().getPlayerList().getPlayers()) {
+        for (ServerPlayer viewer : game.roster()) {
             viewer.connection.send(new ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvents.SNIFFER_SNIFFING),
                     SoundSource.MASTER, marker.getX(), marker.getY(), marker.getZ(), 0.6F, 2.0F,
                     viewer.getRandom().nextLong()));
@@ -2569,7 +2569,7 @@ public final class LbcItems {
     private boolean active(ServerPlayer player) {
         String dimension = player.level().dimension().identifier().toString();
         return game.canUseGameplayItems(player) && !game.awaitingRespawn(player.getUUID())
-                && !dimension.equals("minecraft:nexus") && !dimension.equals("minecraft:imprinted");
+                && !dimension.equals("minecraft:nexus") && !me.skywars2.game.entities.LbcDimensionItems.imprinted(dimension);
     }
 
     /** Same point as the source effects_changed advancement; includes splash/cloud/commands. */
@@ -2759,7 +2759,7 @@ public final class LbcItems {
         hedgehogDimensions.tickReturns();
         steampunkRocket.tick();trollBox.tick();
         reactiveTrinkets.tick();rainbowAura.tick(game.matchTicks(),Math.floorMod(game.matchTicks(),100));psychblindSkill.tick();projectileLevelups.tick();badApple.tick();bridgeBuilder.tick();cinema.tick();mellstroy.tick();mellstroyCrafting.tick();cunny.tick();
-        for(var player:game.server().getPlayerList().getPlayers())LbcParasite.beforeEffects(player);
+        for(var player:game.roster())LbcParasite.beforeEffects(player);
         containedSkills.tick();fallingHedgehogs.tick();godClaw.tick();stoneGolemSkill.tick();expansionSkill.tick();hakureiSkill.tick();touhouCollectibles.tick();
         combatRewards.tick();machinegunSkill.tick();zeusSkill.tick();symbioteSkill.tick();cloneSkills.tick();
         reactiveSkills.tick();
@@ -2788,7 +2788,7 @@ public final class LbcItems {
         academy.tick();
         indirectKills.tick();
         magic.flushCleansing();
-        for(var player:game.server().getPlayerList().getPlayers())iceMaterials.tickPlayer(player);
+        for(var player:game.roster())iceMaterials.tickPlayer(player);
         mana.tick();
         magic.tick();
         frost.tick();
@@ -2915,7 +2915,7 @@ public final class LbcItems {
         tickNanoTraps();
         tickRockets();
         tickRocketCrafts();
-        for(var player:game.server().getPlayerList().getPlayers()) { aimbobRewards.tickPlayer(player);trollBox.playerTick(player);refreshHud(player); }
+        for(var player:game.roster()) { aimbobRewards.tickPlayer(player);trollBox.playerTick(player);refreshHud(player); }
         planetoidSkill.tick();
         radar.end();
         if (turnCurses.isEmpty()) return;
@@ -3090,7 +3090,7 @@ public final class LbcItems {
         polymorph.finishPlayers();
         // Service graphs stay alive during fireworks, but their paused clocks must not
         // leave a player frozen, stunned or attached to a remote camera until the lobby.
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             frost.clear(player);shooters.clearStun(player);fpvDrone.release(player);
         }
         rifleZoom.stop();
@@ -3204,7 +3204,7 @@ public final class LbcItems {
         magnum.stop();
         rifleZoom.stop();
         govnomet.stop();bouncingPoop.stop();deus.stop();
-        for(var player:game.server().getPlayerList().getPlayers()) LbcMinigunMovement.clear(player);
+        for(var player:game.roster()) LbcMinigunMovement.clear(player);
         stand.stop();
         kfcFood.stop();
         helicopterEncounter.stop();crocodildo.stop();
@@ -3248,7 +3248,7 @@ public final class LbcItems {
         reactiveTrinkets.stop();trinkets.stop();trinketArrows.stop();shulkerBow.stop();madokaBow.clear();
         for (RocketState state : List.copyOf(rockets.values())) resetRocket(state.owner);
         rockets.clear(); rechargingRockets.clear(); rocketCraftDrops.clear();
-        for(var player:game.server().getPlayerList().getPlayers())
+        for(var player:game.roster())
             if(hudStates.remove(player.getUUID())!=null) player.connection.send(new ClientboundSetActionBarTextPacket(Component.empty()));
         turnCurses.clear(); rotations.clear();
         // Удаление вызывает ENTITY_UNLOAD; очищаем коллекции до discard, чтобы обход был устойчивым.
@@ -3258,7 +3258,7 @@ public final class LbcItems {
         entityBatch.clear();
         discardNanoTraps();
         for (UUID id : List.copyOf(originalNanoAttributes.keySet())) {
-            ServerPlayer player = game.server().getPlayerList().getPlayer(id);
+            ServerPlayer player = game.member(id);
             if (player != null) resetAttributes(player);
             else originalNanoAttributes.remove(id);
         }
@@ -3278,7 +3278,7 @@ public final class LbcItems {
         for(var state:rockets.values())if(!state.retainedOffline&&state.restoredChargeDelay>=0){
             state.nextCharge=now+state.restoredChargeDelay;state.restoredChargeDelay=-1;
         }
-        for(var player:game.server().getPlayerList().getPlayers())invalidateHud(player);
+        for(var player:game.roster())invalidateHud(player);
     }
     public final class ResidentCheckpoint {
         private final me.skywars2.game.genie.GenieRuntime.Snapshot genieState=genie.runtime().snapshot();

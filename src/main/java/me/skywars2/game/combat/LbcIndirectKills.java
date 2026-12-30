@@ -234,7 +234,7 @@ public final class LbcIndirectKills {
     /** Native ServerPlayer friendship admission runs before LivingEntity's damage callbacks. */
     public static boolean isWildCaptured(DamageSource source){return source instanceof CapturedDamage captured&&captured.cause.friendlyFire();}
     public void inheritedEffect(LivingEntity target,MobEffectInstance effect,Owner cause){
-        var owner=cause==null?null:game.server().getPlayerList().getPlayer(cause.player());
+        var owner=cause==null?null:game.member(cause.player());
         if(!target.addEffect(effect,owner)||cause==null||target==owner)return;
         acceptedInheritedEffect(target,effect,cause);
     }
@@ -316,7 +316,7 @@ public final class LbcIndirectKills {
     /** The accepted death already settled this player without changing the physical damage source. */
     public ServerPlayer creditedKiller(LivingEntity victim) {
         var cause = lootOwner(victim);
-        return cause == null ? null : game.server().getPlayerList().getPlayer(cause.player());
+        return cause == null ? null : game.member(cause.player());
     }
 
     public net.minecraft.world.item.ItemStack lootWeapon(LivingEntity victim) {
@@ -341,7 +341,7 @@ public final class LbcIndirectKills {
 
     /** WILD totem Wither keeps its author and allegiance policy through real effect ticks. */
     public void wildEffect(LivingEntity target,MobEffectInstance effect,Owner cause){
-        var player=cause==null?null:game.server().getPlayerList().getPlayer(cause.player);
+        var player=cause==null?null:game.member(cause.player);
         if(target.addEffect(effect,player)&&cause!=null){
             var active=target.getEffect(effect.getEffect());
             if(active!=null)statuses.computeIfAbsent(target,ignored->new HashMap<>()).put(effect.getEffect(),new Status(cause,active));
@@ -377,7 +377,7 @@ public final class LbcIndirectKills {
         return new Owner(player,stamp,false,projectile);
     }
     public void coldEffect(LivingEntity target,MobEffectInstance effect,Owner cause){
-        var player=cause==null?null:game.server().getPlayerList().getPlayer(cause.player);
+        var player=cause==null?null:game.member(cause.player);
         if(target.addEffect(effect,player)&&cause!=null&&target!=player&&effect.is(MobEffects.BLINDNESS)){
             var active=target.getEffect(effect.getEffect());
             if(active!=null)statuses.computeIfAbsent(target,ignored->new HashMap<>()).put(effect.getEffect(),new Status(cause,active));
@@ -802,7 +802,7 @@ public final class LbcIndirectKills {
         if(target==altitudeTarget && source.is(DamageTypes.DROWN)) return true;
         var cause=environmentOwner(target,source);
         if(cause==null) return true;
-        var owner=game.server().getPlayerList().getPlayer(cause.player);
+        var owner=game.member(cause.player);
         return owner==null || owner==target || (cause.friendlyFire ? game.items().wands().target(owner,target,true)
                 : cause.projectile ? game.items().wands().projectileTarget(owner,target) : game.items().wands().target(owner,target));
     }
@@ -1062,7 +1062,7 @@ public final class LbcIndirectKills {
     }
     public ServerPlayer altitudeAuthor(LivingEntity target) {
         var cause=altitudeOwner(target);
-        return cause==null?null:game.server().getPlayerList().getPlayer(cause.player);
+        return cause==null?null:game.member(cause.player);
     }
     /** Only this scoped DROWN is lack of air at height; normal water drowning keeps its own cause. */
     public boolean altitudeDamage(LivingEntity target,BooleanSupplier damage) {
@@ -1147,7 +1147,7 @@ public final class LbcIndirectKills {
         var later=laterAttacks.get(target);
         // A newer accepted player action remains authoritative beyond vanilla's short hurt cache.
         if(later!=null && later.order>cause.order) cause=later;
-        var player=game.server().getPlayerList().getPlayer(cause.player);
+        var player=game.member(cause.player);
         if(player==null || player==target) return;
         target.setLastHurtByPlayer(player,100);
         target.setLastHurtByMob(player);
@@ -1219,7 +1219,7 @@ public final class LbcIndirectKills {
 
     private void recordLogoutAttack(ServerPlayer target, LogoutDamage damage) {
         if (damage == null || damage.player == null) return;
-        var author = game.server().getPlayerList().getPlayer(damage.player);
+        var author = game.member(damage.player);
         if (author == null || !author.isAlive() || author.isRemoved() || !game.allowDamage(author)
                 || author.level() != target.level()) return;
         var sources = game.items().spellSources();
@@ -1312,7 +1312,7 @@ public final class LbcIndirectKills {
             }
             // A more recent hostile mob gets credit once an eligible player hit made the leave a forfeit.
             if (newerMob != null) return new LogoutHit(newerMob, null);
-            var author = game.server().getPlayerList().getPlayer(damage.player);
+            var author = game.member(damage.player);
             return new LogoutHit(captureDamage(target.damageSources().genericKill(), logoutOwner(damage), author),
                     damage.player);
         }
@@ -1325,7 +1325,7 @@ public final class LbcIndirectKills {
         if(hit.player()==null)mobImpact(target,hit.source());
         else{
             target.setLastHurtByPlayer(hit.player(),100);
-            target.setLastHurtByMob(game.server().getPlayerList().getPlayer(hit.player()));
+            target.setLastHurtByMob(game.member(hit.player()));
         }
     }
     public void clear(LivingEntity target) {
@@ -1436,7 +1436,7 @@ public final class LbcIndirectKills {
         /** Reconnect installs this victim's saved causal rows after its real native body/effects, never the old global ledger. */
         public void restorePlayerFrozen(ServerPlayer realCurrent){
             stable(true);
-            if(game.server().getPlayerList().getPlayer(realCurrent.getUUID())!=realCurrent||realCurrent.isRemoved())
+            if(game.member(realCurrent.getUUID())!=realCurrent||realCurrent.isRemoved())
                 throw new IllegalStateException("Restore causal player rows only on the real current online body");
             MatchDamageSources.Ref selected=null;
             for(var entry:kinds.entrySet())if(entry.getKey().historical()==null&&entry.getKey().id().equals(realCurrent.getUUID())){

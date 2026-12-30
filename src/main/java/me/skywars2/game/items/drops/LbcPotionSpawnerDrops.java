@@ -202,7 +202,7 @@ public final class LbcPotionSpawnerDrops {
 
     private ServerPlayer author(Entity actor) {
         for(var tag:actor.entityTags())if(tag.startsWith(OWNER))try {
-            var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.server().getPlayerList().getPlayer(id);
+            var id=UUID.fromString(tag.substring(OWNER.length()));var online=game.member(id);
             return online==null?authors.get(id):online;
         } catch(IllegalArgumentException ignored) { }
         return null;

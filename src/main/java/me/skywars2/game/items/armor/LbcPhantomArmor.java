@@ -64,7 +64,7 @@ public final class LbcPhantomArmor {
         }
         if(locks.containsKey(owner))return;
         // Enemy approach only stops refresh; already granted source bonuses retain their five-minute clock.
-        if(game.server().getPlayerList().getPlayers().stream().anyMatch(other->enemy(owner,other)))return;
+        if(game.roster().stream().anyMatch(other->enemy(owner,other)))return;
         game.items().ownedEffects().grant(owner,EFFECT_OWNER,ItemEffectLevels.create(MobEffects.INVISIBILITY,6000,1,false,false),owner);
         game.items().ownedEffects().grant(owner,EFFECT_OWNER,ItemEffectLevels.create(MobEffects.STRENGTH,6000,1,false,false),owner);
     }
@@ -96,7 +96,7 @@ public final class LbcPhantomArmor {
     public void tick(){
         ensureEpoch();
         phase=(phase+1)%5;
-        for(var owner:game.server().getPlayerList().getPlayers()){
+        for(var owner:game.roster()){
             if(!eligible(owner)){forget(owner);continue;}
             if(paused(owner))continue;
             if(owner.isUsingItem())activity(owner);
@@ -113,7 +113,7 @@ public final class LbcPhantomArmor {
     }
     public void forget(ServerPlayer owner){locks.remove(owner);game.items().ownedEffects().withdraw(owner,EFFECT_OWNER);}
     public void stop(){
-        for(var owner:List.copyOf(game.server().getPlayerList().getPlayers()))game.items().ownedEffects().withdraw(owner,EFFECT_OWNER);
+        for(var owner:List.copyOf(game.roster()))game.items().ownedEffects().withdraw(owner,EFFECT_OWNER);
         locks.clear();phase=0;epoch=null;
     }
 }

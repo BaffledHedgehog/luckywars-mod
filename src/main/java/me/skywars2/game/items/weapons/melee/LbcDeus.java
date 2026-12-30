@@ -68,7 +68,7 @@ public final class LbcDeus {
     }
     public void tick(){
         if(game.server().tickRateManager().isFrozen()||!game.server().tickRateManager().runsNormally())return;
-        for(var player:List.copyOf(game.server().getPlayerList().getPlayers())){
+        for(var player:List.copyOf(game.roster())){
             int clock=cooldown(player);
             if(clock<=0)continue;
             if(!player.isAlive()||player.isRemoved()||!game.canUseGameplayItems(player)
@@ -103,7 +103,7 @@ public final class LbcDeus {
                 .thenComparingInt(LivingEntity::getId));
         if(bodies.size()>128)bodies=new ArrayList<>(bodies.subList(0,128));
         var artifacts=new ArrayList<Vec3>();
-        for(var holder:game.server().getPlayerList().getPlayers())
+        for(var holder:game.roster())
             if(holder.level()==owner.level()&&holder.isAlive()&&game.canUseGameplayItems(holder)
                     &&game.items().magic().artifactActive(holder))artifacts.add(holder.position());
         var path=new ArrayList<Vec3>();var hits=new ArrayList<UUID>(3);
@@ -236,7 +236,7 @@ public final class LbcDeus {
     }
     public void reset(ServerPlayer player){game.items().mana().score(player,CLOCK).set(0);frames.remove(player.getUUID());}
     public void forget(ServerPlayer player){reset(player);}
-    public void stop(){for(var player:game.server().getPlayerList().getPlayers())reset(player);frames.clear();}
+    public void stop(){for(var player:game.roster())reset(player);frames.clear();}
     public List<Vec3> snapshotLastPath(ServerPlayer player){var f=frames.get(player.getUUID());return f==null?List.of():f.path;}
     public List<UUID> snapshotLastHits(ServerPlayer player){var f=frames.get(player.getUUID());return f==null?List.of():f.hits;}
     public Map<UUID,Vec3> snapshotLastTangents(ServerPlayer player){var f=frames.get(player.getUUID());return f==null?Map.of():f.tangents;}

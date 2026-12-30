@@ -227,7 +227,7 @@ public final class LbcTechnoFlight {
     public void forget(ServerPlayer player){end(player,false);}
     public void stop(){
         for(var player:java.util.List.copyOf(flights.keySet()))end(player,false);
-        for(var player:game.server().getPlayerList().getPlayers())end(player,false);
+        for(var player:game.roster())end(player,false);
     }
 
     public ResidentCheckpoint residentCheckpoint(MatchSpellCheckpoint.Links links){return new ResidentCheckpoint(links);}

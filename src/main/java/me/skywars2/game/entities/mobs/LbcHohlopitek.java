@@ -99,7 +99,7 @@ public final class LbcHohlopitek {
         final UUID author;final String epoch;final ServerLevel level;final float yaw;
         LbcExasperato.RayTicket ticket;double walked,nextSample;
         BomberAim(ServerPlayer owner){author=owner.getUUID();epoch=game.items().epoch();level=owner.level();yaw=owner.getYRot();}
-        ServerPlayer owner(){return game.server().getPlayerList().getPlayer(author);}
+        ServerPlayer owner(){return game.member(author);}
         public void submitted(LbcExasperato.RayTicket value){ticket=value;rays.put(value,owner());}
         public boolean block(net.minecraft.core.BlockPos pos,net.minecraft.world.level.block.state.BlockState state){return true;}
         public boolean target(net.minecraft.world.entity.Entity entity){var owner=owner();return owner!=null&&game.items().lifetimes().target(owner,entity);}
@@ -141,7 +141,7 @@ public final class LbcHohlopitek {
     public int hudValue(ServerPlayer owner) { return cooldown(owner); }
     public void tick() {
         if(advancing)throw new IllegalStateException("Reentrant bomber tick");advancing=true;try {
-        for(var owner:game.server().getPlayerList().getPlayers()) {
+        for(var owner:game.roster()) {
             if(!valid(owner)) { clear(owner); continue; }
             if(cooldown(owner)==0) { phases.remove(owner); continue; }
             if(game.items().timeStop().stopped(owner.level()) || owner.entityTags().contains("time_stopped")) continue;
@@ -155,7 +155,7 @@ public final class LbcHohlopitek {
     public int pendingRayCount() { return rays.size(); }
     public int activeCount() {
         int count=rays.size();
-        for(var player:game.server().getPlayerList().getPlayers()) if(cooldown(player)>0) count++;
+        for(var player:game.roster()) if(cooldown(player)>0) count++;
         return count;
     }
     public void clear(ServerPlayer owner) {
@@ -164,7 +164,7 @@ public final class LbcHohlopitek {
     }
     public void forget(ServerPlayer owner) { clear(owner); }
     public void stop() {
-        for(var player:game.server().getPlayerList().getPlayers()) mana.score(player,COOLDOWN).set(0);
+        for(var player:game.roster()) mana.score(player,COOLDOWN).set(0);
         phases.clear();
         for(var ray:List.copyOf(rays.keySet())) ray.cancel();
         rays.clear();

@@ -145,7 +145,7 @@ public final class LbcNukeEvent {
     public static boolean managed(Entity entity){return entity!=null&&(entity.entityTags().contains(TAG)||entity.entityTags().contains(CHILD));}
     public static boolean wild(Entity entity){return managed(entity);}
     private Cause lineage(Entity entity){return entity instanceof BlastSource blast?blast.cause:sources.get(entity);}
-    public ServerPlayer owner(Entity entity){var cause=lineage(entity);return cause==null||cause.author==null?null:game.server().getPlayerList().getPlayer(cause.author);}
+    public ServerPlayer owner(Entity entity){var cause=lineage(entity);return cause==null||cause.author==null?null:game.member(cause.author);}
     public LbcIndirectKills.Owner cause(Entity entity){var cause=lineage(entity);return cause==null?null:cause.accepted;}
     public boolean canAffect(Entity source,Entity target){var cause=lineage(source);return cause!=null&&live(cause.epoch)
             &&game.items().wands().validRoleTarget(target,false)&&!LbcGreed.active(target);}
@@ -181,7 +181,7 @@ public final class LbcNukeEvent {
             if(!level.addFreshEntity(marker)){actors.remove(marker);sources.remove(marker);return false;}
             game.items().timeStop().prepareFrozen(marker);
             if(!stooper(marker))warningBeacon(marker,actors.get(marker));
-            for(var p:game.server().getPlayerList().getPlayers()){
+            for(var p:game.roster()){
                 p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));
                 p.connection.send(new ClientboundSetSubtitleTextPacket(author.getDisplayName().copy().withStyle(ChatFormatting.RED).append(Component.translatable("nuke_activated").withStyle(ChatFormatting.DARK_RED))));
             }
@@ -227,7 +227,7 @@ public final class LbcNukeEvent {
         else {var players=select(NEAREST,at);name=players.isEmpty()?Component.empty():players.getFirst().getDisplayName().copy();}
         var subtitle=name.copy().withStyle(ChatFormatting.RED).withStyle(s->s.withItalic(false))
                 .append(Component.translatable("nuke_lol_activated").withStyle(ChatFormatting.DARK_RED));
-        for(var player:game.server().getPlayerList().getPlayers()){
+        for(var player:game.roster()){
             player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));
             player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
         }
@@ -249,7 +249,7 @@ public final class LbcNukeEvent {
             else if(--pending<=0){pending=-1;pendingEpoch=null;detonate();}}
         if(pendingEoe>=0&&!globalPause){if(pendingEoeCause==null||!live(pendingEoeCause.epoch)){pendingEoe=-1;pendingEoeCause=null;}
             else if(--pendingEoe<=0){var accepted=pendingEoeCause;pendingEoe=-1;pendingEoeCause=null;
-                var base=new Site(game.server().overworld(),Vec3.ZERO,0,accepted);
+                var base=new Site(game.maps().level(),Vec3.ZERO,0,accepted);
                 var sites=new ArrayList<Site>();for(var entity:select(POINT_ARMED,base)){
                     var state=entity instanceof Marker marker?actors.get(marker):null;
                     sites.add(new Site((ServerLevel)entity.level(),entity.position(),entity.getYRot(),state==null?accepted:state.cause));}
@@ -307,7 +307,7 @@ public final class LbcNukeEvent {
         });
     }
     private void detonate(){
-        var base=new Site(game.server().overworld(),Vec3.ZERO,0,null);var selected=select(ARMED,base);
+        var base=new Site(game.maps().level(),Vec3.ZERO,0,null);var selected=select(ARMED,base);
         var sites=new ArrayList<Site>();
         for(var entity:selected)if(entity instanceof Marker marker&&actors.containsKey(marker)){
             var state=actors.get(marker);sites.add(new Site((ServerLevel)marker.level(),marker.position(),marker.getYRot(),state.cause));
@@ -335,7 +335,7 @@ public final class LbcNukeEvent {
             additions.add(killOperation(site));
         }
         additions.add(new Operation(marker.level,BlockPos.containing(marker.at),BlockPos.containing(marker.at),marker.cause,()->{
-            for(var player:game.server().getPlayerList().getPlayers()){
+            for(var player:game.roster()){
                 player.connection.send(new ClientboundStopSoundPacket(Identifier.parse("minecraft:lbcsounds.nuke"),SoundSource.MASTER));
                 for(String music:MUSIC)player.connection.send(new ClientboundStopSoundPacket(Identifier.parse("minecraft:lbcsounds."+music),SoundSource.MASTER));
             }
@@ -413,7 +413,7 @@ public final class LbcNukeEvent {
         job.add(level,center,center,site.cause,()->wither(site));
         job.bursts.add(new Burst(site,game.server().getTickCount(),25));
         job.add(level,center,center,site.cause,()->{
-            for(var player:game.server().getPlayerList().getPlayers())player.connection.send(new ClientboundStopSoundPacket(Identifier.parse("minecraft:lbcsounds.nuke"),SoundSource.MASTER));
+            for(var player:game.roster())player.connection.send(new ClientboundStopSoundPacket(Identifier.parse("minecraft:lbcsounds.nuke"),SoundSource.MASTER));
         });
         job.operations.add(killOperation(site));job.statusBody=statusBody;job.submit();
         if(statusBody!=null)statusBursts.put(statusBody,job);
@@ -466,7 +466,7 @@ public final class LbcNukeEvent {
         var previousCause=executingCause;var previousLevel=executingLevel;var previousEmitter=executingEmitter;
         executingCause=site.cause;executingLevel=site.level;executingEmitter=direct;
         try{
-            var damage=game.items().indirectKills().captureDamage(new NuclearDamage(site.level,direct,site.cause.npc!=null?site.cause.npc:site.cause.author==null?null:game.server().getPlayerList().getPlayer(site.cause.author),at),site.cause.accepted);
+            var damage=game.items().indirectKills().captureDamage(new NuclearDamage(site.level,direct,site.cause.npc!=null?site.cause.npc:site.cause.author==null?null:game.member(site.cause.author),at),site.cause.accepted);
             if(terrainOnly){
                 if(!site.level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING))return;
                 var interaction=site.level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_EXPLOSION_DROP_DECAY)

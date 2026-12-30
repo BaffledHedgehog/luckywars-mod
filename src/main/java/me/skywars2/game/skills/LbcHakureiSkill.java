@@ -46,7 +46,7 @@ public final class LbcHakureiSkill {
         if(restoring||!game.server().tickRateManager().runsNormally()||game.server().tickRateManager().isFrozen())return;
         int visits=Math.min(64,rewards.size()),budget=32;
         while(visits-->0&&budget>0){
-            var reward=rewards.removeFirst();var owner=game.server().getPlayerList().getPlayer(reward.owner);
+            var reward=rewards.removeFirst();var owner=game.member(reward.owner);
             // An accepted reward is independent of a subsequent skill selection. Epoch/lifecycle owns cancellation.
             if(!game.items().currentEpoch(reward.epoch)||owner==null||owner.isRemoved())continue;
             if(paused(owner,reward.level)||!reward.level.hasChunkAt(net.minecraft.core.BlockPos.containing(reward.at))){rewards.addLast(reward);continue;}
