@@ -129,7 +129,7 @@ final class NewDropGuiChecks {
                 "four rows of six inputs and three rows of selectable results before selection");
         require(wheel(first).sector()==0&&borders(first)==0,"neutral center wheel and no selected item initially");
         var firstPage=List.of(0,1,2,3,7,8,9,10,11);
-        var legendaryPage=List.of(42,4,6,38,39,40,41,43,45);
+        var mixedPage=List.of(42,48,49,50,51,52,4,6,38);
         require(targets(first).equals(firstPage),"artifact choices precede common frames");
         bonusHints(first);
         slotColor(first,"pick/0",0xffe6d8);
@@ -161,11 +161,11 @@ final class NewDropGuiChecks {
         require(targets(dialog(f)).equals(List.of(30,31,32,44,33,34,35,36,37)),"rare sound before epic frames");
         slotColor(dialog(f),"target/33",0xffe6da);
         click(f,"offers",4);
-        require(targets(dialog(f)).equals(legendaryPage),"new postfix follows previous legendary items");
-        slotColor(dialog(f),"target/45",0xffe6db);
+        require(targets(dialog(f)).equals(mixedPage),"five new epic rewards precede legendary items");
+        for(int i=48;i<=52;i++)slotColor(dialog(f),"target/"+i,0xffe6da);
         click(f,"offers",5);
-        require(targets(dialog(f)).equals(List.of(46,5)),"last legendary followed by the Q10000 request");
-        slotColor(dialog(f),"target/46",0xffe6db);
+        require(targets(dialog(f)).equals(List.of(39,40,41,43,45,46,47,5)),"last legendary followed by the Q10000 request");
+        for(int i=45;i<=47;i++)slotColor(dialog(f),"target/"+i,0xffe6db);
         slotColor(dialog(f),"target/5",0xffe6dc);
         click(f,"offers",4);
         click(f,"target",42);
@@ -178,12 +178,12 @@ final class NewDropGuiChecks {
         export(f,"sound-ready");
         for(int page=1;page<=4;page++){
             click(f,"page",page);
-            require(targets(dialog(f)).equals(legendaryPage),"left paging leaves offers unchanged");
+            require(targets(dialog(f)).equals(mixedPage),"left paging leaves offers unchanged");
         }
         require(count(dialog(f),"pick")==1,"last inventory window draws no empty item buttons");
         slotColor(dialog(f),"pick/0",0xffe6db);
         click(f,"pick",0);
-        require(borders(dialog(f))==2&&targets(dialog(f)).equals(legendaryPage)&&wheel(dialog(f)).sector()==324,
+        require(borders(dialog(f))==2&&targets(dialog(f)).equals(mixedPage)&&wheel(dialog(f)).sector()==324,
                 "Q1000 retains Q200 target at 90 percent without rearranging results");
         for(int page=3;page>=0;page--)click(f,"offers",page);
         require(targets(dialog(f)).equals(firstPage),"all cheaper rewards remain available");

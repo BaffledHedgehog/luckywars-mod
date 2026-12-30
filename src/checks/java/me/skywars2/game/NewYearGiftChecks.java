@@ -166,8 +166,8 @@ public final class NewYearGiftChecks {
         require(gui(f).getGuiElement(5)!=null,"owned gift retains upgrader outside event");
         f.owner.closeContainer();service.open(f.owner);
         copies(dialog(f),2);
-        click(f,"pick",0);lastOffers(f);require(target(f,4)&&target(f,45),"gift and postfix on legendary page");
-        click(f,"offers",5);require(target(f,5),"request on final page");
+        click(f,"pick",0);lastOffers(f);require(target(f,4)&&target(f,52),"gift and epic postfixes on page four");
+        click(f,"offers",5);require(target(f,5)&&target(f,45),"legendary postfix and request on final page");
         require(Math.abs(SantofactMath.chance(500,10000)-.8*501/10001)<1e-12,"request10000 exact odds, no1000 clamp");
         for(int id=4;id<=6;id++){
             var request=NewYearDrops.Drop.request(id);boolean rejected=false;
@@ -178,7 +178,7 @@ public final class NewYearGiftChecks {
         service.left(f.owner);service.open(f.owner);click(f,"pick",0);
         lastOffers(f);click(f,"offers",5);
         require(!target(f,5)&&target(f,46)&&LbcDropRequests.availableNewYear(f.owner,p).isEmpty(),
-                "after all three requests the final page retains only Gingerbread");
+                "after all three requests the final page keeps its legendary rewards without the request");
         service.left(f.owner);
         p.savedBuilds="[{\"name\":\"gift\",\"cage\":21,\"future\":7},{\"name\":\"other\",\"cage\":17}]";
         NewYearDrops.replace(p,a.id(),null);require(p.cage==21,"remaining copy preserves equipped cage");
@@ -207,7 +207,7 @@ public final class NewYearGiftChecks {
         require(p.suffix==0&&!game.items().cosmetics().unlocked(f.owner,LbcCosmetics.Kind.SUFFIX,30),"locked postfix cannot be equipped");
         f.owner.closeContainer();
         NewYearDrops.grant(p,NewYearDrops.Drop.giftCage());
-        service.open(f.owner);click(f,"pick",0);lastOffers(f);click(f,"target",45);
+        service.open(f.owner);click(f,"pick",0);lastOffers(f);click(f,"offers",5);click(f,"target",45);
         f.owner.getRandom().setSeed(rollSeed(500,true));click(f,"roll",0);service.left(f.owner);
         require(NewYearDrops.count(p,NewYearDrops.IGOR)==1&&NewYearDrops.count(p,NewYearDrops.GIFT_CAGE)==0,
                 "winning target 45 replaces a gift with Igor");
@@ -287,6 +287,43 @@ public final class NewYearGiftChecks {
                     "only spending the last copy clears selected and saved victory");
         }
         p.newYearDrops="[]";p.newYearUpgradeReceipt="";
+    }
+
+    private static void newCosmetics(WoolBucketChecks.Fixture f) {
+        var game=f.game;var p=game.players().get(f.owner.getUUID());
+        var cosmetics=game.items().cosmetics();
+        var kinds=List.of(NewYearDrops.DEATH_BAFLED,NewYearDrops.SPIRAL,NewYearDrops.GOLEM,
+                NewYearDrops.FISH,NewYearDrops.SOB,NewYearDrops.CORRECTION);
+        var models=List.of("minecraft:dirt","minecraft:brown_dye","lbc:poop_ball","skywars2:new_year_suffix_31",
+                "skywars2:new_year_suffix_32","skywars2:new_year_suffix_33");
+        p.killSound=p.winEffect=p.suffix=0;
+        for(int i=0;i<kinds.size();i++){
+            var kind=kinds.get(i);
+            var category=i==0?LbcCosmetics.Kind.SOUND:i<3?LbcCosmetics.Kind.WIN:LbcCosmetics.Kind.SUFFIX;
+            var page=i==0?GameMenus.Page.COSMETIC_SOUNDS:i<3?GameMenus.Page.COSMETIC_WINS:GameMenus.Page.COSMETIC_SUFFIXES_NEXT;
+            int id=List.of(17,5,6,31,32,33).get(i);
+            int slot=id-(i<3?1:25);
+            game.menus().open(f.owner,page);
+            require(Identifier.parse("lbc:locked_case").equals(gui(f).getGuiElement(slot).getItemStack().get(DataComponents.ITEM_MODEL)),
+                    "seasonal green lock "+kind);
+            gui(f).click(slot,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+            require(cosmetics.choice(f.owner,category)==0,"locked choice blocked "+kind);
+            var first=NewYearDrops.Drop.fixed(kind);var second=NewYearDrops.Drop.fixed(kind);
+            NewYearDrops.grant(p,first);NewYearDrops.grant(p,second);
+            game.menus().open(f.owner,page);
+            var stack=gui(f).getGuiElement(slot).getItemStack();var title=stack.get(DataComponents.CUSTOM_NAME);
+            require(stack.getCount()==2&&Identifier.parse(models.get(i)).equals(stack.get(DataComponents.ITEM_MODEL))
+                    &&!title.getStyle().isItalic()&&title.getStyle().getColor().getValue()==(i==0?0xff5555:0xff55ff),
+                    "counted seasonal icon, rarity and title "+kind);
+            gui(f).click(slot,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
+            require(cosmetics.choice(f.owner,category)==id,"native selection "+kind);
+            if(i>=3)require(!LbcCosmetics.suffix(id).getString().isBlank(),"suffix glyph "+kind);
+            f.owner.closeContainer();
+            NewYearDrops.replace(p,first.id(),null);
+            require(cosmetics.choice(f.owner,category)==id,"remaining copy preserves choice "+kind);
+            NewYearDrops.replace(p,second.id(),null);
+            require(p.killSound==0&&p.winEffect==0&&p.suffix==0,"final copy retires choice "+kind);
+        }
     }
 
     private static void payouts(WoolBucketChecks.Fixture f)throws Exception{
@@ -407,7 +444,7 @@ public final class NewYearGiftChecks {
                 }
                 f.prepareParticipants();sf.set(game,GameController.Stage.LOBBY);rf.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.legacyUnlocks.removeIf(LbcDropRequests::requestFlag);
-                storageAndMenus(f);stackedFrames(f);suffix(f);gingerbread(f);payouts(f);scene(f);
+                storageAndMenus(f);stackedFrames(f);suffix(f);gingerbread(f);newCosmetics(f);payouts(f);scene(f);
             }finally{
                 game.menus().newDrop().left(f.owner);game.cases().onLeave(f.owner);f.owner.closeContainer();
                 for(var entry:flags.entrySet())for(var criterion:entry.getKey().value().criteria().keySet()){

@@ -132,15 +132,25 @@ public final class NewYearFrameChecks {
                 p.lbcUnlocks.add("lbc:true_advancements/event/new_year/"+gate);
             require(!game.menus().newDrop().hasInputs(f.owner),"achievement-only winter perks never provide deposits");
         }finally{p.lbcUnlocks.clear();p.lbcUnlocks.addAll(savedUnlocks);}
-        require(NewYearDrops.fixedOutputs().size()==43&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
+        require(NewYearDrops.fixedOutputs().size()==49&&SeasonalLoot.ARTIFACT_WEIGHT==4*SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"artifact family has four common tickets");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.LEDALITY))*50==SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.frameKind(1))),"Q500 legendary weight is inverse quality");
-        require(SeasonalLoot.total()==18583&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
+        require(SeasonalLoot.total()==18853&&SeasonalLoot.ARTIFACT_WEIGHT==4000,"original seasonal weights before redistributing frames");
         require(me.skywars2.game.gui.NewYearRewardIcons.model(NewYearDrops.REQUEST).equals("lbc:lucky_block"),
                 "seasonal drop requests use the same lucky block model as Halloween");
         var rolls=new java.util.Random(20261227);
         var catalog=NewYearDrops.fixedOutputs();
         var rewards=new HashSet<>(List.of(NewYearDrops.GIFT_CAGE,NewYearDrops.REQUEST,NewYearDrops.LEDALITY,
                 NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL,NewYearDrops.DEATH_DISCONNECT,NewYearDrops.IGOR,NewYearDrops.GINGERBREAD));
+        var additions=List.of(NewYearDrops.DEATH_BAFLED,NewYearDrops.SPIRAL,NewYearDrops.GOLEM,
+                NewYearDrops.FISH,NewYearDrops.SOB,NewYearDrops.CORRECTION);
+        var unseen=new HashSet<>(additions);
+        rewards.addAll(additions);
+        for(int i=0;i<additions.size();i++){
+            var entry=catalog.get(43+i);
+            require(entry.kind().equals(additions.get(i))&&entry.depositable()&&entry.quality()==(i==0?500:200)
+                    &&SeasonalLoot.weight(entry)==(i==0?20:50)&&NewYearRewardIcons.iconIndex(entry.kind())==43+i,
+                    "stable appended reward, quality and icon "+i);
+        }
         for(int id=1;id<=35;id++)rewards.add(NewYearDrops.frameKind(id));
         require(catalog.stream().allMatch(entry->rewards.contains(entry.kind())),
                 "fixed Santa rewards and New Drop targets exclude all achievement perks");
@@ -163,6 +173,7 @@ public final class NewYearFrameChecks {
         int frameCount=0,artifactCount=0,gamblerCount=0,disconnectCount=0,igorCount=0,gingerbreadCount=0;
         for(int i=0;i<20000;i++){
             String kind=SeasonalLoot.drawKind(rolls);
+            unseen.remove(kind);
             if(NewYearDrops.frameId(kind)>0)frameCount++;
             if("name_frame_35".equals(kind))gamblerCount++;
             if(NewYearDrops.DEATH_DISCONNECT.equals(kind))disconnectCount++;
@@ -170,13 +181,14 @@ public final class NewYearFrameChecks {
             if(NewYearDrops.GINGERBREAD.equals(kind))gingerbreadCount++;
             if(NewYearDrops.ARTIFACT.equals(kind))artifactCount++;
         }
+        require(unseen.isEmpty(),"Santa rolls reach all six appended rewards");
         require(gamblerCount>0,"seeded Santa rolls reach the final legendary frame");
         require(disconnectCount>0,"seeded Santa rolls reach the new rare sound");
         require(igorCount>0,"seeded Santa rolls reach the new legendary postfix");
         require(gingerbreadCount>0,"seeded Santa rolls reach the legendary victory effect");
-        double oldFrames=(1-4000.0/18583)*17330/17583;
+        double oldFrames=(1-4000.0/18853)*17330/17853;
         require(Math.abs(frameCount/20000.0-oldFrames/2)<.01,"Santa halves the combined chance of all frames");
-        require(Math.abs(artifactCount/(20000.0-frameCount)-(4000.0/18583)/(1-oldFrames))<.005,
+        require(Math.abs(artifactCount/(20000.0-frameCount)-(4000.0/18853)/(1-oldFrames))<.005,
                 "artifacts retain their share of non-frame seasonal rewards");
         require(SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_STON))==20
                 &&SeasonalLoot.weight(NewYearDrops.entry(NewYearDrops.DEATH_ANVIL))==50
@@ -294,20 +306,22 @@ public final class NewYearFrameChecks {
             if(page==4)NewDropGuiChecks.export(f,"sounds");
             int priorModes=modes.size();
             NewDropGuiChecks.actions(dialog(f)).filter(a->a.getPath().contains("/target/")).forEach(a->modes.add(Integer.parseInt(a.getPath().substring(a.getPath().lastIndexOf('/')+1))));
-            require(modes.size()-priorModes==(page==5?2:9),"five full pages then Gingerbread and a single request choice");
+            require(modes.size()-priorModes==(page==5?8:9),"five full pages then seven legendary entries and the request choice");
             if(page<5)click(f,"offers",page+1);
             else require(NewDropGuiChecks.actions(dialog(f)).noneMatch(a->a.getPath().endsWith("/offers/6")),"no empty result page");
         }
-        require(modes.containsAll(List.of(6,40,41,42,43,44,45,46))&&modes.size()==47,"all seasonal targets reachable");
+        require(modes.equals(new HashSet<>(java.util.stream.IntStream.range(0,53).boxed().toList())),"all seasonal targets reachable");
         click(f,"target",46);
         require(NewDropGuiChecks.contents(dialog(f)).anyMatch(c->c.getString().equals("\uE02A")),
                 "victory target uses the appended seasonal glyph");
-        click(f,"offers",4);click(f,"target",45);
+        click(f,"target",47);click(f,"target",45);
         require(NewDropGuiChecks.contents(dialog(f)).anyMatch(c->c.getString().equals("\uE029")
                 &&c.getStyle().getColor().getValue()==0xFEBA01),"postfix target uses the animated catalog icon");
-        click(f,"target",41);click(f,"target",42);click(f,"target",43);click(f,"offers",3);click(f,"target",44);
+        click(f,"target",41);click(f,"target",43);click(f,"offers",4);click(f,"target",42);
+        for(int newTarget=48;newTarget<=52;newTarget++)click(f,"target",newTarget);
+        click(f,"offers",3);click(f,"target",44);
         service.left(f.owner);
-        for(int id=14;id<=16;id++){
+        for(int id=14;id<=17;id++){
             var kind=NewYearDrops.deathSound(id).kind();
             var sound=NewYearDrops.Drop.fixed(kind);NewYearDrops.grant(p,sound);
             var copy=NewYearDrops.Drop.fixed(kind);NewYearDrops.grant(p,copy);
@@ -423,7 +437,7 @@ public final class NewYearFrameChecks {
     }
     public static void tick(GameController game){
         if(running==null)return;var scene=running;
-        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (35rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;47 same-screen result modes including Gingerbread;80percentseasonal gate and quadrupled artifact probability; Ledality lore/mob death ignored/player callback with two listeners/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
+        try{if(!scene.step())return;running=null;scene.close();SkyWars2.LOGGER.info("[check] PASS new-year-frames (35rarity/count/lock/menu/build/reload; native nickname-width three-part packet overlays;53 same-screen result modes including the six new Santa rewards;80percentseasonal gate and quadrupled artifact probability; Ledality lore/mob death ignored/player callback with two listeners/15unblockedXYZ shards/nativeSnowball physics/no damage/no terrain/bounded cleanup)");}
         catch(Throwable failure){running=null;try{scene.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}SkyWars2.LOGGER.error("[check] FAIL new-year-frames",failure);}
     }
 }

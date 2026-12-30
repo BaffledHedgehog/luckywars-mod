@@ -1564,6 +1564,8 @@ public final class GameChecks {
                                 case "cinema-rewind" -> {AbsoluteCinemaChecks.runRewind(game);return;}
                                 case "bridge-builder-rewind" -> {BridgeBuilderChecks.runRewind(game);return;}
                                 case "bridge-builder-bedwars" -> {BridgeBuilderChecks.runBedwars(game);return;}
+                                case "spiral-victory" -> { SpiralVictoryChecks.run(game); return; }
+                                case "golem-victory" -> { GolemVictoryChecks.run(game); return; }
                                 case "new-year-gift" -> {NewYearGiftChecks.run(game);return;}
                                 case "new-year-frames" -> {NewYearFrameChecks.run(game);return;}
                                 case "snowferz" -> {SnowferzChecks.run(game);return;}
@@ -2111,6 +2113,7 @@ public final class GameChecks {
             TmtGadgetChecks.tick(game);TmtElectroTraitChecks.tick(game);TmtCurrentContentChecks.tick(game);LuckyLoadoutChecks.tick(game);KeyKitChecks.tick(game);
             TmtMagnumAmmoChecks.tick(game);TmtLooseRewardChecks.tick(game);KillButtonChecks.tick(game);TmtPassiveQueryChecks.tick(game);TmtGlyphChecks.tick(game);LegacySlabChecks.tick(game);BucksTraderChecks.tick(game);TmtNativeIdentityChecks.tick(game);TmtManaPotionChecks.tick(game);TmtShieldChecks.tick(game);LegacyRangedChecks.tick(game);TmtInventoryMutationChecks.tick(game);NativeTestReportCombatChecks.tick(game);CunnyRestartChecks.tick(game);CunnyChecks.tick(game);MellstroyChecks.tick(game);AbsoluteCinemaChecks.tick(game);
             EffectTerrainChecks.tick(game);
+            SpiralVictoryChecks.tick(game);
             DanmakuChecks.tick(game);
             SheepChecks.tick(game);
             HedgehogChecks.tick(game);
