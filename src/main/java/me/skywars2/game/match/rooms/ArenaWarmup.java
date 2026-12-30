@@ -1,10 +1,16 @@
 package me.skywars2.game.match.rooms;
 
+import com.mojang.serialization.MapCodec;
 import me.skywars2.SkyWars2;
+import me.skywars2.game.core.config.GameConfig;
 import me.skywars2.game.world.maps.MapManager;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ChunkResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
@@ -28,7 +34,19 @@ final class ArenaWarmup {
     private int requested, nonEmpty;
     private boolean done;
 
+    // Level stems are decoded before SERVER_STARTING. Take the setting once on
+    // the bootstrap thread so all five registry entries see the same decision.
+    private record ParallelDimensions(boolean enabled) implements ResourceCondition {
+        static final ResourceConditionType<ParallelDimensions> TYPE = ResourceConditionType.create(
+                Identifier.parse("skywars2:parallel_arenas"),
+                MapCodec.unit(new ParallelDimensions(GameConfig.load().parallelArenas)));
+
+        @Override public ResourceConditionType<?> getType() { return TYPE; }
+        @Override public boolean test(RegistryOps.RegistryInfoLookup registries) { return enabled; }
+    }
+
     static void register() {
+        ResourceConditions.register(ParallelDimensions.TYPE);
         Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.parse("skywars2:arena_warmup"), TICKET);
     }
 

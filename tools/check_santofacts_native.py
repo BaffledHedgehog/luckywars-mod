@@ -119,7 +119,8 @@ def main():
             os.link(path,SERVER/"mods"/path.name)
     config=SERVER/"config/luckywars";config.mkdir(parents=True,exist_ok=True)
     settings=json.loads((source/"config/luckywars/game.json").read_text(encoding="utf-8"))
-    settings.update(gameMode=1,mapId="1",stageOneSeconds=3600,stageTwoSeconds=3600,stageOneEvent=0,
+    settings.update(parallelArenas=args.parallel_arenas,
+        gameMode=1,mapId="1",stageOneSeconds=3600,stageTwoSeconds=3600,stageOneEvent=0,
         stageTwoEvent=0,countdownSeconds=1,lbcSkills=False,lbcKits=False,noBorders=True,
         eventHalloween=False,eventNovember=False,eventNewYear=True)
     if args.lives is not None:settings["lives"]=args.lives
@@ -150,7 +151,6 @@ def main():
     active=None
     try:
         if args.parallel_arenas:
-            shutil.copytree(ROOT/"datapacks/parallel-arenas", world/"datapacks/parallel-arenas")
             with (SERVER/"server.properties").open("a", encoding="utf-8") as settings_file:
                 settings_file.write("level-seed=313131\nmax-tick-time=600000\n")
         if not args.production_only:

@@ -19,6 +19,8 @@ public final class GameConfig {
     private static final Path FILE = Path.of("config", "luckywars", "game.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+    /** Boot-only dimension selection, controlled by game.json for the whole server. */
+    public boolean parallelArenas = false;
     public int lives = 1;
     public int health = 20;
     public int countdownSeconds = 5;
@@ -81,6 +83,7 @@ public final class GameConfig {
                 if (state == null || !validMapId(state.mapId))
                     throw new IllegalStateException("Invalid room config " + copy.destination);
                 state.destination = copy.destination;
+                state.parallelArenas = parallelArenas;
                 state.clampTimings();
                 return state;
             } catch (IOException e) {

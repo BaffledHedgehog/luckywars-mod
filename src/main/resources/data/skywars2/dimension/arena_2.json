@@ -1,4 +1,7 @@
 {
+  "fabric:load_conditions": [
+    { "condition": "skywars2:parallel_arenas" }
+  ],
   "type": "minecraft:overworld",
   "generator": {
     "type": "minecraft:flat",

@@ -1,9 +1,12 @@
 {
-  "type": "minecraft:imprinted",
+  "fabric:load_conditions": [
+    { "condition": "skywars2:parallel_arenas" }
+  ],
+  "type": "minecraft:overworld",
   "generator": {
     "type": "minecraft:flat",
     "settings": {
-      "biome": "minecraft:imprinted",
+      "biome": "minecraft:plains",
       "structure_overrides": [],
       "features": false,
       "lakes": false,

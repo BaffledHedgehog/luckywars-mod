@@ -79,8 +79,10 @@ public final class RoomHost {
         return host != null && host.transferring.contains(player.getUUID());
     }
 
-    /** Opt in only with the parallel arena dimension pack. Normal servers keep their single world. */
+    /** The startup switch and the native set of dimensions must agree before assigning players. */
     public static GameController create(MinecraftServer server, GameConfig config, PlayerStore players) {
+        if ((server.getLevel(HUB_WORLD) != null) != config.parallelArenas)
+            throw new IllegalStateException("Check parallelArenas and remove obsolete external parallel-arenas data pack");
         if (server.getLevel(HUB_WORLD) == null) return null;
         var host = new RoomHost(server, config, players);
         instance = host;
