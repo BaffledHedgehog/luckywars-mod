@@ -129,20 +129,17 @@ public final class NewYearRewardIcons {
         return Component.translatable("skywars2.new_year.ledality.lore")
                 .withStyle(s->s.withColor(ChatFormatting.WHITE).withItalic(false));
     }
-    public static ItemStack cageMenu(ServerPlayer player,me.skywars2.game.players.PlayerStore.Profile profile) {
-        return menu(player,profile,NewYearDrops.GIFT_CAGE);
-    }
-    public static ItemStack menu(ServerPlayer player,me.skywars2.game.players.PlayerStore.Profile profile,String kind) {
+    static ItemStack menu(ServerPlayer player, me.skywars2.game.players.PlayerStore.Profile profile,
+                          GameMenus.SeasonalKey crate, String kind) {
         long count=NewYearDrops.count(profile,kind);
         if(count>0) {
             var stack=entry(kind,NewYearDrops.entry(kind).quality(),count);stack.setCount((int)Math.min(64,count));
             return stack;
         }
         var stack=new ItemStack(Items.REPEATING_COMMAND_BLOCK);
-        stack.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse("lbc:locked_case"));
+        stack.set(DataComponents.ITEM_MODEL,crate.lock);
         OriginalGuiDesign.applySourceModifierText(stack,"swrg:locked_kit_default",player,profile,null);
-        var source=Component.translatableWithFallback("skywars2.new_year.from_santa","Found in Santa's Crate")
-                .withStyle(s->s.withColor(ChatFormatting.RED).withItalic(false));
+        var source=crate.source(true);
         stack.set(DataComponents.LORE,new ItemLore(NewYearDrops.LEDALITY.equals(kind)
                 ?List.of(source,ledalityLore()):List.of(source)));
         return stack;

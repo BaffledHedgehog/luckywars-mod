@@ -31,7 +31,7 @@ public final class SantofactIcons {
         if(value!=Math.rint(value))decimal=decimal.round(DISPLAY_PRECISION);
         return decimal.stripTrailingZeros().toPlainString();
     }
-    public static ItemStack collection(ServerPlayer player,boolean available) {
+    static ItemStack collection(ServerPlayer player,boolean available,GameMenus.SeasonalKey crate) {
         var stack=new ItemStack(available?Items.AMETHYST_SHARD:Items.REPEATING_COMMAND_BLOCK);
         if(available) {
             stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:santofact_cube"));
@@ -40,11 +40,10 @@ public final class SantofactIcons {
             stack.set(DataComponents.LORE,new ItemLore(List.of(Component.translatable("skywars2.santofact.collection_description")
                     .withStyle(style->style.withColor(ChatFormatting.GRAY).withItalic(false)))));
         } else {
-            stack.set(DataComponents.ITEM_MODEL,Identifier.parse("lbc:locked_case"));
+            stack.set(DataComponents.ITEM_MODEL,crate.lock);
             // Reuse the ordinary kit's authored lock title, independently of ranked/debug access.
             OriginalGuiDesign.applySourceModifierText(stack,"swrg:locked_kit_default",player,null,null);
-            stack.set(DataComponents.LORE,new ItemLore(List.of(Component.translatable("skywars2.santofact.case_source")
-                    .withStyle(style->style.withColor(ChatFormatting.RED).withItalic(false)))));
+            stack.set(DataComponents.LORE,new ItemLore(List.of(crate.source(true))));
         }
         OriginalGuiDesign.appendPerkStatistics(stack,player,
                 me.skywars2.game.gui.loadouts.LbcPerkStatistics.SANTOFACT_CATEGORY,0);

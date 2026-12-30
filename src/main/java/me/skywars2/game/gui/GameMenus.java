@@ -480,10 +480,28 @@ public final class GameMenus {
     }
 
     // The event only changes the presentation of the fifth key balance.
-    private enum SeasonalKey {
-        PANDORA("unknown_key"), HALLOWEEN("halloween_key"), NORTH("north");
+    enum SeasonalKey {
+        PANDORA("unknown_key", "lbc:locked_case_pandora"),
+        HALLOWEEN("halloween_key", "lbc:locked_case_halloween"),
+        NORTH("north", "lbc:locked_case_new_year");
         final String model;
-        SeasonalKey(String model) { this.model = model; }
+        final Identifier lock;
+        SeasonalKey(String model, String lock) {
+            this.model = model;
+            this.lock = Identifier.parse(lock);
+        }
+
+        // The first 26 postfixes share the rotating crate. Santa exclusives leave the pool outside New Year.
+        Component source(boolean santaOnly) {
+            var text = switch (this) {
+                case NORTH -> Component.translatable("skywars2.new_year.from_santa");
+                case HALLOWEEN -> santaOnly ? Component.translatable("skywars2.new_year.not_halloween")
+                        : Component.translatable("open_case_halloween");
+                case PANDORA -> santaOnly ? Component.translatable("skywars2.new_year.not_pandora")
+                        : Component.translatable("open_case_pandora");
+            };
+            return text.withStyle(style -> style.withColor(ChatFormatting.RED).withItalic(false));
+        }
     }
 
     private SeasonalKey seasonalKey() {
@@ -656,10 +674,10 @@ public final class GameMenus {
         }
         if(page==Page.LBC_LEVELUPS && sourcePage==8100) {
             boolean available=newDrop.hasInputs(player);
-            var icon=SantofactIcons.collection(player,available);
+            var icon=SantofactIcons.collection(player,available,seasonalKey());
             original(gui,player,17,icon,null,List.of(),available?()->{
                 if(newDrop.hasInputs(player))open(player,Page.SANTOFACTS);
-            }:null);
+            }:null,false,0,available?null:()->player.sendSystemMessage(seasonalKey().source(true)));
         }
         originalTable(gui, player, 25, "swrg:gui/reset",
                 null, List.of(), () -> {
@@ -753,10 +771,10 @@ public final class GameMenus {
         int page=Math.clamp(pages.getOrDefault(Page.COSMETIC_FRAMES,0),0,lastPage);
         for(int slot=0;slot<18&&page*18+slot<NewYearDrops.FRAME_COUNT;slot++){
             int id=page*18+slot+1;String kind=me.skywars2.game.players.NewYearDrops.frameKind(id);
-            original(gui,player,slot,NewYearRewardIcons.menu(player,p,kind),null,List.of(),()->{
+            original(gui,player,slot,NewYearRewardIcons.menu(player,p,seasonalKey(),kind),null,List.of(),()->{
                 if(me.skywars2.game.players.NewYearDrops.count(p,kind)>0){p.nameFrame=id;players.save();controller.items().cosmetics().refreshSuffixes(List.of(player));open(player,Page.COSMETIC_FRAMES);}
-                else player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
-            },p.nameFrame==id,0,()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));
+                else player.sendSystemMessage(seasonalKey().source(true));
+            },p.nameFrame==id,0,()->player.sendSystemMessage(seasonalKey().source(true)));
         }
         originalTable(gui,player,18,"swrg:gui/back",null,List.of(),()->{
             if(page==0)open(player,Page.COSMETICS);
@@ -885,9 +903,9 @@ public final class GameMenus {
         for (int slot = 0; slot < 27; slot++) {
             var sound=page==7100?NewYearDrops.deathSound(slot+1):null;
             if(sound!=null){
-                Runnable source=()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                Runnable source=()->player.sendSystemMessage(seasonalKey().source(true));
                 boolean owned=NewYearDrops.count(p,sound.kind())>0;
-                original(gui,player,slot,NewYearRewardIcons.menu(player,p,sound.kind()),null,List.of(),()->{
+                original(gui,player,slot,NewYearRewardIcons.menu(player,p,seasonalKey(),sound.kind()),null,List.of(),()->{
                     if(NewYearDrops.count(p,sound.kind())==0){source.run();return;}
                     selectDeathSound(player,p,sound.id());players.save();open(player,gui.page);
                 },owned&&selected==sound.id(),0,source);
@@ -901,9 +919,9 @@ public final class GameMenus {
                 default -> null;
             };
             if(seasonalKind!=null){
-                Runnable source=()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                Runnable source=()->player.sendSystemMessage(seasonalKey().source(true));
                 boolean owned=NewYearDrops.count(p,seasonalKind)>0;
-                original(gui,player,slot,NewYearRewardIcons.menu(player,p,seasonalKind),null,List.of(),()->{
+                original(gui,player,slot,NewYearRewardIcons.menu(player,p,seasonalKey(),seasonalKind),null,List.of(),()->{
                     if(NewYearDrops.count(p,seasonalKind)==0){source.run();return;}
                     if(page==7310)p.suffix=seasonalId;
                     else if(page==7400)p.winEffect=seasonalId;
@@ -915,13 +933,13 @@ public final class GameMenus {
                 continue;
             }
             if(page==7200&&slot==22) {
-                var item=NewYearRewardIcons.cageMenu(player,p);
+                var item=NewYearRewardIcons.menu(player,p,seasonalKey(),NewYearDrops.GIFT_CAGE);
                 original(gui,player,slot,item,null,List.of(),()->{
                     if(me.skywars2.game.players.NewYearDrops.count(p,me.skywars2.game.players.NewYearDrops.GIFT_CAGE)==0)
-                        player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
+                        player.sendSystemMessage(seasonalKey().source(true));
                     else {p.cage=me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID;players.save();open(player,gui.page);}
                 },p.cage==me.skywars2.game.players.NewYearDrops.GIFT_CAGE_ID,0,
-                        ()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa")));
+                        ()->player.sendSystemMessage(seasonalKey().source(true)));
                 continue;
             }
             int value = cosmeticValue(page, slot);
@@ -953,6 +971,12 @@ public final class GameMenus {
             if (slot == 26 && page == 7300)
                 click = () -> open(player, Page.COSMETIC_SUFFIXES_NEXT);
             var icon = OriginalGuiDesign.cosmeticButton(player, page, slot, allowed ? selected : -1, p, config);
+            if (!allowed && gate != null && gate.startsWith("swrg:rewards/suffix_") && !icon.isEmpty()) {
+                icon.set(DataComponents.ITEM_MODEL, seasonalKey().lock);
+                icon.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+                        Component.translatable("use_case_for_open").withStyle(s -> s.withColor(ChatFormatting.RED).withItalic(false)),
+                        seasonalKey().source(false))));
+            }
             if ((page == 7300 || page == 7310) && value > 0 && allowed && !icon.isEmpty()) {
                 // The old title was the glyph itself. Keep the tournament lore and selection overlay.
                 var style = icon.getHoverName().getStyle();
@@ -980,7 +1004,7 @@ public final class GameMenus {
             return;
         }
         if (gate.startsWith("swrg:rewards/suffix_")) {
-            player.sendSystemMessage(Component.translatable("open_case_cosmetics_normal"));
+            player.sendSystemMessage(seasonalKey().source(false));
             return;
         }
         var advancement = server.getAdvancements().get(net.minecraft.resources.Identifier.parse(gate));

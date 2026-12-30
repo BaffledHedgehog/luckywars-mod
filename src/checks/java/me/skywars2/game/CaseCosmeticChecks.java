@@ -429,11 +429,11 @@ public final class CaseCosmeticChecks {
         void seasonalSound(int slot,int id,String kind,Item icon,String sound){
             var p=profile();
             var locked=menu(GameMenus.Page.COSMETIC_SOUNDS).getGuiElement(slot).getItemStack().copy();
-            require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL))
+            require(Identifier.parse(game.config().eventNewYear?"lbc:locked_case_new_year":game.config().eventHalloween?"lbc:locked_case_halloween":"lbc:locked_case_pandora").equals(locked.get(DataComponents.ITEM_MODEL))
                     &&locked.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
-                    &&title.getKey().equals("gui.locked1"),"green case lock for seasonal sound "+id);
+                    &&title.getKey().equals("gui.locked1"),"ice case lock for seasonal sound "+id);
             require(locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents hint
-                    &&hint.getKey().equals("skywars2.new_year.from_santa"),"Santa source on locked sound "+id);
+                    &&hint.getKey().equals(game.config().eventNewYear?"skywars2.new_year.from_santa":game.config().eventHalloween?"skywars2.new_year.not_halloween":"skywars2.new_year.not_pandora"),"Santa source on locked sound "+id);
             previewClick(slot,sound,1,false);
             require(p.killSound==0&&!cosmetics.unlocked(owner,LbcCosmetics.Kind.SOUND,id),"locked sound cannot be equipped "+id);
             var first=NewYearDrops.Drop.fixed(kind);

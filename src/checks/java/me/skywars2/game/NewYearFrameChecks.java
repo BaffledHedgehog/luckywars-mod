@@ -78,10 +78,10 @@ public final class NewYearFrameChecks {
     private static void ledalityLore(WoolBucketChecks.Fixture f,boolean locked){
         var icon=gui(f).getGuiElement(3).getItemStack();
         var lines=icon.get(DataComponents.LORE).lines();
-        require(net.minecraft.resources.Identifier.parse(locked?"lbc:locked_case":"skywars2:new_year_ledality")
+        require(net.minecraft.resources.Identifier.parse(locked?"lbc:locked_case_new_year":"skywars2:new_year_ledality")
                 .equals(icon.get(DataComponents.ITEM_MODEL)),"Ledality model matches ownership");
         if(locked)require(lines.getFirst().getContents() instanceof TranslatableContents source
-                &&source.getKey().equals("skywars2.new_year.from_santa"),"green lock retains Santa source");
+                &&source.getKey().equals("skywars2.new_year.from_santa"),"ice lock retains Santa source");
         var descriptions=lines.stream().filter(line->line.getContents() instanceof TranslatableContents t
                 &&t.getKey().equals("skywars2.new_year.ledality.lore")).toList();
         require(descriptions.size()==1,"single Ledality description");
@@ -292,7 +292,7 @@ public final class NewYearFrameChecks {
         var frame=NewYearDrops.read(p).stream().filter(d->d.kind().equals(NewYearDrops.frameKind(35))).findFirst().orElseThrow();
         NewYearDrops.replace(p,frame.id(),null);require(p.nameFrame==0&&!p.savedBuilds.contains("\"nameFrame\":35"),"last frame copy clears current and saved selection");
         game.menus().open(f.owner,GameMenus.Page.COSMETIC_FRAMES);
-        require(net.minecraft.resources.Identifier.parse("lbc:locked_case").equals(gui(f).getGuiElement(16).getItemStack().get(DataComponents.ITEM_MODEL)),"lost frame restores green lock on same page");
+        require(net.minecraft.resources.Identifier.parse("lbc:locked_case_new_year").equals(gui(f).getGuiElement(16).getItemStack().get(DataComponents.ITEM_MODEL)),"lost frame restores ice lock on same page");
         game.menus().open(f.owner,GameMenus.Page.COSMETIC_KILLS);ledalityLore(f,true);
         NewYearDrops.grant(p,NewYearDrops.Drop.fixed(NewYearDrops.LEDALITY));
         game.menus().open(f.owner,GameMenus.Page.COSMETIC_KILLS);ledalityLore(f,false);
@@ -380,7 +380,7 @@ public final class NewYearFrameChecks {
         }
         void begin()throws Exception{
             f.prepareParticipants();stageField.set(game,GameController.Stage.LOBBY);readyField.setBoolean(game,true);
-            catalogAndMenus(f);stageField.set(game,GameController.Stage.PLAYING);
+            game.config().eventNewYear=true;catalogAndMenus(f);stageField.set(game,GameController.Stage.PLAYING);
             var at=BlockPos.containing(f.home.add(0,12,0));
             for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)for(int y=-1;y<=4;y++)f.set(at.offset(x,y,z),(y==-1?Blocks.STONE:Blocks.AIR).defaultBlockState());
             f.move(f.owner,Vec3.atBottomCenterOf(at.offset(0,0,-3)));f.move(f.other,Vec3.atBottomCenterOf(at.offset(3,0,3)));

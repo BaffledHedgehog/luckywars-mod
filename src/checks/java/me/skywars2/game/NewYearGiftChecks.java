@@ -132,9 +132,42 @@ public final class NewYearGiftChecks {
         method.setAccessible(true);
         return ((List<LbcCases.Token>)method.invoke(f.game.cases(),f.owner,"lbc:new_year/gift_cage",seed)).getFirst();
     }
+    private static void seasonalSources(WoolBucketChecks.Fixture f) {
+        var config=f.game.config();
+        boolean winter=config.eventNewYear,halloween=config.eventHalloween;
+        try {
+            for(int season=0;season<4;season++) {
+                config.eventNewYear=(season&1)!=0;
+                config.eventHalloween=(season&2)!=0;
+                String model=config.eventNewYear?"lbc:locked_case_new_year":
+                        config.eventHalloween?"lbc:locked_case_halloween":"lbc:locked_case_pandora";
+                for(var page:List.of(GameMenus.Page.COSMETIC_SUFFIXES,GameMenus.Page.COSMETIC_SUFFIXES_NEXT,
+                        GameMenus.Page.COSMETIC_CAGES)) {
+                    boolean exclusive=page==GameMenus.Page.COSMETIC_CAGES;
+                    String key=config.eventNewYear?"skywars2.new_year.from_santa":config.eventHalloween?
+                            (exclusive?"skywars2.new_year.not_halloween":"open_case_halloween"):
+                            (exclusive?"skywars2.new_year.not_pandora":"open_case_pandora");
+                    int slot=exclusive?22:0;
+                    f.game.menus().open(f.owner,page);
+                    var item=gui(f).getGuiElement(slot).getItemStack();
+                    require(Identifier.parse(model).equals(item.get(DataComponents.ITEM_MODEL)),page+" model "+model);
+                    require(item.get(DataComponents.LORE).lines().getLast().getContents() instanceof
+                            net.minecraft.network.chat.contents.TranslatableContents tr && tr.getKey().equals(key),page+" source "+key);
+                    f.client.packets().clear();
+                    gui(f).click(slot,ClickType.MOUSE_RIGHT,ContainerInput.PICKUP);
+                    require(SmokeVolumeChecks.flatten(f.client.packets()).stream().anyMatch(pkt ->
+                            pkt instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket msg
+                            && msg.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+                            && tr.getKey().equals(key)),page+" right click "+key);
+                }
+            }
+        } finally {config.eventNewYear=winter;config.eventHalloween=halloween;}
+    }
+
     private static void storageAndMenus(WoolBucketChecks.Fixture f)throws Exception{
         var game=f.game;var p=game.players().get(f.owner.getUUID());var service=game.menus().newDrop();
         p.newYearDrops="[]";p.newYearUpgradePending="";p.casePending="";p.cage=0;
+        seasonalSources(f);
         game.config().eventNewYear=false;game.menus().open(f.owner,GameMenus.Page.CASES);
         require(gui(f).getGuiElement(5)==null,"off-event empty upgrader hidden");
         game.config().eventNewYear=true;game.menus().open(f.owner,GameMenus.Page.CASES);
@@ -148,7 +181,7 @@ public final class NewYearGiftChecks {
                 "plain decimal qualities, chances and signed effects");
         game.menus().open(f.owner,GameMenus.Page.COSMETIC_CAGES);
         var locked=gui(f).getGuiElement(22).getItemStack();
-        require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL)),"next slot22 has authored green lock");
+        require(Identifier.parse("lbc:locked_case_new_year").equals(locked.get(DataComponents.ITEM_MODEL)),"next slot22 has authored ice lock");
         require(locked.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
                 &&text.getKey().equals("gui.locked1"),"same ordinary locked title as Santofacts");
         require(locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
@@ -200,9 +233,9 @@ public final class NewYearGiftChecks {
         gui(f).click(26,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         for(int i=0;i<5;i++)require(gui(f).getGuiElement(i)!=null,"existing suffix on second page "+i);
         var locked=gui(f).getGuiElement(5).getItemStack();
-        require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL))
+        require(Identifier.parse("lbc:locked_case_new_year").equals(locked.get(DataComponents.ITEM_MODEL))
                 &&locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents source
-                &&source.getKey().equals("skywars2.new_year.from_santa"),"green lock and source for Igor");
+                &&source.getKey().equals("skywars2.new_year.from_santa"),"ice lock and source for Igor");
         gui(f).click(5,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         require(p.suffix==0&&!game.items().cosmetics().unlocked(f.owner,LbcCosmetics.Kind.SUFFIX,30),"locked postfix cannot be equipped");
         f.owner.closeContainer();
@@ -245,9 +278,9 @@ public final class NewYearGiftChecks {
         p.winEffect=0;
         game.menus().open(f.owner,GameMenus.Page.COSMETIC_WINS);
         var locked=gui(f).getGuiElement(3).getItemStack();
-        require(Identifier.parse("lbc:locked_case").equals(locked.get(DataComponents.ITEM_MODEL))
+        require(Identifier.parse("lbc:locked_case_new_year").equals(locked.get(DataComponents.ITEM_MODEL))
                 &&locked.get(DataComponents.LORE).lines().getFirst().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents source
-                &&source.getKey().equals("skywars2.new_year.from_santa"),"Gingerbread green lock and Santa source");
+                &&source.getKey().equals("skywars2.new_year.from_santa"),"Gingerbread ice lock and Santa source");
         gui(f).click(3,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
         require(p.winEffect==0&&!game.items().cosmetics().unlocked(f.owner,LbcCosmetics.Kind.WIN,4),"unowned victory blocked");
         f.owner.closeContainer();
@@ -304,8 +337,8 @@ public final class NewYearGiftChecks {
             int id=List.of(17,5,6,31,32,33).get(i);
             int slot=id-(i<3?1:25);
             game.menus().open(f.owner,page);
-            require(Identifier.parse("lbc:locked_case").equals(gui(f).getGuiElement(slot).getItemStack().get(DataComponents.ITEM_MODEL)),
-                    "seasonal green lock "+kind);
+            require(Identifier.parse("lbc:locked_case_new_year").equals(gui(f).getGuiElement(slot).getItemStack().get(DataComponents.ITEM_MODEL)),
+                    "seasonal ice lock "+kind);
             gui(f).click(slot,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
             require(cosmetics.choice(f.owner,category)==0,"locked choice blocked "+kind);
             var first=NewYearDrops.Drop.fixed(kind);var second=NewYearDrops.Drop.fixed(kind);
@@ -444,7 +477,7 @@ public final class NewYearGiftChecks {
                 }
                 f.prepareParticipants();sf.set(game,GameController.Stage.LOBBY);rf.setBoolean(game,true);
                 var p=game.players().get(f.owner.getUUID());p.legacyUnlocks.removeIf(LbcDropRequests::requestFlag);
-                storageAndMenus(f);stackedFrames(f);suffix(f);gingerbread(f);newCosmetics(f);payouts(f);scene(f);
+                storageAndMenus(f);game.config().eventNewYear=true;stackedFrames(f);suffix(f);gingerbread(f);newCosmetics(f);payouts(f);scene(f);
             }finally{
                 game.menus().newDrop().left(f.owner);game.cases().onLeave(f.owner);f.owner.closeContainer();
                 for(var entry:flags.entrySet())for(var criterion:entry.getKey().value().criteria().keySet()){

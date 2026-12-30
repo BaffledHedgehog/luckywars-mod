@@ -250,12 +250,12 @@ public final class SantofactChecks {
             f.game.config().ranked=ranked;gui=menu(f,GameMenus.Page.LBC_LEVELUPS);
             var entry=gui.getGuiElement(17).getItemStack();
             require(entry.is(net.minecraft.world.item.Items.REPEATING_COMMAND_BLOCK)
-                    &&Identifier.parse("lbc:locked_case").equals(entry.get(DataComponents.ITEM_MODEL)),"empty collection uses the ordinary green case-lock model regardless of ranked");
+                    &&Identifier.parse(f.game.config().eventNewYear?"lbc:locked_case_new_year":f.game.config().eventHalloween?"lbc:locked_case_halloween":"lbc:locked_case_pandora").equals(entry.get(DataComponents.ITEM_MODEL)),"empty collection uses the seasonal ice case-lock model regardless of ranked");
             var name=entry.getHoverName();
             require(name.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text&&text.getKey().equals("gui.locked1")
                     &&name.getStyle().isBold()&&!name.getStyle().isItalic(),"native ordinary-case modifier supplies locked title and non-italic bold style");
             var source=entry.get(DataComponents.LORE).lines().getFirst();
-            require(source.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text&&text.getKey().equals("skywars2.santofact.case_source")
+            require(source.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text&&text.getKey().equals(f.game.config().eventNewYear?"skywars2.new_year.from_santa":f.game.config().eventHalloween?"skywars2.new_year.not_halloween":"skywars2.new_year.not_pandora")
                     &&!source.getStyle().isItalic(),"locked collection identifies Santa as the source");
             gui.click(17,ClickType.MOUSE_LEFT,ContainerInput.PICKUP);
             require(SguiUtils.getCurrentGui(f.owner)==gui&&p.newYearDrops.equals("[]"),"locked collection entry does not open an empty page or mutate ownership");

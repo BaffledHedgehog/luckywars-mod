@@ -196,6 +196,8 @@
   "skywars2.new_year.request.name": "New Year Drop Request",
   "skywars2.new_year.copy_count": "Copies: %s",
   "skywars2.new_year.from_santa": "Found in Santa's Crate",
+  "skywars2.new_year.not_pandora": "Unavailable in Pandora\u2019s Box. Only found in Santa\u2019s Crate.",
+  "skywars2.new_year.not_halloween": "Unavailable in the Halloween Crate. Only found in Santa\u2019s Crate.",
   "skywars2.new_year.received": "Received: %s",
   "skywars2.new_year.ledality.name": "Ledality",
   "skywars2.new_year.ledality.lore": "Works on players. Includes a sound and a message.",
