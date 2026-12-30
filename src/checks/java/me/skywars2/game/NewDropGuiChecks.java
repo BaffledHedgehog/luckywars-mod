@@ -318,7 +318,7 @@ final class NewDropGuiChecks {
         var service=f.game.menus().newDrop();var p=f.game.players().get(f.owner.getUUID());
         service.left(f.owner);p.newYearDrops="[]";
         var items=new ArrayList<NewYearDrops.Drop>();
-        for(int q:List.of(1,2,4,8,9))items.add(NewYearDrops.Drop.artifact(
+        for(int q:List.of(1,2,4,8,999,1000))items.add(NewYearDrops.Drop.artifact(
                 Santofact.generate(new Random(190+q),q,t->SantofactIcons.supported(f.owner,t))));
         items.add(NewYearDrops.Drop.fixed(NewYearDrops.frameKind(1)));
         NewYearDrops.receiveMany(p,items);
@@ -330,25 +330,25 @@ final class NewDropGuiChecks {
         require(controls.size()==1&&controls.getFirst().key().equals("quality")&&count(dialog(f),"pick")>0
                 &&count(dialog(f),"target")>0&&count(dialog(f),"filter")==1,"inline quality slider on main board");
         var range=((NumberRangeInput)controls.getFirst().control()).rangeInfo();
-        require(range.start()==0&&range.end()==30&&range.step().orElseThrow()==1,"quality range 0..30");
+        require(range.start()==1&&range.end()==999&&range.step().orElseThrow()==1,"quality range 1..999");
         export(f,"quality-slider");
         click(f,"target",0);
         var payload=new CompoundTag();
         var choose=action(f,"filter",0);
         payload.putString("quality","8");click(f,choose,payload);
-        for(float invalid:new float[]{-1,31,1000,7.5f,Float.NaN,Float.POSITIVE_INFINITY}){
+        for(float invalid:new float[]{-1,0,1000,7.5f,Float.NaN,Float.POSITIVE_INFINITY}){
             payload.putFloat("quality",invalid);click(f,choose,payload);
             require(action(f,"filter",0).equals(choose)&&p.newYearDrops.equals(inventory)&&count(dialog(f),"roll")==0,
                     "invalid threshold cannot select or spend");
         }
-        payload.putFloat("quality",0);click(f,choose,payload);
+        payload.putFloat("quality",1);click(f,choose,payload);
         require(count(dialog(f),"roll")==0&&count(dialog(f),"pick")>0&&count(dialog(f),"filter")==1
                 &&!action(f,"filter",0).equals(choose),"empty match stays on main board");
-        payload.putFloat("quality",30);click(f,action(f,"filter",0),payload);
+        payload.putFloat("quality",999);click(f,action(f,"filter",0),payload);
         require(count(dialog(f),"roll")==1&&borders(dialog(f))==4&&p.newYearDrops.equals(inventory),
-                "maximum threshold previews only free artifacts");
+                "maximum threshold includes Q999 and skips Q1000 and protected artifacts");
         click(f,"bulk",0);
-        require(((NumberRangeInput)dialog(f).common().inputs().getFirst().control()).rangeInfo().initial().orElseThrow()==30,
+        require(((NumberRangeInput)dialog(f).common().inputs().getFirst().control()).rangeInfo().initial().orElseThrow()==999,
                 "editing the selection retains its threshold");
         payload.putFloat("quality",8);
         click(f,action(f,"filter",0),payload);
@@ -365,7 +365,7 @@ final class NewDropGuiChecks {
         }
         var roll=action(f,"roll",0);f.owner.getRandom().setSeed(1);click(f,roll,null);
         var pending=new Gson().fromJson(p.newYearUpgradePending,NewDropUpgrader.Pending.class);
-        var remaining=List.of(items.get(0),items.get(1),items.get(4),items.get(5));
+        var remaining=List.of(items.get(0),items.get(1),items.get(4),items.get(5),items.get(6));
         require(pending.size()==2&&NewYearDrops.read(p).equals(remaining)
                 &&items.getFirst().id().equals(p.santofactSlots[0])&&saved.equals(p.savedBuilds),
                 "equipped, saved, higher quality and non-artifact items protected");

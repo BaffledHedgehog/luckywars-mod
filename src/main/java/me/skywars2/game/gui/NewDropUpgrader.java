@@ -137,7 +137,7 @@ public final class NewDropUpgrader {
         }
     }
     private static final int UNLOCK_AT=10;
-    private static final int DEFAULT_CUTOFF=10, MAX_CUTOFF=30;
+    private static final int MIN_CUTOFF=1, DEFAULT_CUTOFF=10, MAX_CUTOFF=999;
     public record Receipt(String token,String input,double inputQuality,double targetQuality,
                           boolean success,String output,Integer singles) {}
 
@@ -316,7 +316,7 @@ public final class NewDropUpgrader {
         if(artifacts&&session.input()==null){
             var quality=new Input("quality",new NumberRangeInput(300,
                     Component.translatable("skywars2.upgrader.threshold"),"options.generic_value",
-                    new NumberRangeInput.RangeInfo(0,MAX_CUTOFF,Optional.of((float)session.cutoff()),Optional.of(1f))));
+                    new NumberRangeInput.RangeInfo(MIN_CUTOFF,MAX_CUTOFF,Optional.of((float)session.cutoff()),Optional.of(1f))));
             var choose=submit(Component.translatable("skywars2.upgrader.select"),
                     Component.translatable("skywars2.upgrader.protected"),action(session,"filter",0));
             player.openDialog(Holder.direct(new ConfirmationDialog(common(body,List.of(quality)),choose,close(session))));
@@ -368,7 +368,7 @@ public final class NewDropUpgrader {
     private void filter(ServerPlayer player,Session session,CompoundTag payload){
         if(session.input()!=null||payload==null||!(payload.get("quality") instanceof FloatTag value))return;
         float limit=value.floatValue();
-        if(!Float.isFinite(limit)||limit<0||limit>MAX_CUTOFF||limit!=(int)limit)return;
+        if(!Float.isFinite(limit)||limit<MIN_CUTOFF||limit>MAX_CUTOFF||limit!=(int)limit)return;
         var group=select(player,(int)limit);
         if(group.slots().isEmpty()){
             var next=session.renew((int)limit);
