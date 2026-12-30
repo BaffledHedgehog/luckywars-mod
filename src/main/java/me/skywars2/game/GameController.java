@@ -253,6 +253,7 @@ public final class GameController {
     private final ZoneBarrier zoneBarrier;
     private final LbcTeamColors teamColors;
     private final ManualVisualTracking visualTracking=new ManualVisualTracking(this);
+    private final SoloQuickGame solo = new SoloQuickGame(this);
     private final LbcCarpetBots carpetBots=new LbcCarpetBots(this);
     private final LbcItemQueue itemQueue=new LbcItemQueue(this);
     private final ItemStack lobbyCompass = menuCompass();
@@ -836,6 +837,7 @@ public final class GameController {
     }
 
     private void leaveSession(ServerPlayer player) {
+        if (solo.pending() && solo.owns(player)) solo.clear();
         gingerbread.leave(player);
         chessroom.leave(player);
         LbcModeScroll.forget(player);
@@ -871,7 +873,7 @@ public final class GameController {
     }
 
     public boolean canStart(ServerPlayer player) {
-        if (startFailure(player) != null || !selectedMapReady()) return false;
+        if (startFailure(player, false) != null || !selectedMapReady()) return false;
         MapManager.MapInfo map = maps.info(config.mapId);
         return mapCapacity(map,online().size());
     }
@@ -898,12 +900,12 @@ public final class GameController {
     }
 
     /** Separate unsupported modes from map preparation, so their rejection is actionable. */
-    private Component startFailure(ServerPlayer player) {
+    private Component startFailure(ServerPlayer player, boolean soloFill) {
         if (stopped || !inLobby() || developerTools.authoring().busy() || maps.busy() && !preparingSelection) return text("game.start_unavailable");
         if (!mayControlMatch(player)) return text("game.admin_only");
         if (!modeReady(config.gameMode))
             return Component.translatable("skywars2.game.mode_unavailable", config.gameMode);
-        if (online().size() < (developerMode() ? 1 : 2)) return text("game.start_requirements");
+        if (online().size() < (developerMode() || soloFill ? 1 : 2)) return text("game.start_requirements");
         return null;
     }
 
@@ -1095,8 +1097,16 @@ public final class GameController {
     }
 
     public void requestStart(ServerPlayer player, boolean quick) {
-        Component failure = startFailure(player);
+        if (quick && player != null && RoomHost.isHub(this)) {
+            RoomHost.quickFromHub(player);
+            return;
+        }
+        if (solo.pending()) return;
+        boolean alone = quick && player != null && !LbcCarpetBots.simulated(player)
+                && member(player.getUUID()) == player && roster().size() == 1;
+        Component failure = startFailure(player, alone);
         if (failure != null) { tell(player, failure); return; }
+        if (alone) { solo.request(player); return; }
         if (quick) {
             int count = online().size();
             List<MapManager.MapInfo> available = maps.quickStartCandidates(config.gameMode>=3?(developerMode()?1:2):count,config.broken,config.gameMode>=3);
@@ -1251,6 +1261,7 @@ public final class GameController {
         if(menus!=null)menus.newDrop().tick();
         if (inventoryLocked()) for (ServerPlayer player : online()) enforceLobbyInventory(player);
         if (!supernovaMapTransition() || !supernovaPaused()) maps.tick();
+        if (solo.tick(preparingSelection || maps.busy())) { restoreLobby(); return; }
         developerTools.tick();
         spectators.tick();
         attributeHud.tick();
@@ -1465,7 +1476,8 @@ public final class GameController {
 
     public void died(ServerPlayer player, DamageSource damage) {
         boolean quitting=CombatLogout.active(player);
-        if(!quitting&&vanity.death(player))return;
+        if (solo.owns(player) && allowDamage(player)) solo.died();
+        else if (!quitting && vanity.death(player)) return;
         items.projectileLevelups().clear(player.getUUID());
         items.cosmetics().deathSound(player);items.rainbowAura().clear(player);items.psychblindSkill().leaveOrDeath(player);
         if(!quitting)items.oreshek().died(player,damage);
@@ -1902,6 +1914,7 @@ public final class GameController {
         boolean preserveFinishedMap = playing() || stage == Stage.ENDING;
         runeRestart=null;
         resetForLoading();
+        solo.clear();
         maps.lobby(result -> {
             if (stopped) return;
             if (!result.success()) { mapFailure = result.message(); SkyWars2.LOGGER.error("Lobby: {}", mapFailure.getString()); return; }

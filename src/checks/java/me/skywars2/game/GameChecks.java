@@ -1569,7 +1569,7 @@ public final class GameChecks {
                                 case "snowferz" -> {SnowferzChecks.run(game);return;}
                                 case "tab-spacers" -> {TabSpacerChecks.run(game);return;}
                                 case "new-year-drop-requests" -> {NewYearDropRequestChecks.run(game);return;}
-                                case "rooms-join", "rooms-play", "rooms-stop", "rooms-return", "rooms-sleep", "rooms-mark", "rooms-restart",
+                                case "rooms-solo", "rooms-solo-lost", "rooms-solo-clean", "rooms-save", "rooms-rewind", "rooms-verify", "rooms-join", "rooms-play", "rooms-stop", "rooms-return", "rooms-sleep", "rooms-mark", "rooms-restart",
                                         "rooms-load", "rooms-ai", "rooms-end-ai" -> {
                                     ParallelRoomChecks.run(game, suite);
                                     SkyWars2.LOGGER.info("[check] PASS {}", suite);
@@ -1999,6 +1999,7 @@ public final class GameChecks {
 
         /** Called once per server tick after the controller tick. */
         public static void tick(GameController game) {
+                ParallelRoomChecks.acknowledge();
             LegacyMobTickChecks.tick(game);
             NuclearFinalizationChecks.tick(game);
             ExopersoRitualChecks.tick(game);

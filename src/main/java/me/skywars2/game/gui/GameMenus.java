@@ -223,12 +223,16 @@ public final class GameMenus {
             original(gui, player, 1, new ItemStack(Items.ENDER_PEARL), roomText("skywars2.rooms.quick",
                     ChatFormatting.GREEN), List.of(), () -> rooms.quick(player));
         } else if (rooms != null) {
+            if (!observer && controller.inLobby()) {
+                original(gui, player, 3, new ItemStack(Items.ENDER_PEARL), roomText("skywars2.rooms.quick",
+                        ChatFormatting.GREEN), List.of(), () -> controller.requestStart(player, true));
+            }
             original(gui, player, 18, new ItemStack(Items.NETHER_STAR), roomText("skywars2.rooms.return",
                     ChatFormatting.YELLOW), List.of(), () -> rooms.transfer(player, RoomDirectory.HUB));
         }
         for (int slot = 0; slot < 27; slot++) {
             if (hub && (slot <= 2 || slot == 9)) continue;
-            if (slot == 18)
+            if (slot == 18 || slot == 3 && rooms != null && !hub)
                 continue;
             // Наблюдатель может открыть личные разделы, но не настройки и управление
             // матчем.

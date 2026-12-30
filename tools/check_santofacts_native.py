@@ -54,6 +54,14 @@ def check_parallel(active, result, stress):
     time.sleep(2)
     if stress:
         phase("winter-traffic")
+    for step, marker in (("rooms-save", "[vanity] Captured "), ("rooms-rewind", "[vanity] Rewind finished")):
+        cursor = phase(step)
+        try:
+            active.expect(marker, cursor, timeout=90)
+        except Exception:
+            result.setdefault("failed", []).append(step + "-completion")
+            raise
+    phase("rooms-verify")
     wait(1, "LOADING -> LOBBY", phase("rooms-play"))
     time.sleep(2)
     wait(2, "LOADING -> LOBBY", phase("rooms-stop"))
@@ -71,6 +79,12 @@ def check_parallel(active, result, stress):
         phase("winter-traffic")
         phase("rooms-end-ai")
         time.sleep(4)
+    else:
+        time.sleep(1)
+        wait(1, "COUNTDOWN -> PLAYING", phase("rooms-solo"))
+        wait(1, "LOADING -> LOBBY", phase("rooms-solo-lost"))
+        time.sleep(1)
+        phase("rooms-solo-clean")
     phase("rooms-mark")
 
 

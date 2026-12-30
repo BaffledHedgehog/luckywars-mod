@@ -57,6 +57,14 @@ public final class LbcCarpetBots {
                 &&shot.getOwner() instanceof net.minecraft.world.entity.LivingEntity attacker&&attacker!=player&&!player.isAlliedTo(attacker))
             state.defense.rangedDamage(attacker,shot);
     }
+    public static boolean available(){return CARPET_LOADED;}
+
+    /** Synchronous admission for a local bot. No web profile lookup and no command queue. */
+    public static ServerPlayer connect(GameController game,String name,UUID id,ServerPlayer host) {
+        if(!CARPET_LOADED)throw new IllegalStateException("Carpet required for simulated players");
+        return CarpetInput.connect(game,name,id,host);
+    }
+
     public static boolean bot(ServerPlayer player){return CARPET_LOADED&&player.getGameProfile().name().regionMatches(true,0,"bot",0,3)
             &&CarpetInput.fake(player);}
     /** Includes operator-created fakes, not only the managed bot_ roster. */
@@ -117,6 +125,19 @@ public final class LbcCarpetBots {
         final EntityPlayerActionPack pack;
         boolean jumpDown,swimming;
 
+        static ServerPlayer connect(GameController game,String name,UUID id,ServerPlayer host) {
+            var profile=new com.mojang.authlib.GameProfile(id,name);
+            var bot=EntityPlayerMPFake.respawnFake(game.server(),game.maps().level(),profile,host.clientInformation());
+            var connection=new carpet.patches.FakeClientConnection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            var context=((net.fabricmc.fabric.api.networking.v1.context.PacketContextProvider)connection).getPacketContext();
+            context.set(net.fabricmc.fabric.impl.networking.context.PacketContextImpl.SERVER_INSTANCE,game.server());
+            context.set(net.fabricmc.fabric.impl.networking.context.PacketContextImpl.REGISTRY_ACCESS,bot.registryAccess());
+            context.set(net.fabricmc.fabric.impl.networking.context.PacketContextImpl.GAME_PROFILE,profile);
+            game.server().getPlayerList().placeNewPlayer(connection,bot,
+                    new net.minecraft.server.network.CommonListenerCookie(profile,0,bot.clientInformation(),false));
+            bot.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+            return bot;
+        }
         static boolean fake(ServerPlayer player){return player.getClass()==EntityPlayerMPFake.class;}
         static void disconnect(ServerPlayer player, Component reason) {
             ((EntityPlayerMPFake) player).kill(reason);

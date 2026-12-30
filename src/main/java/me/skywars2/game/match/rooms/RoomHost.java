@@ -107,6 +107,11 @@ public final class RoomHost {
 
     public static boolean enabled() { return instance != null; }
 
+    public static void quickFromHub(ServerPlayer player) {
+        var host = instance;
+        if (host != null) host.rooms[HUB].quick(player);
+    }
+
     public static boolean isHub(GameController game) {
         var host = instance;
         return host != null && host.rooms[HUB].game == game;

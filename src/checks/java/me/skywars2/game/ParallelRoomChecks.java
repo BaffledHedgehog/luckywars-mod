@@ -7,8 +7,15 @@ import me.skywars2.SkyWars2;
 import me.skywars2.game.match.rooms.RoomDirectory;
 import me.skywars2.game.match.rooms.RoomHost;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import me.skywars2.game.entities.bots.LbcCarpetBots;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import me.skywars2.game.match.checkpoints.MatchPlayerCheckpoint;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +33,44 @@ final class ParallelRoomChecks {
         var gui = (SimpleGui) SguiUtils.getCurrentGui(player);
         require(gui != null, "Room menu visible at slot " + slot);
         gui.click(slot, ClickType.MOUSE_LEFT, ContainerInput.PICKUP);
+    }
+
+    private static void solo(String phase, GameController hub) {
+        var game=games[1];
+        require(hub.roster().size()==6,"Hub population independent of bot count");
+        RoomHost.run(game, () -> {
+            var owner=game.roster().stream().filter(p -> !LbcCarpetBots.simulated(p))
+                    .findFirst().orElseThrow();
+            if (phase.equals("rooms-solo")) {
+                require(game.inLobby() && game.roster().size()==1,"Hub shortcut does not launch a match");
+                game.menus().open(owner);
+                click(owner,3);
+            } else if (phase.equals("rooms-solo-lost")) {
+                int size=game.maps().info(game.config().mapId).playerCapacity();
+                require(game.playing() && game.roster().size()==size && game.alivePlayers().size()==size,"Full solo map");
+                for(var bot:game.roster()) if(bot!=owner) {
+                    require(bot.getScoreboardName().matches("botfurryfemboy[1-9][0-9]?") &&
+                            LbcCarpetBots.bot(bot),"Actual Carpet bot in every spare seat");
+                }
+                SkyWars2.LOGGER.info("[rooms] Solo map={} seats={}",game.config().mapId,size);
+                var connection=owner.connection;
+                ((MatchPlayerCheckpoint.SimulatedAcknowledgement)connection).skywars2$acknowledgeRestore();
+                owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                owner.getAbilities().invulnerable=false;
+                owner.removeAllEffects();
+                owner.setAbsorptionAmount(0);
+                owner.setHealth(1);
+                owner.setInvulnerableTime(0);
+                owner.damageCooldownTime=0;
+                require(owner.hurtServer(owner.level(),owner.damageSources().fellOutOfWorld(),100000)
+                        && owner.isDeadOrDying() && game.awaitingRespawn(owner.getUUID()),"Native death triggered");
+                connection.handleClientCommand(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+                ((MatchPlayerCheckpoint.SimulatedAcknowledgement)connection).skywars2$acknowledgeRestore();
+            } else {
+                require(game.inLobby() && game.roster().size()==1,"One death finishes the game even with spare lives");
+                require(game.server().getPlayerList().getPlayers().size()==7,"All auto-created bots disconnected");
+            }
+        });
     }
 
     private static void move(ServerPlayer player, GameController from, int index) {
@@ -192,9 +237,102 @@ final class ParallelRoomChecks {
         }
     }
 
+    private static boolean restoring;
+    private static int otherTick;
+    private static long time;
+    private static ServerPlayer saved, other, departed;
+    private static net.minecraft.world.scores.Objective scores;
+    private static final BlockPos MARK = new BlockPos(4, 176, 4);
+
+    static void acknowledge() {
+        if (!restoring) return;
+        var game=games[2];
+        require(!game.server().tickRateManager().isFrozen(),"Server remains live");
+        for (var player:game.roster()) RoomHost.packet(player, () ->
+            ((MatchPlayerCheckpoint.SimulatedAcknowledgement)player.connection).skywars2$acknowledgeRestore());
+    }
+
+    private static void rewindTest(String phase) {
+        var game=games[2];
+        var home=game.maps().level();
+        var mirror=game.maps().mirror();
+        var nether=game.server().getLevel(Level.NETHER);
+        var foreign=games[1].maps().level();
+        if (phase.equals("rooms-save")) {
+            saved=game.roster().getFirst();
+            other=games[1].roster().getFirst();
+            departed=games[0].roster().getFirst();
+            move(departed,games[0],2);
+            var board=game.server().getScoreboard();
+            scores=board.addObjective("room_rewind",net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY,
+                    net.minecraft.network.chat.Component.literal("Checkpoint"),
+                    net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER,false,null);
+            for (var player:List.of(saved,other,departed)) board.getOrCreatePlayerScore(player,scores).set(10);
+            for(var level:List.of(home,mirror,nether,foreign))
+                level.setBlock(MARK,Blocks.GOLD_BLOCK.defaultBlockState(),2);
+            nether.setBlock(MARK.east(),Blocks.GOLD_BLOCK.defaultBlockState(),2);
+            nether.setBlock(MARK.west(),Blocks.GOLD_BLOCK.defaultBlockState(),2);
+            RoomHost.packet(saved,()->{
+                require(saved.teleportTo(nether,0.5,160,0.5,java.util.Set.of(),0,0,true),"Visit shared Nether");
+                saved.setNoGravity(true);
+                saved.getInventory().setItem(12,new ItemStack(Items.DIAMOND,9));
+                game.players().get(saved.getUUID()).coins=210;
+                require(game.vanity().requestCapture(saved,false),"Room save requested");
+            });
+        } else if (phase.equals("rooms-rewind")) {
+            require(game.vanity().hasSnapshot(),"Ready to rewind");
+            move(departed,game,0);
+            game.players().get(departed.getUUID()).coins=410;
+            var board=game.server().getScoreboard();
+            for(var player:List.of(saved,other,departed))board.getOrCreatePlayerScore(player,scores).set(20);
+            RoomHost.packet(saved,()->{
+                for(var level:List.of(home,mirror,nether)) level.setBlock(MARK,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+                nether.setBlock(MARK.west(),Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+                saved.getInventory().setItem(12,new ItemStack(Items.IRON_INGOT,55));
+                game.players().get(saved.getUUID()).coins=220;
+            });
+            RoomHost.packet(other,()->{
+                foreign.setBlock(MARK,Blocks.EMERALD_BLOCK.defaultBlockState(),2);
+                nether.setBlock(MARK.east(),Blocks.EMERALD_BLOCK.defaultBlockState(),2);
+                nether.setBlock(MARK.west(),Blocks.EMERALD_BLOCK.defaultBlockState(),2);
+                other.getInventory().setItem(12,new ItemStack(Items.IRON_INGOT,33));
+                games[1].players().get(other.getUUID()).coins=310;
+            });
+            otherTick=games[1].matchTicks();
+            time=foreign.getGameTime();
+            restoring=true;
+            RoomHost.run(game,()->require(game.vanity().requestRestoreForCheck(),"Room restore request"));
+        } else {
+            restoring=false;
+            require(!game.vanity().busy()&&game.vanity().hasSnapshot(),"Restore complete");
+            require(SkyWars2.game(departed)==games[0] && departed.level()==games[0].maps().level()
+                    && game.players().get(departed.getUUID()).coins==410,"No rewind of a hub visitor");
+            var board=game.server().getScoreboard();
+            require(board.getOrCreatePlayerScore(saved,scores).get()==10
+                    && board.getOrCreatePlayerScore(other,scores).get()==20
+                    && board.getOrCreatePlayerScore(departed,scores).get()==20,"Per-match scoreboard rows");
+            require(foreign.getGameTime()>time && games[1].matchTicks()>otherTick,"Neighbor continued ticking");
+            require(game.players().get(saved.getUUID()).coins==210 && games[1].players().get(other.getUUID()).coins==310,"Profile ownership");
+            require(saved.level()==nether && saved.getInventory().getItem(12).is(Items.DIAMOND) &&
+                    other.getInventory().getItem(12).getCount()==33,"Nether player restored, neighbor unchanged");
+            for(var level:List.of(home,mirror,nether))
+                require(level.getBlockState(MARK).is(Blocks.GOLD_BLOCK),"Restored terrain "+level.dimension());
+            require(foreign.getBlockState(MARK).is(Blocks.EMERALD_BLOCK),"Other arena preserved");
+            require(nether.getBlockState(MARK.east()).is(Blocks.EMERALD_BLOCK)
+                    &&nether.getBlockState(MARK.west()).is(Blocks.EMERALD_BLOCK),"Other edits preserved");
+            RoomHost.packet(saved,()->{
+                saved.setNoGravity(false);
+                require(saved.teleportTo(home,0.5,150,0.5,java.util.Set.of(),0,0,true),"Return after rewind");
+            });
+            saved=null;other=null;departed=null;
+        }
+    }
+
     static void run(GameController hub, String phase) {
         require(RoomHost.isHub(hub), "parallel dimensions enabled");
-        if (phase.equals("rooms-load")) loadArenas(hub);
+        if (phase.equals("rooms-save") || phase.equals("rooms-rewind") || phase.equals("rooms-verify")) rewindTest(phase);
+        else if (phase.startsWith("rooms-solo")) solo(phase,hub);
+        else if (phase.equals("rooms-load")) loadArenas(hub);
         else if (phase.equals("rooms-ai")) verifyBots(hub, false);
         else if (phase.equals("rooms-end-ai")) verifyBots(hub, true);
         else if (phase.equals("rooms-restart") || phase.equals("rooms-mark")) {
@@ -241,7 +379,9 @@ final class ParallelRoomChecks {
             hub.server().getLevel(Level.NETHER).setChunkForced(0,0,true);
             move(first,hub,2);
             move(visitors.get(1),hub,-1);
-            require(games[2].roster().size() == 2, "Quick play selected the fullest lobby");
+            require(games[1].roster().size() == 1 && games[2].roster().size() == 1, "Quick play always selects server one");
+            move(visitors.get(1),games[1],0);
+            move(visitors.get(1),hub,2);
             move(first,games[2],0);
             move(first,hub,2);
             move(visitors.get(2),hub,1);
@@ -280,9 +420,12 @@ final class ParallelRoomChecks {
             RoomHost.run(games[2], () -> hub.server().setWeatherParameters(0,1200,true,true));
             require(otherWeather.isThundering() && !firstWeather.isThundering(), "Storm confined to room 2");
             var spectator = hub.roster().getFirst();
-            move(spectator,hub,2);
-            require(games[2].isObserver(spectator) && games[2].alivePlayers().size() == 2, "Late observer");
-            move(spectator,games[2],0);
+            move(spectator,hub,-1);
+            require(games[1].isObserver(spectator) && games[1].alivePlayers().size()==2,"Quick joins running server one as spectator");
+            move(spectator,games[1],0);
+            move(spectator,hub,3);
+            require(games[3].isObserver(spectator) && games[3].alivePlayers().size() == 2, "Late observer");
+            move(spectator,games[3],0);
             matchClock = games[1].matchTicks();
             RoomHost.run(games[2], games[2]::stopMatch);
         } else if (phase.equals("rooms-stop")) {
