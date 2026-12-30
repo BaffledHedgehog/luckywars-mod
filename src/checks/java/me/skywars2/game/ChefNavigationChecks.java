@@ -216,11 +216,24 @@ public final class ChefNavigationChecks {
             var end=brain.getClass().getDeclaredMethod("endSlice");
             var check=brain.getClass().getDeclaredMethod("checkCollision",Vec3.class,boolean.class);
             begin.setAccessible(true);end.setAccessible(true);check.setAccessible(true);
+            // Check the list of floor candidates as well as the final movement probes.
+            var floors=java.util.Arrays.stream(brain.getClass().getDeclaredMethods())
+                    .filter(method -> method.getName().equals("floors")).findFirst().orElseThrow();
+            floors.setAccessible(true);
+            var expectedFloors=new ArrayList<Object>();
             var expected=new boolean[samples.size()*2];
             for(int pass=0;pass<2;pass++){
                 int n=0;
                 if(pass==1)begin.invoke(brain);
                 try{
+                    int column=0;
+                    for(int dx=-5;dx<=4;dx++)for(int dz=-2;dz<=3;dz++)for(double y:new double[]{0,.125,.5,1.5}){
+                        var at=f.center.offset(dx,0,dz);
+                        var values=floors.invoke(brain,null,at.getX(),at.getZ(),at.getY()+y-2.5,at.getY()+y+1.05);
+                        if(pass==0)expectedFloors.add(values);
+                        else require(expectedFloors.get(column).equals(values),"exact floor candidates "+at+"+"+y);
+                        column++;
+                    }
                     for(var at:samples)for(int mode=0;mode<2;mode++){
                         boolean answer=(boolean)check.invoke(brain,at,mode==1);
                         if(pass==0)expected[n]=answer;
@@ -228,6 +241,26 @@ public final class ChefNavigationChecks {
                         n++;
                     }
                 }finally{if(pass==1)end.invoke(brain);}
+            }
+            if (Boolean.getBoolean("skywars2.testNavigationCost")) {
+                var bean = java.lang.management.ManagementFactory.getPlatformMXBean(com.sun.management.ThreadMXBean.class);
+                long[] bytes=new long[11], nanos=new long[11];
+                int hash=1;
+                for(int pass=0;pass<14;pass++){
+                    long b=bean.getCurrentThreadAllocatedBytes(), n=System.nanoTime();
+                    begin.invoke(brain);
+                    try {
+                        for(int dx=-5;dx<=4;dx++)for(int dz=-2;dz<=3;dz++)for(double y:new double[]{0,.125,.5,1.5}){
+                            var at=f.center.offset(dx,0,dz);
+                            hash=31*hash+floors.invoke(brain,null,at.getX(),at.getZ(),at.getY()+y-2.5,at.getY()+y+1.05).hashCode();
+                        }
+                        for(var at:samples)for(int mode=0;mode<2;mode++)
+                            hash=31*hash+check.invoke(brain,at,mode==1).hashCode();
+                    }finally{end.invoke(brain);}
+                    if(pass>=3){nanos[pass-3]=System.nanoTime()-n;bytes[pass-3]=bean.getCurrentThreadAllocatedBytes()-b;}
+                }
+                java.util.Arrays.sort(nanos);java.util.Arrays.sort(bytes);
+                SkyWars2.LOGGER.info("[navigation] signature={} allocated={} nanos={}",hash,bytes[5],nanos[5]);
             }
             f.block(f.center.offset(4,0,0),Blocks.STONE);
             begin.invoke(brain);

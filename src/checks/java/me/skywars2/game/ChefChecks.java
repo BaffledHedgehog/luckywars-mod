@@ -104,7 +104,13 @@ public final class ChefChecks {
             require(service.pendingCount()==0&&!game.items().timeStop().stopped(owner.level()),"no unrelated Chef, fountain or dimension Time Stop work");
             for(var p:List.of(owner,other))require(p.containerMenu==p.inventoryMenu&&cleanAttribution(game,p)&&!game.items().frost().isFrozen(p)&&game.items().frost().cold(p)==0,"closed menus and no pre-existing combat/frost");
             saved=new Saved(game,owner);otherSaved=new Saved(game,other);config=new MatchValueSnapshot(game.config());owner.level().getAllEntities().forEach(before::add);
-            center=owner.blockPosition().offset(0,32,0);at=Vec3.atBottomCenterOf(center);require(center.getY()+12<owner.level().getMaxY(),"bounded clearbox below ceiling");
+            // The assigned spawn island changes between runs, shifting spatial cache slots.
+            // Use identical coordinates only for the isolated allocation benchmark.
+            if(Boolean.getBoolean("skywars2.testNavigationCost")){
+                center=new BlockPos(0,164,0);
+                for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)owner.level().getChunk(x,z);
+            }else center=owner.blockPosition().offset(0,32,0);
+            at=Vec3.atBottomCenterOf(center);require(center.getY()+12<owner.level().getMaxY(),"bounded clearbox below ceiling");
             bounds=new BoundingBox(center.getX()-16,center.getY()-4,center.getZ()-16,center.getX()+16,center.getY()+12,center.getZ()+16);
             team=game.server().getScoreboard().addPlayerTeam("chef_fixture");team.setAllowFriendlyFire(false);
         }

@@ -342,19 +342,42 @@ public final class LbcChefBrain {
                 +p.point().subtract(chef.position()).horizontalDistanceSqr())).orElse(null);
     }
     private List<Spot> floors(Search work,int x,int z,double low,double high){
-        FloorKey key=new FloorKey(x,z,(int)Math.floor(low*16),(int)Math.ceil(high*16));
-        if(work!=null&&work.floors.containsKey(key))return work.floors.get(key);
-        TreeSet<Integer> heights=new TreeSet<>();
+        FloorKey key=null;
+        if(work!=null){
+            key=new FloorKey(x,z,(int)Math.floor(low*16),(int)Math.ceil(high*16));
+            var previous=work.floors.get(key);
+            if(previous!=null)return previous;
+        }
+        TreeSet<Integer> heights=null;
+        var cell=new BlockPos.MutableBlockPos();
+        var collision=context;
         for(int y=(int)Math.floor(low)-2;y<=(int)Math.floor(high);y++){
-            BlockPos b=new BlockPos(x,y,z);
-            var state=safeState(b);
-            if(state==null)continue;
-            for(AABB shape:state.getCollisionShape(level,b,CollisionContext.of(chef)).toAabbs()){
-                // Require support beneath the centre, rather than calling a fence in a corner a floor.
-                if(shape.minX>.51||shape.maxX<.49||shape.minZ>.51||shape.maxZ<.49)continue;
-                double top=y+shape.maxY;
-                if(top>=low-.001&&top<=high+.001)heights.add((int)Math.round(top*16));
+            cell.set(x,y,z);
+            var state=safeState(cell);
+            if(state==null||state.is(Blocks.AIR))continue;
+            if(collision==null)collision=CollisionContext.of(chef);
+            var shape=state.getCollisionShape(level,cell,collision);
+            if(shape.isEmpty())continue;
+            if(shape==Shapes.block()){
+                if(y+1>=low-.001&&y+1<=high+.001){
+                    if(heights==null)heights=new TreeSet<>();
+                    heights.add((y+1)*16);
+                }
+                continue;
             }
+            for(AABB box:shape.toAabbs()){
+                // Require support beneath the centre. Preserve every partial height.
+                if(box.minX>.51||box.maxX<.49||box.minZ>.51||box.maxZ<.49)continue;
+                double top=y+box.maxY;
+                if(top>=low-.001&&top<=high+.001){
+                    if(heights==null)heights=new TreeSet<>();
+                    heights.add((int)Math.round(top*16));
+                }
+            }
+        }
+        if(heights==null){
+            if(work!=null)work.floors.put(key,List.of());
+            return List.of();
         }
         List<Spot> result=new ArrayList<>(heights.size());
         for(int height:heights){Spot p=new Spot(x,z,height);
