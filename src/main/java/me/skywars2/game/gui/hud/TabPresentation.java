@@ -46,15 +46,22 @@ public final class TabPresentation {
     private static void space(StringBuilder text,int pixels){while(pixels!=0){int step=Math.max(-16,Math.min(16,pixels));text.append((char)(0xE200+step+16));pixels-=step;}}
     private static Component spacing(int width){var text=new StringBuilder();space(text,width);return Component.literal(text.toString()).setStyle(HEART_STYLE);}
     private static Component number(String value,int color){var text=new StringBuilder();for(int i=0;i<value.length();i++){int digit=DIGITS.indexOf(value.charAt(i));if(digit<0)throw new IllegalArgumentException(value);text.append((char)(0xE100+digit));space(text,NUMBER_CELL-NUMBER_ADVANCES[digit]);}return Component.literal(text.toString()).setStyle(HEART_STYLE.withColor(color));}
-    private static String healthNumber(int score){return Integer.toString(score/2+score%2);}
-    private static int heartWidth(int score){if(score<=0)return 0;int slots=Math.max(score,20)/2,step=Math.min(86/slots,9);return step<=3?healthNumber(score).length()*NUMBER_CELL:(Math.max((score+1)/2,slots)-1)*step+9;}
+    private static int heartStep(int score){return Math.min(86/(Math.max(score,20)/2),9);}
+    private static int shownHealth(int score){return score/2+score%2;}
+    private static String healthNumber(int score){return Integer.toString(shownHealth(score));}
+
+    /** The numeric layout rounds up to whole hearts. Sprite layouts still show half hearts. */
+    public static boolean sameHealthDisplay(int a,int b){
+        return a==b || heartStep(a)<=3 && heartStep(b)<=3 && shownHealth(a)==shownHealth(b);
+    }
+    private static int heartWidth(int score){if(score<=0)return 0;int slots=Math.max(score,20)/2,step=heartStep(score);return step<=3?healthNumber(score).length()*NUMBER_CELL:(Math.max((score+1)/2,slots)-1)*step+9;}
     public static Component score(int health,int ping){
         var result=hearts(health).copy().append(spacing(90-heartWidth(health)+4));String value=ping<0?"-":Integer.toString(ping);
         int color=ping<0?0xAAAAAA:ping<150?0x55FF55:ping<300?0xFFFF55:0xFF5555;
         return result.append(spacing((5-value.length())*NUMBER_CELL)).append(number(value,color));
     }
     static Component hearts(int score){
-        if(score<=0)return Component.empty();int full=(score+1)/2,slots=Math.max(score,20)/2,step=Math.min(86/slots,9);
+        if(score<=0)return Component.empty();int full=(score+1)/2,slots=Math.max(score,20)/2,step=heartStep(score);
         if(step<=3)return number(healthNumber(score),0x00FF00);
         var text=new StringBuilder();int count=Math.max(full,slots);
         for(int i=0;i<count;i++){
@@ -91,10 +98,12 @@ public final class TabPresentation {
         long now=System.nanoTime();boolean resample=header==null||now-sampled>=1_000_000_000L;
         if(resample){
             sampled=now;
-            header=performanceHeader(server,now);
+            var next=performanceHeader(server,now);
+            // Share the same immutable header reference until the displayed values change.
+            if(!next.equals(header))header=next;
         }
         HEADERS.keySet().removeIf(c->c.player.connection!=c||server.getPlayerList().getPlayer(c.player.getUUID())!=c.player);
-        for(var player:server.getPlayerList().getPlayers()){var c=player.connection;if(c!=null&&c.hasClientLoaded()&&!header.equals(HEADERS.get(c))){c.send(new ClientboundTabListPacket(header,Component.empty()));HEADERS.put(c,header);}}
+        for(var player:server.getPlayerList().getPlayers()){var c=player.connection;if(c!=null&&c.hasClientLoaded()&&header!=HEADERS.get(c)){c.send(new ClientboundTabListPacket(header,Component.empty()));HEADERS.put(c,header);}}
         // Team mutations can happen many times during one round transition. Publish
         // their final names together; the slow fallback also catches external aliases.
         if(namesDirty||resample){

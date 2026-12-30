@@ -19,7 +19,17 @@ public final class LbcNameplates {
     private static final String PREFIX="sw2np:";
     private record TeamImage(String name,ClientboundSetPlayerTeamPacket.Parameters parameters,Set<String> members){}
     private record Person(UUID uuid,String name,String team,int suffix,int group,int order,int frame){}
-    private record Image(long generation,Map<String,TeamImage> teams,Map<String,Person> people,boolean legacy){}
+    private record Image(long generation,Map<String,TeamImage> teams,Map<String,Person> people,boolean legacy,
+                         List<Person> sorted,Map<UUID,Person> byId){
+        private static Image create(long generation,Map<String,TeamImage> teams,Map<String,Person> people,boolean legacy){
+            // Every recipient sees the same roster order. Only relationships depend on the viewer.
+            var sorted=new ArrayList<>(people.values());
+            sorted.sort(Comparator.comparingInt(Person::group).thenComparing(Person::name));
+            var index=new HashMap<UUID,Person>();
+            for(var person:sorted)index.put(person.uuid,person);
+            return new Image(generation,teams,people,legacy,List.copyOf(sorted),Map.copyOf(index));
+        }
+    }
     private static final class View {
         final Object connection;
         final Map<String,String> ids=new HashMap<>();
@@ -34,7 +44,7 @@ public final class LbcNameplates {
     private final Map<UUID,View> views=new ConcurrentHashMap<>();
     private final Set<UUID> departing=new HashSet<>();
     private final ThreadLocal<Boolean> emitting=ThreadLocal.withInitial(()->false);
-    private volatile Image image=new Image(0,Map.of(),Map.of(),false);
+    private volatile Image image=Image.create(0,Map.of(),Map.of(),false);
     private long generation;
     private volatile int batchDepth;
     private boolean batchChanged;
@@ -128,7 +138,7 @@ public final class LbcNameplates {
         var present=new HashSet<UUID>();for(var player:online)present.add(player.getUUID());departing.retainAll(present);
         var people=new LinkedHashMap<String,Person>();int ordinal=0;
         for(var p:online){if(departing.contains(p.getUUID()))continue;var team=p.getTeam();String name=p.getScoreboardName();people.put(name,new Person(p.getUUID(),name,team==null?null:team.getName(),game.items().cosmetics().choice(p,LbcCosmetics.Kind.SUFFIX),team==null?0:ranks.getOrDefault(team.getName(),0),ordinal++,NameFrames.selected(game.players().get(p.getUUID()))));}
-        image=new Image(++generation,Map.copyOf(teams),Map.copyOf(people),game.balanceLegacy());
+        image=Image.create(++generation,Map.copyOf(teams),Map.copyOf(people),game.balanceLegacy());
     }
     private static TeamImage teamImage(PlayerTeam team) {
         return new TeamImage(team.getName(), freeze(team), Set.copyOf(team.getPlayers()));
@@ -172,7 +182,7 @@ public final class LbcNameplates {
         if(packet.getPlayerAction()==ClientboundSetPlayerTeamPacket.Action.REMOVE)return 4;
         return 2;
     }
-    private static Person viewer(Image image,UUID id){for(var p:image.people.values())if(p.uuid.equals(id))return p;return null;}
+    private static Person viewer(Image image,UUID id){return image.byId.get(id);}
     private static TeamImage realTeam(Image image,Person player){return player==null||player.team==null?null:image.teams.get(player.team);}
     private static boolean collide(TeamImage a,TeamImage b){
         var own=a==null?Team.CollisionRule.ALWAYS:a.parameters.collisionRule();var other=b==null?Team.CollisionRule.ALWAYS:b.parameters.collisionRule();
@@ -209,7 +219,7 @@ public final class LbcNameplates {
     private List<Packet<?>> delta(View view,Image snapshot,UUID viewerId){
         if(view.generation==snapshot.generation)return List.of();
         var result=new ArrayList<Packet<?>>();var viewer=viewer(snapshot,viewerId);var viewerTeam=realTeam(snapshot,viewer);
-        var desired=new HashMap<String,String>();var allocated=new HashSet<String>();var sorted=new ArrayList<>(snapshot.people.values());sorted.sort(Comparator.comparingInt(Person::group).thenComparing(Person::name));
+        var desired=new HashMap<String,String>();var allocated=new HashSet<String>();var sorted=snapshot.sorted;
         for(var person:sorted)desired.put(person.name,id(view,snapshot,person,allocated));
         for(var entry:List.copyOf(view.ids.entrySet()))if(!Objects.equals(desired.get(entry.getKey()),entry.getValue())){
             result.add(packet(entry.getValue(),1,null,List.of()));view.parameters.remove(entry.getValue());view.members.remove(entry.getValue());view.ids.remove(entry.getKey());
@@ -238,6 +248,14 @@ public final class LbcNameplates {
         if(view.hiddenTeam!=null&&viewer!=null)result.add(membership(view.hiddenTeam,viewer.name,true));
         return List.copyOf(result);
     }
+    private static boolean plainBundle(Packet<?> packet){
+        // Only inspect reusable lists. A one-shot iterable must be consumed by rewrite exactly once.
+        if(!(packet instanceof ClientboundBundlePacket bundle)
+                ||!(bundle.subPackets() instanceof List<?> list)||list.size()<2)return false;
+        for(var child:list)
+            if(child instanceof ClientboundSetPlayerTeamPacket||child instanceof ClientboundBundlePacket)return false;
+        return true;
+    }
     /** No profile, scoreboard, world or team reads occur on this packet path. */
     @SuppressWarnings({"unchecked","rawtypes"})
     public Packet<?> project(ServerPlayer recipient,Packet<?> original){
@@ -247,11 +265,12 @@ public final class LbcNameplates {
         synchronized(view){
             boolean deferred = batchDepth > 0;
             var snapshot = image;
+            if((deferred||view.generation==snapshot.generation)&&plainBundle(original))return original;
             var transformed=new ArrayList<Packet<?>>();rewrite(view,snapshot,recipient.getUUID(),original,transformed);
             var updates = deferred ? List.<Packet<?>>of() : delta(view, snapshot, recipient.getUUID());
             if(updates.isEmpty()&&transformed.size()==1)return transformed.getFirst();
             var packets=new ArrayList<Packet<? super ClientGamePacketListener>>();for(var packet:transformed)packets.add((Packet)packet);for(var packet:updates)packets.add((Packet)packet);
-            var player=viewer(snapshot,recipient.getUUID());if(view.hiddenTeam!=null&&player!=null&&!updates.isEmpty())packets.add(membership(view.hiddenTeam,player.name,true));
+            // delta already ends with the FPV membership restoration, after all team changes.
             return new ClientboundBundlePacket(packets);
         }
     }

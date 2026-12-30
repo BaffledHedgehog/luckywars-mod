@@ -83,7 +83,7 @@ public final class PlayerLatency {
             var sample=SAMPLES.computeIfAbsent(listener,key->new Sample());
             if(realClient(player)&&(sample.lastSent==0||now-sample.lastSent>=INTERVAL))request(listener);
             int value=millis(listener),health=tabHealth(player);var previous=board.getPlayerScoreInfo(player,objective);
-            if(sample.published!=value||sample.publishedHealth!=health||previous==null||previous.value()!=value){
+            if(sample.published!=value||!TabPresentation.sameHealthDisplay(sample.publishedHealth,health)||previous==null||previous.value()!=value){
                 var score=board.getOrCreatePlayerScore(player,objective);
                 var display=health<0?format(value):new FixedFormat(TabPresentation.score(health,value));
                 var stored=previous!=null?previous:board.getPlayerScoreInfo(player,objective);

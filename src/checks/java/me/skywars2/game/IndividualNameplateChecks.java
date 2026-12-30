@@ -164,6 +164,10 @@ public final class IndividualNameplateChecks {
             enemy=board.addPlayerTeam("sw2_np_enemy");enemy.setCollisionRule(Team.CollisionRule.ALWAYS);relation(true);relation(false);
             board.addPlayerToTeam(owner.getScoreboardName(),shared);shared.setNameTagVisibility(Team.Visibility.ALWAYS);shared.setCollisionRule(Team.CollisionRule.ALWAYS);select(17,29);
             board.addPlayerToTeam("np_temporary",shared);receive();require(self.board.getPlayersTeam("np_temporary").getName().equals(shared.getName()),"native non-player JOIN retained");board.removePlayerFromTeam("np_temporary",shared);receive();require(self.board.getPlayersTeam("np_temporary")==null,"native non-player LEAVE retained");
+            var info=game.items().cosmetics().nameplates();
+            var plain=new ClientboundBundlePacket(List.of(new ClientboundSetHealthPacket(15,18,0),
+                    new ClientboundSetHealthPacket(16,18,0)));
+            require(info.project(owner,plain)==plain,"unchanged ordinary bundles pass through intact");
             var foreign=new PlayerTeam(new Scoreboard(),"foreign_np");foreign.setPlayerPrefix(Component.literal("foreign:"));foreign.getPlayers().add("foreign_actor");
             owner.connection.send(new ClientboundBundlePacket(List.of(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(foreign,true),ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(foreign,false),ClientboundSetPlayerTeamPacket.createRemovePacket(foreign))));self.receive();require(self.bundles>0&&self.board.getPlayerTeam(foreign.getName())==null,"actual bundle preserves foreign team lifecycle");
             board.removePlayerFromTeam(other.getScoreboardName(),shared);receive();projected(self,other,29);require(other.getTeam()==null,"actual native leave still owns membership");
@@ -186,6 +190,15 @@ public final class IndividualNameplateChecks {
             var session=((Map<?,?>)get(game.items().fpvDrone(),"controllers")).get(owner.getUUID());
             if(session==null||!(Boolean)get(session,"attached")){require(game.server().getTickCount()-when<80,"real FPV camera attaches");return false;}
             var hidden=(PlayerTeam)get(session,"hiddenTeam");require(hidden!=null&&self.team(owner).getName().equals(hidden.getName()),"actual foreign FPV hidden membership survives projection");
+            var foreign=new PlayerTeam(new Scoreboard(),"foreign_fpv_test");
+            var bundle=new ClientboundBundlePacket(List.of(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(foreign,true),
+                    ClientboundSetPlayerTeamPacket.createRemovePacket(foreign)));
+            var projected=game.items().cosmetics().nameplates().project(owner,bundle);
+            int restores=0;
+            for(var part:((ClientboundBundlePacket)projected).subPackets())
+                if(part instanceof ClientboundSetPlayerTeamPacket team&&team.getName().equals(hidden.getName())
+                        &&team.getPlayers().contains(owner.getScoreboardName()))restores++;
+            require(restores==1,"one restoration after a foreign batch, with no duplicate FPV membership");
             var hiddenBefore=new ClientboundSetPlayerTeamPacket.Parameters(self.team(owner));select(19,28);
             require(self.team(owner).getName().equals(hidden.getName())&&hiddenBefore.equals(new ClientboundSetPlayerTeamPacket.Parameters(self.team(owner)))&&!self.team(owner).canSeeFriendlyInvisibles(),"selection refresh never rewrites or undoes FPV own-body hide");projected(audience,owner,19);
             game.items().fpvDrone().stop();refresh();projected(self,owner,19);require(!self.team(owner).getName().startsWith("sw2fpv"),"FPV release restores ordinary individual membership");return true;
