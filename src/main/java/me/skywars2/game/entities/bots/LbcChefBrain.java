@@ -165,7 +165,7 @@ public final class LbcChefBrain {
     private final long[] coordinates=new long[CELLS];
     private final BlockState[] states=new BlockState[CELLS];
     private final AABB[] regions=new AABB[CELLS];
-    private final boolean[] vacant=new boolean[CELLS];
+    private final AABB[] obstacles=new AABB[CELLS];
     private final boolean[] actorFree=new boolean[CELLS];
     private CollisionContext context;
 
@@ -269,12 +269,23 @@ public final class LbcChefBrain {
                     Math.max(b.maxX,Math.ceil(b.maxX)-inset),Math.max(b.maxY,Math.ceil(b.maxY)-inset),
                     Math.max(b.maxZ,Math.ceil(b.maxZ)-inset));
             regions[slot]=region;
-            vacant[slot]=level.noBlockCollision(chef,region);
-            actorFree[slot]=vacant[slot] && level.noEntityCollision(chef,region);
+            // Keep a conservative bounding box for occupied regions. Samples
+            // outside that box can skip the block scan just like vacant regions.
+            // Cap the scan: on dense geometry leave the exact query to vanilla.
+            AABB occupied=null;
+            int shapes=0;
+            for(var shape:level.getBlockCollisions(chef,region)){
+                if(shape.isEmpty())continue;
+                if(++shapes>4){occupied=region;break;}
+                var bounds=shape.bounds();
+                occupied=occupied==null?bounds:occupied.minmax(bounds);
+            }
+            obstacles[slot]=occupied;
+            actorFree[slot]=level.noEntityCollision(chef,region);
         }
-        // Only a *clear* superset proves anything. Slabs, stairs, etc. in the
-        // region require an exact native query. The world border always uses b.
-        if(!vacant[slot])return level.noCollision(chef,b);
+        // Never treat the bounding box itself as a collision. A stair can
+        // overlap the player only in a subset of its volume.
+        if(obstacles[slot]!=null&&obstacles[slot].intersects(b))return level.noCollision(chef,b);
         return (actorFree[slot]||level.noEntityCollision(chef,b))&&level.noBorderCollision(chef,b);
     }
     boolean grounded(){return chef.onGround()&&floorSupported(chef.position());}
@@ -953,6 +964,7 @@ public final class LbcChefBrain {
         Arrays.fill(points,null);
         Arrays.fill(states,null);
         Arrays.fill(regions,null);
+        Arrays.fill(obstacles,null);
     }
     private void expandSlice(Search work){
         int count=0,probeStart=probes;
