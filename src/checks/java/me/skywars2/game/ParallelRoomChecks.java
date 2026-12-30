@@ -339,6 +339,15 @@ final class ParallelRoomChecks {
             require(Boolean.getBoolean("skywars2.testDisposableWorld"), "Fixture worlds only");
             var gamesForCheck = new ArrayList<GameController>();
             RoomHost.forEach(hub, gamesForCheck::add);
+            if (phase.equals("rooms-restart")) {
+                for (String name : List.of("TestAlpha", "TestBeta")) {
+                    var player = GameChecks.createBot(hub, name);
+                    boolean direct = hub.players().get(player.getUUID()).autoJoinFirstLobby;
+                    require(SkyWars2.game(player) == gamesForCheck.get(direct ? 1 : 0), "Persisted entry " + name);
+                }
+                require(hub.roster().size() == 1 && gamesForCheck.get(1).roster().size() == 1,
+                        "Opposite settings survive a restart");
+            }
             var position = new net.minecraft.core.BlockPos(623,80,-602);
             var marker = net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK;
             for (int i=1;i<=3;i++) {
@@ -359,10 +368,36 @@ final class ParallelRoomChecks {
             all.toArray(games);
             require(all.size() == 4 && games[0] == hub, "One hub and three arenas");
             counts(phase);
-            var visitors = new ArrayList<>(hub.roster());
-            require(visitors.size() == 2, "Two lobby users");
-            for (int i = 2; i < 7; i++) visitors.add(GameChecks.createBot(hub, "RoomTest" + i));
+            require(hub.roster().isEmpty() && games[1].roster().size() == 2, "New profiles bypass hub");
+            var visitors = new ArrayList<>(games[1].roster());
             var first = visitors.getFirst();
+            require(first.level() == games[1].maps().level(), "Direct join uses the first arena world");
+            RoomHost.packet(first, () -> {
+                games[1].menus().open(first);
+                click(first, 7);
+                click(first, 22);
+                for (String expected : List.of("on", "off")) {
+                    var gui = (SimpleGui) SguiUtils.getCurrentGui(first);
+                    var item = gui.getGuiElement(15).getItemStack();
+                    var lore = item.get(net.minecraft.core.component.DataComponents.LORE).lines();
+                    require(lore.size() == 1 && lore.getFirst().getContents() instanceof
+                            net.minecraft.network.chat.contents.TranslatableContents state
+                            && state.getKey().equals(expected), "One auto-join status line " + expected);
+                    if (expected.equals("on")) click(first, 15);
+                }
+            });
+            require(!me.skywars2.game.players.PlayerStore.load().get(first.getUUID()).autoJoinFirstLobby
+                    && hub.players().get(visitors.get(1).getUUID()).autoJoinFirstLobby,
+                    "Saved personal preference, no automatic transfer on toggle");
+            for (int i = 2; i < 7; i++) {
+                String name = "RoomTest" + i;
+                if (i > 2) hub.players().get(GameChecks.offlineUuid(name)).autoJoinFirstLobby = false;
+                var visitor = GameChecks.createBot(hub, name);
+                require(SkyWars2.game(visitor) == games[i == 2 ? 1 : 0], "Login preference independent of online count");
+                visitors.add(visitor);
+            }
+            for (var visitor : List.copyOf(games[1].roster())) move(visitor, games[1], 0);
+            require(hub.roster().size() == 7, "Manual hub return stays in the hub");
             require(!hub.mayControlMatch(first), "Hub cannot be started");
             for (int i = 1; i <= 3; i++) {
                 var game = games[i];
