@@ -614,7 +614,7 @@ public final class NewDropUpgrader {
         }
         // Projection is after the canonical commit; failure here must never refund a committed attempt.
         rewards.remove(player);NewDropAudio.stopAll(player);
-        if(NewYearDrops.frameId(session.input().kind())>0||NewYearDrops.IGOR.equals(session.input().kind()))
+        if(NewYearDrops.frameId(session.input().kind())>0||NewYearDrops.isSuffix(session.input().kind()))
             game.items().cosmetics().refreshSuffixes(List.of(player));
         sessions.put(player,session.renew(session.cutoff()));
         active.add(player.getUUID());

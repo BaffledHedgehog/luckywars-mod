@@ -15,6 +15,10 @@ LEDALITY = "skywars2:font/new_drop/ice_crystal_small.png"
 DISCONNECT = "skywars2:item/new_year_disconnect.png"
 IGOR = "skywars2:item/new_year_suffix_30.png"
 GINGERBREAD = "lbc:item/gingerbread.png"
+# Larger originals remain on item quads. Bitmap glyph textures have a 256px atlas limit.
+EXTRA = ("minecraft:block/dirt.png", "minecraft:item/brown_dye.png", "lbc:item/poop_ball.png",
+         "skywars2:font/new_drop/suffix_31.png", "skywars2:font/new_drop/suffix_32.png",
+         "skywars2:item/new_year_suffix_33.png")
 FIXED = ("skywars2:item/new_year_gift_cage.png", REQUEST, LEDALITY)
 REEL_OVERLAP = """            // Carry the last half-slot under the spinning block, without
             // changing the font advances or the position of the nickname.
@@ -391,13 +395,16 @@ def sync_fonts(pack):
     icons.extend(FIXED)
     # Keep signed NewYearDrops.catalog indices stable when appending frames.
     icons.extend(FRAME_ICONS[:34])
-    icons += [ROD, BOWL, FRAME_ICONS[34], DISCONNECT, IGOR, GINGERBREAD, *FRAME_ICONS[35:]]
+    icons += [ROD, BOWL, FRAME_ICONS[34], DISCONNECT, IGOR, GINGERBREAD, *EXTRA, *FRAME_ICONS[35:]]
     heights = {}
     for index, file in enumerate(icons):
         namespace, path = file.split(":")
         texture = assets / namespace / "textures" / path
         model = assets / namespace / "models" / path.replace(".png", ".json")
-        if file not in (ROD, BOWL, REQUEST, LEDALITY, GINGERBREAD) and file not in FRAME_ICONS:
+        if file in EXTRA[:2] and not texture.exists():
+            padding[chr(0xe200 + index)] = 4  # Vanilla 16px sprites reach the last column.
+            continue
+        if file not in (ROD, BOWL, REQUEST, LEDALITY, GINGERBREAD, *EXTRA[:2], *EXTRA[3:5]) and file not in FRAME_ICONS:
             assert json.loads(model.read_bytes())["textures"]["layer0"] == file[:-4], model
         if file == BOWL and not texture.exists():
             # Minecraft 26.3 bowl.png is 16x16 with its last opaque column at x=13.

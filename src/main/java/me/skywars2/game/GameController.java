@@ -23,6 +23,7 @@ import me.skywars2.game.entities.bots.LbcCarpetBots;
 import me.skywars2.game.entities.mobs.hedgehogs.LbcHedgehogDimensions;
 import me.skywars2.game.gui.GameMenus;
 import me.skywars2.game.gui.GingerbreadVictory;
+import me.skywars2.game.gui.SeasonalVictory;
 import me.skywars2.game.gui.LbcCases;
 import me.skywars2.game.gui.hud.AttributeHud;
 import me.skywars2.game.gui.loadouts.LbcLoadouts;
@@ -270,6 +271,10 @@ public final class GameController {
     private int countdownTicks;
     private int gameTicks;
     private int finishTicks;
+    private final SeasonalVictory seasonalVictory=new SeasonalVictory(this);
+    public boolean startSeasonalVictory(ServerPlayer winner,int effect) {
+        return seasonalVictory.start(winner,effect);
+    }
     private final GingerbreadVictory gingerbread=new GingerbreadVictory(this);
     public GingerbreadVictory gingerbread(){return gingerbread;}
     public boolean skipGingerbread(ServerPlayer player,net.minecraft.world.InteractionHand hand){
@@ -839,6 +844,7 @@ public final class GameController {
     private void leaveSession(ServerPlayer player) {
         if (solo.pending() && solo.owns(player)) solo.clear();
         gingerbread.leave(player);
+        seasonalVictory.leave(player);
         chessroom.leave(player);
         LbcModeScroll.forget(player);
         carpetBots.forget(player);
@@ -1358,6 +1364,7 @@ public final class GameController {
             else if (--lastAliveTicks <= 0) finish();
         } else if (stage == Stage.ENDING) {
             items.stonekivi().tick();
+            finishTicks=seasonalVictory.tick(finishTicks);
             if(gingerbread.tick()){finishRolls();gingerbread.closeMenus();}
             ServerPlayer winner= victoryWinner==null?null:member(victoryWinner);
             if(finishTicks>1&&(victoryWinner==null||winner!=null))events.victoryTick(winner,finishTicks-1);
@@ -1930,6 +1937,7 @@ public final class GameController {
 
     private void resetForLoading() {
         gingerbread.stop();
+        seasonalVictory.stop();
         finishRolls();
         chessroom.cancelAll();
         synchroRanked.clear();
@@ -2210,6 +2218,7 @@ public final class GameController {
 
     public void shutdown() {
         gingerbread.stop();
+        seasonalVictory.stop();
         chessroom.close();
         items.genie().close();
         itemQueue.close(); // Closing the process is not a round reset; native SavedData retains dormant loot.

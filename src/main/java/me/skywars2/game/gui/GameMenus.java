@@ -876,29 +876,25 @@ public final class GameMenus {
                 },owned&&selected==sound.id(),0,source);
                 continue;
             }
-            if(page==7310&&slot==5){
+            int seasonalId=page==7310?slot+25:slot+1;
+            String seasonalKind=switch(page) {
+                case 7310 -> NewYearDrops.suffixKind(seasonalId);
+                case 7400 -> NewYearDrops.winKind(seasonalId);
+                case 7500 -> seasonalId==NewYearDrops.LEDALITY_ID?NewYearDrops.LEDALITY:null;
+                default -> null;
+            };
+            if(seasonalKind!=null){
                 Runnable source=()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
-                boolean owned=NewYearDrops.count(p,NewYearDrops.IGOR)>0;
-                original(gui,player,slot,NewYearRewardIcons.menu(player,p,NewYearDrops.IGOR),null,List.of(),()->{
-                    if(NewYearDrops.count(p,NewYearDrops.IGOR)==0){source.run();return;}
-                    p.suffix=NewYearDrops.IGOR_ID;
+                boolean owned=NewYearDrops.count(p,seasonalKind)>0;
+                original(gui,player,slot,NewYearRewardIcons.menu(player,p,seasonalKind),null,List.of(),()->{
+                    if(NewYearDrops.count(p,seasonalKind)==0){source.run();return;}
+                    if(page==7310)p.suffix=seasonalId;
+                    else if(page==7400)p.winEffect=seasonalId;
+                    else p.killEffect=seasonalId;
                     players.save();
-                    controller.items().cosmetics().refreshSuffixes(List.of(player));
+                    if(page==7310)controller.items().cosmetics().refreshSuffixes(List.of(player));
                     open(player,gui.page);
-                },owned&&selected==NewYearDrops.IGOR_ID,0,source);
-                continue;
-            }
-            if((page==7400||page==7500)&&slot==3){
-                String kind=page==7400?NewYearDrops.GINGERBREAD:NewYearDrops.LEDALITY;
-                int id=page==7400?NewYearDrops.GINGERBREAD_ID:NewYearDrops.LEDALITY_ID;
-                Runnable source=()->player.sendSystemMessage(Component.translatable("skywars2.new_year.from_santa"));
-                boolean owned=NewYearDrops.count(p,kind)>0;
-                original(gui,player,slot,NewYearRewardIcons.menu(player,p,kind),null,List.of(),()->{
-                    if(NewYearDrops.count(p,kind)==0){source.run();return;}
-                    if(page==7400)p.winEffect=id;else p.killEffect=id;
-                    players.save();
-                    open(player,gui.page);
-                },owned&&selected==id,0,source);
+                },owned&&selected==seasonalId,0,source);
                 continue;
             }
             if(page==7200&&slot==22) {

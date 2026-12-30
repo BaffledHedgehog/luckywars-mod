@@ -37,6 +37,9 @@ public final class NewYearRewardIcons {
             case NewYearDrops.LEDALITY -> Items.ICE;
             case NewYearDrops.DEATH_STON -> Items.END_ROD;
             case NewYearDrops.DEATH_ANVIL -> Items.BOWL;
+            case NewYearDrops.DEATH_BAFLED -> Items.DIRT;
+            case NewYearDrops.SPIRAL -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("brown_dye"));
+            case NewYearDrops.GOLEM -> Items.SNOWBALL;
             default -> Items.PAPER;
         });
         var color=rarityColor(quality);
@@ -59,6 +62,12 @@ public final class NewYearRewardIcons {
             case NewYearDrops.DEATH_DISCONNECT -> "skywars2:new_year_disconnect";
             case NewYearDrops.IGOR -> "skywars2:new_year_suffix_30";
             case NewYearDrops.GINGERBREAD -> "lbc:gingerbread";
+            case NewYearDrops.DEATH_BAFLED -> "minecraft:dirt";
+            case NewYearDrops.SPIRAL -> "minecraft:brown_dye";
+            case NewYearDrops.GOLEM -> "lbc:poop_ball";
+            case NewYearDrops.FISH -> "skywars2:new_year_suffix_31";
+            case NewYearDrops.SOB -> "skywars2:new_year_suffix_32";
+            case NewYearDrops.CORRECTION -> "skywars2:new_year_suffix_33";
             default -> "skywars2:"+kind;
         };
     }
@@ -73,6 +82,12 @@ public final class NewYearRewardIcons {
             case NewYearDrops.DEATH_DISCONNECT -> Component.translatableWithFallback("skywars2.new_year.death_disconnect.name","Disconnect");
             case NewYearDrops.IGOR -> Component.translatableWithFallback("skywars2.new_year.suffix_30.name","Scratch Igor");
             case NewYearDrops.GINGERBREAD -> Component.translatableWithFallback("skywars2.new_year.gingerbread.name","Gingerbread");
+            case NewYearDrops.DEATH_BAFLED -> Component.translatableWithFallback("skywars2.new_year.death_bafled.name","Казус");
+            case NewYearDrops.SPIRAL -> Component.translatableWithFallback("skywars2.new_year.spiral.name","Владислав Сафин Радикович");
+            case NewYearDrops.GOLEM -> Component.translatableWithFallback("skywars2.new_year.golem.name","Fucking Golem");
+            case NewYearDrops.FISH -> Component.translatableWithFallback("skywars2.new_year.suffix_31.name","Fish");
+            case NewYearDrops.SOB -> Component.translatableWithFallback("skywars2.new_year.suffix_32.name","Sob");
+            case NewYearDrops.CORRECTION -> Component.translatableWithFallback("skywars2.new_year.suffix_33.name","Correction");
             default -> {
                 int id=NewYearDrops.frameId(kind);if(id==0)throw new IllegalArgumentException("Unknown fixed seasonal item");
                 yield me.skywars2.game.gui.hud.NameFrames.title(id).copy();
@@ -82,13 +97,13 @@ public final class NewYearRewardIcons {
     public static net.minecraft.network.chat.MutableComponent upgraderName(String kind) {
         var title=name(kind);
         return switch(kind) {
-            case NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL,NewYearDrops.DEATH_DISCONNECT ->
+            case NewYearDrops.DEATH_STON,NewYearDrops.DEATH_ANVIL,NewYearDrops.DEATH_DISCONNECT,NewYearDrops.DEATH_BAFLED ->
                     Component.translatable("skywars2.upgrader.type.death_sound",title);
             case NewYearDrops.GIFT_CAGE -> Component.translatable("skywars2.upgrader.type.cage",title);
             case NewYearDrops.LEDALITY -> Component.translatable("skywars2.upgrader.type.kill_effect",title);
             case NewYearDrops.REQUEST -> Component.translatable("skywars2.upgrader.type.request");
-            case NewYearDrops.IGOR -> Component.translatable("skywars2.upgrader.type.suffix",title);
-            case NewYearDrops.GINGERBREAD -> Component.translatable("skywars2.upgrader.type.win_effect",title);
+            case NewYearDrops.IGOR,NewYearDrops.FISH,NewYearDrops.SOB,NewYearDrops.CORRECTION -> Component.translatable("skywars2.upgrader.type.suffix",title);
+            case NewYearDrops.GINGERBREAD,NewYearDrops.SPIRAL,NewYearDrops.GOLEM -> Component.translatable("skywars2.upgrader.type.win_effect",title);
             default -> Component.translatable("skywars2.upgrader.type.frame",switch(NewYearDrops.frameId(kind)) {
                 case 1 -> Component.translatable("skywars2.upgrader.frame_color.01");
                 case 2 -> Component.translatable("skywars2.upgrader.frame_color.02");

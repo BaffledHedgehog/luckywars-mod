@@ -27,11 +27,25 @@ public final class NewYearDrops {
     public static final int IGOR_ID = 30;
     public static final String GINGERBREAD = "win_gingerbread";
     public static final int GINGERBREAD_ID = 4;
+    public static final String DEATH_BAFLED = "death_bafled";
+    public static final int DEATH_BAFLED_ID = 17;
+    public static final String SPIRAL = "win_spiral";
+    public static final int SPIRAL_ID = 5;
+    public static final String GOLEM = "win_golem";
+    public static final int GOLEM_ID = 6;
+    public static final String FISH = "suffix_31", SOB = "suffix_32", CORRECTION = "suffix_33";
+    public static final int FISH_ID = 31, SOB_ID = 32, CORRECTION_ID = 33;
+    private static final Map<Integer,String> SUFFIXES=Map.of(IGOR_ID,IGOR,FISH_ID,FISH,SOB_ID,SOB,CORRECTION_ID,CORRECTION);
+    private static final Map<Integer,String> WINS=Map.of(GINGERBREAD_ID,GINGERBREAD,SPIRAL_ID,SPIRAL,GOLEM_ID,GOLEM);
+    public static String suffixKind(int id){return SUFFIXES.get(id);}
+    public static boolean isSuffix(String kind){return SUFFIXES.containsValue(kind);}
+    public static String winKind(int id){return WINS.get(id);}
     public record DeathSound(int id,String kind,String event,int quality) {}
     private static final List<DeathSound> SOUNDS=List.of(
             new DeathSound(14,DEATH_STON,"skywars2:death.zhostkii_ston",500),
             new DeathSound(15,DEATH_ANVIL,"skywars2:death.big_anvil_hit",200),
-            new DeathSound(16,DEATH_DISCONNECT,"skywars2:death.disconnect",100));
+            new DeathSound(16,DEATH_DISCONNECT,"skywars2:death.disconnect",100),
+            new DeathSound(DEATH_BAFLED_ID,DEATH_BAFLED,"skywars2:death.bafledpuknul",500));
     public static DeathSound deathSound(int id) {
         for(var sound:SOUNDS)if(sound.id()==id)return sound;
         return null;
@@ -53,6 +67,8 @@ public final class NewYearDrops {
         entries.add(soundEntry(16));
         entries.add(new Entry(IGOR,500,true));
         entries.add(new Entry(GINGERBREAD,500,true));
+        entries.add(soundEntry(DEATH_BAFLED_ID));
+        for(var kind:List.of(SPIRAL,GOLEM,FISH,SOB,CORRECTION))entries.add(new Entry(kind,200,true));
         for(int id=36;id<=FRAME_COUNT;id++)entries.add(frameEntry(id));
         return List.copyOf(entries);
     }
@@ -219,8 +235,12 @@ public final class NewYearDrops {
         var selections=new HashMap<String,Set<Integer>>();
         if(retired.contains(GIFT_CAGE))selections.put("cage",Set.of(GIFT_CAGE_ID));
         if(retired.contains(LEDALITY))selections.put("killEffect",Set.of(LEDALITY_ID));
-        if(retired.contains(IGOR))selections.put("suffix",Set.of(IGOR_ID));
-        if(retired.contains(GINGERBREAD))selections.put("winEffect",Set.of(GINGERBREAD_ID));
+        SUFFIXES.forEach((id,kind)->{
+            if(retired.contains(kind))selections.computeIfAbsent("suffix",key->new HashSet<>()).add(id);
+        });
+        WINS.forEach((id,kind)->{
+            if(retired.contains(kind))selections.computeIfAbsent("winEffect",key->new HashSet<>()).add(id);
+        });
         for(var sound:SOUNDS)if(retired.contains(sound.kind()))
             selections.computeIfAbsent("sound",key->new HashSet<>()).add(sound.id());
         for(var kind:retired) {

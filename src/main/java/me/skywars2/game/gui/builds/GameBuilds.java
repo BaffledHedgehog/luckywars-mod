@@ -285,10 +285,12 @@ public final class GameBuilds {
         var sound=NewYearDrops.deathSound(build.sound);
         if(sound!=null&&NewYearDrops.count(players.get(player.getUUID()),sound.kind())>0)
             rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(sound.kind(),sound.quality(),1),1,false,true));
-        if(build.suffix==NewYearDrops.IGOR_ID&&NewYearDrops.count(players.get(player.getUUID()),NewYearDrops.IGOR)>0)
-            rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(NewYearDrops.IGOR,NewYearDrops.entry(NewYearDrops.IGOR).quality(),1),1,false,true));
-        if(build.winEffect==NewYearDrops.GINGERBREAD_ID&&NewYearDrops.count(players.get(player.getUUID()),NewYearDrops.GINGERBREAD)>0)
-            rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(NewYearDrops.GINGERBREAD,NewYearDrops.entry(NewYearDrops.GINGERBREAD).quality(),1),1,false,true));
+        String suffix=NewYearDrops.suffixKind(build.suffix);
+        if(suffix!=null&&NewYearDrops.count(players.get(player.getUUID()),suffix)>0)
+            rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(suffix,NewYearDrops.entry(suffix).quality(),1),1,false,true));
+        String win=NewYearDrops.winKind(build.winEffect);
+        if(win!=null&&NewYearDrops.count(players.get(player.getUUID()),win)>0)
+            rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(win,NewYearDrops.entry(win).quality(),1),1,false,true));
         if(NewYearDrops.ownsFrame(players.get(player.getUUID()),build.nameFrame))
             rows.add(new Row(me.skywars2.game.gui.NewYearRewardIcons.entry(NewYearDrops.frameKind(build.nameFrame),NewYearDrops.entry(NewYearDrops.frameKind(build.nameFrame)).quality(),1),1,false,true));
         int kit=me.skywars2.game.gui.loadouts.VanillaKitSelections.migratedKit(build.kit,build.lbcSkill);

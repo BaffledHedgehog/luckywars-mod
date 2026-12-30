@@ -39,6 +39,7 @@ public abstract class ArenaBlockMixin {
                                     CallbackInfoReturnable<Boolean> callback) {
         GameController game = SkyWars2.game();
         if(callback.getReturnValueZ() && game!=null && (Object)this instanceof net.minecraft.server.level.ServerLevel level){
+            me.skywars2.game.gui.SpiralCompression.changed(level,pos);
             if(!state.is(Blocks.FROSTED_ICE))game.items().snowferz().replaced(level,pos);
             game.items().indirectKills().blockChanged(level,pos,state);
             var arena=me.skywars2.game.modes.bedwars.LbcBedwarsArena.at(level);
