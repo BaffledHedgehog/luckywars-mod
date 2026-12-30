@@ -1,5 +1,5 @@
 {
-  "type": "empty",
+  "type": "command",
   "pools": [
     {
       "rolls": 1,
